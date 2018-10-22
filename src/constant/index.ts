@@ -28,9 +28,15 @@ const UiWidthCheckConstants = {
   'POST_STATUS_DIALOG_TOGGLE_WIDTH': 530
 }
 
+const ThemeNames = {
+  reference-2013: 'reference-2013',
+  DARK: 'dark'
+}
+
 export {
   AttachmentTypes,
   TimeLineTypes,
   VisibilityTypes,
-  UiWidthCheckConstants
+  UiWidthCheckConstants,
+  ThemeNames
 }
