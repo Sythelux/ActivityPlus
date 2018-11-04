@@ -41,12 +41,11 @@ const state: cuckoostore.stateInfo = {
     isNotificationsPanelOpened: false,
     settings: {
       multiWaterFallLayout: true
-    }
+    },
+    theme: localStorage.getItem('theme') || ThemeNames.reference-2013
   },
 
-  notifications: [],
-    
-  theme: localStorage.getItem('theme') || ThemeNames.reference-2013
+  notifications: []
 }
 
 export default new Vuex.Store({
