@@ -59,7 +59,7 @@ const state: cuckoostore.stateInfo = {
       multiLineMode: getLocalSetting('multiLineMode', true),
       showSensitiveContentMode: getLocalSetting('showSensitiveContentMode', false),
       realTimeLoadStatusMode: getLocalSetting('showSensitiveContentMode', false),
-      theme: getLocalSetting('theme', ThemeNames.reference-2013),
+      theme: localStorage.getItem('theme') || ThemeNames.reference-2013,
       tags: getLocalSetting('tags', ['kimermark'])
     },
 
