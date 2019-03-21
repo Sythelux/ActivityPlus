@@ -64,6 +64,9 @@
         [ThemeNames.reference-2013]: {
           backgroundColor: '#fff'
         },
+        [ThemeNames.GREEN_LIGHT]: {
+          backgroundColor: '#fff'
+        },
         [ThemeNames.DARK]: {
 
         }

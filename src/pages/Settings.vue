@@ -83,7 +83,8 @@
 
     themeOptions = [
       { label: 'reference-2013', value: ThemeNames.reference-2013 },
-      { label: 'Dark', value: ThemeNames.DARK }
+      { label: 'Dark', value: ThemeNames.DARK },
+      { label: 'Green Light', value: ThemeNames.GREEN_LIGHT }
     ]
 
     localesOptions = [
