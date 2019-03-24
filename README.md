@@ -1,4 +1,4 @@
-# Cuckoo.Plus
+# Cuckoo.Plus [![Build Status](https://travis-ci.org/NanaMorse/Cuckoo.Plus.svg?branch=master)](https://travis-ci.org/NanaMorse/Cuckoo.Plus)
 A reference-2013-Like third-party web client for mastodon.
 
 alpha view link: [Cuckoo.Social](http://www.cuckoo.social)
