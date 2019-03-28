@@ -96,7 +96,8 @@
     themeOptions = [
       { label: 'reference-2013', value: ThemeNames.reference-2013 },
       { label: 'Dark', value: ThemeNames.DARK },
-      { label: 'Green Light', value: ThemeNames.GREEN_LIGHT }
+      { label: 'Green Light', value: ThemeNames.GREEN_LIGHT },
+      { label: 'Cuckoo Hub', value: ThemeNames.CUCKOO_HUB }
     ]
 
     localesOptions = [
