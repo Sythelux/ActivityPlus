@@ -39,8 +39,8 @@ const UiWidthCheckConstants = {
 const ThemeNames = {
   reference-2013: 'reference-2013',
   DARK: 'Dark',
-  GREEN_LIGHT: 'Green-Light',
-  CUCKOO_HUB: 'Cuckoo-Hub'
+  GREEN_LIGHT: 'Green Light',
+  CUCKOO_HUB: 'Cuckoo Hub'
 }
 
 const NotificationTypes = {

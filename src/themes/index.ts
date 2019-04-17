@@ -8,30 +8,36 @@ import stylePattern from './stylepattern'
 import { ThemeNames } from '@/constant'
 import * as fileSaver from 'file-saver'
 
+const presetThemeInfo = {
+  [ThemeNames.reference-2013]: {
+    theme: reference-2013Theme,
+    less: stylePattern(reference-2013Theme.colorSet),
+    css: null,
+  },
+  [ThemeNames.DARK]: {
+    theme: darkTheme,
+    less: stylePattern(darkTheme.colorSet),
+    css: null,
+  },
+  [ThemeNames.GREEN_LIGHT]: {
+    theme: greenLightTheme,
+    less: stylePattern(greenLightTheme.colorSet),
+    css: null
+  },
+  [ThemeNames.CUCKOO_HUB]: {
+    theme: cuckooHubTheme,
+    less: stylePattern(cuckooHubTheme.colorSet),
+    css: null
+  }
+}
+
 class ThemeManager {
 
-  private themeInfo = {
-    [ThemeNames.reference-2013]: {
-      theme: reference-2013Theme,
-      less: stylePattern(reference-2013Theme.colorSet),
-      css: null,
-    },
-    [ThemeNames.DARK]: {
-      theme: darkTheme,
-      less: stylePattern(darkTheme.colorSet),
-      css: null,
-    },
-    [ThemeNames.GREEN_LIGHT]: {
-      theme: greenLightTheme,
-      less: stylePattern(greenLightTheme.colorSet),
-      css: null
-    },
-    [ThemeNames.CUCKOO_HUB]: {
-      theme: cuckooHubTheme,
-      less: stylePattern(cuckooHubTheme.colorSet),
-      css: null
-    }
+  private get themeInfo () {
+    return Object.assign({}, presetThemeInfo, this.customThemeInfo)
   }
+
+  private customThemeInfo = { }
 
   private getThemeStyleElem (): HTMLStyleElement {
     const themeElemId = 'cuckoo-plus-theme'
@@ -78,7 +84,18 @@ class ThemeManager {
     }
   }
 
+  private updateCustomThemeInfoList (themeColorSet, themeName) {
+    this.customThemeInfo[themeName] = {
+      theme: { colorSet: themeColorSet, toFavIconPath: 'reference-2013' },
+      less: stylePattern(themeColorSet),
+      css: null
+    }
+  }
+
   public setTheme (themeName: string) {
+    if (!this.themeInfo[themeName]) {
+      themeName = ThemeNames.reference-2013
+    }
     this.setThemeCssByThemeName(themeName)
     this.setFavIconByThemeName(themeName)
     this.setThemeColorByThemeName(themeName)
@@ -89,8 +106,8 @@ class ThemeManager {
     fileSaver.saveAs(blob, `${themeName}.json`);
   }
 
-  public importTheme () {
-
+  public importTheme (themeColorSet, themeName: string) {
+    this.updateCustomThemeInfoList(themeColorSet, themeName)
   }
 }
 
