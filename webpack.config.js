@@ -217,9 +217,9 @@ const callback = (env, argv) => {
         // @ts-ignore
         new GenerateSW({
           additionalManifestEntries: [
-            'https://fonts.loli.net/css?family=Open+Sans',
-            'https://fonts.loli.net/icon?family=Material+Icons',
-            'https://gstatic.loli.net/s/materialicons/v46/flUhRq6tzZclQEJ-Vdg-IuiaDsNc.woff2',
+            'fonts/open-sans.css',
+            'fonts/material-icons.css',
+            'fonts/material-icons.ttf',
           ],
           // workbox-webpack-plugin has some issues
           // babelPresetEnvTargets: getTargets(),

@@ -5,7 +5,7 @@ import { mastodonentities } from "@/interface"
 import { sanitize } from 'dompurify'
 
 export function patchApiUri (uri: string): string {
-  const targetServerUri = store.state.mastodonServerUri || 'https://pawoo.net'
+  const targetServerUri = store.state.mastodonServerUri || 'https://mastodon.social'
   return `${targetServerUri}${uri}`
 }
 

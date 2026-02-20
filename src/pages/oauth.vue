@@ -54,9 +54,7 @@ import { checkShouldRegisterApplication } from '@/util'
 // and store this token
 
 const mastodonServerUriList = [
-  { value: 'pawoo.net', favicon: 'https://pawoo.net/favicon.png' },
-  // todo get mastodon favicon
-  { value: 'mastodon.social', favicon: 'https://raw.githubusercontent.com/tootsuite/mastodon/master/public/favicon.ico' }
+  { value: 'mastodon.social', favicon: 'favicon/reference-2013/48x48.png' }
 ]
 
 function isURL (str) {
