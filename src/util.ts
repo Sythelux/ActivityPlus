@@ -2,7 +2,7 @@ import store from '@/store'
 import { TimeLineTypes, I18nTags, VisibilityTypes } from '@/constant'
 import Formatter from "./formatter"
 import { mastodonentities } from "@/interface"
-import { sanitize } from 'dompurify'
+import sanitize from 'dompurify'
 
 export function patchApiUri (uri: string): string {
   const targetServerUri = store.state.mastodonServerUri || 'https://mastodon.social'
