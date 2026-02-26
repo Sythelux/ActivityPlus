@@ -1,14 +1,20 @@
 import { mastodonentities } from "@/interface"
 import { ActionTree } from ".."
 import * as Api from '@/api'
+import store from "@/store"
 
 const actions: ActionTree = {
   async fetchCircles({ commit }) {
     try {
+      if (!store.state.OAuthInfo.accessToken) {
+        return
+      }
       const result = await Api.lists.getLists()
       commit('updateCircles', result.data)
-    } catch (e) {
-      console.error('Failed to fetch circles:', e)
+    } catch (e: any) {
+      if (e.response?.status !== 404) {
+        console.error('Failed to fetch circles:', e)
+      }
     }
   },
 
@@ -48,8 +54,10 @@ const actions: ActionTree = {
     try {
       const result = await Api.lists.getListAccounts(circleId)
       commit('updateCircleAccounts', { listId: circleId, accounts: result.data })
-    } catch (e) {
-      console.error('Failed to fetch circle accounts:', e)
+    } catch (e: any) {
+      if (e.response?.status !== 404) {
+        console.error('Failed to fetch circle accounts:', e)
+      }
     }
   },
 
