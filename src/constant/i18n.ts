@@ -18,7 +18,9 @@ export const I18nTags = {
     status_visibility_unlisted_desc: 'unlisted_desc',
     status_visibility_direct_desc: 'direct_desc',
     drag_and_drop_to_upload: 'drag_and_drop_to_upload',
-    write_your_warning_here: 'write_your_warning_here'
+    write_your_warning_here: 'write_your_warning_here',
+    cancel: 'common_cancel',
+    save: 'common_save'
   },
 
   statusCard: {
@@ -58,6 +60,7 @@ export const I18nTags = {
     public: 'drawer_public',
     tag: 'drawer_tag',
     local: 'drawer_local',
+    circles: 'drawer_circles',
     profile: 'drawer_profile',
     settings: 'drawer_settings',
     logout: 'drawer_logout',
@@ -127,5 +130,22 @@ export const I18nTags = {
     mentioned_you: 'notifications_mentioned_you',
     boosted_your_status: 'notifications_boosted_your_status',
     favourited_your_status: 'notifications_favourited_your_status'
+  },
+
+  circles: {
+    title: 'circles_title',
+    members: 'circles_members',
+    create: 'circles_create',
+    createFirst: 'circles_createFirst',
+    createNew: 'circles_createNew',
+    circleName: 'circles_circleName',
+    editCircle: 'circles_editCircle',
+    delete: 'circles_delete',
+    empty: 'circles_empty',
+    dropHere: 'circles_dropHere',
+    addToCircle: 'circles_addToCircle',
+    removeFromCircle: 'circles_removeFromCircle',
+    friends: 'circles_friends',
+    family: 'circles_family'
   }
 }

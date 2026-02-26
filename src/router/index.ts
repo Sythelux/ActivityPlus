@@ -65,6 +65,24 @@ const router = new Router({
         keepAlive: true
       }
     },
+    {
+      path: RoutersInfo.circles.path,
+      name: RoutersInfo.circles.name,
+      component: () => import('@/pages/circles/index.vue'),
+      meta: {
+        keepAlive: true,
+        needOAuth: true
+      }
+    },
+    {
+      path: RoutersInfo.circleTimeline.path,
+      name: RoutersInfo.circleTimeline.name,
+      component: () => import('@/pages/circles/_circleId.vue'),
+      meta: {
+        keepAlive: true,
+        needOAuth: true
+      }
+    },
     ...routes
   ]
 });

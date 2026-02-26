@@ -84,6 +84,12 @@ const state = {
     [id: string]: mastodonentities.Relationship
   },
 
+  circles: [] as mastodonentities.List[],
+
+  circleAccounts: {} as {
+    [listId: string]: mastodonentities.Account[]
+  },
+
   appStatus: {
     documentWidth: window.innerWidth,
 

@@ -5,6 +5,7 @@ import notifications from './notifications'
 import appstatus from './appstatus'
 import relationships from './relationships'
 import accounts from './accounts'
+import circles from './circles'
 import { mastodonentities } from "@/interface"
 import { ActionTree } from ".."
 
@@ -15,6 +16,7 @@ const actions: ActionTree = {
   ...appstatus,
   ...relationships,
   ...accounts,
+  ...circles,
 
   async updateCurrentUserAccount ({ commit }) {
     try {

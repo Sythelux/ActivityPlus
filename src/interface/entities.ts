@@ -271,4 +271,13 @@ export namespace mastodonentities {
     // OEmbed data
     height: number
   }
+
+  export interface List {
+    // The ID of the list
+    id: string
+    // The title of the list
+    title: string
+    // The replies policy of the list
+    replies_policy: 'none' | 'list' | 'following'
+  }
 }

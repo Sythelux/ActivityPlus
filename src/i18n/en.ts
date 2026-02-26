@@ -20,7 +20,9 @@ const common = {
   [I18nTags.common.status_visibility_private_desc]: 'Post to followers only',
   [I18nTags.common.status_visibility_direct_desc]: 'Post to mentioned users only',
   [I18nTags.common.drag_and_drop_to_upload]: 'Drag & Drop to upload',
-  [I18nTags.common.write_your_warning_here]: 'Write your warning here'
+  [I18nTags.common.write_your_warning_here]: 'Write your warning here',
+  [I18nTags.common.cancel]: 'Cancel',
+  [I18nTags.common.save]: 'Save'
 }
 
 const statusCard = {
@@ -54,6 +56,7 @@ const drawer = {
   [I18nTags.drawer.public]: 'Public',
   [I18nTags.drawer.tag]: 'Tag',
   [I18nTags.drawer.local]: 'Local',
+  [I18nTags.drawer.circles]: 'Circles',
   [I18nTags.drawer.profile]: 'Profile',
   [I18nTags.drawer.settings]: 'Settings',
   [I18nTags.drawer.logout]: 'Logout',
@@ -113,6 +116,23 @@ const notifications = {
   [I18nTags.notifications.boosted_your_status]: 'boosted your status'
 }
 
+const circles = {
+  [I18nTags.circles.title]: 'Circles',
+  [I18nTags.circles.members]: 'members',
+  [I18nTags.circles.create]: 'Create Circle',
+  [I18nTags.circles.createFirst]: 'Create Your First Circle',
+  [I18nTags.circles.createNew]: 'Create New Circle',
+  [I18nTags.circles.circleName]: 'Circle Name',
+  [I18nTags.circles.editCircle]: 'Edit Circle',
+  [I18nTags.circles.delete]: 'Delete Circle',
+  [I18nTags.circles.empty]: 'No circles yet. Create a circle to organize your contacts.',
+  [I18nTags.circles.dropHere]: 'Drop here to create a circle',
+  [I18nTags.circles.addToCircle]: 'Add to Circle',
+  [I18nTags.circles.removeFromCircle]: 'Remove from Circle',
+  [I18nTags.circles.friends]: 'Friends',
+  [I18nTags.circles.family]: 'Family'
+}
+
 export default {
   ...oauth,
   ...common,
@@ -121,5 +141,6 @@ export default {
   ...drawer,
   ...settings,
   ...postStatusDialog,
-  ...notifications
+  ...notifications,
+  ...circles
 }

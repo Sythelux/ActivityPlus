@@ -36,6 +36,15 @@
 
       </mu-list-item>
 
+      <mu-list-item button value="/circles" ripple
+        @click="onCirclesClick">
+        <mu-list-item-action>
+          <mu-icon value="group_work" />
+        </mu-list-item-action>
+        <mu-list-item-title>{{ $t($i18nTags.drawer.circles) }}</mu-list-item-title>
+
+      </mu-list-item>
+
       <mu-list-item button value="/timelines/tag" nested>
         <mu-list-item-action>
           <mu-icon value="loyalty" />
@@ -143,7 +152,7 @@ export default defineComponent({
   },
   methods: {
     ...mapMutations(['updateTags']),
-    ...mapActions(['updateTimeLineStatuses']),
+    ...mapActions(['updateTimeLineStatuses', 'fetchCircles']),
     onProfileClick() {
       // todo
       // this.$router.push({
@@ -181,6 +190,15 @@ export default defineComponent({
         this.$router.push(targetPath)
       }
 
+      window.scrollTo(0, 0)
+    },
+
+    onCirclesClick() {
+      if (this.$route.path === '/circles') {
+        this.$store.dispatch('fetchCircles')
+      } else {
+        this.$router.push('/circles')
+      }
       window.scrollTo(0, 0)
     },
 

@@ -2,6 +2,7 @@ import Vue from 'vue'
 import timelinesMutations from './timelines'
 import notificationsMutations from './notifications'
 import appStatusMutations from './appstatus'
+import circlesMutations from './circles'
 import { mastodonentities } from '@/interface'
 import { formatHtml, formatAccountDisplayName } from '@/util'
 import { MutationTree } from ".."
@@ -145,7 +146,8 @@ const mutations: MutationTree = {
   ...timelinesMutations,
   ...statusesMutations,
   ...appStatusMutations,
-  ...notificationsMutations
+  ...notificationsMutations,
+  ...circlesMutations
 }
 
 export default mutations

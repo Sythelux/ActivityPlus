@@ -23,4 +23,14 @@ export const RoutersInfo = {
     path: '/home',
     name: 'home'
   },
+
+  circles: {
+    path: '/circles',
+    name: 'circles'
+  },
+
+  circleTimeline: {
+    path: '/circles/:circleId',
+    name: 'circletimeline'
+  }
 };
