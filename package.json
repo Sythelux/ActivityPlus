@@ -19,8 +19,8 @@
     "pnpm": "^9.0.0"
   },
   "scripts": {
-    "dev": "webpack serve --mode=development --define-process-env-node-env=development",
-    "build": "webpack --mode=production --define-process-env-node-env=production",
+    "dev": "webpack serve --mode=development",
+    "build": "webpack --mode=production",
     "test": "mochapack --webpack-config webpack.config.js --webpack-env test src/**/*.spec.ts",
     "lint": "eslint src --ext .ts,.vue",
     "typecheck": "tsc --noEmit"
