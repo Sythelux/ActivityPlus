@@ -28,6 +28,20 @@ export async function getHomeTimeline(): Promise<Entity.Status[]> {
 	return res.data;
 }
 
+/** Convenience: fetch the federated public timeline, newest first. */
+export async function getPublicTimeline(): Promise<Entity.Status[]> {
+	const client = createClient();
+	const res = await client.getPublicTimeline({ limit: 40 });
+	return res.data;
+}
+
+/** Convenience: fetch the local (same-instance) timeline, newest first. */
+export async function getLocalTimeline(): Promise<Entity.Status[]> {
+	const client = createClient();
+	const res = await client.getLocalTimeline({ limit: 40 });
+	return res.data;
+}
+
 /** Convenience: fetch the authenticated user's notifications, newest first. */
 export async function getNotifications(): Promise<Entity.Notification[]> {
 	const client = createClient();
