@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
 	import { getHomeTimeline } from '$lib/api';
@@ -9,10 +10,15 @@
 	const currentUser = $derived($auth.currentUserAccount);
 
 	let statuses: Entity.Status[] = $state([]);
-	let loading: boolean = $state(true);
+	let loading: boolean = $state(false);
 	let error: string | null = $state(null);
 
 	$effect(() => {
+		// The token only exists in localStorage (client). Never fetch during SSR.
+		if (!browser) return;
+		// Wait until an access token is present, either rehydrated from
+		// localStorage on a returning visit, or set just before navigation
+		// after the OAuth login flow completes.
 		if (!isAuthenticated) return;
 
 		let cancelled = false;
