@@ -65,3 +65,6 @@ node_modules/
 
 .env.local
 .env.*.local
+
+# Wiki (separate git repo, cloned locally for editing)
+/wiki
