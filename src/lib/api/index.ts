@@ -74,6 +74,51 @@ export async function getAccountStatuses(accountId: string): Promise<Entity.Stat
 	return res.data;
 }
 
+/** Fetch a single status by id (the status detail page entry point). */
+export async function getStatus(id: string): Promise<Entity.Status> {
+	const client = createClient();
+	const res = await client.getStatus(id);
+	return res.data;
+}
+
+/**
+ * Fetch a status's thread context: `ancestors` (older replies leading up to
+ * the status) and `descendants` (replies to it, newest-first from the API).
+ */
+export async function getStatusContext(id: string): Promise<Entity.Context> {
+	const client = createClient();
+	const res = await client.getStatusContext(id);
+	return res.data;
+}
+
+/** Boost (reblog) a status. Returns the updated status. */
+export async function reblogStatus(id: string): Promise<Entity.Status> {
+	const client = createClient();
+	const res = await client.reblogStatus(id);
+	return res.data;
+}
+
+/** Undo a boost (reblog). Returns the updated status. */
+export async function unreblogStatus(id: string): Promise<Entity.Status> {
+	const client = createClient();
+	const res = await client.unreblogStatus(id);
+	return res.data;
+}
+
+/** Favourite a status. Returns the updated status. */
+export async function favouriteStatus(id: string): Promise<Entity.Status> {
+	const client = createClient();
+	const res = await client.favouriteStatus(id);
+	return res.data;
+}
+
+/** Undo a favourite. Returns the updated status. */
+export async function unfavouriteStatus(id: string): Promise<Entity.Status> {
+	const client = createClient();
+	const res = await client.unfavouriteStatus(id);
+	return res.data;
+}
+
 /**
  * Publish a new status (toot) as the signed-in user.
  * Ported from the old `postStatus` Vuex action (src.bak/store/actions.ts)

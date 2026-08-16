@@ -29,10 +29,22 @@
 
 	let {
 		open = false,
-		onclose
+		in_reply_to_id = undefined,
+		presetMentions = [],
+		onclose,
+		onposted
 	}: {
 		open?: boolean;
+		/** When set, the submitted status is posted as a reply to this status id. */
+		in_reply_to_id?: string;
+		/**
+		 * Accounts to prefill as mentions when the dialog opens (bare accts,
+		 * e.g. `user@instance`). Rendered as `@acct ` at the start of the draft.
+		 */
+		presetMentions?: string[];
 		onclose?: () => void;
+		/** Fired after a post is successfully published (used to refresh a thread). */
+		onposted?: () => void;
 	} = $props();
 
 	const currentUser = $derived($auth.currentUserAccount);
@@ -77,8 +89,10 @@
 			await postStatus({
 				status: statusText,
 				visibility,
-				spoiler_text: showSpoiler && spoilerText.trim() ? spoilerText : undefined
+				spoiler_text: showSpoiler && spoilerText.trim() ? spoilerText : undefined,
+				in_reply_to_id
 			});
+			onposted?.();
 			resetDraft();
 			closeDialog();
 		} catch (err) {
@@ -100,9 +114,13 @@
 
 	$effect(() => {
 		if (!browser || !open) return;
-		// Fresh open: collapse the visibility menu and surface no stale error.
+		// Fresh open: collapse the visibility menu, surface no stale error, and
+		// prefill the reply mentions when this dialog was opened in reply mode.
 		showVisibilityMenu = false;
 		error = null;
+		if (presetMentions.length > 0) {
+			statusText = presetMentions.map((acct) => `@${acct.replace(/^@/, '')} `).join('');
+		}
 		queueMicrotask(() => textareaEl?.focus());
 		window.addEventListener('keydown', onKeydown);
 		return () => window.removeEventListener('keydown', onKeydown);
@@ -163,6 +181,11 @@
 			</header>
 
 			<div class="dialog-body">
+				{#if in_reply_to_id}
+					<p class="reply-hint secondary-read-text-color">
+						Replying to {presetMentions.length > 0 ? `@${presetMentions[0].replace(/^@/, '')}` : 'this post'}
+					</p>
+				{/if}
 				{#if showSpoiler}
 					<input
 						class="spoiler-input"
@@ -456,6 +479,11 @@
 	.compose-error {
 		margin: 0 0 12px;
 		color: var(--error);
+	}
+
+	.reply-hint {
+		margin: 0 0 4px;
+		font-size: 13px;
 	}
 
 	.visibility-menu-backdrop {
