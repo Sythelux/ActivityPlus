@@ -22,6 +22,29 @@ interface updateAccountFormData {
   }
 }
 
+async function fetchAccountById (id: string) {
+  return http.get<mastodonentities.Account>(patchApiUri(`/api/v1/accounts/${id}`))
+}
+
+async function fetchAccountStatuses (id: string, params: {
+  limit?: number
+  max_id?: string
+  since_id?: string
+  pinned?: boolean
+  exclude_replies?: boolean
+  exclude_reblogs?: boolean
+} = {}) {
+  return http.get<mastodonentities.Status[]>(patchApiUri(`/api/v1/accounts/${id}/statuses`), { params })
+}
+
+async function fetchAccountFollowers (id: string, params: { limit?: number } = {}) {
+  return http.get<mastodonentities.Account[]>(patchApiUri(`/api/v1/accounts/${id}/followers`), { params })
+}
+
+async function fetchAccountFollowing (id: string, params: { limit?: number } = {}) {
+  return http.get<mastodonentities.Account[]>(patchApiUri(`/api/v1/accounts/${id}/following`), { params })
+}
+
 async function fetchAccountInfoById () {
 
 }
@@ -51,6 +74,10 @@ async function unFollowAccountById (id: string) {
 }
 
 export {
+  fetchAccountById,
+  fetchAccountStatuses,
+  fetchAccountFollowers,
+  fetchAccountFollowing,
   fetchAccountInfoById,
   fetchCurrentUserAccountInfo,
   updateUserAccountInfo,

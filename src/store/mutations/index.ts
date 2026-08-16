@@ -3,6 +3,7 @@ import timelinesMutations from './timelines'
 import notificationsMutations from './notifications'
 import appStatusMutations from './appstatus'
 import circlesMutations from './circles'
+import accountsMutations from './accounts'
 import { mastodonentities } from '@/interface'
 import { formatHtml, formatAccountDisplayName } from '@/util'
 import { MutationTree } from ".."
@@ -136,18 +137,13 @@ const mutations: MutationTree = {
     })
   },
 
-  updateCardMap (state, newCardMap) {
-    Object.keys(newCardMap).forEach(statusId => {
-      Vue.set(state.cardMap, statusId, newCardMap[statusId])
-    })
-  },
-
   ...oAuthInfoMutations,
   ...timelinesMutations,
   ...statusesMutations,
   ...appStatusMutations,
   ...notificationsMutations,
-  ...circlesMutations
+  ...circlesMutations,
+  ...accountsMutations
 }
 
 export default mutations

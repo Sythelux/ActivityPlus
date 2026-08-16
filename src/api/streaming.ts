@@ -79,10 +79,12 @@ export const createWS = (streamType: StreamType, type: string, listener: Listene
       node.listeners.delete(listener) // leave a hole in array
 
       if (node.listeners.size <= 0) {
-        socket!.send(JSON.stringify({
-          type: "unsubscribe",
-          ...streamType
-        }))
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({
+            type: "unsubscribe",
+            ...streamType
+          }))
+        }
         node.listeners = null
         // FIXME: close web socket ?
       }

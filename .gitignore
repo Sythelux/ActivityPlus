@@ -54,6 +54,17 @@ node_modules/
 # production
 /dist
 
+# SvelteKit
+.svelte-kit/
+/build
+
+# Reference material (prior iterations / upstream source, never commit)
+/Ref/
+
+# macOS
+.DS_Store
+*.DS_Store
+
 # Editor directories and files
 .idea
 .vscode

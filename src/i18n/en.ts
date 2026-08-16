@@ -133,6 +133,24 @@ const circles = {
   [I18nTags.circles.family]: 'Family'
 }
 
+const profile = {
+  [I18nTags.profile.posts]: 'Posts',
+  [I18nTags.profile.replies]: 'Replies',
+  [I18nTags.profile.media]: 'Media',
+  [I18nTags.profile.about]: 'About',
+  [I18nTags.profile.follow]: 'Follow',
+  [I18nTags.profile.following]: 'Following',
+  [I18nTags.profile.unfollow]: 'Unfollow',
+  [I18nTags.profile.blocked]: 'Blocked',
+  [I18nTags.profile.muted]: 'Muted',
+  [I18nTags.profile.posts_label]: 'posts',
+  [I18nTags.profile.followers_label]: 'followers',
+  [I18nTags.profile.following_label]: 'following',
+  [I18nTags.profile.pinned_posts]: 'Pinned posts',
+  [I18nTags.profile.joined]: 'Joined',
+  [I18nTags.profile.edit_profile]: 'Edit Profile'
+}
+
 export default {
   ...oauth,
   ...common,
@@ -142,5 +160,6 @@ export default {
   ...settings,
   ...postStatusDialog,
   ...notifications,
-  ...circles
+  ...circles,
+  ...profile
 }

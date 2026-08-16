@@ -44,7 +44,7 @@
         v-html="status.content"></mu-card-text>
 
       <div v-if="!status.reblog && hasLinkCardInfo" class="full-reply-link-preview-area">
-        <link-preview-panel :cardInfo="cardMap[status.id]" />
+        <link-preview-panel :cardInfo="status.card" />
       </div>
 
       <div class="full-reply-attachment-area">
@@ -113,7 +113,6 @@ class FullReplyListItem extends Vue {
 
   @Prop() status: mastodonentities.Status
 
-  @State('cardMap') cardMap
   @State('currentUserAccount') currentUserAccount: mastodonentities.AuthenticatedAccount
 
   @Action('updateFavouriteStatusById') updateFavouriteStatusById
@@ -133,9 +132,9 @@ class FullReplyListItem extends Vue {
   youtubeVideoIFrameHeight = 0
 
   get hasLinkCardInfo () {
-    return this.cardMap[this.status.id]
-      && (Object.keys(this.cardMap[this.status.id]).length !== 0)
-      && this.cardMap[this.status.id].type === 'link'
+    return this.status.card
+      && (Object.keys(this.status.card).length !== 0)
+      && this.status.card.type === 'link'
   }
 
   mounted () {

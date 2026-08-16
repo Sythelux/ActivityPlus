@@ -111,6 +111,8 @@ export namespace mastodonentities {
     language?: string
     // Whether this is the pinned status for the account that posted it
     pinned?: boolean
+    // Preview card for links included within status content
+    card?: Card | null
   }
 
   export interface Context {

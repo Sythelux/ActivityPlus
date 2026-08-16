@@ -21,13 +21,13 @@
 
       <div v-if="!status.reblog && hasLinkCardInfo" class="main-link-preview-area">
         <mu-divider class="link-preview-divider" />
-        <link-preview-panel :cardInfo="cardMap[status.id]" />
+        <link-preview-panel :cardInfo="status.card" />
       </div>
 
       <mu-divider v-if="!status.media_attachments.length" />
 
       <div v-if="!status.reblog" class="main-attachment-area">
-        <media-panel :mediaList="status.media_attachments" :cardInfo="mainStatusCardInfo"
+        <media-panel :mediaList="status.media_attachments" :cardInfo="status.card"
           :sensitive="status.sensitive" />
       </div>
 
@@ -44,12 +44,12 @@
 
         <div v-if="reblogHasLinkCardInfo" class="main-link-preview-area">
           <mu-divider class="link-preview-divider" />
-          <link-preview-panel :cardInfo="cardMap[status.reblog.id]" />
+          <link-preview-panel :cardInfo="status.reblog.card" />
         </div>
 
         <div class="reblog-attachment-area">
           <media-panel :mediaList="status.reblog.media_attachments"
-            :cardInfo="cardMap[status.reblog.id]" :sensitive="status.reblog.sensitive" />
+            :cardInfo="status.reblog.card" :sensitive="status.reblog.sensitive" />
         </div>
       </div>
 
@@ -122,7 +122,6 @@ class StatusCard extends Vue {
 
   @State('contextMap') contextMap
   @State('statusMap') statusMap
-  @State('cardMap') cardMap
   @State('currentUserAccount') currentUserAccount: mastodonentities.AuthenticatedAccount
   @State('appStatus') appStatus
 
@@ -158,7 +157,7 @@ class StatusCard extends Vue {
   }
 
   get mainStatusCardInfo (): mastodonentities.Card {
-    return this.cardMap[this.status.id]
+    return this.status.card || null
   }
 
   get hasLinkCardInfo () {
@@ -169,9 +168,9 @@ class StatusCard extends Vue {
 
   get reblogHasLinkCardInfo () {
     return this.status.reblog &&
-      this.cardMap[this.status.reblog.id] &&
-      (Object.keys(this.cardMap[this.status.reblog.id]).length !== 0) &&
-      this.cardMap[this.status.reblog.id].type === StatusCardTypes.LINK
+      this.status.reblog.card &&
+      (Object.keys(this.status.reblog.card).length !== 0) &&
+      this.status.reblog.card.type === StatusCardTypes.LINK
   }
 
   get shouldShowContentWhileSpoilerExists () {

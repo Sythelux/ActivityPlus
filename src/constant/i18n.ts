@@ -147,5 +147,23 @@ export const I18nTags = {
     removeFromCircle: 'circles_removeFromCircle',
     friends: 'circles_friends',
     family: 'circles_family'
+  },
+
+  profile: {
+    posts: 'profile_posts',
+    replies: 'profile_replies',
+    media: 'profile_media',
+    about: 'profile_about',
+    follow: 'profile_follow',
+    following: 'profile_following',
+    unfollow: 'profile_unfollow',
+    blocked: 'profile_blocked',
+    muted: 'profile_muted',
+    posts_label: 'profile_posts_label',
+    followers_label: 'profile_followers_label',
+    following_label: 'profile_following_label',
+    pinned_posts: 'profile_pinned_posts',
+    joined: 'profile_joined',
+    edit_profile: 'profile_edit_profile'
   }
 }

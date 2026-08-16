@@ -154,15 +154,12 @@ export default defineComponent({
     ...mapMutations(['updateTags']),
     ...mapActions(['updateTimeLineStatuses', 'fetchCircles']),
     onProfileClick() {
-      // todo
-      // this.$router.push({
-      //   name: 'accounts',
-      //   params: {
-      //     accountId: this.currentUserAccount.id
-      //   }
-      // })
-
-      return window.open(this.currentUserAccount.url, '_blank')
+      this.$router.push({
+        name: 'accounts',
+        params: {
+          accountId: this.currentUserAccount.id
+        }
+      })
     },
     async onBaseRouteItemClick (targetPath: string) {
       const clickedRouterValue = ({

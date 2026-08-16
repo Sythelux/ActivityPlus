@@ -101,7 +101,12 @@ class CardHeader extends Vue {
   }
 
   onCheckUserAccountPage () {
-    window.open(this.status.account.url, "_blank")
+    this.$router.push({
+      name: 'accounts',
+      params: {
+        accountId: this.status.account.id
+      }
+    })
   }
 
   onCheckStatusInSinglePage () {

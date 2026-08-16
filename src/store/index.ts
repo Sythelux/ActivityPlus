@@ -90,6 +90,12 @@ const state = {
     [listId: string]: mastodonentities.Account[]
   },
 
+  profileAccount: null as mastodonentities.Account | null,
+
+  profileStatuses: [] as string[],
+
+  pinnedStatuses: [] as string[],
+
   appStatus: {
     documentWidth: window.innerWidth,
 

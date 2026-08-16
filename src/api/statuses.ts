@@ -84,10 +84,6 @@ async function unMuteStatusById (id: string) {
   return http.post(patchApiUri(`/api/v1/statuses/${id}/unmute`))
 }
 
-async function getStatusCardInfoById (id: string) {
-  return http.get<mastodonentities.Card>(patchApiUri(`/api/v1/statuses/${id}/card`))
-}
-
 export {
   getStatusById,
   postStatus,
@@ -100,6 +96,5 @@ export {
   unReblogStatusById,
   deleteStatusById,
   muteStatusById,
-  unMuteStatusById,
-  getStatusCardInfoById
+  unMuteStatusById
 }

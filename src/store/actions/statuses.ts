@@ -25,7 +25,6 @@ const statuses: ActionTree = {
       const result = await api.statuses.getStatusById(statusId)
       commit('updateStatusMap', { [statusId]: result.data })
       dispatch('updateContextMap', statusId)
-      dispatch('updateCardMap', statusId)
     } catch (e) {
       throw new Error(e)
     }
@@ -84,19 +83,6 @@ const statuses: ActionTree = {
     }
   },
 
-  async updateCardMap (store, statusId: string) {
-    const targetStatus = store.state.statusMap[statusId]
-
-    if (store.state.cardMap[statusId]) return
-
-    try {
-      const result = await api.statuses.getStatusCardInfoById(statusId)
-      store.commit('updateCardMap', { [statusId]: result.data })
-    } catch (e) {
-
-    }
-  },
-
   async postStatus ({ commit, dispatch }, { formData, mainStatusId }: {
     formData: postStatusFormData
     mainStatusId: string
@@ -118,7 +104,6 @@ const statuses: ActionTree = {
 
       // update status map
       commit('updateStatusMap', { [result.data.id]: result.data })
-      dispatch('updateCardMap', result.data.id)
     } catch (e) {
       throw new Error(e)
     }
