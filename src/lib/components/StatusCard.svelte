@@ -11,6 +11,7 @@
 	const content = $derived(sanitizeHtml(target.content));
 	const acct = $derived(target.account.acct);
 	const avatar = $derived(target.account.avatar);
+	const profileHref = $derived(`/accounts/${encodeURIComponent(target.account.acct)}`);
 	const createdAt = $derived(formatTime(target.created_at));
 
 	function formatTime(iso: string): string {
@@ -36,8 +37,8 @@
 	<div class="status-header">
 		<img class="avatar" src={avatar} alt="" />
 		<div class="status-meta">
-			<span class="display-name">{@html displayName}</span>
-			<span class="acct">@{acct}</span>
+			<a class="display-name" href={profileHref}>{@html displayName}</a>
+			<a class="acct" href={profileHref}>@{acct}</a>
 		</div>
 		<time class="created-at" datetime={target.created_at}>{createdAt}</time>
 	</div>
@@ -118,9 +119,15 @@
 		line-height: 1.2;
 		color: var(--text);
 	}
+	.display-name:hover {
+		text-decoration: none;
+	}
 	.acct {
 		color: var(--secondary-text);
 		font-size: 0.85rem;
+	}
+	.acct:hover {
+		text-decoration: none;
 	}
 	.created-at {
 		color: var(--secondary-text);

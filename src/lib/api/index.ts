@@ -27,3 +27,49 @@ export async function getHomeTimeline(): Promise<Entity.Status[]> {
 	const res = await client.getHomeTimeline();
 	return res.data;
 }
+
+/**
+ * Resolve a fediverse handle (`acct`, e.g. `user@instance` or `user`) to an
+ * `Entity.Account`. Uses megalodon's account search with `resolve: true` so
+ * remote handles are looked up across the network. Picks the exact acct match
+ * when the search returns several candidates, falling back to the first hit.
+ */
+export async function getAccountByAcct(acct: string): Promise<Entity.Account> {
+	const client = createClient();
+	const normalized = acct.startsWith('@') ? acct.slice(1) : acct;
+	const res = await client.searchAccount(normalized, { resolve: true, limit: 10 });
+	const matches = res.data;
+	if (!matches || matches.length === 0) {
+		throw new Error(`Account @${normalized} was not found.`);
+	}
+	const exact = matches.find((a) => a.acct.toLowerCase() === normalized.toLowerCase());
+	return exact ?? matches[0];
+}
+
+/** Fetch an account's own statuses (its posts), newest first. */
+export async function getAccountStatuses(accountId: string): Promise<Entity.Status[]> {
+	const client = createClient();
+	const res = await client.getAccountStatuses(accountId, { exclude_replies: false, limit: 40 });
+	return res.data;
+}
+
+/** Fetch the relationship between the signed-in user and an account. */
+export async function getRelationship(accountId: string): Promise<Entity.Relationship> {
+	const client = createClient();
+	const res = await client.getRelationship(accountId);
+	return res.data;
+}
+
+/** Follow an account. Returns the updated relationship. */
+export async function followAccount(accountId: string): Promise<Entity.Relationship> {
+	const client = createClient();
+	const res = await client.followAccount(accountId);
+	return res.data;
+}
+
+/** Unfollow an account. Returns the updated relationship. */
+export async function unfollowAccount(accountId: string): Promise<Entity.Relationship> {
+	const client = createClient();
+	const res = await client.unfollowAccount(accountId);
+	return res.data;
+}

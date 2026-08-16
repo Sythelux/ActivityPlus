@@ -1,0 +1,384 @@
+<script lang="ts">
+	import { browser } from '$app/environment';
+	import { page } from '$app/state';
+	import type { Entity } from 'megalodon';
+	import { auth } from '$lib/stores/auth';
+	import {
+		getAccountByAcct,
+		getAccountStatuses,
+		getRelationship,
+		followAccount,
+		unfollowAccount
+	} from '$lib/api';
+	import { sanitizeHtml } from '$lib/sanitize';
+	import StatusCard from '$lib/components/StatusCard.svelte';
+
+	const acct = $derived((page.params.acct ?? '').replace(/^@/, ''));
+	const isAuthenticated = $derived(Boolean($auth.accessToken));
+
+	let account = $state<Entity.Account | null>(null);
+	let statuses = $state<Entity.Status[]>([]);
+	let relationship = $state<Entity.Relationship | null>(null);
+	let loading = $state(false);
+	let error = $state<string | null>(null);
+	let followBusy = $state(false);
+	let followError = $state<string | null>(null);
+
+	const isCurrentUser = $derived(
+		Boolean(account && $auth.currentUserAccount && account.id === $auth.currentUserAccount.id)
+	);
+	const displayName = $derived(account ? sanitizeHtml(account.display_name || account.username) : '');
+	const note = $derived(account ? sanitizeHtml(account.note) : '');
+
+	$effect(() => {
+		if (!browser || !isAuthenticated || !acct) return;
+
+		let cancelled = false;
+		loading = true;
+		error = null;
+		account = null;
+		statuses = [];
+		relationship = null;
+
+		(async () => {
+			try {
+				const acc = await getAccountByAcct(acct);
+				if (cancelled) return;
+				account = acc;
+
+				const [posts, rel] = await Promise.all([
+					getAccountStatuses(acc.id),
+					acc.id !== $auth.currentUserAccount?.id
+						? getRelationship(acc.id).catch(() => null)
+						: Promise.resolve(null)
+				]);
+				if (cancelled) return;
+				statuses = posts;
+				relationship = rel;
+			} catch (err: unknown) {
+				if (cancelled) return;
+				error = err instanceof Error ? err.message : `Failed to load @${acct}.`;
+			} finally {
+				if (!cancelled) loading = false;
+			}
+		})();
+
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	function formatNumber(n: number): string {
+		if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+		if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+		return n.toString();
+	}
+
+	function formatJoinDate(iso: string): string {
+		return new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(
+			new Date(iso)
+		);
+	}
+
+	async function toggleFollow(): Promise<void> {
+		if (!account || followBusy) return;
+		followBusy = true;
+		followError = null;
+		try {
+			relationship = relationship?.following
+				? await unfollowAccount(account.id)
+				: await followAccount(account.id);
+		} catch (err: unknown) {
+			followError = err instanceof Error ? err.message : 'Could not update follow status.';
+		} finally {
+			followBusy = false;
+		}
+	}
+</script>
+
+<svelte:head>
+	<title>{account ? `${account.display_name || account.username}, Cuckoo.Plus` : 'Profile, Cuckoo.Plus'}</title>
+</svelte:head>
+
+<header class="app-header primary-theme-bg-color">
+	<div class="app-header-inner">
+		<h1 class="app-brand">Cuckoo.Plus</h1>
+		<a class="back" href="/">Home</a>
+	</div>
+</header>
+
+<main class="profile">
+	{#if !isAuthenticated}
+		<div class="status-hint">Sign in to view profiles.</div>
+	{:else if loading}
+		<p class="status-hint">Loading @{acct}…</p>
+	{:else if error}
+		<p class="status-hint error">{error}</p>
+	{:else if account}
+		<div class="profile-header dialog-theme-bg-color">
+			{#if account.header}
+				<div class="profile-cover" style:background-image="url({account.header})"></div>
+			{/if}
+
+			<div class="profile-banner-content">
+				<div class="profile-avatar-section">
+					<img class="profile-avatar" src={account.avatar} alt={account.username} />
+				</div>
+
+				<div class="profile-name-row">
+					<div class="profile-name-info">
+						<span class="profile-display-name">{@html displayName}</span>
+						{#if account.bot}<span class="badge">bot</span>{/if}
+					</div>
+					<div class="profile-handle">@{account.acct}</div>
+					<div class="profile-stats">
+						<span class="profile-stat"><strong>{formatNumber(account.statuses_count)}</strong> posts</span>
+						<span class="stat-separator">·</span>
+						<span class="profile-stat"><strong>{formatNumber(account.following_count)}</strong> following</span>
+						<span class="stat-separator">·</span>
+						<span class="profile-stat"><strong>{formatNumber(account.followers_count)}</strong> followers</span>
+					</div>
+				</div>
+
+				<div class="profile-actions">
+					{#if !isCurrentUser}
+						<button
+							class="follow-btn primary-theme-bg-color"
+							onclick={toggleFollow}
+							disabled={followBusy}
+						>
+							{followBusy ? '…' : relationship?.following ? 'Following' : 'Follow'}
+						</button>
+						{#if followError}
+							<span class="follow-error">{followError}</span>
+						{/if}
+					{/if}
+				</div>
+			</div>
+
+			{#if account.note || (account.fields && account.fields.length > 0) || account.created_at}
+				<div class="profile-bio-section">
+					{#if account.note}
+						<div class="profile-bio">{@html note}</div>
+					{/if}
+					{#if account.fields && account.fields.length > 0}
+						<div class="profile-fields">
+							{#each account.fields as field (field.name)}
+								<div class="profile-field">
+									<span class="profile-field-name">{field.name}</span>
+									<span class="profile-field-value">{@html sanitizeHtml(field.value)}</span>
+								</div>
+							{/each}
+						</div>
+					{/if}
+					{#if account.created_at}
+						<div class="profile-joined">Joined {formatJoinDate(account.created_at)}</div>
+					{/if}
+				</div>
+			{/if}
+		</div>
+
+		<section class="profile-content">
+			{#if statuses.length === 0}
+				<p class="status-hint">No posts yet.</p>
+			{:else}
+				<div class="timeline">
+					{#each statuses as status (status.id)}
+						<StatusCard {status} />
+					{/each}
+				</div>
+			{/if}
+		</section>
+	{/if}
+</main>
+
+<style>
+	.app-header {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.2);
+	}
+	.app-header-inner {
+		max-width: 720px;
+		margin: 0 auto;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 12px 20px;
+	}
+	.app-brand {
+		margin: 0;
+		font-size: 18px;
+		font-weight: 700;
+		line-height: 1.2;
+	}
+	.back {
+		color: #fff;
+		font-weight: 600;
+	}
+	.profile {
+		max-width: 720px;
+		margin: 0 auto;
+		padding: 20px;
+	}
+	.profile-header {
+		border: 1px solid var(--border-color, #e0e0e0);
+		border-radius: 8px;
+		overflow: hidden;
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
+		margin-bottom: 16px;
+	}
+	.profile-cover {
+		height: 200px;
+		background-size: cover;
+		background-position: center;
+	}
+	.profile-banner-content {
+		padding: 0 16px 16px;
+		margin-top: -48px;
+		position: relative;
+	}
+	.profile-avatar-section {
+		display: inline-block;
+		background: var(--card-bg);
+		border-radius: 50%;
+		padding: 4px;
+	}
+	.profile-avatar {
+		width: 96px;
+		height: 96px;
+		border-radius: 50%;
+		border: 4px solid var(--card-bg);
+		display: block;
+	}
+	.profile-name-row {
+		margin-top: 8px;
+	}
+	.profile-name-info {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+	.profile-display-name {
+		font-size: 24px;
+		font-weight: 600;
+		color: var(--text);
+	}
+	.badge {
+		font-size: 0.75rem;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		color: var(--alternate-text);
+		background: var(--primary);
+		border-radius: 4px;
+		padding: 2px 6px;
+	}
+	.profile-handle {
+		color: var(--secondary-text);
+		font-size: 0.95rem;
+	}
+	.profile-stats {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px;
+		margin-top: 4px;
+		font-size: 14px;
+		color: var(--secondary-text);
+	}
+	.profile-stat strong {
+		color: var(--text);
+		font-weight: 600;
+	}
+	.stat-separator {
+		color: var(--disabled);
+	}
+	.profile-actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 12px;
+	}
+	.follow-btn {
+		border: none;
+		border-radius: 4px;
+		padding: 8px 20px;
+		color: var(--alternate-text);
+		font-family: var(--font-family);
+		font-size: 14px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.follow-btn:disabled {
+		opacity: 0.6;
+		cursor: default;
+	}
+	.follow-error {
+		color: var(--error);
+		font-size: 13px;
+	}
+	.profile-bio-section {
+		border-top: 1px solid var(--border-color, #e0e0e0);
+		padding: 16px;
+	}
+	.profile-bio {
+		font-size: 14px;
+		color: var(--text);
+		margin-bottom: 12px;
+		line-height: 1.5;
+	}
+	.profile-bio :global(a) {
+		color: var(--secondary);
+	}
+	.profile-fields {
+		margin-bottom: 12px;
+	}
+	.profile-field {
+		display: flex;
+		margin-bottom: 8px;
+		flex-wrap: wrap;
+	}
+	.profile-field-name {
+		font-weight: 600;
+		margin-right: 8px;
+		color: var(--text);
+	}
+	.profile-field-value {
+		color: var(--secondary-text);
+	}
+	.profile-field-value :global(a) {
+		color: var(--secondary);
+	}
+	.profile-joined {
+		font-size: 13px;
+		color: var(--secondary-text);
+		margin-top: 8px;
+	}
+	.profile-content {
+		padding: 0;
+	}
+	.timeline {
+		max-width: 640px;
+	}
+	.status-hint {
+		color: var(--secondary-text);
+	}
+	.status-hint.error {
+		color: var(--error);
+	}
+	@media (max-width: 600px) {
+		.profile-cover {
+			height: 150px;
+		}
+		.profile-display-name {
+			font-size: 20px;
+		}
+		.profile-avatar {
+			width: 72px;
+			height: 72px;
+		}
+	}
+</style>
