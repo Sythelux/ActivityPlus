@@ -28,6 +28,13 @@ export async function getHomeTimeline(): Promise<Entity.Status[]> {
 	return res.data;
 }
 
+/** Convenience: fetch the authenticated user's notifications, newest first. */
+export async function getNotifications(): Promise<Entity.Notification[]> {
+	const client = createClient();
+	const res = await client.getNotifications({ limit: 40 });
+	return res.data;
+}
+
 /**
  * Resolve a fediverse handle (`acct`, e.g. `user@instance` or `user`) to an
  * `Entity.Account`. Uses megalodon's account search with `resolve: true` so

@@ -62,6 +62,7 @@
 					<span class="user">{currentUser.display_name || currentUser.acct}</span>
 				{/if}
 				<span class="server">on {serverName}</span>
+				<a class="nav-link" href="/notifications">Notifications</a>
 				<button class="logout" onclick={logout}>Log out</button>
 			</div>
 		{:else}
@@ -139,6 +140,13 @@
 	}
 	.logout:hover {
 		background: rgba(255, 255, 255, 0.3);
+	}
+	.nav-link {
+		color: #fff;
+		font-weight: 600;
+	}
+	.nav-link:hover {
+		text-decoration: underline;
 	}
 	.signin {
 		color: #fff;
