@@ -7,6 +7,7 @@
 	import { auth } from '$lib/stores/auth';
 	import { getHomeTimeline, getLocalTimeline, getPublicTimeline } from '$lib/api';
 	import StatusCard from '$lib/components/StatusCard.svelte';
+	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
 	import {
 		STATUS_CARD_MAX_WIDTH,
 		STATUS_CARD_MIN_WIDTH,
@@ -31,6 +32,8 @@
 	let statuses: Entity.Status[] = $state([]);
 	let loading: boolean = $state(false);
 	let error: string | null = $state(null);
+
+	let composeOpen = $state(false);
 
 	let containerEl = $state<HTMLDivElement | null>(null);
 	let documentWidth: number = $state(0);
@@ -162,7 +165,20 @@
 		<p class="status-hint">{labels[kind].empty}</p>
 	{:else}
 		<div class="status-cards-container" style={containerStyle} bind:this={containerEl}>
-			<div class="status-card-container post-status-stamp-card dialog-theme-bg-color" style={cardStyle}>
+			<div
+				class="status-card-container post-status-stamp-card dialog-theme-bg-color"
+				style={cardStyle}
+				role="button"
+				tabindex="0"
+				aria-label="What's on your mind?"
+				onclick={() => (composeOpen = true)}
+				onkeydown={(e) => {
+					if (e.key === 'Enter' || e.key === ' ') {
+						e.preventDefault();
+						composeOpen = true;
+					}
+				}}
+			>
 				<div class="stamp-left">
 					{#if currentUser}
 						<img class="stamp-avatar" src={currentUser.avatar} alt="" />
@@ -186,6 +202,8 @@
 		</div>
 	{/if}
 </main>
+
+<ComposeDialog open={composeOpen} onclose={() => (composeOpen = false)} />
 
 <style>
 	.timeline {
@@ -212,6 +230,13 @@
 		align-items: center;
 		justify-content: space-between;
 		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
+	}
+	.post-status-stamp-card:focus-visible {
+		outline: 2px solid var(--secondary);
+		outline-offset: 1px;
+	}
+	.post-status-stamp-card:hover {
+		box-shadow: 0 1px 6px 0 rgba(0, 0, 0, 0.22);
 	}
 	.stamp-left {
 		display: flex;

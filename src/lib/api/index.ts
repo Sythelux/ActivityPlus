@@ -74,6 +74,30 @@ export async function getAccountStatuses(accountId: string): Promise<Entity.Stat
 	return res.data;
 }
 
+/**
+ * Publish a new status (toot) as the signed-in user.
+ * Ported from the old `postStatus` Vuex action (src.bak/store/actions.ts)
+ * the compose dialog calls this with the drafted text + visibility.
+ */
+export async function postStatus(params: {
+	status: string;
+	visibility: Entity.StatusVisibility;
+	spoiler_text?: string;
+	sensitive?: boolean;
+	media_ids?: string[];
+	in_reply_to_id?: string;
+}): Promise<Entity.Status> {
+	const client = createClient();
+	const res = await client.postStatus(params.status, {
+		visibility: params.visibility,
+		spoiler_text: params.spoiler_text,
+		sensitive: params.sensitive,
+		media_ids: params.media_ids,
+		in_reply_to_id: params.in_reply_to_id
+	});
+	return res.data as Entity.Status;
+}
+
 /** Fetch the relationship between the signed-in user and an account. */
 export async function getRelationship(accountId: string): Promise<Entity.Relationship> {
 	const client = createClient();
