@@ -100,13 +100,6 @@
 	<title>{account ? `${account.display_name || account.username}, Cuckoo.Plus` : 'Profile, Cuckoo.Plus'}</title>
 </svelte:head>
 
-<header class="app-header primary-theme-bg-color">
-	<div class="app-header-inner">
-		<h1 class="app-brand">Cuckoo.Plus</h1>
-		<a class="back" href="/">Home</a>
-	</div>
-</header>
-
 <main class="profile">
 	{#if !isAuthenticated}
 		<div class="status-hint">Sign in to view profiles.</div>
@@ -193,31 +186,7 @@
 </main>
 
 <style>
-	.app-header {
-		position: sticky;
-		top: 0;
-		z-index: 10;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.2);
-	}
-	.app-header-inner {
-		max-width: 720px;
-		margin: 0 auto;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-		padding: 12px 20px;
-	}
-	.app-brand {
-		margin: 0;
-		font-size: 18px;
-		font-weight: 700;
-		line-height: 1.2;
-	}
-	.back {
-		color: #fff;
-		font-weight: 600;
-	}
+	/* The global top bar (layout) replaces the old per-page header. */
 	.profile {
 		max-width: 720px;
 		margin: 0 auto;

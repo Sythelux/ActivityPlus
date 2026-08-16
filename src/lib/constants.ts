@@ -5,8 +5,14 @@
 export const STATUS_CARD_MAX_WIDTH = 530;
 export const STATUS_CARD_MIN_WIDTH = 356;
 export const TIMELINE_WATER_FALL_GUTTER = 24;
-export const DRAWER_DESKTOP_WIDTH = 290;
-export const DRAWER_MOBILE_WIDTH = 300;
+
+/**
+ * Desktop width of the left menu bar, aligned to the reference layout's 256px
+ * sidebar (`Ref/stitch_duplicate_of_fedi/post_composer/code.html`, `w-64`).
+ * The layout CSS mirrors this value (see `src/routes/+layout.svelte`); the
+ * timeline waterfall no longer reads it, it measures its own container.
+ */
+export const MENU_BAR_DESKTOP_WIDTH = 256;
 
 /** Fallback cap for the masonry multi-line column count. */
 export const TIMELINE_MAX_COLUMNS = 3;

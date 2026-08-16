@@ -12,7 +12,6 @@
 		STATUS_CARD_MAX_WIDTH,
 		STATUS_CARD_MIN_WIDTH,
 		TIMELINE_WATER_FALL_GUTTER,
-		DRAWER_DESKTOP_WIDTH,
 		TIMELINE_MAX_COLUMNS
 	} from '$lib/constants';
 
@@ -42,11 +41,15 @@
 	let composeOpen = $state(false);
 
 	let containerEl = $state<HTMLDivElement | null>(null);
-	let documentWidth: number = $state(0);
+	// The waterfall measures the ACTUAL width of its own wrapper (the timeline
+	// root), not `documentWidth - drawer`: the shell now centers a max-width
+	// container, and the masonry must fit inside it. The root element is a
+	// plain block whose width tracks the centered container, so measuring it
+	// gives the true available width regardless of drawer/sidebar geometry.
+	let rootEl = $state<HTMLElement | null>(null);
+	let containerWidth: number = $state(0);
 
-	const contentAreaWidth = $derived(
-		browser ? Math.max(documentWidth - DRAWER_DESKTOP_WIDTH, 0) : 0
-	);
+	const contentAreaWidth = $derived(containerWidth);
 
 	// --- Waterfall geometry (ported from src.bak/pages/timelines/index.vue) ---
 	function getFitStatusWidth(containerWidth: number, lineCount: number): number {
@@ -86,14 +89,19 @@
 	);
 	// --- end waterfall geometry ---
 
+	// Measure the timeline root on mount and whenever it resizes (window
+	// resize, sidebar/menu changes, font zoom…). ResizeObserver on the
+	// UNCONSTRAINED root element, the grid container's own width is derived
+	// from this measurement, so observing the grid itself would loop.
 	$effect(() => {
-		if (!browser) return;
-		if (documentWidth === 0) documentWidth = window.innerWidth;
-		const onResize = () => {
-			documentWidth = window.innerWidth;
+		if (!browser || !rootEl) return;
+		const measure = () => {
+			containerWidth = rootEl?.getBoundingClientRect().width ?? 0;
 		};
-		window.addEventListener('resize', onResize);
-		return () => window.removeEventListener('resize', onResize);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(rootEl);
+		return () => observer.disconnect();
 	});
 
 	// Re-instantiate masonry whenever its dependencies change (items appear,
@@ -165,7 +173,7 @@
 	});
 </script>
 
-<main class="timeline">
+<main class="timeline" bind:this={rootEl}>
 	{#if !isAuthenticated}
 		<div class="welcome dialog-theme-bg-color">
 			<p class="welcome-text">Sign in with your Fediverse server to get started.</p>

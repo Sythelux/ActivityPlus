@@ -7,8 +7,9 @@
 	import NotificationCard from '$lib/components/NotificationCard.svelte';
 
 	/**
-	 * The bell button + notifications popover for the sidebar, ported from the
-	 * old Vue `NotificationPanel.vue` / `Notifications/index.vue`.
+	 * The bell button + notifications popover for the top bar (it lives next
+	 * to the user's avatar in the fixed header), ported from the old Vue
+	 * `NotificationPanel.vue` / `Notifications/index.vue`.
 	 *
 	 * - Clicking the bell opens a the old network-style panel anchored under it with
 	 *   the latest ~20 notifications (fetched fresh on open).
