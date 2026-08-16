@@ -17,6 +17,14 @@ export const load: Load = ({ url }) => {
 	if (typeof window === 'undefined') return;
 
 	const isLoginRoute = url.pathname === '/login';
+	const hasOAuthCode = url.searchParams.has('code');
+
+	// A URL carrying a pending OAuth code is a callback: never bounce it (that
+	// would drop the code), send it to /login where the code is exchanged.
+	if (!get(auth).accessToken && !isLoginRoute && hasOAuthCode) {
+		throw redirect(302, `/login?${url.searchParams.toString()}`);
+	}
+
 	if (!get(auth).accessToken && !isLoginRoute) {
 		throw redirect(302, '/login');
 	}

@@ -123,7 +123,7 @@ function createAuthStore() {
 			const client = generator('mastodon', state.mastodonServerUri);
 			const appData: OAuth.AppData = await client.registerApp(CLIENT_NAME, {
 				scopes: SCOPES,
-				redirect_uris: location.origin
+				redirect_uris: `${location.origin}/login`
 			});
 			const next: OAuthState = {
 				...state,
@@ -146,7 +146,7 @@ function createAuthStore() {
 				state.clientId,
 				state.clientSecret,
 				code,
-				location.origin
+				`${location.origin}/login`
 			);
 			const next: OAuthState = {
 				...state,
