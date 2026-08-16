@@ -1,0 +1,172 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { get } from 'svelte/store';
+	import { auth } from '$lib/stores/auth';
+	import { createClient } from '$lib/api';
+
+	const DEFAULT_SERVER_URI = 'https://mastodon.social';
+
+	// Reuse the server URI already persisted from a previous session.
+	let serverUri = $state(get(auth).mastodonServerUri || DEFAULT_SERVER_URI);
+	let loading = $state(false);
+	let error = $state('');
+
+	function errorMessage(e: unknown): string {
+		if (e instanceof Error && e.message) return e.message;
+		return 'Something went wrong. Please try again.';
+	}
+
+	/**
+	 * Handle the OAuth redirect: the login page reloads with `?code=...` after
+	 * the server authorizes the app. Exchange the code for a token, load the
+	 * authenticated account, and move on to the home timeline.
+	 */
+	async function handleRedirect(code: string) {
+		loading = true;
+		error = '';
+		// Drop the code from the URL so a refresh won't re-exchange a spent code.
+		history.replaceState({}, '', '/login');
+		try {
+			await auth.fetchAccessToken(code);
+			const client = createClient();
+			const account = await client.verifyAccountCredentials();
+			auth.setCurrentUserAccount(account.data);
+			await goto('/');
+		} catch (e) {
+			error = errorMessage(e);
+		} finally {
+			loading = false;
+		}
+	}
+
+	onMount(() => {
+		const code = new URLSearchParams(location.search).get('code');
+		if (code) {
+			void handleRedirect(code);
+		}
+	});
+
+	/**
+	 * Register this app against the chosen server and send the browser to the
+	 * server's authorization page.
+	 */
+	async function onSubmit() {
+		const uri = serverUri.trim();
+		if (!uri) {
+			error = 'Please enter a server URL.';
+			return;
+		}
+		loading = true;
+		error = '';
+		try {
+			auth.setServerUri(uri);
+			const authorizeUrl = await auth.registerApplication();
+			if (!authorizeUrl) throw new Error('The server did not return an authorization URL.');
+			// Redirect away; the page reloads with `?code=` on return.
+			window.location.href = authorizeUrl;
+		} catch (e) {
+			error = errorMessage(e);
+			loading = false;
+		}
+	}
+</script>
+
+<svelte:head>
+	<title>Sign in, Cuckoo.Plus</title>
+</svelte:head>
+
+<section class="login">
+	<div class="login-card">
+		<h1 class="login-brand">Cuckoo.Plus</h1>
+		<p class="login-hint">Sign in with your Fediverse account.</p>
+
+		{#if loading}
+			<p class="login-status">Please wait…</p>
+		{:else if error}
+			<p class="login-error" role="alert">{error}</p>
+		{/if}
+
+		<form onsubmit={(e) => { e.preventDefault(); void onSubmit(); }}>
+			<label for="server-uri">Your server URL</label>
+			<input
+				id="server-uri"
+				type="url"
+				placeholder="https://mastodon.social"
+				bind:value={serverUri}
+				disabled={loading}
+			/>
+			<button type="submit" disabled={loading}>Sign in</button>
+		</form>
+	</div>
+</section>
+
+<style>
+	.login {
+		min-height: 100vh;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 20px;
+	}
+
+	.login-card {
+		width: 100%;
+		max-width: 360px;
+		padding: 20px;
+	}
+
+	.login-brand {
+		text-align: center;
+		font-size: 20px;
+		font-weight: 700;
+		line-height: 50px;
+		padding: 0 14px;
+		margin: 0 0 10px;
+	}
+
+	.login-hint {
+		text-align: center;
+		padding: 14px;
+		font-size: 14px;
+		margin: 0 0 10px;
+		font-weight: bold;
+	}
+
+	.login-status {
+		text-align: center;
+		color: #666;
+	}
+
+	.login-error {
+		text-align: center;
+		color: #d93025;
+		font-size: 14px;
+	}
+
+	label {
+		display: block;
+		margin-bottom: 6px;
+		font-size: 14px;
+	}
+
+	input {
+		width: 100%;
+		box-sizing: border-box;
+		padding: 10px;
+		font-size: 14px;
+	}
+
+	button {
+		width: 100%;
+		margin: 20px auto 0;
+		display: block;
+		padding: 10px;
+		font-size: 14px;
+	}
+
+	button:disabled {
+		opacity: 0.6;
+		cursor: not-allowed;
+	}
+</style>
