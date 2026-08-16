@@ -16,3 +16,21 @@ export const TIMELINE_MAX_COLUMNS = 3;
  * `src.bak/constant/index.ts` `ThemeNames` constant.
  */
 export { ThemeNames, type ThemeName } from './themes';
+
+/**
+ * Notification type constants, the `type` field values of a Mastodon
+ * `Entity.Notification`, ported from the old Vue
+ * `src.bak/constant/index.ts` `NotificationTypes`. Used by the
+ * notification card/panel and the browser-notification emitter.
+ */
+export enum NotificationTypes {
+	MENTION = 'mention',
+	STATUS = 'status',
+	REBLOG = 'reblog',
+	FOLLOW = 'follow',
+	FOLLOW_REQUEST = 'follow_request',
+	FAVOURITE = 'favourite',
+	POLL = 'poll',
+	UPDATE = 'update',
+	MOVE = 'move'
+}

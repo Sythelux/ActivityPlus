@@ -7,6 +7,7 @@
 	import { settings } from '$lib/stores/settings';
 	import { applyTheme } from '$lib/themes';
 	import ThemePicker from '$lib/components/ThemePicker.svelte';
+	import NotificationPanel from '$lib/components/NotificationPanel.svelte';
 
 	let { children } = $props();
 
@@ -44,12 +45,17 @@
 	{#if showDrawer}
 		<aside class="drawer default-theme-bg-color">
 			<div class="drawer-inner">
-				<a class="brand" href="/">
-					<span class="brand-mark primary-theme-bg-color">
-						<span class="material-icons">apps</span>
-					</span>
-					<span class="brand-name">Cuckoo.Plus</span>
-				</a>
+				<div class="drawer-top">
+					<a class="brand" href="/">
+						<span class="brand-mark primary-theme-bg-color">
+							<span class="material-icons">apps</span>
+						</span>
+						<span class="brand-name">Cuckoo.Plus</span>
+					</a>
+					{#if isAuthenticated}
+						<NotificationPanel />
+					{/if}
+				</div>
 
 				<nav class="nav">
 					<a class="nav-item" class:active={isActive('/')} href="/">
@@ -125,6 +131,21 @@
 		align-items: center;
 		gap: 10px;
 		padding: 8px;
+		margin-bottom: 16px;
+	}
+
+	.drawer-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	.drawer-top .brand {
+		flex: 1;
+		min-width: 0;
+		margin-bottom: 16px;
+	}
+	.drawer-top :global(.bell-btn) {
 		margin-bottom: 16px;
 	}
 	.brand:hover {
