@@ -5,15 +5,11 @@
 	// be loaded (dynamically) in the browser, never during SSR.
 	import type Masonry from 'masonry-layout';
 	import { auth } from '$lib/stores/auth';
+	import { settings } from '$lib/stores/settings';
 	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline } from '$lib/api';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
-	import {
-		STATUS_CARD_MAX_WIDTH,
-		STATUS_CARD_MIN_WIDTH,
-		TIMELINE_WATER_FALL_GUTTER,
-		TIMELINE_MAX_COLUMNS
-	} from '$lib/constants';
+	import { STATUS_CARD_MAX_WIDTH, STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
 
 	let {
 		kind = 'home',
@@ -26,6 +22,11 @@
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 	const currentUser = $derived($auth.currentUserAccount);
+
+	// Timeline display preferences from the settings page (src/routes/settings).
+	// Defaults when unset: multi-line on, capped at the store's default (3).
+	const multiLineMode = $derived($settings.multiLineMode);
+	const maxColumns = $derived($settings.maximumNumberOfColumnsInMultiLineMode);
 
 	const labels: Record<'home' | 'public' | 'local' | 'list', { loading: string; empty: string }> = {
 		home: { loading: 'Loading your home timeline…', empty: 'No posts yet. Follow some people to fill your timeline.' },
@@ -64,8 +65,12 @@
 	}
 
 	// The number of columns the timeline currently fits into (1 = single column).
+	// Multi-line mode honors the settings page's column cap; single-line mode
+	// always renders one centered column (max-width 530px), like the old app.
 	const waterfallLineCount = $derived(
-		calcFitWaterFallLineCount(contentAreaWidth - TIMELINE_WATER_FALL_GUTTER * 2, TIMELINE_MAX_COLUMNS)
+		multiLineMode
+			? calcFitWaterFallLineCount(contentAreaWidth - TIMELINE_WATER_FALL_GUTTER * 2, maxColumns)
+			: 1
 	);
 
 	const statusCardMultiLineFinalWidth = $derived(

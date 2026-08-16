@@ -1,40 +1,159 @@
-import { writable } from 'svelte/store';
+import { writable, get } from 'svelte/store';
 import { ThemeNames, isThemeName, type ThemeName } from '$lib/themes';
+import { TIMELINE_MAX_COLUMNS } from '$lib/constants';
 
 /**
  * Client-side settings, ported from the old Vuex `appStatus.settings` store
- * (`src.bak/store/index.ts`). Like the auth store, everything is persisted to
- * localStorage, so it is only meaningful in the browser, never read during
- * SSR.
+ * (`src.bak/store/index.ts` + `src.bak/store/mutations/appstatus.ts`). Like
+ * the auth store, everything is persisted to localStorage, so it is only
+ * meaningful in the browser, never read during SSR (all readers guard on
+ * `typeof localStorage`).
+ *
+ * Muting is currently LOCAL ONLY: entries land in `mutedUserIds` /
+ * `mutedStatusIds` (persisted under the old app's `userMuteList` /
+ * `statusMuteList` keys) but the server is not told. Wiring real Mastodon
+ * muting through megalodon (`muteAccount` / `unmuteAccount` + status mute)
+ * is a follow-up.
  */
 export interface SettingsState {
 	themeName: ThemeName;
+	/** Multi-line (masonry) timeline mode; off = single column. */
+	multiLineMode: boolean;
+	/** Column cap when `multiLineMode` is on (1-4). */
+	maximumNumberOfColumnsInMultiLineMode: number;
+	/** Account ids muted on this device. */
+	mutedUserIds: string[];
+	/** Status ids muted on this device. */
+	mutedStatusIds: string[];
 }
 
 const THEME_STORAGE_KEY = 'cuckooTheme';
 // Legacy key from the old Vue app (src.bak/store/index.ts read `theme`). Read
 // as a fallback so an existing selection carries over into the rewrite.
 const LEGACY_THEME_STORAGE_KEY = 'theme';
+// Storage keys kept identical to the old app (src.bak/store/mutations/appstatus.ts)
+// so existing selections carry over.
+const MULTI_LINE_STORAGE_KEY = 'multiLineMode';
+const MAX_COLUMNS_STORAGE_KEY = 'maximumNumberOfColumnsInMultiLineMode';
+const MUTED_USERS_STORAGE_KEY = 'userMuteList';
+const MUTED_STATUSES_STORAGE_KEY = 'statusMuteList';
+
 const DEFAULT_THEME_NAME: ThemeName = ThemeNames.reference-2013;
+const DEFAULT_MULTI_LINE_MODE = true;
+// Default behavior stays identical to the pre-settings rewrite: multi-line on,
+// capped at the original TIMELINE_MAX_COLUMNS (3).
+const DEFAULT_MAX_COLUMNS = TIMELINE_MAX_COLUMNS;
+const MAX_COLUMNS_MIN = 1;
+const MAX_COLUMNS_MAX = 4;
+
+function readString(key: string): string | null {
+	if (typeof localStorage === 'undefined') return null;
+	return localStorage.getItem(key);
+}
 
 function readThemeName(): ThemeName {
-	if (typeof localStorage === 'undefined') return DEFAULT_THEME_NAME;
-	const stored =
-		localStorage.getItem(THEME_STORAGE_KEY) ?? localStorage.getItem(LEGACY_THEME_STORAGE_KEY);
+	const stored = readString(THEME_STORAGE_KEY) ?? readString(LEGACY_THEME_STORAGE_KEY);
 	return stored && isThemeName(stored) ? stored : DEFAULT_THEME_NAME;
 }
 
+function readBoolean(key: string, fallback: boolean): boolean {
+	const raw = readString(key);
+	if (raw === null) return fallback;
+	if (raw === 'true') return true;
+	if (raw === 'false') return false;
+	return fallback;
+}
+
+function readNumber(key: string, fallback: number): number {
+	const raw = readString(key);
+	if (raw === null) return fallback;
+	const parsed = Number(raw);
+	return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function readStringArray(key: string): string[] {
+	const raw = readString(key);
+	if (raw === null) return [];
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		return Array.isArray(parsed)
+			? parsed.filter((item): item is string => typeof item === 'string')
+			: [];
+	} catch {
+		return [];
+	}
+}
+
+/** Add/remove an id in a list, keeping it deduplicated. */
+function toggleInList(list: string[], id: string, add: boolean): string[] {
+	return add
+		? list.includes(id)
+			? list
+			: [...list, id]
+		: list.filter((entry) => entry !== id);
+}
+
 function createSettingsStore() {
-	const { subscribe, set } = writable<SettingsState>({ themeName: readThemeName() });
+	const store = writable<SettingsState>({
+		themeName: readThemeName(),
+		multiLineMode: readBoolean(MULTI_LINE_STORAGE_KEY, DEFAULT_MULTI_LINE_MODE),
+		maximumNumberOfColumnsInMultiLineMode: readNumber(MAX_COLUMNS_STORAGE_KEY, DEFAULT_MAX_COLUMNS),
+		mutedUserIds: readStringArray(MUTED_USERS_STORAGE_KEY),
+		mutedStatusIds: readStringArray(MUTED_STATUSES_STORAGE_KEY)
+	});
+
+	const { subscribe, update } = store;
+
+	function persist(key: string, value: string): void {
+		if (typeof localStorage !== 'undefined') {
+			localStorage.setItem(key, value);
+		}
+	}
 
 	return {
 		subscribe,
 
 		setTheme: (themeName: ThemeName) => {
-			if (typeof localStorage !== 'undefined') {
-				localStorage.setItem(THEME_STORAGE_KEY, themeName);
-			}
-			set({ themeName });
+			persist(THEME_STORAGE_KEY, themeName);
+			update((state) => ({ ...state, themeName }));
+		},
+
+		setMultiLineMode: (multiLineMode: boolean) => {
+			persist(MULTI_LINE_STORAGE_KEY, JSON.stringify(multiLineMode));
+			update((state) => ({ ...state, multiLineMode }));
+		},
+
+		setMaximumNumberOfColumns: (count: number) => {
+			const clamped = Math.min(
+				MAX_COLUMNS_MAX,
+				Math.max(MAX_COLUMNS_MIN, Math.round(count))
+			);
+			persist(MAX_COLUMNS_STORAGE_KEY, JSON.stringify(clamped));
+			update((state) => ({ ...state, maximumNumberOfColumnsInMultiLineMode: clamped }));
+		},
+
+		muteUser: (userId: string) => {
+			const next = toggleInList(get(store).mutedUserIds, userId, true);
+			persist(MUTED_USERS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, mutedUserIds: next }));
+		},
+
+		unmuteUser: (userId: string) => {
+			const next = toggleInList(get(store).mutedUserIds, userId, false);
+			persist(MUTED_USERS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, mutedUserIds: next }));
+		},
+
+		muteStatus: (statusId: string) => {
+			const next = toggleInList(get(store).mutedStatusIds, statusId, true);
+			persist(MUTED_STATUSES_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, mutedStatusIds: next }));
+		},
+
+		unmuteStatus: (statusId: string) => {
+			const next = toggleInList(get(store).mutedStatusIds, statusId, false);
+			persist(MUTED_STATUSES_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, mutedStatusIds: next }));
 		}
 	};
 }

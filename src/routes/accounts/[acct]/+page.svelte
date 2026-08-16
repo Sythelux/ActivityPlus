@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
+	import { settings } from '$lib/stores/settings';
 	import {
 		getAccountByAcct,
 		getAccountStatuses,
@@ -27,6 +28,9 @@
 	const isCurrentUser = $derived(
 		Boolean(account && $auth.currentUserAccount && account.id === $auth.currentUserAccount.id)
 	);
+	// Local-only mute state (see the Settings page). Server-side muting through
+	// the Mastodon API is a follow-up.
+	const isMuted = $derived(Boolean(account && $settings.mutedUserIds.includes(account.id)));
 	const displayName = $derived(account ? sanitizeHtml(account.display_name || account.username) : '');
 	const note = $derived(account ? sanitizeHtml(account.note) : '');
 
@@ -94,6 +98,15 @@
 			followBusy = false;
 		}
 	}
+
+	function toggleMute(): void {
+		if (!account) return;
+		if (isMuted) {
+			settings.unmuteUser(account.id);
+		} else {
+			settings.muteUser(account.id);
+		}
+	}
 </script>
 
 <svelte:head>
@@ -141,6 +154,9 @@
 							disabled={followBusy}
 						>
 							{followBusy ? '…' : relationship?.following ? 'Following' : 'Follow'}
+						</button>
+						<button class="mute-btn" onclick={toggleMute} aria-pressed={isMuted}>
+							{isMuted ? 'Unmute' : 'Mute'}
 						</button>
 						{#if followError}
 							<span class="follow-error">{followError}</span>
@@ -284,6 +300,24 @@
 	.follow-btn:disabled {
 		opacity: 0.6;
 		cursor: default;
+	}
+	.mute-btn {
+		border: 1px solid var(--border-color);
+		border-radius: 4px;
+		background: none;
+		padding: 8px 20px;
+		color: var(--text);
+		font-family: var(--font-family);
+		font-size: 14px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.mute-btn:hover {
+		background: color-mix(in srgb, var(--text) 6%, transparent);
+	}
+	.mute-btn[aria-pressed='true'] {
+		color: var(--secondary);
+		border-color: color-mix(in srgb, var(--secondary) 40%, var(--border-color));
 	}
 	.follow-error {
 		color: var(--error);

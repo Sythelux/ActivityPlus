@@ -74,6 +74,13 @@ export async function getAccountStatuses(accountId: string): Promise<Entity.Stat
 	return res.data;
 }
 
+/** Fetch a single account by id (used to resolve muted-user entries on the settings page). */
+export async function getAccount(id: string): Promise<Entity.Account> {
+	const client = createClient();
+	const res = await client.getAccount(id);
+	return res.data;
+}
+
 /** Fetch a single status by id (the status detail page entry point). */
 export async function getStatus(id: string): Promise<Entity.Status> {
 	const client = createClient();
