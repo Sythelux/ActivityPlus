@@ -113,7 +113,10 @@
 	.login-card {
 		width: 100%;
 		max-width: 360px;
-		padding: 20px;
+		padding: 24px;
+		border-radius: 8px;
+		background: var(--dialog-bg);
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 	}
 
 	.login-brand {
@@ -123,6 +126,7 @@
 		line-height: 50px;
 		padding: 0 14px;
 		margin: 0 0 10px;
+		color: var(--primary);
 	}
 
 	.login-hint {
@@ -131,16 +135,17 @@
 		font-size: 14px;
 		margin: 0 0 10px;
 		font-weight: bold;
+		color: var(--secondary-text);
 	}
 
 	.login-status {
 		text-align: center;
-		color: #666;
+		color: var(--secondary-text);
 	}
 
 	.login-error {
 		text-align: center;
-		color: #d93025;
+		color: var(--error);
 		font-size: 14px;
 	}
 
@@ -148,6 +153,7 @@
 		display: block;
 		margin-bottom: 6px;
 		font-size: 14px;
+		color: var(--secondary-text);
 	}
 
 	input {
@@ -155,6 +161,16 @@
 		box-sizing: border-box;
 		padding: 10px;
 		font-size: 14px;
+		font-family: var(--font-family);
+		color: var(--text);
+		border: 1px solid var(--border-color);
+		border-radius: 4px;
+		background: var(--dialog-bg);
+	}
+
+	input:focus {
+		outline: none;
+		border-color: var(--secondary);
 	}
 
 	button {
@@ -163,6 +179,17 @@
 		display: block;
 		padding: 10px;
 		font-size: 14px;
+		font-family: var(--font-family);
+		font-weight: 600;
+		border: none;
+		border-radius: 4px;
+		background: var(--primary);
+		color: var(--alternate-text);
+		cursor: pointer;
+	}
+
+	button:hover {
+		opacity: 0.92;
 	}
 
 	button:disabled {

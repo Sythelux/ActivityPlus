@@ -1,0 +1,156 @@
+/* Cuckoo.Plus theme, the old network aesthetic.
+ *
+ * Design tokens default to the the old network preset (src.bak/themes/presets/reference-2013.ts)
+ * merged with the basecolor tokens (src.bak/themes/basecolor.ts). Ported as static
+ * CSS custom properties so future dynamic theme switching can simply re-set them.
+ */
+
+:root {
+	/* basecolor + reference-2013 tokens */
+	--primary: #db4437;
+	--secondary: #2b90d9;
+	--success: #4caf50;
+	--warning: #fdd835;
+	--info: #2196f3;
+	--error: #f44336;
+	--alternate-text: #ffffff;
+
+	--track: #bdbdbd;
+
+	--text: rgba(0, 0, 0, 0.87);
+	--secondary-text: rgba(0, 0, 0, 0.54);
+	--disabled: rgba(0, 0, 0, 0.38);
+
+	--background: #f1f1f1;
+	--dialog-bg: #ffffff;
+
+	/* convenience aliases used by components */
+	--card-bg: var(--dialog-bg);
+	--border-color: #e0e0e0;
+
+	/* typography */
+	--font-family: 'Open Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-size-base: 15px;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+}
+
+body {
+	background-color: var(--background);
+	color: var(--text);
+	font-family: var(--font-family);
+	font-size: var(--font-size-base);
+	line-height: 1.5;
+}
+
+a {
+	color: var(--secondary);
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+/* ---------------------------------------------------------------------------
+ * Reusable theme utility classes (ported from src.bak/themes/stylepattern.ts;
+ * the .mu-* muse-ui rules are intentionally skipped).
+ * ------------------------------------------------------------------------- */
+
+.primary-theme-bg-color {
+	background-color: var(--primary) !important;
+}
+
+.primary-theme-bg-color > * {
+	color: var(--alternate-text);
+}
+
+.secondary-theme-bg-color {
+	background-color: var(--secondary);
+}
+
+.default-theme-bg-color {
+	background-color: var(--background);
+}
+
+.base-theme-bg-color {
+	background-color: var(--background) !important;
+}
+
+.dialog-theme-bg-color {
+	background-color: var(--dialog-bg);
+}
+
+.primary-theme-text-color {
+	color: var(--primary);
+}
+
+.secondary-theme-text-color {
+	color: var(--secondary);
+}
+
+.primary-read-text-color {
+	color: var(--text);
+}
+
+.secondary-read-text-color {
+	color: var(--secondary-text);
+}
+
+.placeholder-read-text-color {
+	color: var(--track);
+}
+
+.circle-btn {
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	cursor: pointer;
+	transition: background 0.3s, box-shadow 0.3s;
+	user-select: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	line-height: 1;
+	margin: 0 8px;
+	font-size: 15px;
+	border: none;
+	background-color: var(--background);
+	color: var(--text);
+}
+
+.circle-btn:hover {
+	box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.26);
+}
+
+.circle-btn.disabled {
+	cursor: not-allowed !important;
+}
+
+.circle-btn.disabled:hover {
+	box-shadow: none;
+}
+
+.circle-btn.primary-theme-bg-color {
+	background-color: var(--primary);
+}
+
+/* Status card operation buttons */
+.status-card .operate-btn-group .count {
+	color: var(--text);
+}
+
+/* Inline links inside notification text follow body text color */
+.notification-content a {
+	color: var(--text);
+}

@@ -28,7 +28,7 @@
 	}
 </script>
 
-<div class="status">
+<div class="status-card dialog-theme-bg-color">
 	{#if isReblog}
 		<div class="boosted">boosted</div>
 	{/if}
@@ -63,21 +63,36 @@
 			{/each}
 		</div>
 	{/if}
+
+	<div class="operate-btn-group">
+		<button class="circle-btn" aria-label="Reply">
+			<span class="material-icons">reply</span>
+			{#if target.replies_count > 0}<span class="count">{target.replies_count}</span>{/if}
+		</button>
+		<button class="circle-btn" aria-label="Boost">
+			<span class="material-icons">repeat</span>
+			{#if target.reblogs_count > 0}<span class="count">{target.reblogs_count}</span>{/if}
+		</button>
+		<button class="circle-btn" aria-label="Favorite">
+			<span class="material-icons">star_border</span>
+			{#if target.favourites_count > 0}<span class="count">{target.favourites_count}</span>{/if}
+		</button>
+	</div>
 </div>
 
 <style>
-	.status {
+	.status-card {
 		border: 1px solid var(--border-color, #e0e0e0);
 		border-radius: 8px;
 		padding: 12px 16px;
 		margin-bottom: 12px;
-		background: var(--card-bg, #fff);
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 	}
 	.boosted {
 		font-size: 0.75rem;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
-		color: #888;
+		color: var(--secondary-text);
 		margin-bottom: 8px;
 	}
 	.status-header {
@@ -101,25 +116,31 @@
 	.display-name {
 		font-weight: 600;
 		line-height: 1.2;
+		color: var(--text);
 	}
 	.acct {
-		color: #888;
+		color: var(--secondary-text);
 		font-size: 0.85rem;
 	}
 	.created-at {
-		color: #888;
+		color: var(--secondary-text);
 		font-size: 0.85rem;
 		flex-shrink: 0;
 	}
 	.spoiler {
 		padding: 8px;
 		margin: 8px 0;
-		background: #f5f5f5;
+		background: var(--background);
 		border-radius: 6px;
+		color: var(--text);
 	}
 	.content {
 		word-wrap: break-word;
 		white-space: pre-wrap;
+		color: var(--text);
+	}
+	.content :global(a) {
+		color: var(--secondary);
 	}
 	.content :global(p) {
 		margin: 0 0 10px 0;
@@ -140,5 +161,18 @@
 	img.media-item {
 		width: 100%;
 		height: auto;
+	}
+	.operate-btn-group {
+		display: flex;
+		align-items: center;
+		margin-top: 10px;
+		padding-top: 6px;
+	}
+	.operate-btn-group :global(.circle-btn) {
+		margin: 0 8px 0 0;
+	}
+	.operate-btn-group :global(.count) {
+		margin-left: 2px;
+		font-size: 13px;
 	}
 </style>

@@ -53,59 +53,129 @@
 	<title>Home, Cuckoo.Plus</title>
 </svelte:head>
 
-<h1>Welcome to Cuckoo.Plus</h1>
-
-{#if isAuthenticated}
-	<div class="toolbar">
-		{#if currentUser}
-			<span class="user">{currentUser.display_name || currentUser.acct}</span>
+<header class="app-header primary-theme-bg-color">
+	<div class="app-header-inner">
+		<h1 class="app-brand">Cuckoo.Plus</h1>
+		{#if isAuthenticated}
+			<div class="toolbar">
+				{#if currentUser}
+					<span class="user">{currentUser.display_name || currentUser.acct}</span>
+				{/if}
+				<span class="server">on {serverName}</span>
+				<button class="logout" onclick={logout}>Log out</button>
+			</div>
+		{:else}
+			<a class="signin" href="/login">Sign in</a>
 		{/if}
-		<span class="server">on {serverName}</span>
-		<button class="logout" onclick={logout}>Log out</button>
 	</div>
+</header>
 
-	{#if loading}
-		<p class="status-hint">Loading your home timeline…</p>
-	{:else if error}
-		<p class="status-hint error">{error}</p>
-	{:else if statuses.length === 0}
-		<p class="status-hint">No posts yet. Follow some people to fill your timeline.</p>
+<main class="home">
+	{#if isAuthenticated}
+		{#if loading}
+			<p class="status-hint">Loading your home timeline…</p>
+		{:else if error}
+			<p class="status-hint error">{error}</p>
+		{:else if statuses.length === 0}
+			<p class="status-hint">No posts yet. Follow some people to fill your timeline.</p>
+		{:else}
+			<div class="timeline">
+				{#each statuses as status (status.id)}
+					<StatusCard {status} />
+				{/each}
+			</div>
+		{/if}
 	{:else}
-		<div class="timeline">
-			{#each statuses as status (status.id)}
-				<StatusCard {status} />
-			{/each}
+		<div class="welcome dialog-theme-bg-color">
+			<p class="welcome-text">Sign in with your Fediverse server to get started.</p>
+			<a class="welcome-btn primary-theme-bg-color" href="/login">Sign in</a>
 		</div>
 	{/if}
-{:else}
-	<p>Sign in with your Fediverse server to get started.</p>
-	<a href="/login">Sign in</a>
-{/if}
+</main>
 
 <style>
+	.app-header {
+		position: sticky;
+		top: 0;
+		z-index: 10;
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.2);
+	}
+	.app-header-inner {
+		max-width: 720px;
+		margin: 0 auto;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 12px 20px;
+	}
+	.app-brand {
+		margin: 0;
+		font-size: 18px;
+		font-weight: 700;
+		line-height: 1.2;
+	}
 	.toolbar {
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		margin-bottom: 16px;
+		font-size: 14px;
 	}
 	.user {
 		font-weight: 600;
 	}
 	.server {
-		color: #888;
-		flex: 1;
+		color: rgba(255, 255, 255, 0.85);
 	}
 	.logout {
 		cursor: pointer;
+		border: none;
+		border-radius: 4px;
+		padding: 6px 12px;
+		background: rgba(255, 255, 255, 0.18);
+		color: #fff;
+		font-family: var(--font-family);
+		font-size: 14px;
+	}
+	.logout:hover {
+		background: rgba(255, 255, 255, 0.3);
+	}
+	.signin {
+		color: #fff;
+		font-weight: 600;
+	}
+	.home {
+		max-width: 720px;
+		margin: 0 auto;
+		padding: 20px;
 	}
 	.status-hint {
-		color: #666;
+		color: var(--secondary-text);
 	}
 	.status-hint.error {
-		color: #b00020;
+		color: var(--error);
 	}
 	.timeline {
 		max-width: 640px;
+	}
+	.welcome {
+		border-radius: 8px;
+		padding: 24px;
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
+		text-align: center;
+	}
+	.welcome-text {
+		margin: 0 0 16px;
+	}
+	.welcome-btn {
+		display: inline-block;
+		border-radius: 4px;
+		padding: 10px 24px;
+		color: #fff;
+		font-weight: 600;
+	}
+	.welcome-btn:hover {
+		text-decoration: none;
+		opacity: 0.92;
 	}
 </style>
