@@ -5,7 +5,7 @@ import webpack from 'webpack';
 
 /** @type {import('webpack-cli').CallableOption} */
 export default (env, argv) => {
-  const envName = argv.nodeEnv ?? process.env.NODE_ENV;
+  const envName = argv?.nodeEnv ?? process.env.NODE_ENV;
 
   const dotenvFiles = [
     ".env",
