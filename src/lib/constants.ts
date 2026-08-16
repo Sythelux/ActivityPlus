@@ -1,0 +1,12 @@
+/**
+ * Layout constants ported from the old Vue source
+ * (`src.bak/constant/index.ts`, `UiWidthCheckConstants`).
+ */
+export const STATUS_CARD_MAX_WIDTH = 530;
+export const STATUS_CARD_MIN_WIDTH = 356;
+export const TIMELINE_WATER_FALL_GUTTER = 24;
+export const DRAWER_DESKTOP_WIDTH = 290;
+export const DRAWER_MOBILE_WIDTH = 300;
+
+/** Fallback cap for the masonry multi-line column count. */
+export const TIMELINE_MAX_COLUMNS = 3;

@@ -1,24 +1,116 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import type { Entity } from 'megalodon';
+	// Type-only: masonry-layout touches `window` at import time, so it can only
+	// be loaded (dynamically) in the browser, never during SSR.
+	import type Masonry from 'masonry-layout';
 	import { auth } from '$lib/stores/auth';
 	import { getHomeTimeline } from '$lib/api';
 	import StatusCard from '$lib/components/StatusCard.svelte';
+	import {
+		STATUS_CARD_MAX_WIDTH,
+		STATUS_CARD_MIN_WIDTH,
+		TIMELINE_WATER_FALL_GUTTER,
+		DRAWER_DESKTOP_WIDTH,
+		TIMELINE_MAX_COLUMNS
+	} from '$lib/constants';
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
-	const serverName = $derived($auth.mastodonServerUri);
 	const currentUser = $derived($auth.currentUserAccount);
 
 	let statuses: Entity.Status[] = $state([]);
 	let loading: boolean = $state(false);
 	let error: string | null = $state(null);
 
+	let containerEl = $state<HTMLDivElement | null>(null);
+	let documentWidth: number = $state(0);
+
+	const contentAreaWidth = $derived(
+		browser ? Math.max(documentWidth - DRAWER_DESKTOP_WIDTH, 0) : 0
+	);
+
+	// --- Waterfall geometry (ported from src.bak/pages/timelines/index.vue) ---
+	function getFitStatusWidth(containerWidth: number, lineCount: number): number {
+		return (containerWidth - (lineCount - 1) * TIMELINE_WATER_FALL_GUTTER) / lineCount;
+	}
+
+	function calcFitWaterFallLineCount(containerWidth: number, testLineCount: number): number {
+		if (testLineCount <= 1) return 1;
+		const testWidth = getFitStatusWidth(containerWidth, testLineCount);
+		if (testWidth > STATUS_CARD_MIN_WIDTH) return testLineCount;
+		return calcFitWaterFallLineCount(containerWidth, testLineCount - 1);
+	}
+
+	// The number of columns the timeline currently fits into (1 = single column).
+	const waterfallLineCount = $derived(
+		calcFitWaterFallLineCount(contentAreaWidth - TIMELINE_WATER_FALL_GUTTER * 2, TIMELINE_MAX_COLUMNS)
+	);
+
+	const statusCardMultiLineFinalWidth = $derived(
+		Math.min(
+			getFitStatusWidth(contentAreaWidth - TIMELINE_WATER_FALL_GUTTER * 2, waterfallLineCount),
+			STATUS_CARD_MAX_WIDTH
+		)
+	);
+
+	const containerStyle = $derived(
+		waterfallLineCount === 1
+			? `max-width:${STATUS_CARD_MAX_WIDTH}px;`
+			: `width:${statusCardMultiLineFinalWidth * waterfallLineCount +
+					TIMELINE_WATER_FALL_GUTTER * (waterfallLineCount - 1)}px;`
+	);
+
+	// Each masonry item gets an explicit width in multi-column mode; single-column
+	// cards just centre inside the capped container (max-width 530px).
+	const cardStyle = $derived(
+		waterfallLineCount === 1 ? '' : `width:${statusCardMultiLineFinalWidth}px;`
+	);
+	// --- end waterfall geometry ---
+
+	$effect(() => {
+		if (!browser) return;
+		if (documentWidth === 0) documentWidth = window.innerWidth;
+		const onResize = () => {
+			documentWidth = window.innerWidth;
+		};
+		window.addEventListener('resize', onResize);
+		return () => window.removeEventListener('resize', onResize);
+	});
+
+	// Re-instantiate masonry whenever its dependencies change (items appear,
+	// column width changes on resize). destroy() on teardown. masonry-layout is
+	// imported lazily here so it never loads during SSR (it reads `window` at
+	// module load, which crashes the server render).
+	$effect(() => {
+		if (!browser || !containerEl) return;
+		void statuses.length;
+		void statusCardMultiLineFinalWidth;
+
+		let cancelled = false;
+		let instance: Masonry | null = null;
+
+		import('masonry-layout').then(({ default: MasonryCtor }) => {
+			if (cancelled || !containerEl) return;
+			instance = new MasonryCtor(containerEl, {
+				itemSelector: '.status-card-container',
+				gutter: TIMELINE_WATER_FALL_GUTTER,
+				transitionDuration: 0,
+				initLayout: false
+			});
+			instance.reloadItems?.();
+			instance.layout?.();
+		});
+
+		return () => {
+			cancelled = true;
+			instance?.destroy?.();
+			instance = null;
+		};
+	});
+
 	$effect(() => {
 		// The token only exists in localStorage (client). Never fetch during SSR.
 		if (!browser) return;
-		// Wait until an access token is present, either rehydrated from
-		// localStorage on a returning visit, or set just before navigation
-		// after the OAuth login flow completes.
 		if (!isAuthenticated) return;
 
 		let cancelled = false;
@@ -42,132 +134,119 @@
 			cancelled = true;
 		};
 	});
-
-	function logout(): void {
-		auth.clearAuth();
-		statuses = [];
-	}
 </script>
 
 <svelte:head>
 	<title>Home, Cuckoo.Plus</title>
 </svelte:head>
 
-<header class="app-header primary-theme-bg-color">
-	<div class="app-header-inner">
-		<h1 class="app-brand">Cuckoo.Plus</h1>
-		{#if isAuthenticated}
-			<div class="toolbar">
-				{#if currentUser}
-					<span class="user">{currentUser.display_name || currentUser.acct}</span>
-				{/if}
-				<span class="server">on {serverName}</span>
-				<a class="nav-link" href="/notifications">Notifications</a>
-				<button class="logout" onclick={logout}>Log out</button>
-			</div>
-		{:else}
-			<a class="signin" href="/login">Sign in</a>
-		{/if}
-	</div>
-</header>
-
 <main class="home">
-	{#if isAuthenticated}
-		{#if loading}
-			<p class="status-hint">Loading your home timeline…</p>
-		{:else if error}
-			<p class="status-hint error">{error}</p>
-		{:else if statuses.length === 0}
-			<p class="status-hint">No posts yet. Follow some people to fill your timeline.</p>
-		{:else}
-			<div class="timeline">
-				{#each statuses as status (status.id)}
-					<StatusCard {status} />
-				{/each}
-			</div>
-		{/if}
-	{:else}
+	{#if !isAuthenticated}
 		<div class="welcome dialog-theme-bg-color">
 			<p class="welcome-text">Sign in with your Fediverse server to get started.</p>
 			<a class="welcome-btn primary-theme-bg-color" href="/login">Sign in</a>
+		</div>
+	{:else if loading}
+		<p class="status-hint">Loading your home timeline…</p>
+	{:else if error}
+		<p class="status-hint error">{error}</p>
+	{:else if statuses.length === 0}
+		<p class="status-hint">No posts yet. Follow some people to fill your timeline.</p>
+	{:else}
+		<div class="status-cards-container" style={containerStyle} bind:this={containerEl}>
+			<div class="status-card-container post-status-stamp-card dialog-theme-bg-color" style={cardStyle}>
+				<div class="stamp-left">
+					{#if currentUser}
+						<img class="stamp-avatar" src={currentUser.avatar} alt="" />
+					{:else}
+						<span class="stamp-avatar stamp-avatar-placeholder">
+							<span class="material-icons">account_circle</span>
+						</span>
+					{/if}
+					<span class="stamp-hint placeholder-read-text-color">What's on your mind?</span>
+				</div>
+				<div class="stamp-right">
+					<span class="material-icons stamp-camera">camera_alt</span>
+				</div>
+			</div>
+
+			{#each statuses as status (status.id)}
+				<div class="status-card-container" style={cardStyle}>
+					<StatusCard {status} />
+				</div>
+			{/each}
 		</div>
 	{/if}
 </main>
 
 <style>
-	.app-header {
-		position: sticky;
-		top: 0;
-		z-index: 10;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.2);
+	.home {
+		padding: 0 20px;
 	}
-	.app-header-inner {
-		max-width: 720px;
+
+	.status-cards-container {
 		margin: 0 auto;
+		padding-top: 24px;
+	}
+
+	.status-card-container {
+		max-width: 530px;
+		margin: 0 auto 24px;
+		break-inside: avoid;
+		box-sizing: border-box;
+	}
+
+	.post-status-stamp-card {
+		border: 1px solid var(--border-color);
+		padding: 16px;
+		cursor: pointer;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 16px;
-		padding: 12px 20px;
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 	}
-	.app-brand {
-		margin: 0;
-		font-size: 18px;
-		font-weight: 700;
-		line-height: 1.2;
-	}
-	.toolbar {
+	.stamp-left {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		font-size: 14px;
+		justify-content: center;
 	}
-	.user {
-		font-weight: 600;
+	.stamp-avatar {
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		flex-shrink: 0;
+		margin-right: 8px;
 	}
-	.server {
-		color: rgba(255, 255, 255, 0.85);
+	.stamp-avatar-placeholder {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--secondary-text);
+		background: var(--background);
 	}
-	.logout {
-		cursor: pointer;
-		border: none;
-		border-radius: 4px;
-		padding: 6px 12px;
-		background: rgba(255, 255, 255, 0.18);
-		color: #fff;
-		font-family: var(--font-family);
-		font-size: 14px;
+	.stamp-hint {
+		font-size: 16px;
+		cursor: text;
+		flex-grow: 1;
 	}
-	.logout:hover {
-		background: rgba(255, 255, 255, 0.3);
+	.stamp-right {
+		display: flex;
+		align-items: center;
 	}
-	.nav-link {
-		color: #fff;
-		font-weight: 600;
+	.stamp-camera {
+		font-size: 18px;
+		color: var(--secondary-text);
 	}
-	.nav-link:hover {
-		text-decoration: underline;
-	}
-	.signin {
-		color: #fff;
-		font-weight: 600;
-	}
-	.home {
-		max-width: 720px;
-		margin: 0 auto;
-		padding: 20px;
-	}
+
 	.status-hint {
 		color: var(--secondary-text);
 	}
 	.status-hint.error {
 		color: var(--error);
 	}
-	.timeline {
-		max-width: 640px;
-	}
 	.welcome {
-		border-radius: 8px;
+		max-width: 720px;
+		margin: 80px auto;
 		padding: 24px;
 		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		text-align: center;
@@ -177,7 +256,6 @@
 	}
 	.welcome-btn {
 		display: inline-block;
-		border-radius: 4px;
 		padding: 10px 24px;
 		color: #fff;
 		font-weight: 600;

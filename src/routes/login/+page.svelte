@@ -114,7 +114,6 @@
 		width: 100%;
 		max-width: 360px;
 		padding: 24px;
-		border-radius: 8px;
 		background: var(--dialog-bg);
 		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 	}
@@ -164,7 +163,6 @@
 		font-family: var(--font-family);
 		color: var(--text);
 		border: 1px solid var(--border-color);
-		border-radius: 4px;
 		background: var(--dialog-bg);
 	}
 
@@ -182,7 +180,6 @@
 		font-family: var(--font-family);
 		font-weight: 600;
 		border: none;
-		border-radius: 4px;
 		background: var(--primary);
 		color: var(--alternate-text);
 		cursor: pointer;
