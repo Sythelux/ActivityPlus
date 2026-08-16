@@ -1,0 +1,485 @@
+<script lang="ts">
+	import { browser } from '$app/environment';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import type { Entity } from 'megalodon';
+	import { auth } from '$lib/stores/auth';
+	import {
+		getList,
+		getAccountsInList,
+		getListTimeline,
+		updateList,
+		deleteList,
+		addAccountToList,
+		removeAccountFromList,
+		getAccountByAcct
+	} from '$lib/api';
+	import { sanitizeHtml } from '$lib/sanitize';
+	import TimelineWaterfall from '$lib/components/TimelineWaterfall.svelte';
+
+	const circleId = $derived(page.params.id ?? '');
+	const isAuthenticated = $derived(Boolean($auth.accessToken));
+
+	let circle = $state<Entity.List | null>(null);
+	let accounts = $state<Entity.Account[]>([]);
+	let loading = $state(false);
+	let error = $state<string | null>(null);
+
+	// rename
+	let editing = $state(false);
+	let editingTitle = $state('');
+	let saving = $state(false);
+
+	// members
+	let removingId = $state<string | null>(null);
+	let addHandle = $state('');
+	let adding = $state(false);
+	let addError = $state<string | null>(null);
+
+	function displayNameOf(account: Entity.Account): string {
+		return sanitizeHtml(account.display_name || account.username);
+	}
+
+	async function loadMembers(listId: string): Promise<Entity.Account[]> {
+		try {
+			return await getAccountsInList(listId);
+		} catch {
+			return [];
+		}
+	}
+
+	$effect(() => {
+		if (!browser || !isAuthenticated || !circleId) return;
+
+		let cancelled = false;
+		loading = true;
+		error = null;
+
+		(async () => {
+			try {
+				const [list, members] = await Promise.all([getList(circleId), loadMembers(circleId)]);
+				if (cancelled) return;
+				circle = list;
+				accounts = members;
+				editingTitle = list.title;
+			} catch (err: unknown) {
+				if (cancelled) return;
+				error = err instanceof Error ? err.message : 'Failed to load this circle.';
+			} finally {
+				if (!cancelled) loading = false;
+			}
+		})();
+
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	async function saveRename(): Promise<void> {
+		if (!circle) return;
+		const title = editingTitle.trim();
+		if (!title || saving) return;
+		saving = true;
+		error = null;
+		try {
+			const updated = await updateList(circle.id, title);
+			circle = updated;
+			editing = false;
+		} catch (err: unknown) {
+			error = err instanceof Error ? err.message : 'Could not rename the circle.';
+		} finally {
+			saving = false;
+		}
+	}
+
+	async function removeCircle(): Promise<void> {
+		if (!circle) return;
+		const ok = window.confirm(
+			`Delete circle "${circle.title}"? Its members are not removed from your network, only from this circle.`
+		);
+		if (!ok) return;
+		try {
+			await deleteList(circle.id);
+			await goto('/circles');
+		} catch (err: unknown) {
+			error = err instanceof Error ? err.message : 'Could not delete the circle.';
+		}
+	}
+
+	async function removeMember(account: Entity.Account): Promise<void> {
+		if (!circle || removingId) return;
+		removingId = account.id;
+		error = null;
+		try {
+			await removeAccountFromList(circle.id, account.id);
+			accounts = accounts.filter((a) => a.id !== account.id);
+		} catch (err: unknown) {
+			error = err instanceof Error ? err.message : 'Could not remove the member.';
+		} finally {
+			removingId = null;
+		}
+	}
+
+	async function addMember(): Promise<void> {
+		if (!circle || adding) return;
+		const handle = addHandle.trim();
+		if (!handle) return;
+		adding = true;
+		addError = null;
+		try {
+			const account = await getAccountByAcct(handle);
+			if (accounts.some((a) => a.id === account.id)) {
+				addError = `@${account.acct} is already in this circle.`;
+				return;
+			}
+			await addAccountToList(circle.id, account.id);
+			accounts = [...accounts, account];
+			addHandle = '';
+		} catch (err: unknown) {
+			addError = err instanceof Error ? err.message : 'Could not add that member.';
+		} finally {
+			adding = false;
+		}
+	}
+
+	function openAccount(account: Entity.Account): void {
+		void goto(`/accounts/${encodeURIComponent(account.acct)}`);
+	}
+</script>
+
+<svelte:head>
+	<title>{circle ? `${circle.title}, Cuckoo.Plus` : 'Circle, Cuckoo.Plus'}</title>
+</svelte:head>
+
+<main class="circle-page">
+	{#if !isAuthenticated}
+		<p class="status-hint">Sign in to view your circles.</p>
+	{:else if loading}
+		<p class="status-hint">Loading this circle…</p>
+	{:else if error && !circle}
+		<p class="status-hint error">{error}</p>
+	{:else if circle}
+		<header class="circle-header dialog-theme-bg-color">
+			<a class="back-link secondary-read-text-color" href="/circles" title="Back to circles">
+				<span class="material-icons">arrow_back</span>
+			</a>
+			<div class="circle-heading">
+				{#if editing}
+					<input
+						class="rename-input"
+						type="text"
+						bind:value={editingTitle}
+						aria-label="Circle name"
+						onkeydown={(e) => {
+							if (e.key === 'Enter') void saveRename();
+							if (e.key === 'Escape') editing = false;
+						}}
+					/>
+				{:else}
+					<h1 class="circle-title">{circle.title}</h1>
+				{/if}
+				<span class="circle-count secondary-read-text-color">
+					{accounts.length} {accounts.length === 1 ? 'member' : 'members'}
+				</span>
+			</div>
+			<span class="circle-actions">
+				{#if editing}
+					<button
+						class="circle-btn"
+						type="button"
+						title="Save name"
+						aria-label="Save name"
+						disabled={saving}
+						onclick={() => void saveRename()}
+					>
+						<span class="material-icons">check</span>
+					</button>
+					<button class="circle-btn" type="button" title="Cancel" aria-label="Cancel" onclick={() => (editing = false)}>
+						<span class="material-icons">close</span>
+					</button>
+				{:else}
+					<button class="circle-btn" type="button" title="Rename circle" aria-label="Rename circle" onclick={() => (editing = true)}>
+						<span class="material-icons">edit</span>
+					</button>
+					<button class="circle-btn" type="button" title="Delete circle" aria-label="Delete circle" onclick={() => void removeCircle()}>
+						<span class="material-icons">delete</span>
+					</button>
+				{/if}
+			</span>
+		</header>
+
+		{#if error}
+			<p class="status-hint error">{error}</p>
+		{/if}
+
+		<section class="members-section dialog-theme-bg-color">
+			<h2 class="section-title">Members</h2>
+
+			<form class="add-row" onsubmit={(e) => { e.preventDefault(); void addMember(); }}>
+				<span class="material-icons add-icon secondary-read-text-color">person_add</span>
+				<input
+					class="add-input"
+					type="text"
+					placeholder="Add by handle, e.g. user@instance…"
+					aria-label="Account handle to add"
+					bind:value={addHandle}
+				/>
+				<button class="add-btn primary-theme-bg-color" type="submit" disabled={adding || !addHandle.trim()}>
+					{adding ? '…' : 'Add'}
+				</button>
+			</form>
+			{#if addError}
+				<p class="status-hint error add-error">{addError}</p>
+			{/if}
+
+			{#if accounts.length === 0}
+				<p class="status-hint">No members yet. Add someone by their handle above.</p>
+			{:else}
+				<div class="members-grid">
+					{#each accounts as account (account.id)}
+						<div class="member-item">
+							<button class="member-open" type="button" onclick={() => openAccount(account)}>
+								<img class="member-avatar" src={account.avatar} alt="" />
+								<span class="member-name primary-read-text-color">{displayNameOf(account)}</span>
+								<span class="member-acct secondary-read-text-color">@{account.acct}</span>
+							</button>
+							<button
+								class="circle-btn member-remove"
+								type="button"
+								title="Remove from circle"
+								aria-label="Remove @{account.acct} from circle"
+								disabled={removingId === account.id}
+								onclick={() => void removeMember(account)}
+							>
+								<span class="material-icons">{removingId === account.id ? 'hourglass_empty' : 'close'}</span>
+							</button>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</section>
+
+		<section class="timeline-section">
+			<h2 class="section-title">Posts</h2>
+			<TimelineWaterfall kind="list" listId={circleId} />
+		</section>
+	{/if}
+</main>
+
+<style>
+	.circle-page {
+		max-width: 720px;
+		margin: 0 auto;
+		padding: 20px;
+	}
+
+	.circle-header {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 16px;
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
+		margin-bottom: 16px;
+	}
+	.back-link {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+	}
+	.back-link:hover {
+		background: rgba(0, 0, 0, 0.05);
+		text-decoration: none;
+	}
+	.circle-heading {
+		flex: 1;
+		min-width: 0;
+	}
+	.circle-title {
+		margin: 0;
+		font-size: 22px;
+		font-weight: 600;
+		color: var(--text);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.circle-count {
+		font-size: 13px;
+	}
+
+	.rename-input {
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		padding: 6px 8px;
+		font-family: var(--font-family);
+		font-size: 18px;
+		font-weight: 600;
+		color: var(--text);
+		background: var(--background);
+		outline: none;
+		width: 280px;
+		max-width: 100%;
+	}
+	.rename-input:focus {
+		border-color: var(--secondary);
+	}
+
+	.circle-actions {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		flex-shrink: 0;
+	}
+	.circle-actions :global(.circle-btn),
+	.members-section :global(.circle-btn) {
+		margin: 0;
+	}
+	.circle-actions :global(.circle-btn:hover),
+	.members-section :global(.circle-btn:hover) {
+		background: rgba(0, 0, 0, 0.05);
+		box-shadow: none;
+	}
+	.circle-actions :global(.circle-btn:disabled),
+	.members-section :global(.circle-btn:disabled) {
+		opacity: 0.5;
+		cursor: default;
+	}
+
+	.members-section {
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
+		padding: 16px;
+		margin-bottom: 24px;
+	}
+	.section-title {
+		margin: 0 0 12px;
+		font-size: 15px;
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	.add-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 10px 12px;
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		background: var(--background);
+		margin-bottom: 12px;
+	}
+	.add-icon {
+		font-size: 20px;
+		flex-shrink: 0;
+	}
+	.add-input {
+		flex: 1;
+		min-width: 0;
+		border: none;
+		outline: none;
+		background: none;
+		font-family: var(--font-family);
+		font-size: 14px;
+		color: var(--text);
+	}
+	.add-btn {
+		border: none;
+		border-radius: 4px;
+		padding: 7px 16px;
+		color: var(--alternate-text);
+		font-family: var(--font-family);
+		font-size: 13px;
+		font-weight: 600;
+		cursor: pointer;
+		flex-shrink: 0;
+	}
+	.add-btn:disabled {
+		opacity: 0.6;
+		cursor: default;
+	}
+	.add-error {
+		margin: -4px 0 12px;
+	}
+
+	.members-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+		gap: 12px;
+	}
+	.member-item {
+		position: relative;
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		padding: 12px 8px 8px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		background: var(--background);
+	}
+	.member-open {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+		width: 100%;
+		padding: 0;
+		background: none;
+		border: none;
+		cursor: pointer;
+		font-family: var(--font-family);
+	}
+	.member-open:hover .member-name {
+		text-decoration: underline;
+	}
+	.member-avatar {
+		width: 56px;
+		height: 56px;
+		border-radius: 50%;
+		object-fit: cover;
+	}
+	.member-name {
+		font-size: 13px;
+		font-weight: 600;
+		text-align: center;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.member-acct {
+		font-size: 11px;
+		text-align: center;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.member-remove {
+		position: absolute;
+		top: 4px;
+		right: 4px;
+		width: 28px;
+		height: 28px;
+		font-size: 14px;
+	}
+
+	.timeline-section .section-title {
+		margin-bottom: 0;
+	}
+	.timeline-section :global(.timeline) {
+		padding: 0;
+	}
+
+	.status-hint {
+		color: var(--secondary-text);
+	}
+	.status-hint.error {
+		color: var(--error);
+	}
+</style>

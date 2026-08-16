@@ -163,3 +163,65 @@ export async function unfollowAccount(accountId: string): Promise<Entity.Relatio
 	const res = await client.unfollowAccount(accountId);
 	return res.data;
 }
+
+// --- Lists (circles) ---
+
+/** Fetch all of the authenticated user's lists (circles). */
+export async function getLists(): Promise<Entity.List[]> {
+	const client = createClient();
+	const res = await client.getLists();
+	return res.data;
+}
+
+/** Fetch a single list (circle) by id. */
+export async function getList(id: string): Promise<Entity.List> {
+	const client = createClient();
+	const res = await client.getList(id);
+	return res.data;
+}
+
+/** Create a new list (circle) with the given title. Returns the created list. */
+export async function createList(title: string): Promise<Entity.List> {
+	const client = createClient();
+	const res = await client.createList(title);
+	return res.data;
+}
+
+/** Rename a list (circle). Returns the updated list. */
+export async function updateList(id: string, title: string): Promise<Entity.List> {
+	const client = createClient();
+	const res = await client.updateList(id, title);
+	return res.data;
+}
+
+/** Delete a list (circle) by id. */
+export async function deleteList(id: string): Promise<void> {
+	const client = createClient();
+	await client.deleteList(id);
+}
+
+/** Fetch the accounts (members) in a list (circle). */
+export async function getAccountsInList(id: string): Promise<Entity.Account[]> {
+	const client = createClient();
+	const res = await client.getAccountsInList(id, { limit: 200 });
+	return res.data;
+}
+
+/** Add an account to a list (circle) by id. */
+export async function addAccountToList(listId: string, accountId: string): Promise<void> {
+	const client = createClient();
+	await client.addAccountsToList(listId, [accountId]);
+}
+
+/** Remove an account from a list (circle) by id. */
+export async function removeAccountFromList(listId: string, accountId: string): Promise<void> {
+	const client = createClient();
+	await client.deleteAccountsFromList(listId, [accountId]);
+}
+
+/** Fetch a list's (circle's) timeline, newest first. */
+export async function getListTimeline(listId: string): Promise<Entity.Status[]> {
+	const client = createClient();
+	const res = await client.getListTimeline(listId, { limit: 40 });
+	return res.data;
+}

@@ -68,6 +68,10 @@
 						<span class="material-icons nav-icon">notifications</span>
 						<span class="nav-label">Notifications</span>
 					</a>
+					<a class="nav-item" class:active={isActive('/circles')} href="/circles">
+						<span class="material-icons nav-icon">group_work</span>
+						<span class="nav-label">Circles</span>
+					</a>
 </nav>
 
 			<ThemePicker />

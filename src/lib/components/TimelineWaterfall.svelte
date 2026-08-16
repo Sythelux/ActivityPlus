@@ -5,7 +5,7 @@
 	// be loaded (dynamically) in the browser, never during SSR.
 	import type Masonry from 'masonry-layout';
 	import { auth } from '$lib/stores/auth';
-	import { getHomeTimeline, getLocalTimeline, getPublicTimeline } from '$lib/api';
+	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline } from '$lib/api';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
 	import {
@@ -17,16 +17,22 @@
 	} from '$lib/constants';
 
 	let {
-		kind = 'home'
-	}: { kind?: 'home' | 'public' | 'local' } = $props();
+		kind = 'home',
+		listId = ''
+	}: {
+		kind?: 'home' | 'public' | 'local' | 'list';
+		/** The list (circle) id to render when `kind` is 'list'. */
+		listId?: string;
+	} = $props();
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 	const currentUser = $derived($auth.currentUserAccount);
 
-	const labels: Record<'home' | 'public' | 'local', { loading: string; empty: string }> = {
+	const labels: Record<'home' | 'public' | 'local' | 'list', { loading: string; empty: string }> = {
 		home: { loading: 'Loading your home timeline…', empty: 'No posts yet. Follow some people to fill your timeline.' },
 		public: { loading: 'Loading the public timeline…', empty: 'No public posts to show right now.' },
-		local: { loading: 'Loading your local timeline…', empty: 'No local posts to show right now.' }
+		local: { loading: 'Loading your local timeline…', empty: 'No local posts to show right now.' },
+		list: { loading: 'Loading this circle timeline…', empty: 'No posts in this circle yet.' }
 	};
 
 	let statuses: Entity.Status[] = $state([]);
@@ -125,15 +131,23 @@
 		// The token only exists in localStorage (client). Never fetch during SSR.
 		if (!browser) return;
 		if (!isAuthenticated) return;
+		if (kind === 'list' && !listId) return;
 
-		const fetchTimeline = kind === 'home' ? getHomeTimeline : kind === 'public' ? getPublicTimeline : getLocalTimeline;
+		const fetchTimeline =
+			kind === 'list'
+				? () => getListTimeline(listId)
+				: kind === 'public'
+					? getPublicTimeline
+					: kind === 'local'
+						? getLocalTimeline
+						: getHomeTimeline;
 
 		let cancelled = false;
 		loading = true;
 		error = null;
 
 		fetchTimeline()
-			.then((list) => {
+			.then((list: Entity.Status[]) => {
 				if (cancelled) return;
 				statuses = list;
 			})
