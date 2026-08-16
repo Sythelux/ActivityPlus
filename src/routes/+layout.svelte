@@ -4,6 +4,9 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth';
+	import { settings } from '$lib/stores/settings';
+	import { applyTheme } from '$lib/themes';
+	import ThemePicker from '$lib/components/ThemePicker.svelte';
 
 	let { children } = $props();
 
@@ -12,6 +15,13 @@
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 	const currentUser = $derived($auth.currentUserAccount);
 	const path = $derived(page.url.pathname);
+
+	// Re-apply the active theme's CSS custom properties whenever it changes.
+	// Runs in the browser only; until then theme.css's :root fallback (the
+	// reference-2013 preset) renders the default look.
+	$effect(() => {
+		applyTheme($settings.themeName);
+	});
 
 	function isActive(href: string): boolean {
 		if (href === '/') return path === '/';
@@ -58,9 +68,11 @@
 						<span class="material-icons nav-icon">notifications</span>
 						<span class="nav-label">Notifications</span>
 					</a>
-				</nav>
+</nav>
 
-				{#if isAuthenticated && currentUser}
+			<ThemePicker />
+
+			{#if isAuthenticated && currentUser}
 					<div class="drawer-footer">
 						<a class="user" href={`/accounts/${encodeURIComponent(currentUser.acct)}`}>
 							<img class="user-avatar" src={currentUser.avatar} alt="" />

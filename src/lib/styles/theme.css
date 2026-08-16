@@ -1,12 +1,17 @@
 /* Cuckoo.Plus theme, the old network aesthetic.
  *
- * Design tokens default to the the old network preset (src.bak/themes/presets/reference-2013.ts)
- * merged with the basecolor tokens (src.bak/themes/basecolor.ts). Ported as static
- * CSS custom properties so future dynamic theme switching can simply re-set them.
+ * Design tokens default to the the old network preset (src/lib/themes/presets.ts)
+ * merged with the basecolor tokens. The `:root` block below is the
+ * *pre-hydration fallback*: it mirrors the reference-2013 preset so the app
+ * renders identically before JS runs. The source of truth is the preset
+ * module; once hydrated, the theme store re-applies the active preset's
+ * variables onto <html> via applyTheme() (src/lib/themes/index.ts), which
+ * overrides this block, so switching themes re-themes the whole app while
+ * the utility classes below keep working unchanged (they reference the vars).
  */
 
 :root {
-	/* basecolor + reference-2013 tokens */
+	/* basecolor + reference-2013 tokens, mirror of the reference-2013 preset */
 	--primary: #db4437;
 	--secondary: #2b90d9;
 	--success: #4caf50;

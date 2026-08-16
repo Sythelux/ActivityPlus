@@ -10,3 +10,9 @@ export const DRAWER_MOBILE_WIDTH = 300;
 
 /** Fallback cap for the masonry multi-line column count. */
 export const TIMELINE_MAX_COLUMNS = 3;
+
+/**
+ * Theme names re-exported from `$lib/themes` for parity with the old
+ * `src.bak/constant/index.ts` `ThemeNames` constant.
+ */
+export { ThemeNames, type ThemeName } from './themes';
