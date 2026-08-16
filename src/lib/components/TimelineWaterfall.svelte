@@ -1,14 +1,15 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import type { Entity } from 'megalodon';
+	import type { Entity, WebSocketInterface } from 'megalodon';
 	// Type-only: masonry-layout touches `window` at import time, so it can only
 	// be loaded (dynamically) in the browser, never during SSR.
 	import type Masonry from 'masonry-layout';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
-	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline } from '$lib/api';
+	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline, openStream } from '$lib/api';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
+	import NewPostsNotice from '$lib/components/NewPostsNotice.svelte';
 	import { STATUS_CARD_MAX_WIDTH, STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
 
 	let {
@@ -38,6 +39,23 @@
 	let statuses: Entity.Status[] = $state([]);
 	let loading: boolean = $state(false);
 	let error: string | null = $state(null);
+
+	// --- Realtime streaming (ported from src.bak/pages-components/timelines/edit-status.ts
+	// + NewStatusNoticeButton.vue) ---
+	// Statuses received via the stream while the user was scrolled down. They
+	// sit behind the "N new posts" notice until the user clicks it (or scrolls
+	// back to the top). Non-reactive state would be fine, but the notice
+	// button renders from it, so it must be reactive.
+	let pendingStatuses: Entity.Status[] = $state([]);
+	// Every status id we have seen (rendered or buffered), guards against
+	// duplicate inserts from the stream, the fetch, and notice clicks. Read
+	// only inside event handlers, so a plain Set is enough.
+	let knownStatusIds = new Set<string>();
+
+	// Within this many pixels of the top, new streamed statuses are prepended
+	// immediately; below it they are buffered behind the notice (the old network
+	// behavior: the notice exists so the user is not yanked mid-scroll).
+	const NEW_POSTS_TOP_THRESHOLD = 120;
 
 	let composeOpen = $state(false);
 
@@ -162,7 +180,19 @@
 		fetchTimeline()
 			.then((list: Entity.Status[]) => {
 				if (cancelled) return;
-				statuses = list;
+				// Merge anything the stream delivered while the fetch was in
+				// flight (buffered pending + already-prepended statuses) ahead
+				// of the fetched snapshot, deduped by id so a status can never
+				// appear twice, the newest copy wins (first occurrence).
+				const merged = [...pendingStatuses, ...statuses, ...list];
+				const seen = new Set<string>();
+				statuses = merged.filter((s) => {
+					if (seen.has(s.id)) return false;
+					seen.add(s.id);
+					return true;
+				});
+				knownStatusIds = new Set(statuses.map((s) => s.id));
+				pendingStatuses = [];
 			})
 			.catch((err: unknown) => {
 				if (cancelled) return;
@@ -176,9 +206,94 @@
 			cancelled = true;
 		};
 	});
+
+	// --- Realtime stream handlers (ported from edit-status.ts) ---
+
+	function isNearTop(): boolean {
+		return window.scrollY <= NEW_POSTS_TOP_THRESHOLD;
+	}
+
+	/** Move buffered statuses into the rendered timeline (deduped, newest first). */
+	function applyPendingStatuses(): void {
+		if (pendingStatuses.length === 0) return;
+		const pendingIds = new Set(pendingStatuses.map((s) => s.id));
+		statuses = [...pendingStatuses, ...statuses.filter((s) => !pendingIds.has(s.id))];
+		pendingStatuses = [];
+	}
+
+	/** Stream 'update': prepend when near the top, otherwise buffer behind the notice. */
+	function onStreamUpdate(status: Entity.Status): void {
+		if (knownStatusIds.has(status.id)) return;
+		knownStatusIds.add(status.id);
+		if (isNearTop()) {
+			statuses = [status, ...statuses];
+		} else {
+			pendingStatuses = [...pendingStatuses, status];
+		}
+	}
+
+	/** Stream 'delete': remove the status (and any buffered copy) by id. */
+	function onStreamDelete(id: string): void {
+		knownStatusIds.delete(id);
+		statuses = statuses.filter((s) => s.id !== id);
+		pendingStatuses = pendingStatuses.filter((s) => s.id !== id);
+	}
+
+	function onNewPostsClick(): void {
+		applyPendingStatuses();
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	}
+
+	// Open the megalodon stream matching this timeline kind when signed in.
+	// 'update' prepends/buffers statuses, 'delete' removes them. The socket
+	// is re-created whenever kind/listId/auth change and stopped on unmount.
+	// Streaming is best-effort: a failed socket never blocks the fetched feed.
+	$effect(() => {
+		if (!browser) return;
+		if (!isAuthenticated) return;
+		if (kind === 'list' && !listId) return;
+
+		let socket: WebSocketInterface | null = null;
+		let cancelled = false;
+
+		openStream(kind, listId)
+			.then((ws) => {
+				if (cancelled) {
+					ws.stop();
+					return;
+				}
+				socket = ws;
+				ws.on('update', (status: Entity.Status) => onStreamUpdate(status));
+				ws.on('delete', (id: string) => onStreamDelete(id));
+				ws.start();
+			})
+			.catch((err: unknown) => {
+				console.warn(`[stream] ${kind} stream unavailable:`, err);
+			});
+
+		return () => {
+			cancelled = true;
+			socket?.stop();
+			socket = null;
+		};
+	});
+
+	// Scrolling back to the top applies buffered statuses (the notice is only
+	// for when the user is scrolled down).
+	$effect(() => {
+		if (!browser) return;
+		const onScroll = () => {
+			if (isNearTop() && pendingStatuses.length > 0) applyPendingStatuses();
+		};
+		window.addEventListener('scroll', onScroll, { passive: true });
+		return () => window.removeEventListener('scroll', onScroll);
+	});
 </script>
 
 <main class="timeline" bind:this={rootEl}>
+	{#if pendingStatuses.length > 0}
+		<NewPostsNotice count={pendingStatuses.length} onclick={onNewPostsClick} />
+	{/if}
 	{#if !isAuthenticated}
 		<div class="welcome dialog-theme-bg-color">
 			<p class="welcome-text">Sign in with your Fediverse server to get started.</p>

@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
 import generator from 'megalodon';
-import type { Entity, MegalodonInterface } from 'megalodon';
+import type { Entity, MegalodonInterface, WebSocketInterface } from 'megalodon';
 import { auth } from '$lib/stores/auth';
 
 /**
@@ -231,4 +231,42 @@ export async function getListTimeline(listId: string): Promise<Entity.Status[]> 
 	const client = createClient();
 	const res = await client.getListTimeline(listId, { limit: 40 });
 	return res.data;
+}
+
+// --- Streaming ---
+
+/** The timeline kinds a realtime streaming socket can be opened for. */
+export type TimelineStreamKind = 'home' | 'public' | 'local' | 'list';
+
+/**
+ * Open the megalodon WebSocket stream matching a timeline kind:
+ *
+ * - `home` → the user stream (home timeline statuses + notifications)
+ * - `public` → the federated public stream
+ * - `local` → the local (same-instance) stream
+ * - `list` → the per-list stream (requires `listId`)
+ *
+ * The returned socket is NOT started yet: attach your event handlers first
+ * (`update` → `Entity.Status`, `delete` → status id string, `notification`
+ * → `Entity.Notification`) and then call `start()`. Call `stop()` when the
+ * socket is no longer needed. The promise rejects on failure (not signed
+ * in, network…), callers treat streaming as best-effort on top of the
+ * regular REST fetch.
+ */
+export function openStream(kind: TimelineStreamKind, listId?: string): Promise<WebSocketInterface> {
+	const client = createClient();
+	switch (kind) {
+		case 'public':
+			return client.publicStreaming();
+		case 'local':
+			return client.localStreaming();
+		case 'list':
+			if (!listId) {
+				return Promise.reject(new Error('A list id is required to open a list stream.'));
+			}
+			return client.listStreaming(listId);
+		case 'home':
+		default:
+			return client.userStreaming();
+	}
 }

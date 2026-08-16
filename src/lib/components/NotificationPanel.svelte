@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import type { Entity } from 'megalodon';
+	import type { Entity, WebSocketInterface } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
-	import { getNotifications } from '$lib/api';
+	import { getNotifications, openStream } from '$lib/api';
 	import { emitBrowserNotification, requestNotificationPermission } from '$lib/notifications';
 	import NotificationCard from '$lib/components/NotificationCard.svelte';
 
@@ -150,6 +150,51 @@
 			permissionDenied = true;
 		}
 	}
+
+	/**
+	 * Realtime notifications via the user stream ('notification' events).
+	 * Live items are pushed into the panel list (deduped, capped at 20) and
+	 * fire a browser notification when the desktop toggle is on. The socket
+	 * is opened while signed in AND the panel is open or desktop
+	 * notifications are enabled, there is no point keeping it alive
+	 * otherwise, and stopped on unmount / when the conditions drop out.
+	 * Best-effort: the fetch-on-open and the 60s poll remain as fallbacks.
+	 */
+	function onStreamNotification(n: Entity.Notification): void {
+		if (notifications.some((existing) => existing.id === n.id)) return;
+		notifications = [n, ...notifications].slice(0, 20);
+		// Mark as seen so the polling fallback does not re-broadcast it.
+		seenIds.add(n.id);
+		if (notifEnabled) emitBrowserNotification(n);
+	}
+
+	$effect(() => {
+		if (!browser || !isAuthenticated) return;
+		if (!open && !notifEnabled) return;
+
+		let socket: WebSocketInterface | null = null;
+		let cancelled = false;
+
+		openStream('home')
+			.then((ws) => {
+				if (cancelled) {
+					ws.stop();
+					return;
+				}
+				socket = ws;
+				ws.on('notification', (n: Entity.Notification) => onStreamNotification(n));
+				ws.start();
+			})
+			.catch((err: unknown) => {
+				console.warn('[stream] notification stream unavailable:', err);
+			});
+
+		return () => {
+			cancelled = true;
+			socket?.stop();
+			socket = null;
+		};
+	});
 </script>
 
 {#if isAuthenticated}
