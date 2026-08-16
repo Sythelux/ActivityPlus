@@ -3,6 +3,8 @@
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
 	import { postStatus } from '$lib/api';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
 	 * Mastodon character limit (same hardcoded 500 the old Vue dialog used
@@ -18,14 +20,40 @@
 	}
 
 	// Ported from src.bak/components/VisibilitySelectPopOver.vue (order: Public,
-	// Followers-only, Unlisted, Direct) + getVisibilityDescInfo() in src.bak/util.ts
-	// + the English labels in src.bak/i18n/en.ts.
-	const VISIBILITY_OPTIONS: VisibilityOption[] = [
-		{ value: 'public', label: 'Public', description: 'Post to public timelines', icon: 'public' },
-		{ value: 'private', label: 'Followers-only', description: 'Post to followers only', icon: 'lock' },
-		{ value: 'unlisted', label: 'Unlisted', description: 'Do not post to public timelines', icon: 'lock_open' },
-		{ value: 'direct', label: 'Direct', description: 'Post to mentioned users only', icon: 'email' }
-	];
+	// Followers-only, Unlisted, Direct) + getVisibilityDescInfo() in src.bak/util.ts.
+	// Labels/descriptions are translated via $t (keys map 1:1 to the old
+	// `common.status_visibility_*` / `*_desc` catalogs).
+	const VISIBILITY_VALUES: Entity.StatusVisibility[] = ['public', 'private', 'unlisted', 'direct'];
+	const VISIBILITY_ICONS: Record<string, string> = {
+		public: 'public',
+		private: 'lock',
+		unlisted: 'lock_open',
+		direct: 'email'
+	};
+
+	function visibilityKeys(value: Entity.StatusVisibility): { label: string; desc: string } {
+		switch (value) {
+			case 'public':
+				return { label: I18nTags.common.status_visibility_public, desc: I18nTags.common.status_visibility_public_desc };
+			case 'private':
+				return { label: I18nTags.common.status_visibility_private, desc: I18nTags.common.status_visibility_private_desc };
+			case 'unlisted':
+				return { label: I18nTags.common.status_visibility_unlisted, desc: I18nTags.common.status_visibility_unlisted_desc };
+			case 'direct':
+				return { label: I18nTags.common.status_visibility_direct, desc: I18nTags.common.status_visibility_direct_desc };
+			default:
+				return { label: I18nTags.common.status_visibility_public, desc: I18nTags.common.status_visibility_public_desc };
+		}
+	}
+
+	const visibilityOptions = $derived(
+		VISIBILITY_VALUES.map((value) => ({
+			value,
+			label: $t(visibilityKeys(value).label),
+			description: $t(visibilityKeys(value).desc),
+			icon: VISIBILITY_ICONS[value]
+		}))
+	);
 
 	let {
 		open = false,
@@ -60,7 +88,7 @@
 	let textareaEl = $state<HTMLTextAreaElement | null>(null);
 
 	const selectedVisibility = $derived(
-		VISIBILITY_OPTIONS.find((option) => option.value === visibility) ?? VISIBILITY_OPTIONS[0]
+		visibilityOptions.find((option) => option.value === visibility) ?? visibilityOptions[0]
 	);
 	const canPost = $derived(!posting && statusText.trim().length > 0);
 
@@ -132,7 +160,7 @@
 		class="dialog-overlay"
 		role="button"
 		tabindex="-1"
-		aria-label="Close compose dialog"
+		aria-label={$t(I18nTags.statusCard.close_compose_dialog)}
 		onclick={(event) => {
 			if (event.target === event.currentTarget) closeDialog();
 		}}
@@ -144,7 +172,7 @@
 			class="compose-dialog dialog-theme-bg-color"
 			role="dialog"
 			aria-modal="true"
-			aria-label="Compose a new post"
+			aria-label={$t(I18nTags.statusCard.compose_new_post)}
 			tabindex="-1"
 		>
 			<header class="dialog-header">
@@ -175,7 +203,7 @@
 						</div>
 					</div>
 				</div>
-				<button class="circle-btn dialog-close-btn" type="button" aria-label="Close" onclick={closeDialog}>
+				<button class="circle-btn dialog-close-btn" type="button" aria-label={$t(I18nTags.statusCard.close)} onclick={closeDialog}>
 					<span class="material-icons secondary-read-text-color">close</span>
 				</button>
 			</header>
@@ -183,21 +211,23 @@
 			<div class="dialog-body">
 				{#if in_reply_to_id}
 					<p class="reply-hint secondary-read-text-color">
-						Replying to {presetMentions.length > 0 ? `@${presetMentions[0].replace(/^@/, '')}` : 'this post'}
+						{$t(I18nTags.statusCard.replying_to, {
+							name: presetMentions.length > 0 ? `@${presetMentions[0].replace(/^@/, '')}` : $t(I18nTags.statusCard.reply_to_main_status)
+						})}
 					</p>
 				{/if}
 				{#if showSpoiler}
 					<input
 						class="spoiler-input"
 						type="text"
-						placeholder="Write your warning here"
+						placeholder={$t(I18nTags.common.write_your_warning_here)}
 						bind:value={spoilerText}
 						maxlength={STATUS_MAX_LENGTH}
 					/>
 				{/if}
 				<textarea
 					class="compose-textarea"
-					placeholder="What's on your mind?"
+					placeholder={$t(I18nTags.statusCard.post_new_status_placeholder)}
 					bind:value={statusText}
 					bind:this={textareaEl}
 					maxlength={STATUS_MAX_LENGTH}
@@ -209,8 +239,8 @@
 							class="circle-btn toolbar-btn"
 							type="button"
 							disabled
-							title="Media upload coming soon"
-							aria-label="Attach media (coming soon)"
+							title={$t(I18nTags.statusCard.attach_media_coming_soon)}
+							aria-label={$t(I18nTags.statusCard.attach_media_aria)}
 						>
 							<span class="material-icons secondary-read-text-color">camera_alt</span>
 						</button>
@@ -218,8 +248,8 @@
 							class="circle-btn toolbar-btn"
 							class:active={showSpoiler}
 							type="button"
-							title="Add a content warning"
-							aria-label="Add a content warning"
+							title={$t(I18nTags.statusCard.add_content_warning)}
+							aria-label={$t(I18nTags.statusCard.add_content_warning)}
 							onclick={() => (showSpoiler = !showSpoiler)}
 						>
 							<span
@@ -235,7 +265,7 @@
 							{statusText.length}/{STATUS_MAX_LENGTH}
 						</span>
 						<button class="cancel-btn secondary-theme-text-color" type="button" onclick={closeDialog}>
-							Cancel
+							{$t(I18nTags.common.cancel)}
 						</button>
 						<button
 							class="post-btn primary-theme-bg-color"
@@ -243,7 +273,7 @@
 							disabled={!canPost}
 							onclick={() => void submit()}
 						>
-							{posting ? 'Posting…' : 'Post'}
+							{posting ? $t(I18nTags.statusCard.posting) : $t(I18nTags.statusCard.submit_post)}
 						</button>
 					</div>
 				</div>
@@ -258,14 +288,14 @@
 					class="visibility-menu-backdrop"
 					role="button"
 					tabindex="-1"
-					aria-label="Close visibility options"
+					aria-label={$t(I18nTags.statusCard.close_visibility_options)}
 					onclick={() => (showVisibilityMenu = false)}
 					onkeydown={(event) => {
 						if (event.key === 'Escape') showVisibilityMenu = false;
 					}}
 				></div>
 				<div class="visibility-menu dialog-theme-bg-color" role="menu">
-					{#each VISIBILITY_OPTIONS as option (option.value)}
+					{#each visibilityOptions as option (option.value)}
 						<button
 							class="visibility-option"
 							class:selected={option.value === visibility}

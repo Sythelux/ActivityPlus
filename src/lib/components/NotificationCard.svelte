@@ -3,6 +3,8 @@
 	import { goto } from '$app/navigation';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import { getFromNowTime } from '$lib/formatter';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 	import {
 		actorForNotification,
 		actorDisplayName,
@@ -28,6 +30,7 @@
 
 	const actor = $derived(actorForNotification(notification));
 	const desc = $derived(describeNotification(notification));
+	const verbLine = $derived($t(desc.key, desc.params));
 	const displayName = $derived(actor ? sanitizeHtml(actorDisplayName(actor)) : '');
 	const createdAt = $derived(getFromNowTime(notification.created_at));
 	const profileHref = $derived(actor ? `/accounts/${encodeURIComponent(actor.acct)}` : null);
@@ -64,7 +67,7 @@
 	class:clickable={Boolean(targetHref)}
 	role={targetHref ? 'button' : undefined}
 	tabindex={targetHref ? 0 : undefined}
-	aria-label={targetHref ? 'Open notification' : undefined}
+	aria-label={targetHref ? $t(I18nTags.notifications.open) : undefined}
 	onclick={onCardClick}
 	onkeydown={onCardKeydown}
 >
@@ -85,7 +88,7 @@
 			{/if}
 			<span class="verb secondary-read-text-color">
 				<span class="material-icons verb-icon">{desc.icon}</span>
-				<span class="verb-text">{desc.line}</span>
+				<span class="verb-text">{verbLine}</span>
 			</span>
 		</div>
 

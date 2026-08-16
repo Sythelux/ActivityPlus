@@ -4,6 +4,8 @@
 	import { auth } from '$lib/stores/auth';
 	import { getNotifications } from '$lib/api';
 	import NotificationCard from '$lib/components/NotificationCard.svelte';
+	import { t, translateCurrent } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
@@ -28,7 +30,7 @@
 			})
 			.catch((err: unknown) => {
 				if (cancelled) return;
-				error = err instanceof Error ? err.message : 'Failed to load your notifications.';
+				error = err instanceof Error ? err.message : translateCurrent(I18nTags.notifications.failed_to_load);
 			})
 			.finally(() => {
 				if (!cancelled) loading = false;
@@ -41,18 +43,18 @@
 </script>
 
 <svelte:head>
-	<title>Notifications, Cuckoo.Plus</title>
+	<title>{$t(I18nTags.drawer.notifications)}, Cuckoo.Plus</title>
 </svelte:head>
 
 <main class="notifications">
 	{#if !isAuthenticated}
-		<p class="status-hint">Sign in to view your notifications.</p>
+		<p class="status-hint">{$t(I18nTags.notifications.sign_in_to_view)}</p>
 	{:else if loading}
-		<p class="status-hint">Loading your notifications…</p>
+		<p class="status-hint">{$t(I18nTags.notifications.loading)}</p>
 	{:else if error}
 		<p class="status-hint error">{error}</p>
 	{:else if notifications.length === 0}
-		<p class="status-hint">No notifications yet.</p>
+		<p class="status-hint">{$t(I18nTags.notifications.empty)}</p>
 	{:else}
 		<div class="notification-list">
 			{#each notifications as notification (notification.id)}

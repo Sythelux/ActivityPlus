@@ -13,6 +13,8 @@
 	} from '$lib/api';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import StatusCard from '$lib/components/StatusCard.svelte';
+	import { t, translateCurrent } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 
 	const acct = $derived((page.params.acct ?? '').replace(/^@/, ''));
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
@@ -61,7 +63,7 @@
 				relationship = rel;
 			} catch (err: unknown) {
 				if (cancelled) return;
-				error = err instanceof Error ? err.message : `Failed to load @${acct}.`;
+				error = err instanceof Error ? err.message : translateCurrent(I18nTags.profile.failed_to_load, { acct });
 			} finally {
 				if (!cancelled) loading = false;
 			}
@@ -93,7 +95,7 @@
 				? await unfollowAccount(account.id)
 				: await followAccount(account.id);
 		} catch (err: unknown) {
-			followError = err instanceof Error ? err.message : 'Could not update follow status.';
+			followError = err instanceof Error ? err.message : translateCurrent(I18nTags.profile.could_not_update_follow);
 		} finally {
 			followBusy = false;
 		}
@@ -110,14 +112,14 @@
 </script>
 
 <svelte:head>
-	<title>{account ? `${account.display_name || account.username}, Cuckoo.Plus` : 'Profile, Cuckoo.Plus'}</title>
+	<title>{account ? `${account.display_name || account.username}, Cuckoo.Plus` : `${$t(I18nTags.drawer.profile)}, Cuckoo.Plus`}</title>
 </svelte:head>
 
 <main class="profile">
 	{#if !isAuthenticated}
-		<div class="status-hint">Sign in to view profiles.</div>
+		<div class="status-hint">{$t(I18nTags.profile.sign_in)}</div>
 	{:else if loading}
-		<p class="status-hint">Loading @{acct}…</p>
+		<p class="status-hint">{$t(I18nTags.profile.loading, { acct })}</p>
 	{:else if error}
 		<p class="status-hint error">{error}</p>
 	{:else if account}
@@ -138,11 +140,11 @@
 					</div>
 					<div class="profile-handle">@{account.acct}</div>
 					<div class="profile-stats">
-						<span class="profile-stat"><strong>{formatNumber(account.statuses_count)}</strong> posts</span>
+						<span class="profile-stat"><strong>{formatNumber(account.statuses_count)}</strong> {$t(I18nTags.profile.posts_label)}</span>
 						<span class="stat-separator">·</span>
-						<span class="profile-stat"><strong>{formatNumber(account.following_count)}</strong> following</span>
+						<span class="profile-stat"><strong>{formatNumber(account.following_count)}</strong> {$t(I18nTags.profile.following_label)}</span>
 						<span class="stat-separator">·</span>
-						<span class="profile-stat"><strong>{formatNumber(account.followers_count)}</strong> followers</span>
+						<span class="profile-stat"><strong>{formatNumber(account.followers_count)}</strong> {$t(I18nTags.profile.followers_label)}</span>
 					</div>
 				</div>
 
@@ -153,10 +155,10 @@
 							onclick={toggleFollow}
 							disabled={followBusy}
 						>
-							{followBusy ? '…' : relationship?.following ? 'Following' : 'Follow'}
+							{followBusy ? '…' : relationship?.following ? $t(I18nTags.profile.following) : $t(I18nTags.profile.follow)}
 						</button>
 						<button class="mute-btn" onclick={toggleMute} aria-pressed={isMuted}>
-							{isMuted ? 'Unmute' : 'Mute'}
+							{isMuted ? $t(I18nTags.profile.unmute) : $t(I18nTags.profile.mute)}
 						</button>
 						{#if followError}
 							<span class="follow-error">{followError}</span>
@@ -181,7 +183,7 @@
 						</div>
 					{/if}
 					{#if account.created_at}
-						<div class="profile-joined">Joined {formatJoinDate(account.created_at)}</div>
+						<div class="profile-joined">{$t(I18nTags.profile.joined)} {formatJoinDate(account.created_at)}</div>
 					{/if}
 				</div>
 			{/if}
@@ -189,7 +191,7 @@
 
 		<section class="profile-content">
 			{#if statuses.length === 0}
-				<p class="status-hint">No posts yet.</p>
+				<p class="status-hint">{$t(I18nTags.profile.no_posts)}</p>
 			{:else}
 				<div class="timeline">
 					{#each statuses as status (status.id)}

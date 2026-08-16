@@ -16,6 +16,8 @@
 	} from '$lib/api';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import TimelineWaterfall from '$lib/components/TimelineWaterfall.svelte';
+	import { t, translateCurrent } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 
 	const circleId = $derived(page.params.id ?? '');
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
@@ -64,7 +66,7 @@
 				editingTitle = list.title;
 			} catch (err: unknown) {
 				if (cancelled) return;
-				error = err instanceof Error ? err.message : 'Failed to load this circle.';
+				error = err instanceof Error ? err.message : translateCurrent(I18nTags.circles.failed_to_load_circle);
 			} finally {
 				if (!cancelled) loading = false;
 			}
@@ -86,7 +88,7 @@
 			circle = updated;
 			editing = false;
 		} catch (err: unknown) {
-			error = err instanceof Error ? err.message : 'Could not rename the circle.';
+			error = err instanceof Error ? err.message : translateCurrent(I18nTags.circles.could_not_rename);
 		} finally {
 			saving = false;
 		}
@@ -94,15 +96,13 @@
 
 	async function removeCircle(): Promise<void> {
 		if (!circle) return;
-		const ok = window.confirm(
-			`Delete circle "${circle.title}"? Its members are not removed from your network, only from this circle.`
-		);
+		const ok = window.confirm(translateCurrent(I18nTags.circles.delete_confirm, { title: circle.title }));
 		if (!ok) return;
 		try {
 			await deleteList(circle.id);
 			await goto('/circles');
 		} catch (err: unknown) {
-			error = err instanceof Error ? err.message : 'Could not delete the circle.';
+			error = err instanceof Error ? err.message : translateCurrent(I18nTags.circles.could_not_delete);
 		}
 	}
 
@@ -114,7 +114,7 @@
 			await removeAccountFromList(circle.id, account.id);
 			accounts = accounts.filter((a) => a.id !== account.id);
 		} catch (err: unknown) {
-			error = err instanceof Error ? err.message : 'Could not remove the member.';
+			error = err instanceof Error ? err.message : translateCurrent(I18nTags.circles.could_not_remove_member);
 		} finally {
 			removingId = null;
 		}
@@ -129,14 +129,14 @@
 		try {
 			const account = await getAccountByAcct(handle);
 			if (accounts.some((a) => a.id === account.id)) {
-				addError = `@${account.acct} is already in this circle.`;
+				addError = translateCurrent(I18nTags.circles.already_in_circle, { acct: account.acct });
 				return;
 			}
 			await addAccountToList(circle.id, account.id);
 			accounts = [...accounts, account];
 			addHandle = '';
 		} catch (err: unknown) {
-			addError = err instanceof Error ? err.message : 'Could not add that member.';
+			addError = err instanceof Error ? err.message : translateCurrent(I18nTags.circles.could_not_add_member);
 		} finally {
 			adding = false;
 		}
@@ -148,19 +148,19 @@
 </script>
 
 <svelte:head>
-	<title>{circle ? `${circle.title}, Cuckoo.Plus` : 'Circle, Cuckoo.Plus'}</title>
+	<title>{circle ? `${circle.title}, Cuckoo.Plus` : `${$t(I18nTags.circles.title)}, Cuckoo.Plus`}</title>
 </svelte:head>
 
 <main class="circle-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">Sign in to view your circles.</p>
+		<p class="status-hint">{$t(I18nTags.circles.sign_in)}</p>
 	{:else if loading}
-		<p class="status-hint">Loading this circle…</p>
+		<p class="status-hint">{$t(I18nTags.circles.loading_circle)}</p>
 	{:else if error && !circle}
 		<p class="status-hint error">{error}</p>
 	{:else if circle}
 		<header class="circle-header dialog-theme-bg-color">
-			<a class="back-link secondary-read-text-color" href="/circles" title="Back to circles">
+			<a class="back-link secondary-read-text-color" href="/circles" title={$t(I18nTags.circles.back_to_circles)}>
 				<span class="material-icons">arrow_back</span>
 			</a>
 			<div class="circle-heading">
@@ -169,7 +169,7 @@
 						class="rename-input"
 						type="text"
 						bind:value={editingTitle}
-						aria-label="Circle name"
+						aria-label={$t(I18nTags.circles.circleName)}
 						onkeydown={(e) => {
 							if (e.key === 'Enter') void saveRename();
 							if (e.key === 'Escape') editing = false;
@@ -179,7 +179,9 @@
 					<h1 class="circle-title">{circle.title}</h1>
 				{/if}
 				<span class="circle-count secondary-read-text-color">
-					{accounts.length} {accounts.length === 1 ? 'member' : 'members'}
+					{accounts.length === 1
+						? $t(I18nTags.circles.member_one, { count: accounts.length })
+						: $t(I18nTags.circles.member_many, { count: accounts.length })}
 				</span>
 			</div>
 			<span class="circle-actions">
@@ -187,21 +189,21 @@
 					<button
 						class="circle-btn"
 						type="button"
-						title="Save name"
-						aria-label="Save name"
+						title={$t(I18nTags.circles.save_name)}
+						aria-label={$t(I18nTags.circles.save_name)}
 						disabled={saving}
 						onclick={() => void saveRename()}
 					>
 						<span class="material-icons">check</span>
 					</button>
-					<button class="circle-btn" type="button" title="Cancel" aria-label="Cancel" onclick={() => (editing = false)}>
+					<button class="circle-btn" type="button" title={$t(I18nTags.common.cancel)} aria-label={$t(I18nTags.common.cancel)} onclick={() => (editing = false)}>
 						<span class="material-icons">close</span>
 					</button>
 				{:else}
-					<button class="circle-btn" type="button" title="Rename circle" aria-label="Rename circle" onclick={() => (editing = true)}>
+					<button class="circle-btn" type="button" title={$t(I18nTags.circles.rename_circle)} aria-label={$t(I18nTags.circles.rename_circle)} onclick={() => (editing = true)}>
 						<span class="material-icons">edit</span>
 					</button>
-					<button class="circle-btn" type="button" title="Delete circle" aria-label="Delete circle" onclick={() => void removeCircle()}>
+					<button class="circle-btn" type="button" title={$t(I18nTags.circles.delete_circle_btn)} aria-label={$t(I18nTags.circles.delete_circle_btn)} onclick={() => void removeCircle()}>
 						<span class="material-icons">delete</span>
 					</button>
 				{/if}
@@ -213,19 +215,19 @@
 		{/if}
 
 		<section class="members-section dialog-theme-bg-color">
-			<h2 class="section-title">Members</h2>
+			<h2 class="section-title">{$t(I18nTags.circles.members_section)}</h2>
 
 			<form class="add-row" onsubmit={(e) => { e.preventDefault(); void addMember(); }}>
 				<span class="material-icons add-icon secondary-read-text-color">person_add</span>
 				<input
 					class="add-input"
 					type="text"
-					placeholder="Add by handle, e.g. user@instance…"
-					aria-label="Account handle to add"
+					placeholder={$t(I18nTags.circles.add_by_handle_placeholder)}
+					aria-label={$t(I18nTags.circles.add_handle_aria)}
 					bind:value={addHandle}
 				/>
 				<button class="add-btn primary-theme-bg-color" type="submit" disabled={adding || !addHandle.trim()}>
-					{adding ? '…' : 'Add'}
+					{adding ? '…' : $t(I18nTags.circles.add_btn)}
 				</button>
 			</form>
 			{#if addError}
@@ -233,7 +235,7 @@
 			{/if}
 
 			{#if accounts.length === 0}
-				<p class="status-hint">No members yet. Add someone by their handle above.</p>
+				<p class="status-hint">{$t(I18nTags.circles.no_members)}</p>
 			{:else}
 				<div class="members-grid">
 					{#each accounts as account (account.id)}
@@ -246,8 +248,8 @@
 							<button
 								class="circle-btn member-remove"
 								type="button"
-								title="Remove from circle"
-								aria-label="Remove @{account.acct} from circle"
+								title={$t(I18nTags.circles.removeFromCircle)}
+								aria-label={$t(I18nTags.circles.remove_member_aria, { acct: account.acct })}
 								disabled={removingId === account.id}
 								onclick={() => void removeMember(account)}
 							>
@@ -260,7 +262,7 @@
 		</section>
 
 		<section class="timeline-section">
-			<h2 class="section-title">Posts</h2>
+			<h2 class="section-title">{$t(I18nTags.circles.posts_section)}</h2>
 			<TimelineWaterfall kind="list" listId={circleId} />
 		</section>
 	{/if}

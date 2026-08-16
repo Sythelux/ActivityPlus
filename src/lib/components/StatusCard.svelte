@@ -4,6 +4,8 @@
 	import { auth } from '$lib/stores/auth';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import { getFromNowTime, formatFullDate, formatCompactNumber } from '$lib/formatter';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 	import {
 		reblogStatus,
 		unreblogStatus,
@@ -74,6 +76,14 @@
 	const favouritesCount = $derived(favOverrides ? favOverrides.count : target.favourites_count);
 	const reblogged = $derived(reblogOverrides ? reblogOverrides.reblogged : Boolean(target.reblogged));
 	const reblogsCount = $derived(reblogOverrides ? reblogOverrides.count : target.reblogs_count);
+
+	// Localized action labels (re-resolve on locale change).
+	const boostLabel = $derived($t(reblogged ? I18nTags.statusCard.undo_boost : I18nTags.statusCard.boost));
+	const favouriteLabel = $derived(
+		$t(favourited ? I18nTags.statusCard.remove_favourite : I18nTags.statusCard.favourite)
+	);
+	const copyLinkLabel = $derived($t(I18nTags.statusCard.copy_link));
+	const copiedLabel = $derived($t(I18nTags.statusCard.copied));
 
 	// --- reply dialog (self-contained mode) ---
 	let replyOpen = $state(false);
@@ -205,12 +215,12 @@
 	class:navigable
 	role={navigable ? 'button' : undefined}
 	tabindex={navigable ? 0 : undefined}
-	aria-label={navigable ? 'Open status detail' : undefined}
+	aria-label={navigable ? $t(I18nTags.statusCard.open_status_detail) : undefined}
 	onclick={onCardClick}
 	onkeydown={onCardKeydown}
 >
 	{#if isReblog}
-		<div class="boosted secondary-read-text-color">boosted</div>
+		<div class="boosted secondary-read-text-color">{$t(I18nTags.statusCard.boosted)}</div>
 	{/if}
 
 	<header class="status-header">
@@ -230,7 +240,7 @@
 		<div class="spoiler">
 			<span class="spoiler-text">{@html spoilerText}</span>
 			<button class="spoiler-toggle secondary-theme-text-color" type="button" onclick={() => (spoilerRevealed = !spoilerRevealed)}>
-				{spoilerRevealed ? 'Hide content' : 'Show content'}
+				{$t(spoilerRevealed ? I18nTags.statusCard.hide_content_now : I18nTags.statusCard.show_content_now)}
 			</button>
 		</div>
 	{/if}
@@ -277,7 +287,7 @@
 						}
 					}}
 				>
-					Sensitive content, click to view
+					{$t(I18nTags.statusCard.sensitive_content_click_to_view)}
 				</div>
 			{/if}
 			{#each mediaList as media (media.id)}
@@ -313,7 +323,13 @@
 
 	<footer class="action-bar">
 		<div class="action-btn-group">
-			<button class="circle-btn" type="button" aria-label="Reply" title="Reply" onclick={onReplyClick}>
+			<button
+				class="circle-btn"
+				type="button"
+				aria-label={$t(I18nTags.statusCard.reply)}
+				title={$t(I18nTags.statusCard.reply)}
+				onclick={onReplyClick}
+			>
 				<span class="material-icons">reply</span>
 			</button>
 			{#if target.replies_count > 0}
@@ -327,8 +343,8 @@
 					class="circle-btn"
 					class:primary-theme-bg-color={reblogged}
 					type="button"
-					aria-label={reblogged ? 'Undo boost' : 'Boost'}
-					title={reblogged ? 'Undo boost' : 'Boost'}
+					aria-label={boostLabel}
+					title={boostLabel}
 					disabled={actionBusy !== null}
 					onclick={toggleReblog}
 				>
@@ -345,8 +361,8 @@
 				class="circle-btn"
 				class:primary-theme-bg-color={favourited}
 				type="button"
-				aria-label={favourited ? 'Remove favourite' : 'Favourite'}
-				title={favourited ? 'Remove favourite' : 'Favourite'}
+				aria-label={favouriteLabel}
+				title={favouriteLabel}
 				disabled={actionBusy !== null}
 				onclick={toggleFavourite}
 			>
@@ -358,11 +374,11 @@
 		</div>
 
 		<div class="action-btn-group">
-			<button class="circle-btn" type="button" aria-label="Copy link" title="Copy link" onclick={copyLink}>
+			<button class="circle-btn" type="button" aria-label={copyLinkLabel} title={copyLinkLabel} onclick={copyLink}>
 				<span class="material-icons">{copied ? 'check' : 'link'}</span>
 			</button>
 			{#if copied}
-				<span class="count copied secondary-read-text-color">Copied</span>
+				<span class="count copied secondary-read-text-color">{copiedLabel}</span>
 			{/if}
 		</div>
 	</footer>

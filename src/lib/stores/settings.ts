@@ -1,6 +1,7 @@
 import { writable, get } from 'svelte/store';
 import { ThemeNames, isThemeName, type ThemeName } from '$lib/themes';
 import { TIMELINE_MAX_COLUMNS } from '$lib/constants';
+import { FALLBACK_LOCALE, isLocaleCode, type LocaleCode } from '$lib/i18n/locales';
 
 /**
  * Client-side settings, ported from the old Vuex `appStatus.settings` store
@@ -17,6 +18,8 @@ import { TIMELINE_MAX_COLUMNS } from '$lib/constants';
  */
 export interface SettingsState {
 	themeName: ThemeName;
+	/** App interface language (see `$lib/i18n`). */
+	locale: LocaleCode;
 	/** Multi-line (masonry) timeline mode; off = single column. */
 	multiLineMode: boolean;
 	/** Column cap when `multiLineMode` is on (1-4). */
@@ -31,6 +34,10 @@ const THEME_STORAGE_KEY = 'cuckooTheme';
 // Legacy key from the old Vue app (src.bak/store/index.ts read `theme`). Read
 // as a fallback so an existing selection carries over into the rewrite.
 const LEGACY_THEME_STORAGE_KEY = 'theme';
+// Locale keys: the old Vue app read `locale` (src.bak/store/index.ts), so the
+// rewrite persists under `cuckooLocale` and falls back to the legacy key.
+const LOCALE_STORAGE_KEY = 'cuckooLocale';
+const LEGACY_LOCALE_STORAGE_KEY = 'locale';
 // Storage keys kept identical to the old app (src.bak/store/mutations/appstatus.ts)
 // so existing selections carry over.
 const MULTI_LINE_STORAGE_KEY = 'multiLineMode';
@@ -54,6 +61,11 @@ function readString(key: string): string | null {
 function readThemeName(): ThemeName {
 	const stored = readString(THEME_STORAGE_KEY) ?? readString(LEGACY_THEME_STORAGE_KEY);
 	return stored && isThemeName(stored) ? stored : DEFAULT_THEME_NAME;
+}
+
+function readLocale(): LocaleCode {
+	const stored = readString(LOCALE_STORAGE_KEY) ?? readString(LEGACY_LOCALE_STORAGE_KEY);
+	return stored && isLocaleCode(stored) ? stored : FALLBACK_LOCALE;
 }
 
 function readBoolean(key: string, fallback: boolean): boolean {
@@ -96,6 +108,7 @@ function toggleInList(list: string[], id: string, add: boolean): string[] {
 function createSettingsStore() {
 	const store = writable<SettingsState>({
 		themeName: readThemeName(),
+		locale: readLocale(),
 		multiLineMode: readBoolean(MULTI_LINE_STORAGE_KEY, DEFAULT_MULTI_LINE_MODE),
 		maximumNumberOfColumnsInMultiLineMode: readNumber(MAX_COLUMNS_STORAGE_KEY, DEFAULT_MAX_COLUMNS),
 		mutedUserIds: readStringArray(MUTED_USERS_STORAGE_KEY),
@@ -116,6 +129,11 @@ function createSettingsStore() {
 		setTheme: (themeName: ThemeName) => {
 			persist(THEME_STORAGE_KEY, themeName);
 			update((state) => ({ ...state, themeName }));
+		},
+
+		setLocale: (locale: LocaleCode) => {
+			persist(LOCALE_STORAGE_KEY, locale);
+			update((state) => ({ ...state, locale }));
 		},
 
 		setMultiLineMode: (multiLineMode: boolean) => {

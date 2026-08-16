@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
+
 	/**
 	 * the old network-style "N new posts" floating notice, ported from the old Vue
 	 * `NewStatusNoticeButton.vue`. Rendered by TimelineWaterfall while statuses
@@ -16,7 +19,9 @@
 		onclick?: () => void;
 	} = $props();
 
-	const label = $derived(`${count} new post${count === 1 ? '' : 's'}`);
+	// Ported from the old `timeLines.new_message_notice` catalog entry
+	// (vue-i18n pipe pluralization: singular for 1, plural otherwise).
+	const label = $derived($t(I18nTags.timeLines.new_message_notice, { count }));
 </script>
 
 <button

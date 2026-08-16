@@ -2,6 +2,9 @@ import { goto } from '$app/navigation';
 import type { Entity } from 'megalodon';
 import { NotificationTypes } from '$lib/constants';
 import { sanitizeHtml } from '$lib/sanitize';
+import { get } from 'svelte/store';
+import { I18nTags } from '$lib/i18n/tags';
+import { t, type TranslateParams } from '$lib/i18n';
 
 /**
  * Shared notifications logic, ported from the old Vue feature
@@ -14,35 +17,38 @@ import { sanitizeHtml } from '$lib/sanitize';
 export interface NotificationDescription {
 	/** Material icon name shown next to the verb line. */
 	icon: string;
-	/** The the old network-flavored verb line, e.g. "plussed your post". */
-	line: string;
+	/** i18n key of the the old network-flavored verb line, e.g. "plussed your post". */
+	key: string;
+	/** Interpolation params for the verb line (e.g. the moved-to acct). */
+	params?: TranslateParams;
 }
 
 /**
- * Human-readable line (the verb) and an icon per notification type. Uses
- * the old network terminology (Repost, Plus1, Circle) for the classic types for
- * authenticity, mirroring the old per-type Vue cards.
+ * The verb line (as an i18n key + params) and an icon per notification type.
+ * Uses the old network terminology (Repost, Plus1, Circle) for the classic types for
+ * authenticity, mirroring the old per-type Vue cards. Components translate
+ * the key via the store-backed `$t`; browser notifications use `translateCurrent`.
  */
 export function describeNotification(n: Entity.Notification): NotificationDescription {
 	switch (n.type) {
 		case NotificationTypes.MENTION:
-			return { icon: 'comment', line: 'mentioned you' };
+			return { icon: 'comment', key: I18nTags.notifications.mentioned_you };
 		case NotificationTypes.REBLOG:
-			return { icon: 'repeat', line: 'reposted your post' };
+			return { icon: 'repeat', key: I18nTags.notifications.reposted_your_status };
 		case NotificationTypes.FAVOURITE:
-			return { icon: 'add_circle', line: 'plussed your post' };
+			return { icon: 'add_circle', key: I18nTags.notifications.plussed_your_status };
 		case NotificationTypes.FOLLOW:
-			return { icon: 'person_add', line: 'added you to a circle' };
+			return { icon: 'person_add', key: I18nTags.notifications.added_you_to_a_circle };
 		case NotificationTypes.POLL:
-			return { icon: 'poll', line: 'poll ended' };
+			return { icon: 'poll', key: I18nTags.notifications.poll_ended };
 		case NotificationTypes.STATUS:
-			return { icon: 'edit', line: 'posted on your profile' };
+			return { icon: 'edit', key: I18nTags.notifications.posted_on_your_profile };
 		case NotificationTypes.MOVE:
 			return n.target
-				? { icon: 'swap_horiz', line: `moved to @${n.target.acct}` }
-				: { icon: 'swap_horiz', line: 'moved to a new account' };
+				? { icon: 'swap_horiz', key: I18nTags.notifications.moved_to, params: { acct: n.target.acct } }
+				: { icon: 'swap_horiz', key: I18nTags.notifications.moved_to_new_account };
 		default:
-			return { icon: 'notifications', line: 'has an update for you' };
+			return { icon: 'notifications', key: I18nTags.notifications.has_an_update_for_you };
 	}
 }
 
@@ -122,7 +128,9 @@ export function emitBrowserNotification(n: Entity.Notification): void {
 	const actor = actorForNotification(n);
 	if (!actor) return;
 
-	const title = `${actorDisplayName(actor)} ${describeNotification(n).line}`;
+	const desc = describeNotification(n);
+	const line = get(t)(desc.key, desc.params);
+	const title = `${actorDisplayName(actor)} ${line}`;
 	const body = notificationSnippetText(n) || undefined;
 
 	let nativeNotification: Notification;

@@ -10,6 +10,8 @@
 		updateList,
 		deleteList
 	} from '$lib/api';
+	import { t, translateCurrent } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
@@ -52,7 +54,7 @@
 				membersByCircle = next;
 			} catch (err: unknown) {
 				if (cancelled) return;
-				error = err instanceof Error ? err.message : 'Failed to load your circles.';
+				error = err instanceof Error ? err.message : translateCurrent(I18nTags.circles.failed_to_load);
 			} finally {
 				if (!cancelled) loading = false;
 			}
@@ -74,7 +76,7 @@
 			membersByCircle = { ...membersByCircle, [list.id]: [] };
 			newCircleTitle = '';
 		} catch (err: unknown) {
-			error = err instanceof Error ? err.message : 'Could not create the circle.';
+			error = err instanceof Error ? err.message : translateCurrent(I18nTags.circles.could_not_create);
 		} finally {
 			creating = false;
 		}
@@ -95,16 +97,14 @@
 			circles = circles.map((c) => (c.id === updated.id ? updated : c));
 			editingId = null;
 		} catch (err: unknown) {
-			error = err instanceof Error ? err.message : 'Could not rename the circle.';
+			error = err instanceof Error ? err.message : translateCurrent(I18nTags.circles.could_not_rename);
 		} finally {
 			savingId = null;
 		}
 	}
 
 	async function removeCircle(circle: Entity.List): Promise<void> {
-		const ok = window.confirm(
-			`Delete circle "${circle.title}"? Its members are not removed from your network, only from this circle.`
-		);
+		const ok = window.confirm($t(I18nTags.circles.delete_confirm, { title: circle.title }));
 		if (!ok || deletingId) return;
 		deletingId = circle.id;
 		error = null;
@@ -115,7 +115,7 @@
 			delete next[circle.id];
 			membersByCircle = next;
 		} catch (err: unknown) {
-			error = err instanceof Error ? err.message : 'Could not delete the circle.';
+			error = err instanceof Error ? err.message : translateCurrent(I18nTags.circles.could_not_delete);
 		} finally {
 			deletingId = null;
 		}
@@ -127,17 +127,17 @@
 </script>
 
 <svelte:head>
-	<title>Circles, Cuckoo.Plus</title>
+	<title>{$t(I18nTags.circles.title)}, Cuckoo.Plus</title>
 </svelte:head>
 
 <main class="circles-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">Sign in to manage your circles.</p>
+		<p class="status-hint">{$t(I18nTags.circles.sign_in)}</p>
 	{:else}
 		<header class="page-header">
-			<h1 class="page-title">Circles</h1>
+			<h1 class="page-title">{$t(I18nTags.circles.title)}</h1>
 			<p class="page-sub secondary-read-text-color">
-				Group the people you follow, like the old network circles. Each circle has its own timeline of its members' posts.
+				{$t(I18nTags.circles.page_sub)}
 			</p>
 		</header>
 
@@ -146,12 +146,12 @@
 			<input
 				class="create-input"
 				type="text"
-				placeholder="New circle name…"
-				aria-label="New circle name"
+				placeholder={$t(I18nTags.circles.new_circle_placeholder)}
+				aria-label={$t(I18nTags.circles.new_circle_aria)}
 				bind:value={newCircleTitle}
 			/>
 			<button class="create-btn primary-theme-bg-color" type="submit" disabled={creating || !newCircleTitle.trim()}>
-				{creating ? '…' : 'Create circle'}
+				{creating ? '…' : $t(I18nTags.circles.create_btn)}
 			</button>
 		</form>
 
@@ -160,19 +160,21 @@
 		{/if}
 
 		{#if loading}
-			<p class="status-hint">Loading your circles…</p>
+			<p class="status-hint">{$t(I18nTags.circles.loading)}</p>
 		{:else if circles.length === 0}
 			<div class="empty-state">
 				<span class="material-icons empty-icon">group_work</span>
-				<p class="empty-text primary-read-text-color">No circles yet.</p>
-				<p class="empty-sub secondary-read-text-color">Create one above to gather the people you want to follow together.</p>
+				<p class="empty-text primary-read-text-color">{$t(I18nTags.circles.empty_title)}</p>
+				<p class="empty-sub secondary-read-text-color">{$t(I18nTags.circles.empty_sub)}</p>
 			</div>
 		{:else}
 			<ul class="circles-list">
 				{#each circles as circle (circle.id)}
 					{@const accounts = membersOf(circle.id)}
 					{@const displayedAvatars = accounts.slice(0, 4)}
-					{@const memberLabel = `${accounts.length} ${accounts.length === 1 ? 'member' : 'members'}`}
+					{@const memberLabel = accounts.length === 1
+						? $t(I18nTags.circles.member_one, { count: accounts.length })
+						: $t(I18nTags.circles.member_many, { count: accounts.length })}
 					<li class="circle-card dialog-theme-bg-color">
 						<button class="circle-open" type="button" onclick={() => openCircle(circle)}>
 							<span class="circle-badge primary-theme-bg-color">
@@ -198,7 +200,7 @@
 										class="rename-input"
 										type="text"
 										bind:value={editingTitle}
-										aria-label="Circle name"
+										aria-label={$t(I18nTags.circles.circleName)}
 										onkeydown={(e) => {
 											if (e.key === 'Enter') void saveRename(circle);
 											if (e.key === 'Escape') editingId = null;
@@ -216,8 +218,8 @@
 								<button
 									class="circle-btn"
 									type="button"
-									title="Save name"
-									aria-label="Save name"
+									title={$t(I18nTags.circles.save_name)}
+									aria-label={$t(I18nTags.circles.save_name)}
 									disabled={savingId === circle.id}
 									onclick={() => void saveRename(circle)}
 								>
@@ -226,8 +228,8 @@
 								<button
 									class="circle-btn"
 									type="button"
-									title="Cancel"
-									aria-label="Cancel"
+									title={$t(I18nTags.common.cancel)}
+									aria-label={$t(I18nTags.common.cancel)}
 									onclick={() => (editingId = null)}
 								>
 									<span class="material-icons">close</span>
@@ -236,8 +238,8 @@
 								<button
 									class="circle-btn"
 									type="button"
-									title="Rename circle"
-									aria-label="Rename circle"
+									title={$t(I18nTags.circles.rename_circle)}
+									aria-label={$t(I18nTags.circles.rename_circle)}
 									onclick={() => startRename(circle)}
 								>
 									<span class="material-icons">edit</span>
@@ -245,8 +247,8 @@
 								<button
 									class="circle-btn"
 									type="button"
-									title="Delete circle"
-									aria-label="Delete circle"
+									title={$t(I18nTags.circles.delete_circle_btn)}
+									aria-label={$t(I18nTags.circles.delete_circle_btn)}
 									disabled={deletingId === circle.id}
 									onclick={() => void removeCircle(circle)}
 								>

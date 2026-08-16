@@ -5,6 +5,8 @@
 	import { getNotifications, openStream } from '$lib/api';
 	import { emitBrowserNotification, requestNotificationPermission } from '$lib/notifications';
 	import NotificationCard from '$lib/components/NotificationCard.svelte';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
 	 * The bell button + notifications popover for the top bar (it lives next
@@ -203,23 +205,23 @@
 			class="circle-btn bell-btn"
 			class:active={open}
 			onclick={() => (open = !open)}
-			aria-label="Notifications"
+			aria-label={$t(I18nTags.notifications.panel_title)}
 			aria-haspopup="true"
 			aria-expanded={open}
-			title="Notifications"
+			title={$t(I18nTags.notifications.panel_title)}
 		>
 			<span class="material-icons">notifications</span>
 		</button>
 
 		{#if open}
-			<div class="notification-panel dialog-theme-bg-color" role="dialog" aria-label="Notifications">
+			<div class="notification-panel dialog-theme-bg-color" role="dialog" aria-label={$t(I18nTags.notifications.panel_title)}>
 				<header class="panel-header">
-					<span class="panel-title">Notifications</span>
+					<span class="panel-title">{$t(I18nTags.notifications.panel_title)}</span>
 					<button
 						class="circle-btn refresh-btn"
 						onclick={() => void refresh()}
-						aria-label="Refresh notifications"
-						title="Refresh"
+						aria-label={$t(I18nTags.notifications.refresh_notifications)}
+						title={$t(I18nTags.notifications.refresh)}
 					>
 						<span class="material-icons">refresh</span>
 					</button>
@@ -229,9 +231,9 @@
 					{#if error}
 						<p class="hint error">{error}</p>
 					{:else if loading && notifications.length === 0}
-						<p class="hint">Loading your notifications…</p>
+						<p class="hint">{$t(I18nTags.notifications.loading)}</p>
 					{:else if notifications.length === 0}
-						<p class="hint">No notifications yet.</p>
+						<p class="hint">{$t(I18nTags.notifications.empty)}</p>
 					{:else}
 						<ul class="notification-list">
 							{#each notifications as notification (notification.id)}
@@ -244,14 +246,14 @@
 				</div>
 
 				<footer class="panel-footer">
-					<label class="toggle-row" title="Show browser notifications for new activity">
+					<label class="toggle-row" title={$t(I18nTags.notifications.desktop_toggle_title)}>
 						<input type="checkbox" checked={notifEnabled} onchange={() => void toggleEnabled()} />
-						<span class="toggle-label">Desktop notifications</span>
+						<span class="toggle-label">{$t(I18nTags.notifications.desktop_notifications)}</span>
 					</label>
 					{#if permissionDenied}
-						<p class="hint">Blocked by your browser, enable notifications in its settings.</p>
+						<p class="hint">{$t(I18nTags.notifications.blocked_hint)}</p>
 					{/if}
-					<a class="see-all" href="/notifications" onclick={() => (open = false)}>See all</a>
+					<a class="see-all" href="/notifications" onclick={() => (open = false)}>{$t(I18nTags.notifications.see_all)}</a>
 				</footer>
 			</div>
 		{/if}

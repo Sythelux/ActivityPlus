@@ -4,6 +4,8 @@
 	import { get } from 'svelte/store';
 	import { auth } from '$lib/stores/auth';
 	import { createClient } from '$lib/api';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 
 	const DEFAULT_SERVER_URI = 'https://mastodon.social';
 
@@ -14,7 +16,7 @@
 
 	function errorMessage(e: unknown): string {
 		if (e instanceof Error && e.message) return e.message;
-		return 'Something went wrong. Please try again.';
+		return $t(I18nTags.oauth.something_went_wrong);
 	}
 
 	/**
@@ -54,7 +56,7 @@
 	async function onSubmit() {
 		const uri = serverUri.trim();
 		if (!uri) {
-			error = 'Please enter a server URL.';
+			error = $t(I18nTags.oauth.please_enter_server_url);
 			return;
 		}
 		loading = true;
@@ -62,7 +64,7 @@
 		try {
 			auth.setServerUri(uri);
 			const authorizeUrl = await auth.registerApplication();
-			if (!authorizeUrl) throw new Error('The server did not return an authorization URL.');
+			if (!authorizeUrl) throw new Error($t(I18nTags.oauth.no_auth_url));
 			// Redirect away; the page reloads with `?code=` on return.
 			window.location.href = authorizeUrl;
 		} catch (e) {
@@ -73,22 +75,22 @@
 </script>
 
 <svelte:head>
-	<title>Sign in, Cuckoo.Plus</title>
+	<title>{$t(I18nTags.oauth.sign_in)}, Cuckoo.Plus</title>
 </svelte:head>
 
 <section class="login">
 	<div class="login-card">
 		<h1 class="login-brand">Cuckoo.Plus</h1>
-		<p class="login-hint">Sign in with your Fediverse account.</p>
+		<p class="login-hint">{$t(I18nTags.oauth.sign_in_hint)}</p>
 
 		{#if loading}
-			<p class="login-status">Please wait…</p>
+			<p class="login-status">{$t(I18nTags.oauth.please_wait)}</p>
 		{:else if error}
 			<p class="login-error" role="alert">{error}</p>
 		{/if}
 
 		<form onsubmit={(e) => { e.preventDefault(); void onSubmit(); }}>
-			<label for="server-uri">Your server URL</label>
+			<label for="server-uri">{$t(I18nTags.oauth.server_url_label)}</label>
 			<input
 				id="server-uri"
 				type="url"
@@ -96,7 +98,7 @@
 				bind:value={serverUri}
 				disabled={loading}
 			/>
-			<button type="submit" disabled={loading}>Sign in</button>
+			<button type="submit" disabled={loading}>{$t(I18nTags.oauth.sign_in)}</button>
 		</form>
 	</div>
 </section>

@@ -11,6 +11,8 @@
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
 	import NewPostsNotice from '$lib/components/NewPostsNotice.svelte';
 	import { STATUS_CARD_MAX_WIDTH, STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 
 	let {
 		kind = 'home',
@@ -29,12 +31,24 @@
 	const multiLineMode = $derived($settings.multiLineMode);
 	const maxColumns = $derived($settings.maximumNumberOfColumnsInMultiLineMode);
 
-	const labels: Record<'home' | 'public' | 'local' | 'list', { loading: string; empty: string }> = {
-		home: { loading: 'Loading your home timeline…', empty: 'No posts yet. Follow some people to fill your timeline.' },
-		public: { loading: 'Loading the public timeline…', empty: 'No public posts to show right now.' },
-		local: { loading: 'Loading your local timeline…', empty: 'No local posts to show right now.' },
-		list: { loading: 'Loading this circle timeline…', empty: 'No posts in this circle yet.' }
-	};
+	const labels = $derived<Record<'home' | 'public' | 'local' | 'list', { loading: string; empty: string }>>({
+		home: {
+			loading: $t(I18nTags.timeLines.loading_home),
+			empty: $t(I18nTags.timeLines.empty_home)
+		},
+		public: {
+			loading: $t(I18nTags.timeLines.loading_public),
+			empty: $t(I18nTags.timeLines.empty_public)
+		},
+		local: {
+			loading: $t(I18nTags.timeLines.loading_local),
+			empty: $t(I18nTags.timeLines.empty_local)
+		},
+		list: {
+			loading: $t(I18nTags.timeLines.loading_list),
+			empty: $t(I18nTags.timeLines.empty_list)
+		}
+	});
 
 	let statuses: Entity.Status[] = $state([]);
 	let loading: boolean = $state(false);
@@ -296,8 +310,8 @@
 	{/if}
 	{#if !isAuthenticated}
 		<div class="welcome dialog-theme-bg-color">
-			<p class="welcome-text">Sign in with your Fediverse server to get started.</p>
-			<a class="welcome-btn primary-theme-bg-color" href="/login">Sign in</a>
+			<p class="welcome-text">{$t(I18nTags.timeLines.welcome)}</p>
+			<a class="welcome-btn primary-theme-bg-color" href="/login">{$t(I18nTags.timeLines.sign_in)}</a>
 		</div>
 	{:else if loading}
 		<p class="status-hint">{labels[kind].loading}</p>
@@ -312,7 +326,7 @@
 				style={cardStyle}
 				role="button"
 				tabindex="0"
-				aria-label="What's on your mind?"
+				aria-label={$t(I18nTags.statusCard.post_new_status_placeholder)}
 				onclick={() => (composeOpen = true)}
 				onkeydown={(e) => {
 					if (e.key === 'Enter' || e.key === ' ') {
@@ -329,7 +343,7 @@
 							<span class="material-icons">account_circle</span>
 						</span>
 					{/if}
-					<span class="stamp-hint placeholder-read-text-color">What's on your mind?</span>
+					<span class="stamp-hint placeholder-read-text-color">{$t(I18nTags.statusCard.post_new_status_placeholder)}</span>
 				</div>
 				<div class="stamp-right">
 					<span class="material-icons stamp-camera">camera_alt</span>

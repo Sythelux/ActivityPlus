@@ -6,6 +6,8 @@
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
 	import { applyTheme } from '$lib/themes';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 	import NotificationPanel from '$lib/components/NotificationPanel.svelte';
 
 	let { children } = $props();
@@ -59,9 +61,9 @@
 					<span class="brand-name">Cuckoo.Plus</span>
 				</a>
 
-				<div class="search-box" role="search" aria-hidden="true" title="Search is coming soon">
+				<div class="search-box" role="search" aria-hidden="true" title={$t(I18nTags.drawer.search_coming_soon)}>
 					<span class="material-icons search-icon">search</span>
-					<span class="search-placeholder">Search Cuckoo.Plus</span>
+					<span class="search-placeholder">{$t(I18nTags.drawer.search_placeholder)}</span>
 				</div>
 			</div>
 
@@ -69,7 +71,7 @@
 				{#if isAuthenticated}
 					<NotificationPanel />
 				{/if}
-				<button class="circle-btn top-icon-btn" type="button" aria-label="Apps" title="Apps (coming soon)">
+				<button class="circle-btn top-icon-btn" type="button" aria-label={$t(I18nTags.drawer.apps)} title={$t(I18nTags.drawer.apps_coming_soon)}>
 					<span class="material-icons">apps</span>
 				</button>
 				{#if isAuthenticated && currentUser}
@@ -86,30 +88,30 @@
 		as pills). Hidden below 768px; the top bar remains.
 	-->
 	<aside class="menu-bar">
-		<nav class="menu-nav" aria-label="Main navigation">
+		<nav class="menu-nav" aria-label={$t(I18nTags.drawer.main_navigation)}>
 			<a class="menu-item" class:active={isActive('/')} href="/">
 				<span class="material-icons menu-icon">home</span>
-				<span class="menu-label">Home</span>
+				<span class="menu-label">{$t(I18nTags.drawer.home)}</span>
 			</a>
 			<a class="menu-item" class:active={isActive('/public')} href="/public">
 				<span class="material-icons menu-icon">public</span>
-				<span class="menu-label">Public</span>
+				<span class="menu-label">{$t(I18nTags.drawer.public)}</span>
 			</a>
 			<a class="menu-item" class:active={isActive('/local')} href="/local">
 				<span class="material-icons menu-icon">people</span>
-				<span class="menu-label">Local</span>
+				<span class="menu-label">{$t(I18nTags.drawer.local)}</span>
 			</a>
 			<a class="menu-item" class:active={isActive('/notifications')} href="/notifications">
 				<span class="material-icons menu-icon">notifications</span>
-				<span class="menu-label">Notifications</span>
+				<span class="menu-label">{$t(I18nTags.drawer.notifications)}</span>
 			</a>
 			<a class="menu-item" class:active={isActive('/circles')} href="/circles">
 				<span class="material-icons menu-icon">group_work</span>
-				<span class="menu-label">Circles</span>
+				<span class="menu-label">{$t(I18nTags.drawer.circles)}</span>
 			</a>
 			<a class="menu-item" class:active={isActive('/settings')} href="/settings">
 				<span class="material-icons menu-icon">settings</span>
-				<span class="menu-label">Settings</span>
+				<span class="menu-label">{$t(I18nTags.drawer.settings)}</span>
 			</a>
 		</nav>
 
@@ -119,7 +121,7 @@
 					<img class="menu-user-avatar" src={currentUser.avatar} alt="" />
 					<span class="menu-user-name">{currentUser.display_name || currentUser.acct}</span>
 				</a>
-				<button class="menu-logout secondary-read-text-color" onclick={logout}>Log out</button>
+				<button class="menu-logout secondary-read-text-color" onclick={logout}>{$t(I18nTags.drawer.logout)}</button>
 			</div>
 		{/if}
 	</aside>

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { settings } from '$lib/stores/settings';
 	import { THEME_PRESETS, type ThemeName } from '$lib/themes';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
 	 * Compact theme switcher for the sidebar. A "Theme" row shows the active
@@ -49,7 +51,7 @@
 		aria-expanded={open}
 	>
 		<span class="material-icons theme-icon" aria-hidden="true">palette</span>
-		<span class="theme-label">Theme</span>
+		<span class="theme-label">{$t(I18nTags.settings.theme_label)}</span>
 		<span class="theme-current secondary-read-text-color">{currentTheme}</span>
 		<span class="material-icons chevron" class:open={open} aria-hidden="true">keyboard_arrow_down</span>
 	</button>

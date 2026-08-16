@@ -6,6 +6,9 @@
 	import { getAccount } from '$lib/api';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import ThemePicker from '$lib/components/ThemePicker.svelte';
+	import { t, setLocale, locale } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
+	import { LOCALE_LABELS, SUPPORTED_LOCALES, type LocaleCode } from '$lib/i18n/locales';
 
 	/**
 	 * Settings page, ported from src.bak/pages/settings.vue (Appearance +
@@ -24,6 +27,16 @@
 	const COLUMN_OPTIONS = [1, 2, 3, 4];
 	const COLUMN_MIN = 1;
 	const COLUMN_MAX = 4;
+
+	const currentLocale = $derived($locale);
+	const columnsFootnote = $derived(
+		$t(I18nTags.settings.columns_footnote, { columns: COLUMN_OPTIONS.join(', ') })
+	);
+
+	function onLocaleChange(event: Event): void {
+		const code = (event.currentTarget as HTMLSelectElement).value as LocaleCode;
+		setLocale(code);
+	}
 
 	function onToggleMultiLine(event: Event): void {
 		settings.setMultiLineMode((event.currentTarget as HTMLInputElement).checked);
@@ -63,22 +76,22 @@
 </script>
 
 <svelte:head>
-	<title>Settings, Cuckoo.Plus</title>
+	<title>{$t(I18nTags.drawer.settings)}, Cuckoo.Plus</title>
 </svelte:head>
 
 <main class="settings">
 	<header class="page-header">
-		<h1 class="page-title">Settings</h1>
-		<p class="page-sub secondary-read-text-color">Appearance, timeline and muted content.</p>
+		<h1 class="page-title">{$t(I18nTags.drawer.settings)}</h1>
+		<p class="page-sub secondary-read-text-color">{$t(I18nTags.settings.appearance_sub)}</p>
 	</header>
 
 	<section class="settings-card dialog-theme-bg-color">
-		<h2 class="section-title">Appearance</h2>
+		<h2 class="section-title">{$t(I18nTags.settings.appearance)}</h2>
 		<p class="section-sub secondary-read-text-color">
-			Pick the app's color preset. Your choice is saved on this device.
+			{$t(I18nTags.settings.appearance_sub)}
 		</p>
 		<div class="setting-row">
-			<span class="setting-label">Theme</span>
+			<span class="setting-label">{$t(I18nTags.settings.theme_label)}</span>
 			<div class="setting-control theme-control">
 				<ThemePicker />
 			</div>
@@ -86,16 +99,33 @@
 	</section>
 
 	<section class="settings-card dialog-theme-bg-color">
-		<h2 class="section-title">Timeline</h2>
+		<h2 class="section-title">{$t(I18nTags.settings.choose_language)}</h2>
 		<p class="section-sub secondary-read-text-color">
-			How posts are arranged on timeline pages.
+			{$t(I18nTags.settings.language_sub)}
+		</p>
+		<div class="setting-row">
+			<span class="setting-label">{$t(I18nTags.settings.choose_language)}</span>
+			<div class="setting-control">
+				<select class="locale-select" value={currentLocale} onchange={onLocaleChange} aria-label={$t(I18nTags.settings.choose_language)}>
+					{#each SUPPORTED_LOCALES as code (code)}
+						<option value={code}>{LOCALE_LABELS[code]}</option>
+					{/each}
+				</select>
+			</div>
+		</div>
+	</section>
+
+	<section class="settings-card dialog-theme-bg-color">
+		<h2 class="section-title">{$t(I18nTags.settings.timeline)}</h2>
+		<p class="section-sub secondary-read-text-color">
+			{$t(I18nTags.settings.timeline_sub)}
 		</p>
 
 		<div class="setting-row">
 			<div class="setting-text">
-				<span class="setting-label">Multi-line timeline</span>
+				<span class="setting-label">{$t(I18nTags.settings.multi_line_timeline)}</span>
 				<span class="setting-hint secondary-read-text-color">
-					Show posts side by side in several columns when the screen allows it.
+					{$t(I18nTags.settings.multi_line_timeline_hint)}
 				</span>
 			</div>
 			<label class="switch">
@@ -103,7 +133,7 @@
 					type="checkbox"
 					checked={multiLineMode}
 					onchange={onToggleMultiLine}
-					aria-label="Multi-line timeline"
+					aria-label={$t(I18nTags.settings.multi_line_timeline)}
 				/>
 				<span class="track"><span class="knob"></span></span>
 			</label>
@@ -111,18 +141,18 @@
 
 		<div class="setting-row" class:disabled={!multiLineMode}>
 			<div class="setting-text">
-				<span class="setting-label">Maximum columns</span>
+				<span class="setting-label">{$t(I18nTags.settings.maximum_columns)}</span>
 				<span class="setting-hint secondary-read-text-color">
-					The most columns the timeline can use in multi-line mode.
+					{$t(I18nTags.settings.maximum_columns_hint)}
 				</span>
 			</div>
-			<div class="stepper" aria-label="Maximum columns">
+			<div class="stepper" aria-label={$t(I18nTags.settings.max_columns_aria)}>
 				<button
 					type="button"
 					class="stepper-btn"
 					onclick={() => stepColumns(-1)}
 					disabled={!multiLineMode || maxColumns <= COLUMN_MIN}
-					aria-label="Fewer columns"
+					aria-label={$t(I18nTags.settings.fewer_columns)}
 				>−</button>
 				<span class="stepper-value">{maxColumns}</span>
 				<button
@@ -130,28 +160,26 @@
 					class="stepper-btn"
 					onclick={() => stepColumns(1)}
 					disabled={!multiLineMode || maxColumns >= COLUMN_MAX}
-					aria-label="More columns"
+					aria-label={$t(I18nTags.settings.more_columns)}
 				>+</button>
 			</div>
 		</div>
 		<p class="setting-footnote secondary-read-text-color">
-			Columns available: {COLUMN_OPTIONS.join(', ')}. Single-column mode (multi-line off) always
-			centers one column.
+			{columnsFootnote}
 		</p>
 	</section>
 
 	<section class="settings-card dialog-theme-bg-color">
-		<h2 class="section-title">Muted</h2>
+		<h2 class="section-title">{$t(I18nTags.settings.muted)}</h2>
 		<p class="section-sub secondary-read-text-color">
-			Posts and users you muted from their cards. Entries are stored on this device only;
-			server-side muting through your Mastodon account is a follow-up.
+			{$t(I18nTags.settings.muted_sub)}
 		</p>
 
 		<div class="muted-block">
-			<h3 class="muted-heading">Muted users</h3>
+			<h3 class="muted-heading">{$t(I18nTags.settings.muted_users)}</h3>
 			{#if mutedUserIds.length === 0}
 				<p class="muted-empty secondary-read-text-color">
-					No muted users. Mute a user from their profile to see them here.
+					{$t(I18nTags.settings.no_muted_users)}
 				</p>
 			{:else}
 				<ul class="muted-list">
@@ -163,10 +191,10 @@
 								<span class="muted-name">{@html sanitizeHtml(account.display_name || account.username)}</span>
 								<span class="muted-handle secondary-read-text-color">@{account.acct}</span>
 							{:else}
-								<span class="muted-id">User {id}</span>
+								<span class="muted-id">{$t(I18nTags.settings.user_id_label, { id })}</span>
 							{/if}
 							<button type="button" class="unmute-btn" onclick={() => settings.unmuteUser(id)}>
-								Unmute
+								{$t(I18nTags.settings.unmute)}
 							</button>
 						</li>
 					{/each}
@@ -175,18 +203,18 @@
 		</div>
 
 		<div class="muted-block">
-			<h3 class="muted-heading">Muted posts</h3>
+			<h3 class="muted-heading">{$t(I18nTags.settings.muted_posts)}</h3>
 			{#if mutedStatusIds.length === 0}
 				<p class="muted-empty secondary-read-text-color">
-					No muted posts. Muting posts from their cards is a follow-up.
+					{$t(I18nTags.settings.no_muted_posts)}
 				</p>
 			{:else}
 				<ul class="muted-list">
 					{#each mutedStatusIds as id (id)}
 						<li class="muted-row">
-							<span class="muted-id">Post {id}</span>
+							<span class="muted-id">{$t(I18nTags.settings.post_id_label, { id })}</span>
 							<button type="button" class="unmute-btn" onclick={() => settings.unmuteStatus(id)}>
-								Unmute
+								{$t(I18nTags.settings.unmute)}
 							</button>
 						</li>
 					{/each}
@@ -275,6 +303,23 @@
 	}
 	.theme-control :global(.theme-picker) {
 		margin: 0;
+	}
+
+	/* Language select, matches the theme picker's control slot. */
+	.locale-select {
+		flex-shrink: 0;
+		min-width: 200px;
+		padding: 8px 10px;
+		border: 1px solid var(--border-color);
+		border-radius: 4px;
+		background: var(--dialog-bg);
+		color: var(--text);
+		font-family: var(--font-family);
+		font-size: 14px;
+	}
+	.locale-select:focus-visible {
+		outline: 2px solid var(--secondary);
+		outline-offset: 1px;
 	}
 
 	/* Switch, subtle the old network style track with a round knob. */
