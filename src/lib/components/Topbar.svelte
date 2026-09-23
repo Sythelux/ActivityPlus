@@ -3,6 +3,9 @@
 	import { auth } from '$lib/stores/auth';
 	import { goto } from '$app/navigation';
 	import { composerTrigger } from '$lib/stores/composerTrigger';
+	import { isMobilizon, isMobilizonCached } from '$lib/api/events';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 	import WaffleMenu from '$lib/components/WaffleMenu.svelte';
 	import NotificationPanel from '$lib/components/NotificationPanel.svelte';
 	import AccountMenu from '$lib/components/AccountMenu.svelte';
@@ -22,6 +25,42 @@
 		if (href === '/') return path === '/';
 		return path === href || path.startsWith(href + '/');
 	}
+
+	// The user's own profile, matching the AccountMenu link.
+	const profileHref = $derived(currentUser ? `/accounts/${encodeURIComponent(currentUser.acct)}` : '');
+
+	// Events is only truthful on a Mobilizon instance; until the probe answers
+	// (and on every Mastodon-family server) the link stays greyed. Mobilizon is
+	// kept out of megalodon's detector, so this is a separate probe.
+	let mobilizonProbe = $state(false);
+	$effect(() => {
+		if (!isAuthenticated) {
+			mobilizonProbe = false;
+			return;
+		}
+		const uri = $auth.mastodonServerUri;
+		if (!uri) {
+			mobilizonProbe = false;
+			return;
+		}
+		const cached = isMobilizonCached(uri);
+		if (cached !== null) {
+			mobilizonProbe = cached;
+			return;
+		}
+		let cancelled = false;
+		isMobilizon(uri)
+			.then((value) => {
+				if (!cancelled) mobilizonProbe = value;
+			})
+			.catch(() => {
+				if (!cancelled) mobilizonProbe = false;
+			});
+		return () => {
+			cancelled = true;
+		};
+	});
+	const eventsAvailable = $derived(mobilizonProbe);
 
 	// Placeholder search stub
 	let searchValue = $state('');
@@ -48,17 +87,23 @@
 					<span>Home</span>
 				</a>
 
-				<a
-					class="nav-link"
-					class:active={isActive('/accounts')}
-					class:has-icon={isActive('/accounts')}
-					href="#"
-				>
-					{#if isActive('/accounts')}
-						<span class="material-symbols-outlined nav-icon">person</span>
-					{/if}
-					<span>Profile</span>
-				</a>
+				{#if currentUser}
+					<a
+						class="nav-link"
+						class:active={isActive(profileHref)}
+						class:has-icon={isActive(profileHref)}
+						href={profileHref}
+					>
+						{#if isActive(profileHref)}
+							<span class="material-symbols-outlined nav-icon">person</span>
+						{/if}
+						<span>Profile</span>
+					</a>
+				{:else}
+					<span class="nav-link disabled" title={$t(I18nTags.nav.profile_sign_in)} aria-disabled="true">
+						<span>Profile</span>
+					</span>
+				{/if}
 
 				<a
 					class="nav-link"
@@ -72,15 +117,28 @@
 					<span>Explore</span>
 				</a>
 
-				<!-- Events: greyed on Mastodon, active on Mobilizon -->
-				<a
-					class="nav-link disabled"
-					href="#"
-					title="Events, unsupported on Mastodon, visible on Mobilizon"
-					aria-disabled="true"
-				>
-					<span>Events</span>
-				</a>
+				<!-- Events: live on Mobilizon, greyed elsewhere (grey-not-hide) -->
+				{#if eventsAvailable}
+					<a
+						class="nav-link"
+						class:active={isActive('/events')}
+						class:has-icon={isActive('/events')}
+						href="/events"
+					>
+						{#if isActive('/events')}
+							<span class="material-symbols-outlined nav-icon">calendar_month</span>
+						{/if}
+						<span>Events</span>
+					</a>
+				{:else}
+					<span
+						class="nav-link disabled"
+						title={$t(I18nTags.events.unsupported_hint)}
+						aria-disabled="true"
+					>
+						<span>Events</span>
+					</span>
+				{/if}
 
 				<a
 					class="nav-link"
@@ -220,10 +278,14 @@
 		padding-bottom: 6px;
 		margin-bottom: -2px;
 	}
+	/* Grey not hide: hoverable so the title tooltip is reachable, but the
+	   hover highlight is suppressed to keep it reading as non-actionable. */
 	.nav-link.disabled {
 		opacity: 0.4;
 		cursor: not-allowed;
-		pointer-events: none;
+	}
+	.nav-link.disabled:hover {
+		background: transparent;
 	}
 	.nav-icon {
 		font-size: 20px;

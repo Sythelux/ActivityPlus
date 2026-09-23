@@ -3,7 +3,9 @@
 	 * Menubar, 48px filter tabs below Topbar.
 	 * Tokens from Ref/mocks/stream: bg #f5f3f3, height 48px, border-bottom 1px #e3e2e2.
 	 * Active tab: border-b-3 #0058bd, font-bold, text-primary.
-	 * Swappable per route: Home shows Following/Local/Remote/Public/Family..., Explore shows Discover/Hot/Tags/People/Links.
+	 * Swappable per route: Home shows Following/Local/Public/<lists>/More,
+	 * Explore shows Discover/Hot/Tags/People/Links, Groups shows the
+	 * subscribed groups plus More.
 	 */
 	type TabItem = {
 		label: string;

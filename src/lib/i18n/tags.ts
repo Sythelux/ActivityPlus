@@ -278,7 +278,6 @@ export const I18nTags = {
 		add_btn: 'lists_add_btn',
 		no_members: 'lists_no_members',
 		remove_member_aria: 'lists_remove_member_aria',
-		posts_section: 'lists_posts_section',
 		loading_list: 'lists_loading_list',
 		failed_to_load_list: 'lists_failed_to_load_list',
 		could_not_remove_member: 'lists_could_not_remove_member',
@@ -298,7 +297,12 @@ export const I18nTags = {
 		picker_add: 'lists_picker_add',
 		picker_create_new: 'lists_picker_create_new',
 		picker_in_many: 'lists_picker_in_many',
-		picker_create_btn: 'lists_picker_create_btn'
+		picker_create_btn: 'lists_picker_create_btn',
+
+		// New keys: home menubar list tabs (shell wiring).
+		menubar_more: 'lists_menubar_more',
+		menubar_more_title: 'lists_menubar_more_title',
+		menubar_list_title: 'lists_menubar_list_title'
 	},
 
 	groups: {
@@ -457,6 +461,22 @@ export const I18nTags = {
 		insufficient_scope: 'admin_insufficient_scope',
 		insufficient_scope_hint: 'admin_insufficient_scope_hint',
 		relogin: 'admin_relogin'
+	},
+
+	events: {
+		title: 'events_title',
+		page_sub: 'events_page_sub',
+		loading: 'events_loading',
+		empty_title: 'events_empty_title',
+		empty_sub: 'events_empty_sub',
+		unsupported_title: 'events_unsupported_title',
+		unsupported_sub: 'events_unsupported_sub',
+		unsupported_hint: 'events_unsupported_hint'
+	},
+
+	nav: {
+		profile_sign_in: 'nav_profile_sign_in',
+		coming_soon: 'nav_coming_soon'
 	}
 } as const;
 

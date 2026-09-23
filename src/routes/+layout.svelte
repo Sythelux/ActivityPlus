@@ -4,7 +4,10 @@
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
+	import { lists, loadLists } from '$lib/stores/lists';
 	import { applyTheme } from '$lib/themes';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 	import Topbar from '$lib/components/Topbar.svelte';
 	import Menubar from '$lib/components/Menubar.svelte';
 	import { getDetectedSNS } from '$lib/api';
@@ -31,16 +34,48 @@
 		applyTheme($settings.themeName);
 	});
 
-	// Menubar tabs per route, filters, not nav
-	const homeTabs = $derived([
+	// Load the signed-in user's lists once so the home menubar can show real
+	// list tabs; `/lists` shares the same fetch via the store.
+	$effect(() => {
+		if (!isAuthenticated) return;
+		loadLists().catch(() => {});
+	});
+
+	// Menubar tabs are filters, not nav. List tabs are the user's real lists
+	// (capped, then "More" → /lists), no fabricated entries.
+	type TabItem = { label: string; href: string; disabled?: boolean; title?: string };
+
+	/** How many list tabs fit before they collapse into the "More" tab. */
+	const LIST_TAB_CAP = 3;
+
+	const listTabs = $derived<TabItem[]>(
+		isAuthenticated
+			? $lists.slice(0, LIST_TAB_CAP).map((list) => ({
+					label: list.title,
+					href: `/lists/${encodeURIComponent(list.id)}`,
+					title: $t(I18nTags.lists.menubar_list_title, { title: list.title })
+				}))
+			: []
+	);
+
+	const moreTab = $derived<TabItem[]>(
+		isAuthenticated
+			? [
+					{
+						label: $t(I18nTags.lists.menubar_more),
+						href: '/lists',
+						title: $t(I18nTags.lists.menubar_more_title)
+					}
+				]
+			: []
+	);
+
+	const homeTabs = $derived<TabItem[]>([
 		{ label: 'Following', href: '/', title: 'Home feed (GET /api/v1/timelines/home)' },
 		{ label: 'Local', href: '/local', title: 'Local timeline (GET /api/v1/timelines/public?local=true)' },
-		{ label: 'Remote', href: '/public/remote', title: 'Remote/federated (GET /api/v1/timelines/public?remote=true)' },
 		{ label: 'Public', href: '/public', title: 'Public/federated (GET /api/v1/timelines/public)' },
-		{ label: 'Family', href: '/lists/family', title: 'List: Family (GET /api/v1/lists/:id/timelines)' },
-		{ label: 'Friends', href: '/lists/friends', title: 'List: Friends' },
-		{ label: 'Roomies', href: '/lists/roomies', title: 'List: Roomies' },
-		{ label: 'More', href: '/lists', title: 'All lists' },
+		...listTabs,
+		...moreTab
 	]);
 
 	// Explore tabs (issue #49): Discover · Hot · Tags · People · Links.
@@ -65,33 +100,7 @@
 	const isExplore = $derived(path.startsWith('/explore'));
 
 	const menubarTabs = $derived(isExplore ? exploreTabs : homeTabs);
-	const menubarActive = $derived(
-		isExplore
-			? path.startsWith('/explore/hot')
-				? '/explore/hot'
-				: path.startsWith('/explore/tags')
-					? '/explore/tags'
-					: path.startsWith('/explore/suggestions')
-						? '/explore/suggestions'
-						: path.startsWith('/explore/links')
-							? '/explore/links'
-							: '/explore'
-			: path.startsWith('/local')
-				? '/local'
-				: path.startsWith('/public/remote')
-					? '/public/remote'
-					: path.startsWith('/public')
-						? '/public'
-						: path.startsWith('/lists/family')
-							? '/lists/family'
-							: path.startsWith('/lists/friends')
-								? '/lists/friends'
-								: path.startsWith('/lists/roomies')
-									? '/lists/roomies'
-									: path.startsWith('/lists')
-										? '/lists'
-										: '/'
-	);
+	const menubarActive = $derived(activeHrefFor(menubarTabs, path));
 </script>
 
 <svelte:head>

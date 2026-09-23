@@ -458,7 +458,7 @@
 						class="circle"
 						class:grown={hoverTarget === circle.id || run !== null}
 						class:birth={bornId === circle.id}
-						href="/lists/{encodeURIComponent(circle.id)}"
+						href="/lists/{encodeURIComponent(circle.id)}/manage"
 						data-circle-target={circle.id}
 						style:--c={colorOf(circle.id)}
 						draggable="false"

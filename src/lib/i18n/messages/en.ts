@@ -304,7 +304,6 @@ const circlesNew: Record<string, string> = {
 	lists_add_btn: 'Add',
 	lists_no_members: 'No members yet. Add someone by their handle above.',
 	lists_remove_member_aria: 'Remove @{acct} from list',
-	lists_posts_section: 'Posts',
 	lists_loading_list: 'Loading this list…',
 	lists_failed_to_load_list: 'Failed to load this list.',
 	lists_could_not_remove_member: 'Could not remove the member.',
@@ -322,7 +321,10 @@ const circlesNew: Record<string, string> = {
 	lists_picker_add: 'Add',
 	lists_picker_create_new: 'Create new list',
 	lists_picker_in_many: '{count} lists',
-	lists_picker_create_btn: 'Create'
+	lists_picker_create_btn: 'Create',
+	lists_menubar_more: 'More',
+	lists_menubar_more_title: 'All lists',
+	lists_menubar_list_title: 'List: {title}'
 };
 
 const profileNew: Record<string, string> = {
@@ -406,6 +408,7 @@ const adminNew: Record<string, string> = {
 	admin_relogin: 'Log out and log in again'
 };
 
+<<<<<<< HEAD
 /* Explore / What's Hot (issue #49). */
 const exploreNew: Record<string, string> = {
 	explore_title: 'Explore',
@@ -461,6 +464,23 @@ const exploreNew: Record<string, string> = {
 		'The server is rate-limiting requests, showing what we already have. We will try again shortly.',
 	explore_rate_limited_empty:
 		'The server is rate-limiting requests. Nothing to show yet, try again in a minute.'
+=======
+const eventsNew: Record<string, string> = {
+	events_title: 'Events',
+	events_page_sub: 'Browse and join events on the Fediverse.',
+	events_loading: 'Checking for events support…',
+	events_empty_title: 'No events yet.',
+	events_empty_sub: 'Events from your Mobilizon instance will appear here.',
+	events_unsupported_title: 'Events are not available here.',
+	events_unsupported_sub:
+		'Your server does not host events. Events are available on Mobilizon instances.',
+	events_unsupported_hint: 'Events are unsupported on Mastodon, visible on Mobilizon'
+};
+
+const navNew: Record<string, string> = {
+	nav_profile_sign_in: 'Sign in to view your profile',
+	nav_coming_soon: 'Coming soon'
+>>>>>>> d5d0927 (shell,lists,events: Wire real lists into the menubar, split the list view, add Mobilizon detection)
 };
 
 export default {
@@ -484,5 +504,7 @@ export default {
 	...profileNew,
 	...communitiesNew,
 	...adminNew,
-	...exploreNew
+	...exploreNew,
+	...eventsNew,
+	...navNew
 };

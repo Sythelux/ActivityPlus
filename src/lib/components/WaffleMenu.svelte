@@ -79,26 +79,26 @@
 	<Popover onclose={() => (open = false)}>
 		<div class="waffle-header">More from Activity+</div>
 		<div class="waffle-grid">
-			<a href="#" class="waffle-item">
+			<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
 				<span class="material-symbols-outlined waffle-icon waffle-blue">group</span>
 				<span class="waffle-label">People</span>
-			</a>
-			<a href="#" class="waffle-item">
+			</span>
+			<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
 				<span class="material-symbols-outlined waffle-icon waffle-blue-light">photo</span>
 				<span class="waffle-label">Photos</span>
 			</a>
 			<a href="/explore/hot" class="waffle-item">
 				<span class="material-symbols-outlined waffle-icon waffle-orange">local_fire_department</span>
 				<span class="waffle-label">What's Hot</span>
-			</a>
-			<a href="#" class="waffle-item">
+			</span>
+			<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
 				<span class="material-symbols-outlined waffle-icon waffle-green">videocam</span>
 				<span class="waffle-label">Gatherings</span>
-			</a>
-			<a href="#" class="waffle-item">
+			</span>
+			<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
 				<span class="material-symbols-outlined waffle-icon waffle-grey">article</span>
 				<span class="waffle-label">Pages</span>
-			</a>
+			</span>
 			<a href="/settings" class="waffle-item">
 				<span class="material-symbols-outlined waffle-icon waffle-grey">settings</span>
 				<span class="waffle-label">Settings</span>
@@ -106,6 +106,10 @@
 			<a href="/lists" class="waffle-item">
 				<span class="material-symbols-outlined waffle-icon waffle-red">circles</span>
 				<span class="waffle-label">Lists</span>
+			</a>
+			<a href="/groups" class="waffle-item">
+				<span class="material-symbols-outlined waffle-icon waffle-blue">group</span>
+				<span class="waffle-label">{$t(I18nTags.groups.title)}</span>
 			</a>
 			<a href="/notifications" class="waffle-item">
 				<span class="material-symbols-outlined waffle-icon waffle-amber">notifications</span>
@@ -131,7 +135,7 @@
 			<p class="waffle-error" role="alert">{adminError}</p>
 		{/if}
 		<div class="waffle-footer">
-			<a href="#">Help</a>
+			<span class="waffle-help disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">Help</span>
 		</div>
 	</Popover>
 </PopupButton>
@@ -164,6 +168,15 @@
 		background: #f5f3f3;
 		text-decoration: none;
 	}
+	/* Grey not hide: keep the element hoverable so its title tooltip is
+	   reachable, but signal non-actionability and block the hover highlight. */
+	.waffle-item.disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+	.waffle-item.disabled:hover {
+		background: transparent;
+	}
 	.waffle-icon {
 		font-size: 24px;
 	}
@@ -194,12 +207,13 @@
 		margin-top: 8px;
 		text-align: center;
 	}
-	.waffle-footer a {
+	.waffle-help {
 		font-size: 11px;
 		color: #1a73e8;
-		text-decoration: none;
 	}
-	.waffle-footer a:hover {
-		text-decoration: underline;
+	/* Grey not hide: hoverable so the title tooltip is reachable. */
+	.waffle-help.disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
 	}
 </style>

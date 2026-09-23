@@ -5,12 +5,12 @@
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
 	import {
-		getLists,
 		getAccountsInList,
 		createList,
 		updateList,
 		deleteList
 	} from '$lib/api';
+	import { loadLists, setLists } from '$lib/stores/lists';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import ListEditor from '$lib/components/ListEditor.svelte';
@@ -41,7 +41,7 @@
 
 		(async () => {
 			try {
-				const fetched = await getLists();
+				const fetched = await loadLists();
 				if (cancelled) return;
 				lists = fetched;
 
@@ -75,6 +75,7 @@
 		try {
 			const list = await createList(title);
 			lists = [...lists, list];
+			setLists(lists);
 			membersByList = { ...membersByList, [list.id]: [] };
 			newCircleTitle = '';
 		} catch (err: unknown) {
@@ -97,6 +98,7 @@
 		try {
 			const updated = await updateList(circle.id, title);
 			lists = lists.map((c) => (c.id === updated.id ? updated : c));
+			setLists(lists);
 			editingId = null;
 		} catch (err: unknown) {
 			error = err instanceof Error ? err.message : translateCurrent(I18nTags.lists.could_not_rename);
@@ -113,6 +115,7 @@
 		try {
 			await deleteList(circle.id);
 			lists = lists.filter((c) => c.id !== circle.id);
+			setLists(lists);
 			const next = { ...membersByList };
 			delete next[circle.id];
 			membersByList = next;
@@ -124,7 +127,7 @@
 	}
 
 	function openCircle(circle: Entity.List): void {
-		void goto(`/lists/${encodeURIComponent(circle.id)}`);
+		void goto(`/lists/${encodeURIComponent(circle.id)}/manage`);
 	}
 </script>
 
