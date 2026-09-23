@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { APP_NAME } from '$lib/constants';
 	import { browser } from '$app/environment';
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
@@ -43,7 +44,7 @@
 </script>
 
 <svelte:head>
-	<title>{$t(I18nTags.drawer.notifications)}, Cuckoo.Plus</title>
+	<title>{$t(I18nTags.drawer.notifications)}, {APP_NAME}</title>
 </svelte:head>
 
 <main class="notifications">

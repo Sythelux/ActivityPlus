@@ -5,7 +5,7 @@
  * naming). Locales without a key fall back to English at lookup time.
  */
 const oauth: Record<string, string> = {
-	oauth_form_brand: 'Cuckoo Plus',
+	oauth_form_brand: 'Activity+',
 	oauth_login_hint: 'Authorize Login',
 	oauth_server_input_label: 'Mastodon URL',
 	oauth_please_input_server_url: 'please input Mastodon URL',
@@ -61,7 +61,7 @@ const drawer: Record<string, string> = {
 	drawer_public: 'Public',
 	drawer_tag: 'Tag',
 	drawer_local: 'Local',
-	drawer_circles: 'Circles',
+	drawer_lists: 'Lists',
 	drawer_profile: 'Profile',
 	drawer_settings: 'Settings',
 	drawer_logout: 'Logout',
@@ -119,20 +119,20 @@ const notifications: Record<string, string> = {
 };
 
 const circles: Record<string, string> = {
-	circles_title: 'Circles',
-	circles_members: 'members',
-	circles_create: 'Create Circle',
-	circles_createFirst: 'Create Your First Circle',
-	circles_createNew: 'Create New Circle',
-	circles_circleName: 'Circle Name',
-	circles_editCircle: 'Edit Circle',
-	circles_delete: 'Delete Circle',
-	circles_empty: 'No circles yet. Create a circle to organize your contacts.',
-	circles_dropHere: 'Drop here to create a circle',
-	circles_addToCircle: 'Add to Circle',
-	circles_removeFromCircle: 'Remove from Circle',
-	circles_friends: 'Friends',
-	circles_family: 'Family'
+	lists_title: 'Lists',
+	lists_members: 'members',
+	lists_create: 'Create List',
+	lists_createFirst: 'Create Your First List',
+	lists_createNew: 'Create New List',
+	lists_listName: 'List Name',
+	lists_editList: 'Edit List',
+	lists_delete: 'Delete List',
+	lists_empty: 'No lists yet. Create a list to organize your contacts.',
+	lists_dropHere: 'Drop here to create a list',
+	lists_addToList: 'Add to List',
+	lists_removeFromList: 'Remove from List',
+	lists_friends: 'Friends',
+	lists_family: 'Family'
 };
 
 const profile: Record<string, string> = {
@@ -161,10 +161,11 @@ const profile: Record<string, string> = {
 const drawerNew: Record<string, string> = {
 	drawer_notifications: 'Notifications',
 	drawer_main_navigation: 'Main navigation',
-	drawer_search_placeholder: 'Search Cuckoo.Plus',
+	drawer_search_placeholder: 'Search Fediverse',
 	drawer_search_coming_soon: 'Search is coming soon',
 	drawer_apps: 'Apps',
-	drawer_apps_coming_soon: 'Apps (coming soon)'
+	drawer_apps_coming_soon: 'Apps (coming soon)',
+	drawer_communities: 'Communities'
 };
 
 const statusCardNew: Record<string, string> = {
@@ -230,7 +231,14 @@ const settingsNew: Record<string, string> = {
 	settings_no_muted_posts: 'No muted posts. Muting posts from their cards is a follow-up.',
 	settings_user_id_label: 'User {id}',
 	settings_post_id_label: 'Post {id}',
-	settings_unmute: 'Unmute'
+	settings_unmute: 'Unmute',
+	settings_page_sub: 'Your preferences. Everything here is saved on this device.',
+	settings_group_providers: 'Group providers',
+	settings_group_providers_sub: 'Servers that host groups, or single group handles. They fill the suggestions on the Groups page. Stored on this device.',
+	settings_group_provider_placeholder: 'Server domain or group handle, e.g. example.org',
+	settings_group_provider_add: 'Add',
+	settings_group_provider_remove: 'Remove',
+	settings_no_group_providers: 'No group providers yet.'
 };
 
 const oauthNew: Record<string, string> = {
@@ -246,7 +254,6 @@ const oauthNew: Record<string, string> = {
 const notificationsNew: Record<string, string> = {
 	notifications_reposted_your_status: 'reposted your post',
 	notifications_plussed_your_status: 'plussed your post',
-	notifications_added_you_to_a_circle: 'added you to a circle',
 	notifications_poll_ended: 'poll ended',
 	notifications_posted_on_your_profile: 'posted on your profile',
 	notifications_moved_to: 'moved to @{acct}',
@@ -268,39 +275,52 @@ const notificationsNew: Record<string, string> = {
 };
 
 const circlesNew: Record<string, string> = {
-	circles_sign_in: 'Sign in to manage your circles.',
-	circles_page_sub:
-		"Group the people you follow, like the old network circles. Each circle has its own timeline of its members' posts.",
-	circles_new_circle_placeholder: 'New circle name…',
-	circles_new_circle_aria: 'New circle name',
-	circles_create_btn: 'Create circle',
-	circles_loading: 'Loading your circles…',
-	circles_empty_title: 'No circles yet.',
-	circles_empty_sub: 'Create one above to gather the people you want to follow together.',
-	circles_member_one: '{count} member',
-	circles_member_many: '{count} members',
-	circles_save_name: 'Save name',
-	circles_rename_circle: 'Rename circle',
-	circles_delete_circle_btn: 'Delete circle',
-	circles_delete_confirm:
-		'Delete circle "{title}"? Its members are not removed from your network, only from this circle.',
-	circles_failed_to_load: 'Failed to load your circles.',
-	circles_could_not_create: 'Could not create the circle.',
-	circles_could_not_rename: 'Could not rename the circle.',
-	circles_could_not_delete: 'Could not delete the circle.',
-	circles_back_to_circles: 'Back to circles',
-	circles_members_section: 'Members',
-	circles_add_by_handle_placeholder: 'Add by handle, e.g. user@instance…',
-	circles_add_handle_aria: 'Account handle to add',
-	circles_add_btn: 'Add',
-	circles_no_members: 'No members yet. Add someone by their handle above.',
-	circles_remove_member_aria: 'Remove @{acct} from circle',
-	circles_posts_section: 'Posts',
-	circles_loading_circle: 'Loading this circle…',
-	circles_failed_to_load_circle: 'Failed to load this circle.',
-	circles_could_not_remove_member: 'Could not remove the member.',
-	circles_could_not_add_member: 'Could not add that member.',
-	circles_already_in_circle: '@{acct} is already in this circle.'
+	lists_sign_in: 'Sign in to manage your lists.',
+	lists_page_sub:
+		"Gather the people you follow into lists, each one a small circle of its own, with a timeline of just their posts.",
+	lists_new_list_placeholder: 'New list name…',
+	lists_new_list_aria: 'New list name',
+	lists_create_btn: 'Create list',
+	lists_loading: 'Loading your lists…',
+	lists_empty_title: 'No lists yet.',
+	lists_empty_sub: 'Create one above to gather the people you want to follow together.',
+	lists_member_one: '{count} member',
+	lists_member_many: '{count} members',
+	lists_save_name: 'Save name',
+	lists_rename_list: 'Rename list',
+	lists_delete_list_btn: 'Delete list',
+	lists_delete_confirm:
+		'Delete list "{title}"? Its members are not removed from your network, only from this list.',
+	lists_failed_to_load: 'Failed to load your lists.',
+	lists_could_not_create: 'Could not create the list.',
+	lists_could_not_rename: 'Could not rename the list.',
+	lists_could_not_delete: 'Could not delete the list.',
+	lists_back_to_lists: 'Back to lists',
+	lists_members_section: 'Members',
+	lists_add_by_handle_placeholder: 'Add by handle, e.g. user@instance…',
+	lists_add_handle_aria: 'Account handle to add',
+	lists_add_btn: 'Add',
+	lists_no_members: 'No members yet. Add someone by their handle above.',
+	lists_remove_member_aria: 'Remove @{acct} from list',
+	lists_posts_section: 'Posts',
+	lists_loading_list: 'Loading this list…',
+	lists_failed_to_load_list: 'Failed to load this list.',
+	lists_could_not_remove_member: 'Could not remove the member.',
+	lists_could_not_add_member: 'Could not add that member.',
+	lists_already_in_list: '@{acct} is already in this list.',
+	lists_editor_people: 'People you follow',
+	lists_editor_hint: 'Drag people to your lists to follow and share',
+	lists_editor_selected: '{count} selected',
+	lists_editor_no_following: 'You are not following anyone yet.',
+	lists_editor_loading_people: 'Loading people…',
+	lists_editor_could_not_add: 'Could not add people to {title}.',
+	lists_create_dialog_title: 'New list',
+	lists_create_empty: 'Create empty list',
+	lists_create_with_people: 'Create list with {count} person | Create list with {count} people',
+	lists_picker_add: 'Add',
+	lists_picker_create_new: 'Create new list',
+	lists_picker_in_many: '{count} lists',
+	lists_picker_create_btn: 'Create'
 };
 
 const profileNew: Record<string, string> = {
@@ -311,6 +331,77 @@ const profileNew: Record<string, string> = {
 	profile_unmute: 'Unmute',
 	profile_no_posts: 'No posts yet.',
 	profile_could_not_update_follow: 'Could not update follow status.'
+};
+
+const communitiesNew: Record<string, string> = {
+	groups_title: 'Groups',
+	groups_sign_in: 'Sign in to browse groups.',
+	groups_discover: 'Discover groups',
+	groups_page_sub: 'Join Fediverse groups and follow their conversations.',
+	groups_search_placeholder: 'Search by group handle, e.g. books@example.org',
+	groups_search_aria: 'Group handle to search',
+	groups_search_btn: 'Search',
+	groups_searching: 'Searching…',
+	groups_not_found: 'No group found at @{acct}.',
+	groups_recommended_label: 'Suggested',
+	groups_recommended_hint: 'From your group providers, pick one to open it.',
+	groups_join_btn: 'Join',
+	groups_leave_btn: 'Leave',
+	groups_member_one: '{count} member',
+	groups_member_many: '{count} members',
+	groups_view_group: 'Open group',
+	groups_explainer_title: 'How groups work',
+	groups_explainer_body:
+		'Groups are Fediverse group actors. Joining a group follows it; posting to it means mentioning @group@domain in a public post. The group then shares the post with all its members.',
+	groups_loading: 'Loading this group…',
+	groups_failed_to_load: 'Failed to load this group.',
+	groups_could_not_update_join: 'Could not update join status.',
+	groups_back_to_groups: 'Back to groups',
+	groups_posts_section: 'Posts',
+	groups_empty_timeline: 'No posts in this group yet.',
+	groups_post_by_mentioning: 'Post here by mentioning @{acct} in a public post.',
+	groups_members_section: 'Members',
+	groups_post_placeholder: 'Post to this group…',
+	groups_no_providers_hint: 'Add group providers in Settings to see suggestions here.',
+	groups_loading_suggestions: 'Loading suggestions…',
+	groups_open_settings: 'Open Settings'
+};
+
+const adminNew: Record<string, string> = {
+	admin_title: 'Admin Panel',
+	admin_forbidden: 'Access denied, admin only.',
+	admin_forbidden_hint: 'Your account does not have admin privileges on this instance.',
+	admin_sign_in_hint: 'Sign in with an admin account to manage this instance.',
+	admin_sign_in: 'Sign in',
+	admin_tab_accounts: 'Accounts',
+	admin_tab_instance: 'Instance',
+	admin_tab_features: 'Features',
+	admin_accounts_search_placeholder: 'Search accounts…',
+	admin_accounts_search_aria: 'Search accounts',
+	admin_accounts_search_btn: 'Search',
+	admin_accounts_role: 'Role',
+	admin_accounts_locked: 'Locked',
+	admin_accounts_suspend: 'Suspend',
+	admin_accounts_unsuspend: 'Unsuspend',
+	admin_accounts_loading: 'Loading accounts…',
+	admin_accounts_empty: 'No accounts found.',
+	admin_accounts_failed: 'Failed to load accounts.',
+	admin_instance_title: 'Instance Settings',
+	admin_instance_registrations: 'Allow registrations',
+	admin_instance_approval: 'Require approval for new accounts',
+	admin_instance_save: 'Save',
+	admin_instance_saved: 'Instance settings saved.',
+	admin_instance_failed: 'Failed to save instance settings.',
+	admin_instance_loading: 'Loading instance…',
+	admin_features_title: 'Feature Toggles',
+	admin_features_hint: 'Toggle instance features. Changes are applied via the admin API.',
+	admin_features_failed: 'Failed to update feature toggle.',
+	admin_locked_toggle: 'Lock account (require approval for new followers)',
+	admin_locked_hint: 'When locked, follow requests need your approval.',
+	admin_insufficient_scope: 'Your admin token is missing permissions.',
+	admin_insufficient_scope_hint:
+		'You logged in before admin permissions were added. Please log out and log in again to grant the admin scope, then the accounts list will load.',
+	admin_relogin: 'Log out and log in again'
 };
 
 export default {
@@ -331,5 +422,7 @@ export default {
 	...oauthNew,
 	...notificationsNew,
 	...circlesNew,
-	...profileNew
+	...profileNew,
+	...communitiesNew,
+	...adminNew
 };

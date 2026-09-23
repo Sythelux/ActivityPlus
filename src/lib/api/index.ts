@@ -2,6 +2,7 @@ import { get } from 'svelte/store';
 import generator from 'megalodon';
 import type { Entity, MegalodonInterface, WebSocketInterface } from 'megalodon';
 import { auth } from '$lib/stores/auth';
+import { getSNSSync, detectSNS, type SNSType } from './detect';
 
 /**
  * Build a configured megalodon client from the current auth state.
@@ -18,7 +19,21 @@ export function createClient(): MegalodonInterface {
 	if (!accessToken) {
 		throw new Error('You are not signed in. Sign in to view your timeline.');
 	}
-	return generator('mastodon', mastodonServerUri, accessToken);
+	const sns: SNSType = getSNSSync(mastodonServerUri);
+	return generator(sns, mastodonServerUri, accessToken);
+}
+
+export async function createClientAsync(): Promise<MegalodonInterface> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri) throw new Error('No server configured. Sign in to continue.');
+	if (!accessToken) throw new Error('You are not signed in. Sign in to view your timeline.');
+	const sns = await detectSNS(mastodonServerUri);
+	return generator(sns, mastodonServerUri, accessToken);
+}
+
+export function getDetectedSNS(): SNSType {
+	const { mastodonServerUri } = get(auth);
+	return getSNSSync(mastodonServerUri);
 }
 
 /** Convenience: fetch the authenticated user's home timeline. */
@@ -56,15 +71,33 @@ export async function getNotifications(): Promise<Entity.Notification[]> {
  * when the search returns several candidates, falling back to the first hit.
  */
 export async function getAccountByAcct(acct: string): Promise<Entity.Account> {
-	const client = createClient();
 	const normalized = acct.startsWith('@') ? acct.slice(1) : acct;
-	const res = await client.searchAccount(normalized, { resolve: true, limit: 10 });
-	const matches = res.data;
-	if (!matches || matches.length === 0) {
-		throw new Error(`Account @${normalized} was not found.`);
+	// GoToSocial has no searchAccount, fall back to lookupAccount
+	const sns = getDetectedSNS();
+	if (sns === 'gotosocial') {
+		try {
+			const client = createClient();
+			const res = await client.lookupAccount(normalized);
+			return res.data;
+		} catch {
+			// try search as last resort (some proxies)
+		}
 	}
-	const exact = matches.find((a) => a.acct.toLowerCase() === normalized.toLowerCase());
-	return exact ?? matches[0];
+	const client = createClient();
+	try {
+		const res = await client.searchAccount(normalized, { resolve: true, limit: 10 });
+		const matches = res.data;
+		if (!matches || matches.length === 0) throw new Error(`Account @${normalized} was not found.`);
+		const exact = matches.find((a) => a.acct.toLowerCase() === normalized.toLowerCase());
+		return exact ?? matches[0];
+	} catch (e) {
+		// GTS fallback: lookupAccount
+		if (sns === 'gotosocial' || (e instanceof Error && e.message.includes('does not support searchAccount'))) {
+			const res2 = await createClient().lookupAccount(normalized);
+			return res2.data;
+		}
+		throw e;
+	}
 }
 
 /** Fetch an account's own statuses (its posts), newest first. */
@@ -173,11 +206,22 @@ export async function unfollowAccount(accountId: string): Promise<Entity.Relatio
 
 // --- Lists (circles) ---
 
+function isNotImplemented(e: unknown): boolean {
+	return e instanceof Error && /does not support|NotImplemented/i.test(e.message);
+}
+
 /** Fetch all of the authenticated user's lists (circles). */
 export async function getLists(): Promise<Entity.List[]> {
+	const sns = getDetectedSNS();
+	if (sns === 'pixelfed') return [];
 	const client = createClient();
-	const res = await client.getLists();
-	return res.data;
+	try {
+		const res = await client.getLists();
+		return res.data;
+	} catch (e) {
+		if (isNotImplemented(e)) return [];
+		throw e;
+	}
 }
 
 /** Fetch a single list (circle) by id. */
@@ -220,17 +264,67 @@ export async function addAccountToList(listId: string, accountId: string): Promi
 	await client.addAccountsToList(listId, [accountId]);
 }
 
+/**
+ * Add several accounts to a list (circle) in one request, the circle editor's
+ * drag-and-drop drops a whole selection at once. Mastodon only accepts
+ * accounts the user already follows.
+ */
+export async function addAccountsToList(listId: string, accountIds: string[]): Promise<void> {
+	if (accountIds.length === 0) return;
+	const client = createClient();
+	await client.addAccountsToList(listId, accountIds);
+}
+
 /** Remove an account from a list (circle) by id. */
 export async function removeAccountFromList(listId: string, accountId: string): Promise<void> {
 	const client = createClient();
 	await client.deleteAccountsFromList(listId, [accountId]);
 }
 
+/** The lists (circles) of the signed-in user that contain the given account. */
+export async function getAccountLists(accountId: string): Promise<Entity.List[]> {
+	const sns = getDetectedSNS();
+	if (sns === 'pixelfed') return [];
+	const client = createClient();
+	try {
+		const res = await client.getAccountLists(accountId);
+		return res.data;
+	} catch (e) {
+		if (isNotImplemented(e)) return [];
+		throw e;
+	}
+}
+
+/** Accounts the given account follows (first page, up to 80). */
+export async function getFollowing(accountId: string): Promise<Entity.Account[]> {
+	const client = createClient();
+	const res = await client.getAccountFollowing(accountId, { limit: 80 });
+	return res.data;
+}
+
+/**
+ * Upload a photo/video for a new status. Returns the attachment whose `id`
+ * goes into `postStatus({ media_ids })`. Large files may come back as an
+ * AsyncAttachment (still processing), its id is already valid for posting.
+ */
+export async function uploadMedia(file: File): Promise<{ id: string }> {
+	const client = createClient();
+	const res = await client.uploadMedia(file);
+	return { id: res.data.id };
+}
+
 /** Fetch a list's (circle's) timeline, newest first. */
 export async function getListTimeline(listId: string): Promise<Entity.Status[]> {
+	const sns = getDetectedSNS();
+	if (sns === 'pixelfed') throw new Error('Lists are not supported on Pixelfed.');
 	const client = createClient();
-	const res = await client.getListTimeline(listId, { limit: 40 });
-	return res.data;
+	try {
+		const res = await client.getListTimeline(listId, { limit: 40 });
+		return res.data;
+	} catch (e) {
+		if (isNotImplemented(e)) throw new Error('Lists are not supported on this server.');
+		throw e;
+	}
 }
 
 // --- Streaming ---

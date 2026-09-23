@@ -3,7 +3,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * the old network-style "N new posts" floating notice, ported from the old Vue
+	 * 2013-style "N new posts" floating notice, ported from the old Vue
 	 * `NewStatusNoticeButton.vue`. Rendered by TimelineWaterfall while statuses
 	 * are buffered (the user is scrolled down and the stream is live). Fixed
 	 * just below the top bar, centered over the stream; clicking loads the
@@ -49,7 +49,7 @@
 		gap: 8px;
 		padding: 10px 20px;
 		border: none;
-		border-radius: 9999px; /* the old network pill */
+		border-radius: 9999px; /* pill */
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 		font-family: var(--font-family);
 		font-size: 14px;

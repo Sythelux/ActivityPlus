@@ -1,10 +1,14 @@
 <script lang="ts">
+	import { migrateStorageKey } from '$lib/storage';
 	import { browser } from '$app/environment';
 	import type { Entity, WebSocketInterface } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
 	import { getNotifications, openStream } from '$lib/api';
 	import { emitBrowserNotification, requestNotificationPermission } from '$lib/notifications';
 	import NotificationCard from '$lib/components/NotificationCard.svelte';
+	import PopupButton from '$lib/components/PopupButton.svelte';
+	import Popover from '$lib/components/Popover.svelte';
+	import { topbarPopup } from '$lib/stores/topbarPopup';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -13,7 +17,7 @@
 	 * to the user's avatar in the fixed header), ported from the old Vue
 	 * `NotificationPanel.vue` / `Notifications/index.vue`.
 	 *
-	 * - Clicking the bell opens a the old network-style panel anchored under it with
+	 * - Clicking the bell opens a 2013-style panel anchored under it with
 	 *   the latest ~20 notifications (fetched fresh on open).
 	 * - The "Desktop notifications" toggle lazily requests permission and
 	 *   enables polling: while the app is open, signed in and the toggle is
@@ -26,7 +30,8 @@
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
-	const NOTIF_ENABLED_KEY = 'cuckooNotificationsEnabled';
+	const NOTIF_ENABLED_KEY = 'activityNotificationsEnabled';
+	migrateStorageKey(NOTIF_ENABLED_KEY, ['cuckooNotificationsEnabled']);
 
 	let open = $state(false);
 	let notifications: Entity.Notification[] = $state([]);
@@ -36,7 +41,21 @@
 	let permissionDenied = $state(false);
 	let seenIds = $state(new Set<string>());
 	let firstPoll = $state(true);
-	let rootEl = $state<HTMLDivElement | null>(null);
+
+	// Cross-close with WaffleMenu via shared store
+	$effect(() => {
+		if (open) {
+			topbarPopup.set('notification');
+		} else if ($topbarPopup === 'notification') {
+			topbarPopup.set(null);
+		}
+	});
+
+	$effect(() => {
+		if ($topbarPopup !== 'notification' && open) {
+			open = false;
+		}
+	});
 
 	function readEnabled(): boolean {
 		if (typeof localStorage === 'undefined') return false;
@@ -117,27 +136,6 @@
 		};
 	});
 
-	// Close on outside click or Escape while the panel is open.
-	$effect(() => {
-		if (!open) return;
-
-		function onDocumentClick(event: MouseEvent): void {
-			if (rootEl && !rootEl.contains(event.target as Node)) {
-				open = false;
-			}
-		}
-		function onKeydown(event: KeyboardEvent): void {
-			if (event.key === 'Escape') open = false;
-		}
-
-		document.addEventListener('click', onDocumentClick);
-		document.addEventListener('keydown', onKeydown);
-		return () => {
-			document.removeEventListener('click', onDocumentClick);
-			document.removeEventListener('keydown', onKeydown);
-		};
-	});
-
 	async function toggleEnabled(): Promise<void> {
 		if (notifEnabled) {
 			notifEnabled = false;
@@ -200,130 +198,72 @@
 </script>
 
 {#if isAuthenticated}
-	<div class="bell-wrap" bind:this={rootEl}>
-		<button
-			class="circle-btn bell-btn"
-			class:active={open}
-			onclick={() => (open = !open)}
-			aria-label={$t(I18nTags.notifications.panel_title)}
-			aria-haspopup="true"
-			aria-expanded={open}
-			title={$t(I18nTags.notifications.panel_title)}
-		>
-			<span class="material-icons">notifications</span>
-		</button>
+	<PopupButton
+		icon="notifications"
+		label={$t(I18nTags.notifications.panel_title)}
+		badge={notifications.length}
+		bind:open
+	>
+		<Popover onclose={() => (open = false)}>
+			<header class="panel-header">
+				<span class="panel-title">{$t(I18nTags.notifications.panel_title)}</span>
+				<a class="view-all" href="/notifications">View all</a>
+			</header>
 
-		{#if open}
-			<div class="notification-panel dialog-theme-bg-color" role="dialog" aria-label={$t(I18nTags.notifications.panel_title)}>
-				<header class="panel-header">
-					<span class="panel-title">{$t(I18nTags.notifications.panel_title)}</span>
-					<button
-						class="circle-btn refresh-btn"
-						onclick={() => void refresh()}
-						aria-label={$t(I18nTags.notifications.refresh_notifications)}
-						title={$t(I18nTags.notifications.refresh)}
-					>
-						<span class="material-icons">refresh</span>
-					</button>
-				</header>
-
-				<div class="panel-list">
-					{#if error}
-						<p class="hint error">{error}</p>
-					{:else if loading && notifications.length === 0}
-						<p class="hint">{$t(I18nTags.notifications.loading)}</p>
-					{:else if notifications.length === 0}
-						<p class="hint">{$t(I18nTags.notifications.empty)}</p>
-					{:else}
-						<ul class="notification-list">
-							{#each notifications as notification (notification.id)}
-								<li>
-									<NotificationCard notification={notification} />
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				</div>
-
-				<footer class="panel-footer">
-					<label class="toggle-row" title={$t(I18nTags.notifications.desktop_toggle_title)}>
-						<input type="checkbox" checked={notifEnabled} onchange={() => void toggleEnabled()} />
-						<span class="toggle-label">{$t(I18nTags.notifications.desktop_notifications)}</span>
-					</label>
-					{#if permissionDenied}
-						<p class="hint">{$t(I18nTags.notifications.blocked_hint)}</p>
-					{/if}
-					<a class="see-all" href="/notifications" onclick={() => (open = false)}>{$t(I18nTags.notifications.see_all)}</a>
-				</footer>
+			<div class="panel-list">
+				{#if error}
+					<p class="hint error">{error}</p>
+				{:else if loading && notifications.length === 0}
+					<p class="hint">{$t(I18nTags.notifications.loading)}</p>
+				{:else if notifications.length === 0}
+					<p class="hint">{$t(I18nTags.notifications.empty)}</p>
+				{:else}
+					<ul class="notification-list">
+						{#each notifications as notification (notification.id)}
+							<li>
+								<NotificationCard notification={notification} />
+							</li>
+						{/each}
+					</ul>
+				{/if}
 			</div>
-		{/if}
-	</div>
+
+			<footer class="panel-footer">
+				<a class="settings-link" href="/settings">Settings</a>
+			</footer>
+		</Popover>
+	</PopupButton>
 {/if}
 
 <style>
-	.bell-wrap {
-		position: relative;
-	}
-
-	.bell-btn {
-		margin: 0;
-		background: none;
-		color: var(--text);
-	}
-	.bell-btn:hover {
-		box-shadow: none;
-		background: rgba(0, 0, 0, 0.05);
-	}
-	.bell-btn.active {
-		color: var(--primary);
-		background: rgba(0, 0, 0, 0.05);
-	}
-
-	.notification-panel {
-		position: absolute;
-		top: calc(100% + 6px);
-		right: 0;
-		width: 340px;
-		max-width: calc(100vw - 48px);
-		display: flex;
-		flex-direction: column;
-		max-height: calc(100vh - 140px);
-		border: 1px solid var(--border-color);
-		border-radius: 3px;
-		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-		z-index: 30;
-	}
-
 	.panel-header {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 8px 8px 4px 16px;
-		flex-shrink: 0;
+		padding: 10px 12px;
+		border-bottom: 1px solid #e5e5e5;
 	}
 
 	.panel-title {
+		font-size: 13px;
 		font-weight: 700;
-		font-size: 15px;
-		color: var(--text);
+		color: #202124;
 	}
 
-	.refresh-btn {
-		margin: 0;
-		background: none;
-		font-size: 13px;
-		color: var(--secondary-text);
+	.view-all {
+		font-size: 11px;
+		color: #1a73e8;
+		text-decoration: none;
 	}
-	.refresh-btn:hover {
-		box-shadow: none;
-		background: rgba(0, 0, 0, 0.05);
-		color: var(--primary);
+	.view-all:hover {
+		text-decoration: underline;
 	}
 
 	.panel-list {
+		max-height: 380px;
 		overflow-y: auto;
 		overflow-x: hidden;
-		padding: 4px 8px 8px;
+		padding: 4px 0;
 	}
 
 	.notification-list {
@@ -332,8 +272,11 @@
 		padding: 0;
 	}
 	.notification-list :global(.notification-card) {
-		margin-bottom: 6px;
+		margin-bottom: 0;
 		padding: 10px 12px;
+		border-bottom: 1px solid #f1f3f4;
+		border-radius: 0;
+		box-shadow: none;
 	}
 	.notification-list :global(.avatar) {
 		width: 32px;
@@ -346,38 +289,26 @@
 
 	.hint {
 		margin: 0;
-		padding: 12px;
-		color: var(--secondary-text);
-		font-size: 14px;
+		padding: 24px 16px;
+		color: #727785;
+		font-size: 13px;
+		text-align: center;
 	}
 	.hint.error {
-		color: var(--error);
+		color: #db4437;
 	}
 
 	.panel-footer {
-		flex-shrink: 0;
-		border-top: 1px solid var(--border-color);
-		padding: 8px 16px;
+		border-top: 1px solid #e5e5e5;
+		padding: 10px 12px;
 	}
 
-	.toggle-row {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		cursor: pointer;
-		font-size: 14px;
-		color: var(--text);
-	}
-
-	.toggle-label {
-		user-select: none;
-	}
-
-	.see-all {
-		display: block;
-		margin-top: 6px;
+	.settings-link {
 		font-size: 13px;
-		font-weight: 600;
-		color: var(--secondary);
+		color: #1a73e8;
+		text-decoration: none;
+	}
+	.settings-link:hover {
+		text-decoration: underline;
 	}
 </style>

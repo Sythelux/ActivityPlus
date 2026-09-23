@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { APP_NAME } from '$lib/constants';
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 	import type { Entity } from 'megalodon';
@@ -13,6 +14,7 @@
 	} from '$lib/api';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import StatusCard from '$lib/components/StatusCard.svelte';
+	import ListPicker from '$lib/components/ListPicker.svelte';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -112,7 +114,7 @@
 </script>
 
 <svelte:head>
-	<title>{account ? `${account.display_name || account.username}, Cuckoo.Plus` : `${$t(I18nTags.drawer.profile)}, Cuckoo.Plus`}</title>
+	<title>{account ? `${account.display_name || account.username}, ${APP_NAME}` : `${$t(I18nTags.drawer.profile)}, ${APP_NAME}`}</title>
 </svelte:head>
 
 <main class="profile">
@@ -157,6 +159,8 @@
 						>
 							{followBusy ? '…' : relationship?.following ? $t(I18nTags.profile.following) : $t(I18nTags.profile.follow)}
 						</button>
+						<!-- "Add" → lists (docs/Animations.md → "Circle picker") -->
+						<ListPicker {account} bind:relationship />
 						<button class="mute-btn" onclick={toggleMute} aria-pressed={isMuted}>
 							{isMuted ? $t(I18nTags.profile.unmute) : $t(I18nTags.profile.mute)}
 						</button>

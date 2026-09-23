@@ -1,9 +1,9 @@
 /**
  * German message catalog, ported 1:1 from `src.bak/i18n/de.ts`. Missing
- * keys (circles/profile/new UI strings) fall back to English at lookup time.
+ * keys (lists/profile/new UI strings) fall back to English at lookup time.
  */
 const oauth: Record<string, string> = {
-	oauth_form_brand: 'Cuckoo Plus',
+	oauth_form_brand: 'Activity+',
 	oauth_login_hint: 'Anmelden',
 	oauth_server_input_label: 'Mastodon URL',
 	oauth_please_input_server_url: 'Bitte Mastodon URL eingeben',
@@ -106,13 +106,105 @@ const notifications: Record<string, string> = {
 	notifications_boosted_your_status: 'hat deinen Beitrag erneut geteilt'
 };
 
-// The the old network verb lines the rewrite uses, mapped to the old app's
+// The classic verb lines the rewrite uses, mapped to the old app's
 // translations for the equivalent actions (boost → repost, favourite →
-// plus, follow → circle).
+// plus, follow).
 const notificationsNew: Record<string, string> = {
 	notifications_reposted_your_status: 'hat deinen Beitrag erneut geteilt',
 	notifications_plussed_your_status: 'gefällt deinen Status',
-	notifications_added_you_to_a_circle: 'folgt dir'
+};
+
+// Groups, Fediverse group actors.
+const communities: Record<string, string> = {
+	groups_title: 'Gruppen',
+	groups_sign_in: 'Melde dich an, um Gruppen zu durchsuchen.',
+	groups_discover: 'Gruppen entdecken',
+	groups_page_sub: 'Tritt Fediverse-Gruppen bei und folge ihren Gesprächen.',
+	groups_search_placeholder: 'Nach Gruppen-Handle suchen, z. B. books@example.org',
+	groups_search_aria: 'Gruppen-Handle zum Suchen',
+	groups_search_btn: 'Suchen',
+	groups_searching: 'Suche…',
+	groups_not_found: 'Keine Gruppe unter @{acct} gefunden.',
+	groups_recommended_label: 'Vorschläge',
+	groups_recommended_hint: 'Von deinen Gruppen-Anbietern, wähle eine zum Öffnen.',
+	groups_join_btn: 'Beitreten',
+	groups_leave_btn: 'Verlassen',
+	groups_member_one: '{count} Mitglied',
+	groups_member_many: '{count} Mitglieder',
+	groups_view_group: 'Gruppe öffnen',
+	groups_explainer_title: 'Wie Gruppen funktionieren',
+	groups_explainer_body:
+		'Gruppen sind Fediverse-Gruppenakteure. Beitreten heißt ihnen folgen; posten heißt @gruppe@domain in einem öffentlichen Beitrag erwähnen. Die Gruppe teilt den Beitrag dann mit allen Mitgliedern.',
+	groups_loading: 'Lade diese Gruppe…',
+	groups_failed_to_load: 'Diese Gruppe konnte nicht geladen werden.',
+	groups_could_not_update_join: 'Beitrittsstatus konnte nicht aktualisiert werden.',
+	groups_back_to_groups: 'Zurück zu Gruppen',
+	groups_posts_section: 'Beiträge',
+	groups_empty_timeline: 'Noch keine Beiträge in dieser Gruppe.',
+	groups_post_by_mentioning: 'Poste hier, indem du @{acct} in einem öffentlichen Beitrag erwähnst.',
+	groups_members_section: 'Mitglieder',
+	groups_post_placeholder: 'In diese Gruppe posten…',
+	groups_no_providers_hint: 'Füge in den Einstellungen Gruppen-Anbieter hinzu, um hier Vorschläge zu sehen.',
+	groups_loading_suggestions: 'Vorschläge werden geladen…',
+	groups_open_settings: 'Einstellungen öffnen',
+	settings_page_sub: 'Deine Einstellungen. Alles hier wird auf diesem Gerät gespeichert.',
+	settings_group_providers: 'Gruppen-Anbieter',
+	settings_group_providers_sub: 'Server, die Gruppen anbieten, oder einzelne Gruppen-Handles. Sie füllen die Vorschläge auf der Gruppen-Seite. Nur auf diesem Gerät gespeichert.',
+	settings_group_provider_placeholder: 'Server-Domain oder Gruppen-Handle, z. B. example.org',
+	settings_group_provider_add: 'Hinzufügen',
+	settings_group_provider_remove: 'Entfernen',
+	settings_no_group_providers: 'Noch keine Gruppen-Anbieter.'
+};
+
+// Admin panel, English fallback until translated (lookup falls back to en, but explicit keys keep catalogs complete).
+const admin: Record<string, string> = {
+	admin_title: 'Admin Panel',
+	admin_forbidden: 'Access denied, admin only.',
+	admin_forbidden_hint: 'Your account does not have admin privileges on this instance.',
+	admin_sign_in_hint: 'Sign in with an admin account to manage this instance.',
+	admin_sign_in: 'Sign in',
+	admin_tab_accounts: 'Accounts',
+	admin_tab_instance: 'Instance',
+	admin_tab_features: 'Features',
+	admin_accounts_search_placeholder: 'Search accounts…',
+	admin_accounts_search_aria: 'Search accounts',
+	admin_accounts_search_btn: 'Search',
+	admin_accounts_role: 'Role',
+	admin_accounts_locked: 'Locked',
+	admin_accounts_suspend: 'Suspend',
+	admin_accounts_unsuspend: 'Unsuspend',
+	admin_accounts_loading: 'Loading accounts…',
+	admin_accounts_empty: 'No accounts found.',
+	admin_accounts_failed: 'Failed to load accounts.',
+	admin_instance_title: 'Instance Settings',
+	admin_instance_registrations: 'Allow registrations',
+	admin_instance_approval: 'Require approval for new accounts',
+	admin_instance_save: 'Save',
+	admin_instance_saved: 'Instance settings saved.',
+	admin_instance_failed: 'Failed to save instance settings.',
+	admin_instance_loading: 'Loading instance…',
+	admin_features_title: 'Feature Toggles',
+	admin_features_hint: 'Toggle instance features. Changes are applied via the admin API.',
+	admin_features_failed: 'Failed to update feature toggle.',
+	admin_locked_toggle: 'Lock account (require approval for new followers)',
+	admin_locked_hint: 'When locked, follow requests need your approval.'
+};
+
+// List editor + list picker (docs/Animations.md).
+const listsMotion: Record<string, string> = {
+	lists_editor_people: 'Personen, denen du folgst',
+	lists_editor_hint: 'Ziehe Personen in deine Listen, um ihnen zu folgen und mit ihnen zu teilen',
+	lists_editor_selected: '{count} ausgewählt',
+	lists_editor_no_following: 'Du folgst noch niemandem.',
+	lists_editor_loading_people: 'Personen werden geladen…',
+	lists_editor_could_not_add: 'Personen konnten nicht zu {title} hinzugefügt werden.',
+	lists_create_dialog_title: 'Neue Liste',
+	lists_create_empty: 'Leere Liste erstellen',
+	lists_create_with_people: 'Liste mit {count} Person erstellen | Liste mit {count} Personen erstellen',
+	lists_picker_add: 'Hinzufügen',
+	lists_picker_create_new: 'Neue Liste erstellen',
+	lists_picker_in_many: '{count} Listen',
+	lists_picker_create_btn: 'Erstellen'
 };
 
 export default {
@@ -124,5 +216,8 @@ export default {
 	...settings,
 	...postStatusDialog,
 	...notifications,
-	...notificationsNew
+	...notificationsNew,
+	...communities,
+	...admin,
+	...listsMotion
 };

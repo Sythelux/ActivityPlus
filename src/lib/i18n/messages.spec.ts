@@ -25,8 +25,8 @@ describe('i18n translate', () => {
 	});
 
 	it('falls back to English when the locale lacks the key', () => {
-		// `circles_title` exists in en but not in the de catalog.
-		expect(translate(I18nLocales.DE, I18nTags.circles.title)).toBe('Circles');
+		// `lists_title` exists in en but not in the de catalog.
+		expect(translate(I18nLocales.DE, I18nTags.lists.title)).toBe('Circles');
 		expect(translate(I18nLocales.JA, 'settings_appearance')).toBe('Appearance');
 	});
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { APP_NAME } from '$lib/constants';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { get } from 'svelte/store';
@@ -75,12 +76,12 @@
 </script>
 
 <svelte:head>
-	<title>{$t(I18nTags.oauth.sign_in)}, Cuckoo.Plus</title>
+	<title>{$t(I18nTags.oauth.sign_in)}, {APP_NAME}</title>
 </svelte:head>
 
 <section class="login">
 	<div class="login-card">
-		<h1 class="login-brand">Cuckoo.Plus</h1>
+		<h1 class="login-brand">{APP_NAME}</h1>
 		<p class="login-hint">{$t(I18nTags.oauth.sign_in_hint)}</p>
 
 		{#if loading}

@@ -5,7 +5,7 @@
  *
  * How it works:
  * - `locale` is a Svelte store DERIVED from the settings store (the locale
- *   is persisted there under `cuckooLocale`, legacy fallback `locale`).
+ *   is persisted there under `activityLocale`).
  *   Components read it with the `$locale` subscription syntax, so they
  *   re-render whenever the language changes.
  * - `t` is a store whose value is a translate function: `$t(key, params)`.

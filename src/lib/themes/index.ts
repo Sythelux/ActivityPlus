@@ -1,27 +1,20 @@
 /**
  * Theme registry and runtime application.
  *
- * Ported from `src.bak/themes/index.ts` (ThemeManager) and
- * `src.bak/constant/index.ts` (ThemeNames). The old manager compiled the
- * stylepattern template through `less` and injected a <style> element; the
- * Svelte port instead resolves each preset to the CSS custom properties the
- * app's components already read (`theme.css`) and sets them on <html>.
+ * Each preset resolves to the CSS custom properties the components read
+ * (`theme.css`), set on <html> at runtime. The picker UI is hidden for now
+ * (see `docs/Themes.md`); the mechanism stays so themes can ship later.
  */
-import {
-	BASE_COLORS,
-	reference-2013_COLORS,
-	DARK_COLORS,
-	GREEN_LIGHT_COLORS,
-	CUCKOO_HUB_COLORS,
-	type ThemeColors
-} from './presets';
+import { LIGHT_COLORS, DARK_COLORS, type ThemeColors } from './presets';
 
-/** Theme display names, ported from `src.bak/constant/index.ts` (`ThemeNames`). */
+/**
+ * Theme names. The name is also what the settings store persists, so an
+ * unknown stored value (e.g. a preset that no longer exists) falls back to
+ * Light.
+ */
 export const ThemeNames = {
-	reference-2013: 'reference-2013',
-	DARK: 'Dark',
-	GREEN_LIGHT: 'Green Light',
-	CUCKOO_HUB: 'Cuckoo Hub'
+	LIGHT: 'Light',
+	DARK: 'Dark'
 } as const;
 
 export type ThemeName = (typeof ThemeNames)[keyof typeof ThemeNames];
@@ -30,33 +23,27 @@ export interface ThemePreset {
 	name: ThemeName;
 	description: string;
 	colors: ThemeColors;
+	/** Browser-tab icon for this theme (static/icons). */
+	icon: string;
 }
 
 /** The built-in presets, in the order shown in the theme picker. */
 export const THEME_PRESETS: readonly ThemePreset[] = [
 	{
-		name: ThemeNames.reference-2013,
-		description: 'The classic the old network look: light surfaces with red and blue accents.',
-		colors: reference-2013_COLORS
+		name: ThemeNames.LIGHT,
+		description: 'Light surfaces with blue accents, the default.',
+		colors: LIGHT_COLORS,
+		icon: '/icons/icon.svg'
 	},
 	{
 		name: ThemeNames.DARK,
-		description: 'Dark surfaces with blue and pink accents.',
-		colors: DARK_COLORS
-	},
-	{
-		name: ThemeNames.GREEN_LIGHT,
-		description: 'The the old network layout with green accents.',
-		colors: GREEN_LIGHT_COLORS
-	},
-	{
-		name: ThemeNames.CUCKOO_HUB,
-		description: 'Black surfaces with orange accents.',
-		colors: CUCKOO_HUB_COLORS
+		description: 'The same layout on dark surfaces.',
+		colors: DARK_COLORS,
+		icon: '/icons/icon-dark.svg'
 	}
 ];
 
-/** Fall back to the reference-2013 preset for unknown names (old manager did the same). */
+/** Fall back to Light for unknown names. */
 export function getThemePreset(name: string): ThemePreset {
 	return THEME_PRESETS.find((preset) => preset.name === name) ?? THEME_PRESETS[0];
 }
@@ -89,14 +76,15 @@ export function resolveThemeVariables(name: ThemeName): Record<string, string> {
 		// Convenience aliases used by components (theme.css derives them the
 		// same way for the fallback block).
 		'--card-bg': colors.dialogBackground,
-		'--border-color': colors.border
+		'--border-color': colors.border,
+		'--brand-mark': colors.brandMark
 	};
 }
 
 /**
  * Apply a preset by setting its CSS custom properties on <html>. Browser-only
  * (guarded for SSR, where `document` does not exist). Until this runs, the
- * `:root` fallback block in `theme.css` keeps the the old network default rendering.
+ * `:root` fallback block in `theme.css` keeps the Light default rendering.
  */
 export function applyTheme(name: ThemeName): void {
 	if (typeof document === 'undefined') return;
@@ -104,8 +92,6 @@ export function applyTheme(name: ThemeName): void {
 	for (const [property, value] of Object.entries(resolveThemeVariables(name))) {
 		root.style.setProperty(property, value);
 	}
+	const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+	if (icon) icon.href = getThemePreset(name).icon;
 }
-
-// BASE_COLORS re-exported for parity with the old module layout; not used by
-// the UI today but useful for building custom presets later.
-export { BASE_COLORS };

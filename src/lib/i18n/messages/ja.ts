@@ -1,9 +1,9 @@
 /**
  * Japanese message catalog, ported 1:1 from `src.bak/i18n/ja.ts`. Missing
- * keys (circles/profile/new UI strings) fall back to English at lookup time.
+ * keys (lists/profile/new UI strings) fall back to English at lookup time.
  */
 const oauth: Record<string, string> = {
-	oauth_form_brand: 'Cuckoo Plus',
+	oauth_form_brand: 'Activity+',
 	oauth_login_hint: '連携ログイン',
 	oauth_server_input_label: 'マストドンのURL',
 	oauth_please_input_server_url: 'マストドンのURLを入力してください',
@@ -112,13 +112,78 @@ const notifications: Record<string, string> = {
 	notifications_boosted_your_status: 'ブースト'
 };
 
-// The the old network verb lines the rewrite uses, mapped to the old app's
+// The classic verb lines the rewrite uses, mapped to the old app's
 // translations for the equivalent actions (boost → repost, favourite →
-// plus, follow → circle).
+// plus, follow).
 const notificationsNew: Record<string, string> = {
 	notifications_reposted_your_status: 'ブースト',
 	notifications_plussed_your_status: 'お気に入り',
-	notifications_added_you_to_a_circle: 'さんがあなたをフォローしています'
+};
+
+// Groups, Fediverse group actors.
+const communities: Record<string, string> = {
+	groups_title: 'コミュニティ',
+	groups_sign_in: 'コミュニティを閲覧するにはサインインしてください。',
+	groups_discover: 'グループを見つける',
+	groups_page_sub: 'Fediverse のグループコミュニティ に参加して会話をフォローしましょう。',
+	groups_search_placeholder: 'コミュニティのハンドルで検索（例: books@example.org）',
+	groups_search_aria: '検索するコミュニティのハンドル',
+	groups_search_btn: '検索',
+	groups_searching: '検索中…',
+	groups_not_found: '@{acct} にコミュニティが見つかりません。',
+	groups_recommended_label: 'おすすめ',
+	groups_recommended_hint: '人気のコミュニティサーバー, 選ぶと検索します。',
+	groups_join_btn: '参加',
+	groups_leave_btn: '退出',
+	groups_member_one: '{count} 人',
+	groups_member_many: '{count} 人',
+	groups_view_group: 'コミュニティを開く',
+	groups_explainer_title: 'コミュニティのしくみ',
+	groups_explainer_body:
+		'コミュニティは Fediverse のグループアカウントです。参加とはフォローすること、投稿とは公開投稿で @group@domain に言及することです。オーナーはいません, 誰かが新しい名前を言及すると新しいコミュニティが生まれます。',
+	groups_loading: 'このコミュニティを読み込み中…',
+	groups_failed_to_load: 'このコミュニティを読み込めませんでした。',
+	groups_could_not_update_join: '参加状態を更新できませんでした。',
+	groups_back_to_groups: 'コミュニティに戻る',
+	groups_posts_section: '投稿',
+	groups_empty_timeline: 'このコミュニティにはまだ投稿がありません。',
+	groups_post_by_mentioning: '公開投稿で @{acct} に言及するとここに投稿できます。',
+	groups_members_section: 'メンバー',
+	groups_post_placeholder: 'このコミュニティに投稿…'
+};
+
+// Admin panel, English fallback until translated.
+const admin: Record<string, string> = {
+	admin_title: 'Admin Panel',
+	admin_forbidden: 'Access denied, admin only.',
+	admin_forbidden_hint: 'Your account does not have admin privileges on this instance.',
+	admin_sign_in_hint: 'Sign in with an admin account to manage this instance.',
+	admin_sign_in: 'Sign in',
+	admin_tab_accounts: 'Accounts',
+	admin_tab_instance: 'Instance',
+	admin_tab_features: 'Features',
+	admin_accounts_search_placeholder: 'Search accounts…',
+	admin_accounts_search_aria: 'Search accounts',
+	admin_accounts_search_btn: 'Search',
+	admin_accounts_role: 'Role',
+	admin_accounts_locked: 'Locked',
+	admin_accounts_suspend: 'Suspend',
+	admin_accounts_unsuspend: 'Unsuspend',
+	admin_accounts_loading: 'Loading accounts…',
+	admin_accounts_empty: 'No accounts found.',
+	admin_accounts_failed: 'Failed to load accounts.',
+	admin_instance_title: 'Instance Settings',
+	admin_instance_registrations: 'Allow registrations',
+	admin_instance_approval: 'Require approval for new accounts',
+	admin_instance_save: 'Save',
+	admin_instance_saved: 'Instance settings saved.',
+	admin_instance_failed: 'Failed to save instance settings.',
+	admin_instance_loading: 'Loading instance…',
+	admin_features_title: 'Feature Toggles',
+	admin_features_hint: 'Toggle instance features. Changes are applied via the admin API.',
+	admin_features_failed: 'Failed to update feature toggle.',
+	admin_locked_toggle: 'Lock account (require approval for new followers)',
+	admin_locked_hint: 'When locked, follow requests need your approval.'
 };
 
 export default {
@@ -130,5 +195,7 @@ export default {
 	...settings,
 	...postStatusDialog,
 	...notifications,
-	...notificationsNew
+	...notificationsNew,
+	...communities,
+	...admin
 };

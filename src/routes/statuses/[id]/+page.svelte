@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { APP_NAME } from '$lib/constants';
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 	import type { Entity } from 'megalodon';
@@ -37,8 +38,8 @@
 
 	const title = $derived(
 		status
-			? `${sanitizeHtml(status.account.display_name || status.account.username)}, Cuckoo.Plus`
-			: 'Status, Cuckoo.Plus'
+			? `${sanitizeHtml(status.account.display_name || status.account.username)}, ${APP_NAME}`
+			: `Status, ${APP_NAME}`
 	);
 
 	$effect(() => {

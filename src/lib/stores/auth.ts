@@ -1,6 +1,8 @@
 import { writable, get } from 'svelte/store';
 import generator from 'megalodon';
 import type { OAuth, Entity } from 'megalodon';
+import { detectSNS, clearSNSCache, getCachedSNS } from '$lib/api/detect';
+import { APP_NAME } from '$lib/constants';
 
 /**
  * Auth state mirrored from the legacy Vuex store (`src.bak/store/index.ts`).
@@ -27,8 +29,8 @@ const KEYS = {
 } as const;
 
 const DEFAULT_SERVER_URI = 'https://mastodon.social';
-const CLIENT_NAME = 'Cuckoo.Plus';
-const SCOPES = ['read', 'write', 'follow'];
+const CLIENT_NAME = APP_NAME;
+const SCOPES = ['read', 'write', 'follow', 'admin:read', 'admin:write', 'admin'];
 
 function read(key: string): string {
 	return typeof localStorage !== 'undefined' ? (localStorage.getItem(key) ?? '') : '';
@@ -97,7 +99,10 @@ function createAuthStore() {
 
 		setServerUri: (mastodonServerUri: string) => {
 			persistString(KEYS.mastodonServerUri, mastodonServerUri);
+			clearSNSCache();
 			update((s) => ({ ...s, mastodonServerUri }));
+			// fire-and-forget detection for thin-layer routing (GTS/Pixelfed/Mastodon)
+			detectSNS(mastodonServerUri).catch(() => {});
 		},
 
 		setCurrentUserAccount: (currentUserAccount: Entity.Account | null) => {
@@ -120,7 +125,8 @@ function createAuthStore() {
 		 */
 		registerApplication: async (): Promise<string> => {
 			const state = get(auth);
-			const client = generator('mastodon', state.mastodonServerUri);
+			const sns = getCachedSNS(state.mastodonServerUri) ?? (await detectSNS(state.mastodonServerUri));
+			const client = generator(sns, state.mastodonServerUri);
 			const appData: OAuth.AppData = await client.registerApp(CLIENT_NAME, {
 				scopes: SCOPES,
 				redirect_uris: `${location.origin}/login`
@@ -141,7 +147,8 @@ function createAuthStore() {
 		 */
 		fetchAccessToken: async (code: string): Promise<string> => {
 			const state = get(auth);
-			const client = generator('mastodon', state.mastodonServerUri);
+			const sns = getCachedSNS(state.mastodonServerUri) ?? (await detectSNS(state.mastodonServerUri));
+			const client = generator(sns, state.mastodonServerUri);
 			const tokenData: OAuth.TokenData = await client.fetchAccessToken(
 				state.clientId,
 				state.clientSecret,
@@ -162,3 +169,9 @@ function createAuthStore() {
 }
 
 export const auth = createAuthStore();
+
+// warm SNS cache for pnpm dev against GTS/Pixelfed/Mastodon without extra login
+if (typeof window !== 'undefined') {
+	const initialUri = get(auth).mastodonServerUri;
+	if (initialUri) detectSNS(initialUri).catch(() => {});
+}

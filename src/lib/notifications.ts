@@ -17,7 +17,7 @@ import { t, type TranslateParams } from '$lib/i18n';
 export interface NotificationDescription {
 	/** Material icon name shown next to the verb line. */
 	icon: string;
-	/** i18n key of the the old network-flavored verb line, e.g. "plussed your post". */
+	/** i18n key of the classic verb line, e.g. "plussed your post". */
 	key: string;
 	/** Interpolation params for the verb line (e.g. the moved-to acct). */
 	params?: TranslateParams;
@@ -25,7 +25,7 @@ export interface NotificationDescription {
 
 /**
  * The verb line (as an i18n key + params) and an icon per notification type.
- * Uses the old network terminology (Repost, Plus1, Circle) for the classic types for
+ * Uses the classic 2013 terminology (Repost, Plus1, List) for the classic types for
  * authenticity, mirroring the old per-type Vue cards. Components translate
  * the key via the store-backed `$t`; browser notifications use `translateCurrent`.
  */
@@ -38,7 +38,7 @@ export function describeNotification(n: Entity.Notification): NotificationDescri
 		case NotificationTypes.FAVOURITE:
 			return { icon: 'add_circle', key: I18nTags.notifications.plussed_your_status };
 		case NotificationTypes.FOLLOW:
-			return { icon: 'person_add', key: I18nTags.notifications.added_you_to_a_circle };
+			return { icon: 'person_add', key: I18nTags.notifications.someone_followed_you };
 		case NotificationTypes.POLL:
 			return { icon: 'poll', key: I18nTags.notifications.poll_ended };
 		case NotificationTypes.STATUS:

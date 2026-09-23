@@ -15,7 +15,7 @@
 	import StatusCard from '$lib/components/StatusCard.svelte';
 
 	/**
-	 * One notification card in the old network style (ported from the old Vue
+	 * One notification card in 2013-style (ported from the old Vue
 	 * per-type cards `src.bak/components/Notifications/components/*`): actor
 	 * avatar + display name, a verb line ("mentioned you", "reposted your
 	 * post", "plussed your post", "added you to a circle"), relative time and

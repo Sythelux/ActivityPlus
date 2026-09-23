@@ -1,18 +1,23 @@
 /**
- * Theme color presets, ported from the old Vue app
- * (`src.bak/themes/basecolor.ts` + `src.bak/themes/presets/*.ts`).
+ * Theme color presets for Activity+.
  *
- * A preset is the *merged* color set: the shared basecolor defaults overlaid
- * with the preset's own overrides, the same merge the old code produced with
- * `Object.assign({}, baseColor, preset.colorSet)`.
+ * Light is built from the pixel-verified mock palette (`Ref/mocks/*`,
+ * recorded in `.impeccable.md`): blue is the active/link colour, warm greys
+ * carry the surfaces, and red appears only in the logo's "+" (`brandMark`).
+ * Dark is the same system inverted, with lighter accents so they keep their
+ * contrast on dark surfaces.
+ *
+ * Many components still hardcode the light palette as hex literals; moving
+ * them onto these tokens is what makes Dark apply everywhere (see
+ * `docs/Themes.md`).
  */
 
 export interface ThemeColors {
-	/** Brand / primary accent color. */
+	/** Active/link colour: active tabs, links, primary buttons. */
 	primary: string;
-	/** Secondary accent color (links, focus states). */
+	/** Secondary accent: search button, hover and focus rings. */
 	secondary: string;
-	/** Positive states. */
+	/** Positive states (the Share button, success toasts). */
 	success: string;
 	/** Warning states. */
 	warning: string;
@@ -20,13 +25,13 @@ export interface ThemeColors {
 	info: string;
 	/** Error states. */
 	error: string;
-	/** Text rendered on primary-colored surfaces. */
+	/** Text rendered on primary-coloured surfaces. */
 	alternateText: string;
-	/** Placeholders, inactive tracks. */
+	/** Placeholders, inactive tracks, outline borders. */
 	track: string;
-	/** Primary text color. */
+	/** Primary text colour. */
 	text: string;
-	/** Secondary / muted text color (metadata). */
+	/** Secondary / muted text colour (metadata). */
 	secondaryText: string;
 	/** Disabled content. */
 	disabled: string;
@@ -34,66 +39,47 @@ export interface ThemeColors {
 	background: string;
 	/** Card / dialog / elevated surface background. */
 	dialogBackground: string;
-	/** Hairline borders between surfaces (porting addition, the old presets
-	 * had no border token; the Svelte port derives it per preset). */
+	/** Hairline borders between surfaces. */
 	border: string;
+	/** The "+" of the Activity+ logo, never used as a general accent. */
+	brandMark: string;
 }
 
-/** Shared defaults every preset starts from (was `src.bak/themes/basecolor.ts`). */
-export const BASE_COLORS: ThemeColors = {
-	primary: '#2196f3',
-	secondary: '#ff4081',
-	success: '#4caf50',
-	warning: '#fdd835',
-	info: '#2196f3',
-	error: '#f44336',
+/** Light, the default, the 2013 look from the verified mocks. */
+export const LIGHT_COLORS: ThemeColors = {
+	primary: '#0058bd',
+	secondary: '#4285f4',
+	success: '#0f9d58',
+	warning: '#f4b400',
+	info: '#4285f4',
+	error: '#d93025',
 	alternateText: '#ffffff',
-	track: '#9e9e9e',
-	text: 'rgba(0,0,0,.87)',
-	secondaryText: 'rgba(0,0,0,.54)',
-	disabled: 'rgba(0,0,0,.38)',
-	background: '#f1f1f1',
-	dialogBackground: '#fff',
-	border: '#e0e0e0'
+	track: '#c2c6d5',
+	text: '#1b1c1c',
+	secondaryText: '#424753',
+	disabled: 'rgba(27, 28, 28, 0.38)',
+	background: '#f5f5f5',
+	dialogBackground: '#ffffff',
+	border: '#e5e5e5',
+	brandMark: '#db4437'
 };
 
-/** reference-2013, the default look (`src.bak/themes/presets/reference-2013.ts`). */
-export const reference-2013_COLORS: ThemeColors = {
-	...BASE_COLORS,
-	primary: '#db4437',
-	secondary: '#2b90d9',
-	track: '#bdbdbd'
-};
-
-/** Dark, high-contrast night mode (`src.bak/themes/presets/dark.ts`). */
+/** Dark, the same layout on near-black surfaces. */
 export const DARK_COLORS: ThemeColors = {
-	...BASE_COLORS,
-	primary: '#1976d2',
-	secondary: '#ff4081',
-	track: '#444b5d',
-	text: 'rgba(255, 255, 255, 0.85)',
-	secondaryText: '#606984',
-	disabled: 'rgba(255, 255, 255, 0.3)',
-	background: '#191b22',
-	dialogBackground: '#282c37',
-	border: '#393f4f'
-};
-
-/** Green Light, the old network look with green accents (`presets/greenlight.ts`). */
-export const GREEN_LIGHT_COLORS: ThemeColors = {
-	...reference-2013_COLORS,
-	primary: '#0f9d58',
-	secondary: '#0f9d58'
-};
-
-/** Cuckoo Hub, black surfaces, orange accents (`presets/cuckoohub.ts`). */
-export const CUCKOO_HUB_COLORS: ThemeColors = {
-	...DARK_COLORS,
-	primary: '#FF9900',
-	secondary: '#FF9900',
-	text: '#fff',
-	secondaryText: '#666',
-	background: '#000',
-	dialogBackground: '#1b1b1b',
-	border: '#2a2a2a'
+	primary: '#7cacf8',
+	secondary: '#a8c7fa',
+	success: '#6dd58c',
+	warning: '#fdd663',
+	info: '#7cacf8',
+	error: '#f28b82',
+	// Accents are light in dark mode, so text on them must be dark.
+	alternateText: '#0b1a33',
+	track: '#5f6368',
+	text: '#e6e6e6',
+	secondaryText: '#a5a8b0',
+	disabled: 'rgba(230, 230, 230, 0.38)',
+	background: '#161718',
+	dialogBackground: '#212224',
+	border: '#34363a',
+	brandMark: '#f28b82'
 };

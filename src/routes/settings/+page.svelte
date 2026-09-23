@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { APP_NAME } from '$lib/constants';
 	import { browser } from '$app/environment';
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
@@ -11,8 +12,7 @@
 	import { LOCALE_LABELS, SUPPORTED_LOCALES, type LocaleCode } from '$lib/i18n/locales';
 
 	/**
-	 * Settings page, ported from src.bak/pages/settings.vue (Appearance +
-	 * Stream cards) and src.bak/store/mutations/appstatus.ts. Server-side
+	 * Settings page. Server-side
 	 * muting through the Mastodon API (megalodon `muteAccount` / status mute)
 	 * is a follow-up; the muted lists below are persisted locally only.
 	 */
@@ -23,6 +23,20 @@
 	const maxColumns = $derived($settings.maximumNumberOfColumnsInMultiLineMode);
 	const mutedUserIds = $derived($settings.mutedUserIds);
 	const mutedStatusIds = $derived($settings.mutedStatusIds);
+	const groupProviders = $derived($settings.groupProviders);
+	let newProvider = $state('');
+
+	/**
+	 * The theme machinery stays (presets, applyTheme, ThemePicker) but there is
+	 * only one finished theme, so the picker is hidden until Dark covers every
+	 * component (docs/Themes.md).
+	 */
+	const SHOW_THEME_PICKER = false;
+
+	function addProvider(): void {
+		settings.addGroupProvider(newProvider);
+		newProvider = '';
+	}
 
 	const COLUMN_OPTIONS = [1, 2, 3, 4];
 	const COLUMN_MIN = 1;
@@ -76,15 +90,16 @@
 </script>
 
 <svelte:head>
-	<title>{$t(I18nTags.drawer.settings)}, Cuckoo.Plus</title>
+	<title>{$t(I18nTags.drawer.settings)}, {APP_NAME}</title>
 </svelte:head>
 
 <main class="settings">
 	<header class="page-header">
 		<h1 class="page-title">{$t(I18nTags.drawer.settings)}</h1>
-		<p class="page-sub secondary-read-text-color">{$t(I18nTags.settings.appearance_sub)}</p>
+		<p class="page-sub secondary-read-text-color">{$t(I18nTags.settings.page_sub)}</p>
 	</header>
 
+	{#if SHOW_THEME_PICKER}
 	<section class="settings-card dialog-theme-bg-color">
 		<h2 class="section-title">{$t(I18nTags.settings.appearance)}</h2>
 		<p class="section-sub secondary-read-text-color">
@@ -97,6 +112,7 @@
 			</div>
 		</div>
 	</section>
+	{/if}
 
 	<section class="settings-card dialog-theme-bg-color">
 		<h2 class="section-title">{$t(I18nTags.settings.choose_language)}</h2>
@@ -167,6 +183,45 @@
 		<p class="setting-footnote secondary-read-text-color">
 			{columnsFootnote}
 		</p>
+	</section>
+
+	<section class="settings-card dialog-theme-bg-color">
+		<h2 class="section-title">{$t(I18nTags.settings.group_providers)}</h2>
+		<p class="section-sub secondary-read-text-color">
+			{$t(I18nTags.settings.group_providers_sub)}
+		</p>
+		<form
+			class="provider-form"
+			onsubmit={(e) => {
+				e.preventDefault();
+				addProvider();
+			}}
+		>
+			<input
+				class="provider-input"
+				type="text"
+				bind:value={newProvider}
+				placeholder={$t(I18nTags.settings.group_provider_placeholder)}
+				aria-label={$t(I18nTags.settings.group_provider_placeholder)}
+			/>
+			<button class="unmute-btn" type="submit" disabled={!newProvider.trim()}>
+				{$t(I18nTags.settings.group_provider_add)}
+			</button>
+		</form>
+		{#if groupProviders.length === 0}
+			<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.no_group_providers)}</p>
+		{:else}
+			<ul class="muted-list">
+				{#each groupProviders as provider (provider)}
+					<li class="muted-row">
+						<span class="muted-id">{provider}</span>
+						<button class="unmute-btn" type="button" onclick={() => settings.removeGroupProvider(provider)}>
+							{$t(I18nTags.settings.group_provider_remove)}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</section>
 
 	<section class="settings-card dialog-theme-bg-color">
@@ -306,6 +361,27 @@
 	}
 
 	/* Language select, matches the theme picker's control slot. */
+	.provider-form {
+		display: flex;
+		gap: 8px;
+		margin: 8px 0 12px;
+	}
+	.provider-input {
+		flex: 1;
+		min-width: 0;
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		padding: 6px 8px;
+		font-family: inherit;
+		font-size: 14px;
+		color: var(--text);
+		background: var(--card-bg);
+	}
+	.provider-input:focus {
+		outline: none;
+		border-color: var(--secondary);
+	}
+
 	.locale-select {
 		flex-shrink: 0;
 		min-width: 200px;
@@ -322,7 +398,7 @@
 		outline-offset: 1px;
 	}
 
-	/* Switch, subtle the old network style track with a round knob. */
+	/* Switch, subtle 2013-style track with a round knob. */
 	.switch {
 		position: relative;
 		display: inline-block;

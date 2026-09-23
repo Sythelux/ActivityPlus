@@ -6,8 +6,11 @@ node_modules
 # Reference material (prior iterations / upstream source, never commit)
 /Ref/
 
-# Wiki (separate git repo, cloned locally for editing)
-/wiki
+# Docs (separate git repo, Forgejo wiki, cloned locally for editing)
+/docs/
+
+# Scratch space, temp files / throwaway executables, safe to delete
+/.tmp/
 
 # Output
 .output
@@ -30,3 +33,4 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+gts/

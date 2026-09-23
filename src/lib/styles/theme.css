@@ -1,37 +1,37 @@
-/* Cuckoo.Plus theme, the old network aesthetic.
+/* Activity+ theme tokens.
  *
- * Design tokens default to the the old network preset (src/lib/themes/presets.ts)
- * merged with the basecolor tokens. The `:root` block below is the
- * *pre-hydration fallback*: it mirrors the reference-2013 preset so the app
- * renders identically before JS runs. The source of truth is the preset
- * module; once hydrated, the theme store re-applies the active preset's
- * variables onto <html> via applyTheme() (src/lib/themes/index.ts), which
- * overrides this block, so switching themes re-themes the whole app while
- * the utility classes below keep working unchanged (they reference the vars).
+ * The `:root` block below is the *pre-hydration fallback*: it mirrors the
+ * Light preset (src/lib/themes/presets.ts) so the app renders identically
+ * before JS runs. Once hydrated, applyTheme() (src/lib/themes/index.ts) sets
+ * the active preset's variables on <html>, overriding this block, so a theme
+ * switch re-themes everything that reads the variables.
  */
 
 :root {
-	/* basecolor + reference-2013 tokens, mirror of the reference-2013 preset */
-	--primary: #db4437;
-	--secondary: #2b90d9;
-	--success: #4caf50;
-	--warning: #fdd835;
-	--info: #2196f3;
-	--error: #f44336;
+	/* mirror of the Light preset */
+	--primary: #0058bd;
+	--secondary: #4285f4;
+	--success: #0f9d58;
+	--warning: #f4b400;
+	--info: #4285f4;
+	--error: #d93025;
 	--alternate-text: #ffffff;
 
-	--track: #bdbdbd;
+	--track: #c2c6d5;
 
-	--text: rgba(0, 0, 0, 0.87);
-	--secondary-text: rgba(0, 0, 0, 0.54);
-	--disabled: rgba(0, 0, 0, 0.38);
+	--text: #1b1c1c;
+	--secondary-text: #424753;
+	--disabled: rgba(27, 28, 28, 0.38);
 
-	--background: #f1f1f1;
+	--background: #f5f5f5;
 	--dialog-bg: #ffffff;
 
 	/* convenience aliases used by components */
 	--card-bg: var(--dialog-bg);
-	--border-color: #e0e0e0;
+	--border-color: #e5e5e5;
+
+	/* the logo's "+" only, not a general accent */
+	--brand-mark: #db4437;
 
 	/* typography */
 	--font-family: 'Open Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

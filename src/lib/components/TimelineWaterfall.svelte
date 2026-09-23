@@ -7,9 +7,11 @@
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
 	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline, openStream } from '$lib/api';
+	import { composerTrigger } from '$lib/stores/composerTrigger';
 	import StatusCard from '$lib/components/StatusCard.svelte';
-	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
+	import ComposerCard from '$lib/components/ComposerCard.svelte';
 	import NewPostsNotice from '$lib/components/NewPostsNotice.svelte';
+	import { COMPOSER_MORPH_MS } from '$lib/motion';
 	import { STATUS_CARD_MAX_WIDTH, STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -24,12 +26,38 @@
 	} = $props();
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
-	const currentUser = $derived($auth.currentUserAccount);
 
 	// Timeline display preferences from the settings page (src/routes/settings).
 	// Defaults when unset: multi-line on, capped at the store's default (3).
 	const multiLineMode = $derived($settings.multiLineMode);
 	const maxColumns = $derived($settings.maximumNumberOfColumnsInMultiLineMode);
+
+	/**
+	 * Masonry span helper, determines how many columns a card spans.
+	 * span-3: >= 3000 chars plain text OR any image >= 3:1 aspect ratio
+	 * span-2: >= 500 chars plain text OR (>= 2 images AND any >= 2:1 aspect ratio)
+	 * span-1: everything else
+	 */
+	function stripHtml(html: string): string {
+		return html.replace(/<[^>]*>/g, '');
+	}
+	function spanClass(status: Entity.Status): string {
+		const target = status.reblog ?? status;
+		const textLen = stripHtml(target.content).length;
+		const images = target.media_attachments.filter((m) => m.type === 'image');
+		const hasWide3 = images.some((m) => {
+			const o = m.meta?.original;
+			return o?.width != null && o.height != null && o.width / o.height >= 3;
+		});
+		const hasWide2 = images.some((m) => {
+			const o = m.meta?.original;
+			return o?.width != null && o.height != null && o.width / o.height >= 2;
+		});
+
+		if (textLen >= 3000 || hasWide3) return 'span-3';
+		if (textLen >= 500 || (images.length >= 2 && hasWide2)) return 'span-2';
+		return '';
+	}
 
 	const labels = $derived<Record<'home' | 'public' | 'local' | 'list', { loading: string; empty: string }>>({
 		home: {
@@ -67,11 +95,38 @@
 	let knownStatusIds = new Set<string>();
 
 	// Within this many pixels of the top, new streamed statuses are prepended
-	// immediately; below it they are buffered behind the notice (the old network
+	// immediately; below it they are buffered behind the notice (2013 reference
 	// behavior: the notice exists so the user is not yanked mid-scroll).
 	const NEW_POSTS_TOP_THRESHOLD = 120;
 
-	let composeOpen = $state(false);
+	let collapsedComposerEl = $state<HTMLDivElement | null>(null);
+	// Sharebox morph state, driven by ComposerCard (docs/Animations.md → "Sharebox morph").
+	let composing = $state(false);
+	let composerSlotRemoved = $state(false);
+	let composerSlotHidden = $state(false);
+	// The status the user just shared gets an entrance animation once.
+	let justPostedId = $state<string | null>(null);
+	let masonry: Masonry | null = null;
+
+	// The whole page dims, not just the timeline column (video 00:33).
+	$effect(() => {
+		if (!browser) return;
+		document.body.classList.toggle('composing', composing);
+		return () => document.body.classList.remove('composing');
+	});
+
+	function relayout(): void {
+		masonry?.reloadItems?.();
+		masonry?.layout?.();
+	}
+
+	function onPosted(status: Entity.Status): void {
+		if (!knownStatusIds.has(status.id)) {
+			knownStatusIds.add(status.id);
+			statuses = [status, ...statuses];
+		}
+		justPostedId = status.id;
+	}
 
 	let containerEl = $state<HTMLDivElement | null>(null);
 	// The waterfall measures the ACTUAL width of its own wrapper (the timeline
@@ -81,6 +136,9 @@
 	// gives the true available width regardless of drawer/sidebar geometry.
 	let rootEl = $state<HTMLElement | null>(null);
 	let containerWidth: number = $state(0);
+
+	// Track if masonry-layout is available (lazy-loaded)
+	let masonryReady = $state(false);
 
 	const contentAreaWidth = $derived(containerWidth);
 
@@ -155,12 +213,21 @@
 
 		import('masonry-layout').then(({ default: MasonryCtor }) => {
 			if (cancelled || !containerEl) return;
+			masonryReady = true;
 			instance = new MasonryCtor(containerEl, {
 				itemSelector: '.status-card-container',
 				gutter: TIMELINE_WATER_FALL_GUTTER,
-				transitionDuration: 0,
+				// Explicit: without it masonry measures the FIRST item, the composer
+				// slot, which is display:none while the sharebox is open.
+				columnWidth: waterfallLineCount === 1 ? undefined : statusCardMultiLineFinalWidth,
+				percentPosition: true,
+				// Same duration as the sharebox morph so the feed glides with it;
+				// the stagger makes the top cards move first (easing set in CSS).
+				transitionDuration: `${COMPOSER_MORPH_MS}ms`,
+				stagger: 12,
 				initLayout: false
 			});
+			masonry = instance;
 			instance.reloadItems?.();
 			instance.layout?.();
 		});
@@ -168,6 +235,7 @@
 		return () => {
 			cancelled = true;
 			instance?.destroy?.();
+			if (masonry === instance) masonry = null;
 			instance = null;
 		};
 	});
@@ -304,7 +372,7 @@
 	});
 </script>
 
-<main class="timeline" bind:this={rootEl}>
+<main class="timeline" class:composing bind:this={rootEl}>
 	{#if pendingStatuses.length > 0}
 		<NewPostsNotice count={pendingStatuses.length} onclick={onNewPostsClick} />
 	{/if}
@@ -320,111 +388,245 @@
 	{:else if statuses.length === 0}
 		<p class="status-hint">{labels[kind].empty}</p>
 	{:else}
+		<ComposerCard
+			collapsedEl={collapsedComposerEl}
+			bind:composing
+			bind:slotRemoved={composerSlotRemoved}
+			bind:slotHidden={composerSlotHidden}
+			onRelayout={relayout}
+			{onPosted}
+		/>
 		<div class="status-cards-container" style={containerStyle} bind:this={containerEl}>
+			<!-- Collapsed composer card (masonry item), FLIP target for expanded composer -->
 			<div
-				class="status-card-container post-status-stamp-card dialog-theme-bg-color"
+				class="status-card-container composer-slot"
+				class:slot-removed={composerSlotRemoved}
+				class:slot-hidden={composerSlotHidden}
 				style={cardStyle}
-				role="button"
-				tabindex="0"
-				aria-label={$t(I18nTags.statusCard.post_new_status_placeholder)}
-				onclick={() => (composeOpen = true)}
-				onkeydown={(e) => {
-					if (e.key === 'Enter' || e.key === ' ') {
-						e.preventDefault();
-						composeOpen = true;
-					}
-				}}
+				bind:this={collapsedComposerEl}
 			>
-				<div class="stamp-left">
-					{#if currentUser}
-						<img class="stamp-avatar" src={currentUser.avatar} alt="" />
-					{:else}
-						<span class="stamp-avatar stamp-avatar-placeholder">
-							<span class="material-icons">account_circle</span>
-						</span>
-					{/if}
-					<span class="stamp-hint placeholder-read-text-color">{$t(I18nTags.statusCard.post_new_status_placeholder)}</span>
-				</div>
-				<div class="stamp-right">
-					<span class="material-icons stamp-camera">camera_alt</span>
+				<div
+					class="collapsed-composer"
+					role="button"
+					tabindex="0"
+					aria-label="Share a new post"
+					onclick={() => composerTrigger.set('collapsed-card')}
+					onkeydown={(e) => {
+						if (e.key === 'Enter' || e.key === ' ') {
+							e.preventDefault();
+							composerTrigger.set('collapsed-card');
+						}
+					}}
+				>
+					<div class="collapsed-input-wrap">
+						<div class="collapsed-input">
+							<span class="collapsed-placeholder">Share what's new...</span>
+						</div>
+						<div class="collapsed-tail"></div>
+						<div class="collapsed-tail-border"></div>
+					</div>
+					<div class="collapsed-actions">
+						<button class="collapsed-action" type="button">
+							<span class="material-symbols-outlined action-icon" style="color:#0f9d58">edit</span>
+							<span class="action-label">Text</span>
+						</button>
+						<button class="collapsed-action" type="button">
+							<span class="material-symbols-outlined action-icon" style="color:#5f6368">photo_camera</span>
+							<span class="action-label">Photos</span>
+						</button>
+						<button class="collapsed-action" type="button">
+							<span class="material-symbols-outlined action-icon" style="color:#5f6368">link</span>
+							<span class="action-label">Link</span>
+						</button>
+						<button class="collapsed-action" type="button">
+							<span class="material-symbols-outlined action-icon" style="color:#5f6368">videocam</span>
+							<span class="action-label">Video</span>
+						</button>
+						<button class="collapsed-action" type="button">
+							<span class="material-symbols-outlined action-icon" style="color:#5f6368">video_call</span>
+							<span class="action-label">Gathering</span>
+						</button>
+					</div>
 				</div>
 			</div>
 
 			{#each statuses as status (status.id)}
-				<div class="status-card-container" style={cardStyle}>
-					<StatusCard {status} />
+				<div class="status-card-container {spanClass(status)}" style={cardStyle}>
+					<div class:post-enter={status.id === justPostedId}>
+						<StatusCard {status} />
+					</div>
 				</div>
 			{/each}
 		</div>
 	{/if}
 </main>
 
-<ComposeDialog open={composeOpen} onclose={() => (composeOpen = false)} />
-
 <style>
+	/*
+	 * Timeline waterfall, mock tokens from Ref/mocks/stream.
+	 * bg #f5f5f5, gutter 20px, cards #fff 1px #e5e5e5.
+	 */
 	.timeline {
 		padding: 0 20px;
+		background: #f5f5f5;
+		min-height: 100vh;
+		transition: background-color 260ms ease;
+	}
+	/* Sharebox open: only the page dims, the feed cards stay white (video 00:33) */
+	.timeline.composing,
+	:global(body.composing) {
+		background-color: #e5e5e5;
+	}
+	:global(body) {
+		transition: background-color 260ms ease;
 	}
 
 	.status-cards-container {
 		margin: 0 auto;
-		padding-top: 24px;
+		padding-top: 20px;
 	}
 
 	.status-card-container {
 		max-width: 530px;
-		margin: 0 auto 24px;
+		margin: 0 auto 20px;
 		break-inside: avoid;
 		box-sizing: border-box;
 	}
 
-	.post-status-stamp-card {
-		border: 1px solid var(--border-color);
-		padding: 16px;
-		cursor: pointer;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
+	/* Masonry span classes, masonry-layout uses percentPosition */
+	.status-card-container.span-2 {
+		width: 66.66%;
 	}
-	.post-status-stamp-card:focus-visible {
-		outline: 2px solid var(--secondary);
+	.status-card-container.span-3 {
+		width: 100%;
+	}
+
+	/* Collapsed composer card (masonry item), per Ref/mocks/stream mock */
+	.collapsed-composer {
+		background: #fff;
+		border: 1px solid #e5e5e5;
+		border-radius: 2px;
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+		cursor: pointer;
+		transition: box-shadow 0.2s;
+	}
+	.collapsed-composer:hover {
+		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+	}
+	.collapsed-composer:focus-visible {
+		outline: 2px solid #4285f4;
 		outline-offset: 1px;
 	}
-	.post-status-stamp-card:hover {
-		box-shadow: 0 1px 6px 0 rgba(0, 0, 0, 0.22);
+
+	.collapsed-input-wrap {
+		position: relative;
+		padding: 16px;
 	}
-	.stamp-left {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-	}
-	.stamp-avatar {
-		width: 36px;
-		height: 36px;
-		border-radius: 50%;
-		flex-shrink: 0;
-		margin-right: 8px;
-	}
-	.stamp-avatar-placeholder {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		color: var(--secondary-text);
-		background: var(--background);
-	}
-	.stamp-hint {
-		font-size: 16px;
-		cursor: text;
-		flex-grow: 1;
-	}
-	.stamp-right {
+
+	.collapsed-input {
+		background: #fff;
+		border: 1px solid #c2c6d5;
+		border-radius: 2px;
+		padding: 10px 14px;
+		min-height: 42px;
 		display: flex;
 		align-items: center;
 	}
-	.stamp-camera {
-		font-size: 18px;
-		color: var(--secondary-text);
+
+	.collapsed-placeholder {
+		font-size: 13px;
+		color: #727785;
+	}
+
+	/* Speech-bubble tail, double border trick (from mock) */
+	.collapsed-tail {
+		position: absolute;
+		bottom: -8px;
+		left: 24px;
+		width: 0;
+		height: 0;
+		border-left: 8px solid transparent;
+		border-right: 8px solid transparent;
+		border-top: 8px solid #fff;
+	}
+	.collapsed-tail-border {
+		position: absolute;
+		bottom: -9px;
+		left: 24px;
+		width: 0;
+		height: 0;
+		border-left: 9px solid transparent;
+		border-right: 9px solid transparent;
+		border-top: 9px solid #c2c6d5;
+	}
+
+	.collapsed-actions {
+		display: flex;
+		border-top: 1px solid #e5e5e5;
+		padding: 4px 0 0;
+	}
+
+	.collapsed-action {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+		padding: 8px 0;
+		border: none;
+		background: none;
+		cursor: pointer;
+		color: #5f6368;
+		transition: color 0.16s;
+	}
+	.collapsed-action:not(:last-child) {
+		border-right: 1px solid #e5e5e5;
+	}
+	.collapsed-action:hover {
+		color: #1a73e8;
+	}
+
+	.action-icon {
+		font-size: 22px;
+	}
+
+	.action-label {
+		font-size: 11px;
+		font-weight: 600;
+	}
+
+	/* masonry-layout sets transition property/duration/delay inline, never the curve */
+	.status-card-container {
+		transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+	}
+
+	/* Sharebox morph: the slot leaves the masonry while open… */
+	.composer-slot.slot-removed {
+		display: none;
+	}
+	/* …and stays invisible while the card flies back into it */
+	.composer-slot.slot-hidden {
+		visibility: hidden;
+	}
+
+	/* The post you just shared settles into the feed after the sharebox closes */
+	.post-enter {
+		animation: post-enter 360ms cubic-bezier(0.2, 0, 0, 1) 200ms both;
+	}
+	@keyframes post-enter {
+		from {
+			opacity: 0;
+			transform: translateY(-8px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.timeline,
+		.status-card-container {
+			transition: none;
+		}
+		.post-enter {
+			animation: none;
+		}
 	}
 
 	.status-hint {

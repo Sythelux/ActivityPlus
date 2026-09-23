@@ -1,3 +1,6 @@
+/** The product name, used in page titles, the login screen and the OAuth app registration. */
+export const APP_NAME = 'Activity+';
+
 /**
  * Layout constants ported from the old Vue source
  * (`src.bak/constant/index.ts`, `UiWidthCheckConstants`).

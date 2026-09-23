@@ -2,11 +2,11 @@ import { writable, get } from 'svelte/store';
 import { ThemeNames, isThemeName, type ThemeName } from '$lib/themes';
 import { TIMELINE_MAX_COLUMNS } from '$lib/constants';
 import { FALLBACK_LOCALE, isLocaleCode, type LocaleCode } from '$lib/i18n/locales';
+import { migrateStorageKey } from '$lib/storage';
 
 /**
- * Client-side settings, ported from the old Vuex `appStatus.settings` store
- * (`src.bak/store/index.ts` + `src.bak/store/mutations/appstatus.ts`). Like
- * the auth store, everything is persisted to localStorage, so it is only
+ * Client-side settings. Like the auth store, everything is persisted to
+ * localStorage, so it is only
  * meaningful in the browser, never read during SSR (all readers guard on
  * `typeof localStorage`).
  *
@@ -28,24 +28,23 @@ export interface SettingsState {
 	mutedUserIds: string[];
 	/** Status ids muted on this device. */
 	mutedStatusIds: string[];
+	/** Group providers: server domains or group handles that feed the suggested groups. */
+	groupProviders: string[];
 }
 
-const THEME_STORAGE_KEY = 'cuckooTheme';
-// Legacy key from the old Vue app (src.bak/store/index.ts read `theme`). Read
-// as a fallback so an existing selection carries over into the rewrite.
-const LEGACY_THEME_STORAGE_KEY = 'theme';
-// Locale keys: the old Vue app read `locale` (src.bak/store/index.ts), so the
-// rewrite persists under `cuckooLocale` and falls back to the legacy key.
-const LOCALE_STORAGE_KEY = 'cuckooLocale';
-const LEGACY_LOCALE_STORAGE_KEY = 'locale';
-// Storage keys kept identical to the old app (src.bak/store/mutations/appstatus.ts)
-// so existing selections carry over.
+const THEME_STORAGE_KEY = 'activityTheme';
+const LOCALE_STORAGE_KEY = 'activityLocale';
+// Earlier builds stored these under other names; copy them over once.
+migrateStorageKey(THEME_STORAGE_KEY, ['cuckooTheme', 'theme']);
+migrateStorageKey(LOCALE_STORAGE_KEY, ['cuckooLocale', 'locale']);
+// Unprefixed keys kept as they are, so existing selections carry over.
 const MULTI_LINE_STORAGE_KEY = 'multiLineMode';
 const MAX_COLUMNS_STORAGE_KEY = 'maximumNumberOfColumnsInMultiLineMode';
 const MUTED_USERS_STORAGE_KEY = 'userMuteList';
 const MUTED_STATUSES_STORAGE_KEY = 'statusMuteList';
+const GROUP_PROVIDERS_STORAGE_KEY = 'activityGroupProviders';
 
-const DEFAULT_THEME_NAME: ThemeName = ThemeNames.reference-2013;
+const DEFAULT_THEME_NAME: ThemeName = ThemeNames.LIGHT;
 const DEFAULT_MULTI_LINE_MODE = true;
 // Default behavior stays identical to the pre-settings rewrite: multi-line on,
 // capped at the original TIMELINE_MAX_COLUMNS (3).
@@ -59,12 +58,12 @@ function readString(key: string): string | null {
 }
 
 function readThemeName(): ThemeName {
-	const stored = readString(THEME_STORAGE_KEY) ?? readString(LEGACY_THEME_STORAGE_KEY);
+	const stored = readString(THEME_STORAGE_KEY);
 	return stored && isThemeName(stored) ? stored : DEFAULT_THEME_NAME;
 }
 
 function readLocale(): LocaleCode {
-	const stored = readString(LOCALE_STORAGE_KEY) ?? readString(LEGACY_LOCALE_STORAGE_KEY);
+	const stored = readString(LOCALE_STORAGE_KEY);
 	return stored && isLocaleCode(stored) ? stored : FALLBACK_LOCALE;
 }
 
@@ -112,7 +111,8 @@ function createSettingsStore() {
 		multiLineMode: readBoolean(MULTI_LINE_STORAGE_KEY, DEFAULT_MULTI_LINE_MODE),
 		maximumNumberOfColumnsInMultiLineMode: readNumber(MAX_COLUMNS_STORAGE_KEY, DEFAULT_MAX_COLUMNS),
 		mutedUserIds: readStringArray(MUTED_USERS_STORAGE_KEY),
-		mutedStatusIds: readStringArray(MUTED_STATUSES_STORAGE_KEY)
+		mutedStatusIds: readStringArray(MUTED_STATUSES_STORAGE_KEY),
+		groupProviders: readStringArray(GROUP_PROVIDERS_STORAGE_KEY)
 	});
 
 	const { subscribe, update } = store;
@@ -166,6 +166,20 @@ function createSettingsStore() {
 			const next = toggleInList(get(store).mutedStatusIds, statusId, true);
 			persist(MUTED_STATUSES_STORAGE_KEY, JSON.stringify(next));
 			update((state) => ({ ...state, mutedStatusIds: next }));
+		},
+
+		addGroupProvider: (entry: string) => {
+			const value = entry.trim().replace(/^@/, '').toLowerCase();
+			if (!value) return;
+			const next = toggleInList(get(store).groupProviders, value, true);
+			persist(GROUP_PROVIDERS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, groupProviders: next }));
+		},
+
+		removeGroupProvider: (entry: string) => {
+			const next = toggleInList(get(store).groupProviders, entry, false);
+			persist(GROUP_PROVIDERS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, groupProviders: next }));
 		},
 
 		unmuteStatus: (statusId: string) => {

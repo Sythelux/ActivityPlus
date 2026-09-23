@@ -1,10 +1,10 @@
 /**
  * Simplified Chinese message catalog, ported 1:1 from
- * `src.bak/i18n/zh-cn.ts`. Missing keys (circles/profile/new UI strings)
+ * `src.bak/i18n/zh-cn.ts`. Missing keys (lists/profile/new UI strings)
  * fall back to English at lookup time.
  */
 const oauth: Record<string, string> = {
-	oauth_form_brand: '布谷鸟 Plus',
+	oauth_form_brand: 'Activity+',
 	oauth_login_hint: '授权登录',
 	oauth_server_input_label: 'Mastodon 链接',
 	oauth_please_input_server_url: '请输入 Mastodon 链接',
@@ -57,7 +57,7 @@ const drawer: Record<string, string> = {
 	drawer_profile: '个人资料',
 	drawer_settings: '设置',
 	drawer_logout: '注销',
-	drawer_do_logout_message_confirm: '你确定要注销Cuckoo吗？',
+	drawer_do_logout_message_confirm: '你确定要注销吗？',
 	drawer_do_logout_message_yes: '是的',
 	drawer_do_logout_message_no: '我只是手滑',
 	drawer_to_host_instance: '打开当前实例站点',
@@ -106,13 +106,78 @@ const notifications: Record<string, string> = {
 	notifications_boosted_your_status: '转发了你的嘟文'
 };
 
-// The the old network verb lines the rewrite uses, mapped to the old app's
+// The classic verb lines the rewrite uses, mapped to the old app's
 // translations for the equivalent actions (boost → repost, favourite →
-// plus, follow → circle).
+// plus, follow).
 const notificationsNew: Record<string, string> = {
 	notifications_reposted_your_status: '转发了你的嘟文',
 	notifications_plussed_your_status: '喜欢了你的嘟文',
-	notifications_added_you_to_a_circle: '关注了你'
+};
+
+// Groups, Fediverse group actors.
+const communities: Record<string, string> = {
+	groups_title: '社区',
+	groups_sign_in: '登录后即可浏览社区。',
+	groups_discover: '发现群组',
+	groups_page_sub: '加入联邦宇宙群组社区，关注他们的讨论。',
+	groups_search_placeholder: '按社区账号搜索，例如 books@example.org',
+	groups_search_aria: '要搜索的社区账号',
+	groups_search_btn: '搜索',
+	groups_searching: '搜索中…',
+	groups_not_found: '在 @{acct} 未找到社区。',
+	groups_recommended_label: '推荐',
+	groups_recommended_hint: '热门社区服务器, 选择其一即可搜索。',
+	groups_join_btn: '加入',
+	groups_leave_btn: '退出',
+	groups_member_one: '{count} 位成员',
+	groups_member_many: '{count} 位成员',
+	groups_view_group: '打开社区',
+	groups_explainer_title: '社区如何运作',
+	groups_explainer_body:
+		'社区是联邦宇宙的群组账号。加入社区就是关注它；向社区发帖就是在公开嘟文中提及 @group@domain。社区没有所有者, 当有人提及一个新名字时，新的社区就诞生了。',
+	groups_loading: '正在加载该社区…',
+	groups_failed_to_load: '无法加载该社区。',
+	groups_could_not_update_join: '无法更新加入状态。',
+	groups_back_to_groups: '返回社区',
+	groups_posts_section: '帖子',
+	groups_empty_timeline: '这个社区还没有帖子。',
+	groups_post_by_mentioning: '在公开嘟文中提及 @{acct} 即可在此发帖。',
+	groups_members_section: '成员',
+	groups_post_placeholder: '发帖到该社区…'
+};
+
+// Admin panel, English fallback until translated.
+const admin: Record<string, string> = {
+	admin_title: 'Admin Panel',
+	admin_forbidden: 'Access denied, admin only.',
+	admin_forbidden_hint: 'Your account does not have admin privileges on this instance.',
+	admin_sign_in_hint: 'Sign in with an admin account to manage this instance.',
+	admin_sign_in: 'Sign in',
+	admin_tab_accounts: 'Accounts',
+	admin_tab_instance: 'Instance',
+	admin_tab_features: 'Features',
+	admin_accounts_search_placeholder: 'Search accounts…',
+	admin_accounts_search_aria: 'Search accounts',
+	admin_accounts_search_btn: 'Search',
+	admin_accounts_role: 'Role',
+	admin_accounts_locked: 'Locked',
+	admin_accounts_suspend: 'Suspend',
+	admin_accounts_unsuspend: 'Unsuspend',
+	admin_accounts_loading: 'Loading accounts…',
+	admin_accounts_empty: 'No accounts found.',
+	admin_accounts_failed: 'Failed to load accounts.',
+	admin_instance_title: 'Instance Settings',
+	admin_instance_registrations: 'Allow registrations',
+	admin_instance_approval: 'Require approval for new accounts',
+	admin_instance_save: 'Save',
+	admin_instance_saved: 'Instance settings saved.',
+	admin_instance_failed: 'Failed to save instance settings.',
+	admin_instance_loading: 'Loading instance…',
+	admin_features_title: 'Feature Toggles',
+	admin_features_hint: 'Toggle instance features. Changes are applied via the admin API.',
+	admin_features_failed: 'Failed to update feature toggle.',
+	admin_locked_toggle: 'Lock account (require approval for new followers)',
+	admin_locked_hint: 'When locked, follow requests need your approval.'
 };
 
 export default {
@@ -124,5 +189,7 @@ export default {
 	...settings,
 	...postStatusDialog,
 	...notifications,
-	...notificationsNew
+	...notificationsNew,
+	...communities,
+	...admin
 };
