@@ -248,7 +248,9 @@ const oauthNew: Record<string, string> = {
 	oauth_sign_in: 'Sign in',
 	oauth_something_went_wrong: 'Something went wrong. Please try again.',
 	oauth_please_enter_server_url: 'Please enter a server URL.',
-	oauth_no_auth_url: 'The server did not return an authorization URL.'
+	oauth_no_auth_url: 'The server did not return an authorization URL.',
+	oauth_scopes_declined:
+		"Can't log you in, this app requested these scopes: {scopes}. Your server declined them."
 };
 
 const notificationsNew: Record<string, string> = {

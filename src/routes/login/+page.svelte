@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { get } from 'svelte/store';
-	import { auth } from '$lib/stores/auth';
+	import { auth, ScopeRejectedError, OAUTH_NEXT_KEY } from '$lib/stores/auth';
 	import { createClient } from '$lib/api';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -16,6 +16,10 @@
 	let error = $state('');
 
 	function errorMessage(e: unknown): string {
+		// Server declined the requested scopes (user base attempt or admin grant).
+		if (e instanceof ScopeRejectedError) {
+			return $t(I18nTags.oauth.scopes_declined, { scopes: e.scopes.join(', ') });
+		}
 		if (e instanceof Error && e.message) return e.message;
 		return $t(I18nTags.oauth.something_went_wrong);
 	}
@@ -23,11 +27,15 @@
 	/**
 	 * Handle the OAuth redirect: the login page reloads with `?code=...` after
 	 * the server authorizes the app. Exchange the code for a token, load the
-	 * authenticated account, and move on to the home timeline.
+	 * authenticated account, and continue to `oauth_next` (default home).
+	 * Admin grant sets `oauth_next` to `/admin` before leaving for authorize.
 	 */
 	async function handleRedirect(code: string) {
 		loading = true;
 		error = '';
+		const next =
+			(typeof sessionStorage !== 'undefined' && sessionStorage.getItem(OAUTH_NEXT_KEY)) || '/';
+		if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(OAUTH_NEXT_KEY);
 		// Drop the code from the URL so a refresh won't re-exchange a spent code.
 		history.replaceState({}, '', '/login');
 		try {
@@ -35,7 +43,7 @@
 			const client = createClient();
 			const account = await client.verifyAccountCredentials();
 			auth.setCurrentUserAccount(account.data);
-			await goto('/');
+			await goto(next);
 		} catch (e) {
 			error = errorMessage(e);
 		} finally {

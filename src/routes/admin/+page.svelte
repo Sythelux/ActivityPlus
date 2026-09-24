@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
 	import { t } from '$lib/i18n';
@@ -22,6 +23,9 @@
 	let admin = $state<boolean | null>(null);
 	let adminErr = $state('');
 	let tab = $state<'accounts' | 'instance' | 'features'>('accounts');
+
+	// Set when the waffle admin grant dies on a scope 422 (?scopes_declined=a,b,c).
+	const scopesDeclined = $derived(page.url.searchParams.get('scopes_declined'));
 
 	// Accounts tab
 	let q = $state('');
@@ -141,6 +145,12 @@
 <main class="admin">
 	<h1 class="title">{$t(I18nTags.admin.title)}</h1>
 
+	{#if scopesDeclined}
+		<p class="err scope-declined" role="alert">
+			{$t(I18nTags.oauth.scopes_declined, { scopes: scopesDeclined })}
+		</p>
+	{/if}
+
 	{#if !isAuthenticated}
 		<p class="hint secondary-read-text-color">{$t(I18nTags.admin.sign_in_hint)}</p>
 		<a class="btn" href="/login">{$t(I18nTags.admin.sign_in)}</a>
@@ -249,6 +259,7 @@
 	.btn.small{padding:4px 10px;font-size:13px;}
 	.hint{font-size:14px;}
 	.err{color:#c00;font-size:14px;}
+	.scope-declined{margin:0 0 12px;padding:10px 12px;border:1px solid #c00;border-radius:2px;background:color-mix(in srgb, #c00 8%, transparent);}
 	.ok{color:#0a0;font-size:14px;}
 	.acct-list{list-style:none;margin:0;padding:0;}
 	.acct-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid color-mix(in srgb, var(--border-color) 60%, transparent);}

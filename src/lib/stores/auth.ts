@@ -2,27 +2,44 @@ import { writable, get } from 'svelte/store';
 import generator from 'megalodon';
 import type { OAuth, Entity } from 'megalodon';
 import { detectSNS, clearSNSCache, getCachedSNS } from '$lib/api/detect';
+import {
+	ScopeRejectedError,
+	fetchSupportedScopes,
+	isScopeRejectionError,
+	scopesForMode,
+	type OAuthRegisterMode
+} from '$lib/api/oauth_scopes';
 import { APP_NAME } from '$lib/constants';
+
+export { ScopeRejectedError };
+export type { OAuthRegisterMode };
 
 /**
  * Auth state mirrored from the legacy Vuex store (`src.bak/store/index.ts`).
  * Field names and localStorage keys are kept identical so existing sessions
  * carry over into the SvelteKit rewrite.
+ *
+ * `tokenScope` is the space-separated scope string from the token endpoint
+ * (empty when the server omitted it). Used to decide whether the waffle Admin
+ * entry still needs a second “request more scopes” authorize.
  */
 export interface OAuthState {
 	clientId: string;
 	clientSecret: string;
 	accessToken: string;
+	tokenScope: string;
 	code: string;
 	mastodonServerUri: string;
 	currentUserAccount: Entity.Account | null;
 }
 
 // Legacy localStorage keys (src.bak/store/index.ts). Do not rename.
+// `tokenScope` is new (2026-09-24), not a legacy Vue key.
 const KEYS = {
 	clientId: 'clientId',
 	clientSecret: 'clientSecret',
 	accessToken: 'accessToken',
+	tokenScope: 'tokenScope',
 	code: 'code',
 	mastodonServerUri: 'mastodonServerUri',
 	currentUserAccount: 'currentUserAccount'
@@ -30,7 +47,9 @@ const KEYS = {
 
 const DEFAULT_SERVER_URI = 'https://mastodon.social';
 const CLIENT_NAME = APP_NAME;
-const SCOPES = ['read', 'write', 'follow', 'admin:read', 'admin:write', 'admin'];
+const REDIRECT_PATH = '/login';
+/** sessionStorage key: where to go after OAuth returns (admin grant → /admin). */
+export const OAUTH_NEXT_KEY = 'oauth_next';
 
 function read(key: string): string {
 	return typeof localStorage !== 'undefined' ? (localStorage.getItem(key) ?? '') : '';
@@ -52,6 +71,7 @@ function initial(): OAuthState {
 		clientId: read(KEYS.clientId),
 		clientSecret: read(KEYS.clientSecret),
 		accessToken: read(KEYS.accessToken),
+		tokenScope: read(KEYS.tokenScope),
 		code: read(KEYS.code),
 		mastodonServerUri: read(KEYS.mastodonServerUri) || DEFAULT_SERVER_URI,
 		currentUserAccount: readAccount()
@@ -86,6 +106,7 @@ function createAuthStore() {
 			persistString(KEYS.clientId, state.clientId);
 			persistString(KEYS.clientSecret, state.clientSecret);
 			persistString(KEYS.accessToken, state.accessToken);
+			persistString(KEYS.tokenScope, state.tokenScope);
 			persistString(KEYS.code, state.code);
 			persistString(KEYS.mastodonServerUri, state.mastodonServerUri);
 			persistAccount(state.currentUserAccount);
@@ -114,23 +135,45 @@ function createAuthStore() {
 			persistString(KEYS.clientId, '');
 			persistString(KEYS.clientSecret, '');
 			persistString(KEYS.accessToken, '');
+			persistString(KEYS.tokenScope, '');
 			persistString(KEYS.code, '');
 			persistAccount(null);
+			if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(OAUTH_NEXT_KEY);
 			set(initial());
 		},
 
 		/**
 		 * Register this app against the configured server and store the returned
 		 * client credentials. Returns the authorization URL to open in a browser.
+		 *
+		 * - `user` (default): base scopes only, first login never asks for admin.
+		 * - `admin`: base + admin, second step from the waffle Admin entry after
+		 *   `account.role` is known to be admin/mod.
+		 *
+		 * Discovers `scopes_supported` (RFC 8414) first; scope-422 throws
+		 * `ScopeRejectedError` with the attempted list (and discovery list when known).
 		 */
-		registerApplication: async (): Promise<string> => {
+		registerApplication: async (mode: OAuthRegisterMode = 'user'): Promise<string> => {
 			const state = get(auth);
 			const sns = getCachedSNS(state.mastodonServerUri) ?? (await detectSNS(state.mastodonServerUri));
 			const client = generator(sns, state.mastodonServerUri);
-			const appData: OAuth.AppData = await client.registerApp(CLIENT_NAME, {
-				scopes: SCOPES,
-				redirect_uris: `${location.origin}/login`
-			});
+			const supported = await fetchSupportedScopes(state.mastodonServerUri);
+			const scopes = scopesForMode(mode, supported);
+			const redirectUris = `${location.origin}/${REDIRECT_PATH}`;
+
+			let appData: OAuth.AppData;
+			try {
+				appData = await client.registerApp(CLIENT_NAME, {
+					scopes,
+					redirect_uris: redirectUris
+				});
+			} catch (e) {
+				if (isScopeRejectionError(e)) {
+					throw new ScopeRejectedError(scopes, { cause: e, supported });
+				}
+				throw e;
+			}
+
 			const next: OAuthState = {
 				...state,
 				clientId: appData.client_id,
@@ -144,6 +187,7 @@ function createAuthStore() {
 
 		/**
 		 * Exchange the authorization code for an access token.
+		 * Persists `tokenScope` from the token endpoint when present.
 		 */
 		fetchAccessToken: async (code: string): Promise<string> => {
 			const state = get(auth);
@@ -153,14 +197,17 @@ function createAuthStore() {
 				state.clientId,
 				state.clientSecret,
 				code,
-				`${location.origin}/login`
+				`${location.origin}/${REDIRECT_PATH}`
 			);
+			const tokenScope = tokenData.scope ?? '';
 			const next: OAuthState = {
 				...state,
 				accessToken: tokenData.access_token,
+				tokenScope,
 				code
 			};
 			persistString(KEYS.accessToken, next.accessToken);
+			persistString(KEYS.tokenScope, next.tokenScope);
 			persistString(KEYS.code, next.code);
 			set(next);
 			return next.accessToken;

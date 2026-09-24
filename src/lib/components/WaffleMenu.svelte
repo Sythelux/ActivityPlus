@@ -1,14 +1,32 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import PopupButton from '$lib/components/PopupButton.svelte';
 	import Popover from '$lib/components/Popover.svelte';
 	import { topbarPopup } from '$lib/stores/topbarPopup';
+	import { auth, OAUTH_NEXT_KEY, ScopeRejectedError } from '$lib/stores/auth';
+	import { hasAdminRole } from '$lib/api/admin';
+	import { hasAdminOAuthScope } from '$lib/api/oauth_scopes';
+	import { I18nTags } from '$lib/i18n/tags';
+	import { t } from '$lib/i18n';
 
 	/**
 	 * WaffleMenu, "More from Activity+" apps grid.
 	 * Uses PopupButton for the shared shell, Popover for the popup.
 	 * Cross-closes with NotificationPanel via topbarPopup store.
+	 *
+	 * Admin tile: always visible. Greyed (not navigable) unless
+	 * `currentUserAccount.role` is admin/mod. When selectable and the token
+	 * lacks admin scope, click starts the second OAuth (“request more scopes”)
+	 * then continues to `/admin`.
 	 */
 	let open = $state(false);
+	let adminBusy = $state(false);
+	let adminError = $state('');
+
+	const isAdminRole = $derived(
+		$auth.currentUserAccount ? hasAdminRole($auth.currentUserAccount) : false
+	);
+	const adminSelectable = $derived(isAdminRole && !adminBusy);
 
 	// When our open state changes, update the store
 	$effect(() => {
@@ -25,6 +43,36 @@
 			open = false;
 		}
 	});
+
+	async function onAdminClick(e: MouseEvent): Promise<void> {
+		if (!isAdminRole || adminBusy) {
+			e.preventDefault();
+			return;
+		}
+		// Already have admin scope on the token → straight to the panel.
+		if (hasAdminOAuthScope($auth.tokenScope)) return;
+
+		e.preventDefault();
+		adminBusy = true;
+		adminError = '';
+		try {
+			const authorizeUrl = await auth.registerApplication('admin');
+			if (!authorizeUrl) throw new Error($t(I18nTags.oauth.no_auth_url));
+			if (typeof sessionStorage !== 'undefined') {
+				sessionStorage.setItem(OAUTH_NEXT_KEY, '/admin');
+			}
+			open = false;
+			window.location.href = authorizeUrl;
+		} catch (err) {
+			if (err instanceof ScopeRejectedError) {
+				open = false;
+				await goto(`/admin?scopes_declined=${encodeURIComponent(err.scopes.join(', '))}`);
+			} else {
+				adminError = err instanceof Error ? err.message : String(err);
+			}
+			adminBusy = false;
+		}
+	}
 </script>
 
 <PopupButton icon="apps" label="More from Activity+" bind:open>
@@ -63,7 +111,25 @@
 				<span class="material-symbols-outlined waffle-icon waffle-amber">notifications</span>
 				<span class="waffle-label">Notifications</span>
 			</a>
+			<a
+				href="/admin"
+				class="waffle-item"
+				class:waffle-disabled={!adminSelectable}
+				aria-disabled={!adminSelectable}
+				title={isAdminRole
+					? adminBusy
+						? 'Requesting admin access…'
+						: 'Admin'
+					: 'Admin, your account is not an admin on this server'}
+				onclick={(e) => void onAdminClick(e)}
+			>
+				<span class="material-symbols-outlined waffle-icon waffle-admin">admin_panel_settings</span>
+				<span class="waffle-label">Admin</span>
+			</a>
 		</div>
+		{#if adminError}
+			<p class="waffle-error" role="alert">{adminError}</p>
+		{/if}
 		<div class="waffle-footer">
 			<a href="#">Help</a>
 		</div>
@@ -111,6 +177,17 @@
 	.waffle-grey { color: #5f6368; }
 	.waffle-red { color: #db4437; }
 	.waffle-amber { color: #f9ab00; }
+	.waffle-admin { color: #5f6368; }
+	.waffle-item.waffle-disabled {
+		opacity: 0.4;
+		pointer-events: none;
+		cursor: default;
+	}
+	.waffle-error {
+		margin: 8px 0 0;
+		font-size: 11px;
+		color: #d93025;
+	}
 	.waffle-footer {
 		border-top: 1px solid #e3e2e2;
 		padding-top: 8px;

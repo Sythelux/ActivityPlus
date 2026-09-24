@@ -195,7 +195,8 @@ export const I18nTags = {
 		sign_in: 'oauth_sign_in',
 		something_went_wrong: 'oauth_something_went_wrong',
 		please_enter_server_url: 'oauth_please_enter_server_url',
-		no_auth_url: 'oauth_no_auth_url'
+		no_auth_url: 'oauth_no_auth_url',
+		scopes_declined: 'oauth_scopes_declined'
 	},
 
 	postStatusDialog: {
