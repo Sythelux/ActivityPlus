@@ -340,20 +340,27 @@ const profileNew: Record<string, string> = {
 const communitiesNew: Record<string, string> = {
 	groups_title: 'Groups',
 	groups_sign_in: 'Sign in to browse groups.',
-	groups_discover: 'Discover groups',
-	groups_page_sub: 'Join Fediverse groups and follow their conversations.',
+	groups_discover_head: 'Groups · Discover',
+	groups_find_a_group: 'Find a group',
+	groups_create_group: 'Create group',
+	groups_create_group_hint: 'Creating groups is not supported on this server.',
 	groups_search_placeholder: 'Search by group handle, e.g. books@example.org',
 	groups_search_aria: 'Group handle to search',
 	groups_search_btn: 'Search',
 	groups_searching: 'Searching…',
+	groups_working: 'Working…',
 	groups_not_found: 'No group found at @{acct}.',
 	groups_recommended_label: 'Suggested',
 	groups_recommended_hint: 'From your group providers, pick one to open it.',
+	groups_result_label: 'Result',
 	groups_join_btn: 'Join',
 	groups_leave_btn: 'Leave',
+	groups_joined: 'Joined',
+	groups_public: 'Public',
+	groups_posts_count: '{count} post | {count} posts',
 	groups_member_one: '{count} member',
 	groups_member_many: '{count} members',
-	groups_view_group: 'Open group',
+	groups_view_group: 'View',
 	groups_explainer_title: 'How groups work',
 	groups_explainer_body:
 		'Groups are Fediverse group actors. Joining a group follows it; posting to it means mentioning @group@domain in a public post. The group then shares the post with all its members.',
@@ -368,7 +375,11 @@ const communitiesNew: Record<string, string> = {
 	groups_post_placeholder: 'Post to this group…',
 	groups_no_providers_hint: 'Add group providers in Settings to see suggestions here.',
 	groups_loading_suggestions: 'Loading suggestions…',
-	groups_open_settings: 'Open Settings'
+	groups_open_settings: 'Open Settings',
+	groups_no_matches: 'No groups match “{term}”.',
+	groups_menubar_more: 'More',
+	groups_menubar_more_title: 'Discover groups',
+	groups_menubar_group_title: 'Group: {name}'
 };
 
 const adminNew: Record<string, string> = {
@@ -408,7 +419,6 @@ const adminNew: Record<string, string> = {
 	admin_relogin: 'Log out and log in again'
 };
 
-<<<<<<< HEAD
 /* Explore / What's Hot (issue #49). */
 const exploreNew: Record<string, string> = {
 	explore_title: 'Explore',
@@ -464,7 +474,8 @@ const exploreNew: Record<string, string> = {
 		'The server is rate-limiting requests, showing what we already have. We will try again shortly.',
 	explore_rate_limited_empty:
 		'The server is rate-limiting requests. Nothing to show yet, try again in a minute.'
-=======
+};
+
 const eventsNew: Record<string, string> = {
 	events_title: 'Events',
 	events_page_sub: 'Browse and join events on the Fediverse.',
@@ -480,7 +491,6 @@ const eventsNew: Record<string, string> = {
 const navNew: Record<string, string> = {
 	nav_profile_sign_in: 'Sign in to view your profile',
 	nav_coming_soon: 'Coming soon'
->>>>>>> d5d0927 (shell,lists,events: Wire real lists into the menubar, split the list view, add Mobilizon detection)
 };
 
 export default {

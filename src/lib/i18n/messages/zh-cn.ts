@@ -118,20 +118,27 @@ const notificationsNew: Record<string, string> = {
 const communities: Record<string, string> = {
 	groups_title: '社区',
 	groups_sign_in: '登录后即可浏览社区。',
-	groups_discover: '发现群组',
-	groups_page_sub: '加入联邦宇宙群组社区，关注他们的讨论。',
+	groups_discover_head: '群组 · 发现',
+	groups_find_a_group: '查找群组',
+	groups_create_group: '创建群组',
+	groups_create_group_hint: '此服务器不支持创建群组。',
 	groups_search_placeholder: '按社区账号搜索，例如 books@example.org',
 	groups_search_aria: '要搜索的社区账号',
 	groups_search_btn: '搜索',
 	groups_searching: '搜索中…',
+	groups_working: '处理中…',
 	groups_not_found: '在 @{acct} 未找到社区。',
 	groups_recommended_label: '推荐',
 	groups_recommended_hint: '热门社区服务器, 选择其一即可搜索。',
+	groups_result_label: '结果',
 	groups_join_btn: '加入',
 	groups_leave_btn: '退出',
+	groups_joined: '已加入',
+	groups_public: '公开',
+	groups_posts_count: '{count} 篇帖子',
 	groups_member_one: '{count} 位成员',
 	groups_member_many: '{count} 位成员',
-	groups_view_group: '打开社区',
+	groups_view_group: '查看',
 	groups_explainer_title: '社区如何运作',
 	groups_explainer_body:
 		'社区是联邦宇宙的群组账号。加入社区就是关注它；向社区发帖就是在公开嘟文中提及 @group@domain。社区没有所有者, 当有人提及一个新名字时，新的社区就诞生了。',
@@ -143,7 +150,14 @@ const communities: Record<string, string> = {
 	groups_empty_timeline: '这个社区还没有帖子。',
 	groups_post_by_mentioning: '在公开嘟文中提及 @{acct} 即可在此发帖。',
 	groups_members_section: '成员',
-	groups_post_placeholder: '发帖到该社区…'
+	groups_post_placeholder: '发帖到该社区…',
+	groups_no_providers_hint: '在设置中添加群组提供者后，这里就会显示推荐。',
+	groups_loading_suggestions: '正在加载推荐…',
+	groups_open_settings: '打开设置',
+	groups_no_matches: '没有与“{term}”匹配的群组。',
+	groups_menubar_more: '更多',
+	groups_menubar_more_title: '发现群组',
+	groups_menubar_group_title: '群组：{name}'
 };
 
 // Admin panel, English fallback until translated.

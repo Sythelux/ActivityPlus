@@ -124,20 +124,27 @@ const notificationsNew: Record<string, string> = {
 const communities: Record<string, string> = {
 	groups_title: 'コミュニティ',
 	groups_sign_in: 'コミュニティを閲覧するにはサインインしてください。',
-	groups_discover: 'グループを見つける',
-	groups_page_sub: 'Fediverse のグループコミュニティ に参加して会話をフォローしましょう。',
+	groups_discover_head: 'グループ · 見つける',
+	groups_find_a_group: 'グループを探す',
+	groups_create_group: 'グループを作成',
+	groups_create_group_hint: 'このサーバーではグループの作成はサポートされていません。',
 	groups_search_placeholder: 'コミュニティのハンドルで検索（例: books@example.org）',
 	groups_search_aria: '検索するコミュニティのハンドル',
 	groups_search_btn: '検索',
 	groups_searching: '検索中…',
+	groups_working: '処理中…',
 	groups_not_found: '@{acct} にコミュニティが見つかりません。',
 	groups_recommended_label: 'おすすめ',
 	groups_recommended_hint: '人気のコミュニティサーバー, 選ぶと検索します。',
+	groups_result_label: '検索結果',
 	groups_join_btn: '参加',
 	groups_leave_btn: '退出',
+	groups_joined: '参加済み',
+	groups_public: '公開',
+	groups_posts_count: '{count} 件の投稿',
 	groups_member_one: '{count} 人',
 	groups_member_many: '{count} 人',
-	groups_view_group: 'コミュニティを開く',
+	groups_view_group: '表示',
 	groups_explainer_title: 'コミュニティのしくみ',
 	groups_explainer_body:
 		'コミュニティは Fediverse のグループアカウントです。参加とはフォローすること、投稿とは公開投稿で @group@domain に言及することです。オーナーはいません, 誰かが新しい名前を言及すると新しいコミュニティが生まれます。',
@@ -149,7 +156,14 @@ const communities: Record<string, string> = {
 	groups_empty_timeline: 'このコミュニティにはまだ投稿がありません。',
 	groups_post_by_mentioning: '公開投稿で @{acct} に言及するとここに投稿できます。',
 	groups_members_section: 'メンバー',
-	groups_post_placeholder: 'このコミュニティに投稿…'
+	groups_post_placeholder: 'このコミュニティに投稿…',
+	groups_no_providers_hint: '設定でグループプロバイダーを追加すると、ここにおすすめが表示されます。',
+	groups_loading_suggestions: 'おすすめを読み込み中…',
+	groups_open_settings: '設定を開く',
+	groups_no_matches: '「{term}」に一致するグループはありません。',
+	groups_menubar_more: 'もっと見る',
+	groups_menubar_more_title: 'グループを見つける',
+	groups_menubar_group_title: 'グループ: {name}'
 };
 
 // Admin panel, English fallback until translated.

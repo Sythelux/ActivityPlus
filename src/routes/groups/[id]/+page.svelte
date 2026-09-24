@@ -15,6 +15,7 @@
 		postToGroup
 	} from '$lib/api/groups';
 	import { sanitizeHtml } from '$lib/sanitize';
+	import { rememberGroup, forgetGroup } from '$lib/stores/groups';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -98,6 +99,11 @@
 		actionError = null;
 		try {
 			membership = isJoined ? await leaveGroup(account.id) : await joinGroup(account.id);
+			// Keep the `/groups` menubar tabs in sync: a joined group appears,
+			// a left one disappears (a locked group that answers `requested`
+			// is not a membership yet, so it is not shown).
+			if (membership.following) rememberGroup(account);
+			else forgetGroup(account.id);
 		} catch (err: unknown) {
 			actionError =
 				err instanceof Error

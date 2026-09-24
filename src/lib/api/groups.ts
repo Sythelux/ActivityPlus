@@ -11,8 +11,10 @@
  * - resolve:     searchAccount(acct, { resolve: true }) via the home server
  *                (same-origin, no CORS); `account.group` is a hint, not a
  *                gate (many servers leave it null). Falls back to a raw
- *                RFC 7033 WebFinger lookup on the home server domain, which
- *                must end at an actor whose `type` is `Group`.
+ *                RFC 7033 WebFinger lookup, first on the home server and then
+ *                on the target domain itself (the authoritative source for
+ *                remote groups), which must end at an actor whose `type` is
+ *                `Group`.
  * - timeline:    getAccountStatuses(groupId), the actor's outbox IS the
  *                group history.
  * - join/leave:  followAccount / unfollowAccount (most group servers accept
@@ -103,9 +105,34 @@ async function fetchJson(url: string, accept: string, signal?: AbortSignal): Pro
 }
 
 /**
- * RFC 7033 WebFinger fallback: resolve `acct:name@domain` through the HOME
- * server (same-origin, a direct cross-domain lookup may hit CORS), follow
- * the `rel="self"` ActivityPub link, and require the actor to be a Group.
+ * Fetch and parse a WebFinger JRD for `resource` from one base URL. Returns
+ * `null` when the endpoint 404s or is unreachable, so the caller can try the
+ * next candidate host instead of aborting on the first miss.
+ */
+async function fetchWebFinger(base: string, resource: string): Promise<WebFingerJrd | null> {
+	const url = `${base}/.well-known/webfinger?resource=${encodeURIComponent(resource)}`;
+	try {
+		return (await fetchJson(url, 'application/jrd+json')) as WebFingerJrd;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * RFC 7033 WebFinger fallback: resolve `acct:name@domain`, follow the
+ * `rel="self"` ActivityPub link, and require the actor to be a Group.
+ *
+ * Two candidate hosts are tried, in order:
+ * 1. **The home server** (`mastodonServerUri`), same-origin, no CORS, and it
+ *    answers for accounts it already knows. This is *not enough* for remote
+ *    groups: Mastodon does not proxy WebFinger for them. Verified live:
+ *    `mastodon.social/.well-known/webfinger?resource=acct:x@lemmy.world`
+ *    returns **404**.
+ * 2. **The target domain itself**, the authoritative source. The same query
+ *    on the community's own host (e.g. `lemmy.world`) returns **200** with
+ *    `rel="self"` → `application/activity+json`. This is the path that
+ *    actually resolves remote Group actors; the previous code only ever
+ *    queried the home server, which is why remote handle searches 404'd.
  */
 export async function resolveGroupViaWebFinger(acct: string): Promise<Entity.Account> {
 	const { mastodonServerUri } = get(auth);
@@ -114,19 +141,20 @@ export async function resolveGroupViaWebFinger(acct: string): Promise<Entity.Acc
 	}
 
 	const { name, domain } = parseAcct(acct);
-	const targetDomain = domain ?? new URL(mastodonServerUri).host;
-	const base = mastodonServerUri.replace(/\/+$/, '');
+	const homeHost = new URL(mastodonServerUri).host;
+	const targetDomain = domain ?? homeHost;
+	const homeBase = mastodonServerUri.replace(/\/+$/, '');
 	const resource = `acct:${name}@${targetDomain}`;
-	const jrdUrl = `${base}/.well-known/webfinger?resource=${encodeURIComponent(resource)}`;
 
-	let jrd: WebFingerJrd;
-	try {
-		jrd = (await fetchJson(jrdUrl, 'application/jrd+json')) as WebFingerJrd;
-	} catch {
-		throw new Error(`@${acct} was not found.`);
+	const candidates =
+		targetDomain === homeHost ? [homeBase] : [homeBase, `https://${targetDomain}`];
+
+	let self: WebFingerLink | null = null;
+	for (const base of candidates) {
+		const jrd = await fetchWebFinger(base, resource);
+		self = selectWebFingerSelfLink(jrd?.links);
+		if (self?.href) break;
 	}
-
-	const self = selectWebFingerSelfLink(jrd.links);
 	if (!self?.href) {
 		throw new Error(`@${acct} has no resolvable ActivityPub profile.`);
 	}
@@ -138,7 +166,9 @@ export async function resolveGroupViaWebFinger(acct: string): Promise<Entity.Acc
 		throw new Error(`@${acct} was not found.`);
 	}
 
-	if (typeof actor.type === 'string' && actor.type.toLowerCase() !== 'group') {
+	// Fail closed: the actor MUST declare `type: "Group"`. A missing type is a
+	// rejection, not an acceptance (the module contract is Group-only).
+	if (typeof actor.type !== 'string' || actor.type.toLowerCase() !== 'group') {
 		throw new Error(`@${acct} is not a group actor.`);
 	}
 
@@ -236,11 +266,23 @@ export async function postToGroup(
 
 // --- Discovery from group providers (Settings → Groups) ---
 
-/** A group to suggest; resolved through the home server only when opened. */
+/**
+ * A group to suggest. Listing data (cover, counts) is free and shown at once;
+ * the full account is resolved through the home server lazily when the tile
+ * becomes visible. Optional fields are omitted when the provider listing does
+ * not carry them, the UI shows a neutral cover / omits the count rather than
+ * inventing a value.
+ */
 export interface GroupSuggestion {
 	acct: string;
 	name: string;
 	avatar: string;
+	/** Cover image (the group actor's `header` / Lemmy `banner`). */
+	header?: string;
+	/** Members/subscribers, when the listing provides a trustworthy number. */
+	followers_count?: number;
+	/** Posts, when the listing provides a trustworthy number. */
+	statuses_count?: number;
 }
 
 export interface ProviderResult {
@@ -266,11 +308,20 @@ interface DirectoryAccount {
 	username?: string;
 	display_name?: string;
 	avatar?: string;
+	header?: string;
 	group?: boolean | null;
+	followers_count?: number;
+	statuses_count?: number;
 }
 
 interface LemmyCommunityView {
-	community?: { name?: string; title?: string; icon?: string | null };
+	community?: {
+		name?: string;
+		title?: string;
+		icon?: string | null;
+		banner?: string | null;
+	};
+	counts?: { subscribers?: number; posts?: number };
 }
 
 /**
@@ -289,7 +340,10 @@ async function listProviderGroups(domain: string): Promise<GroupSuggestion[]> {
 			return groups.slice(0, SUGGESTIONS_PER_PROVIDER).map((a) => ({
 				acct: `${a.username}@${domain}`,
 				name: a.display_name || a.username!,
-				avatar: a.avatar ?? ''
+				avatar: a.avatar ?? '',
+				header: a.header ?? '',
+				followers_count: a.followers_count,
+				statuses_count: a.statuses_count
 			}));
 		}
 	} catch {
@@ -300,9 +354,20 @@ async function listProviderGroups(domain: string): Promise<GroupSuggestion[]> {
 		'application/json'
 	)) as { communities?: LemmyCommunityView[] };
 	return (lemmy.communities ?? [])
-		.map((c) => c.community)
-		.filter((c): c is NonNullable<LemmyCommunityView['community']> => Boolean(c?.name))
-		.map((c) => ({ acct: `${c.name}@${domain}`, name: c.title || c.name!, avatar: c.icon ?? '' }));
+		.filter((view): view is LemmyCommunityView & { community: NonNullable<LemmyCommunityView['community']> } =>
+			Boolean(view.community?.name)
+		)
+		.map((view) => {
+			const community = view.community;
+			return {
+				acct: `${community.name}@${domain}`,
+				name: community.title || community.name!,
+				avatar: community.icon ?? '',
+				header: community.banner ?? '',
+				followers_count: view.counts?.subscribers,
+				statuses_count: view.counts?.posts
+			};
+		});
 }
 
 /**

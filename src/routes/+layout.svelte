@@ -5,6 +5,7 @@
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
 	import { lists, loadLists } from '$lib/stores/lists';
+	import { groups, loadGroups } from '$lib/stores/groups';
 	import { applyTheme } from '$lib/themes';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -41,12 +42,24 @@
 		loadLists().catch(() => {});
 	});
 
+	// Load the signed-in user's subscribed groups once so the `/groups`
+	// menubar can show real group tabs. Needs the current user's id (the
+	// follow list is theirs), so re-run when the account arrives.
+	const currentUserId = $derived($auth.currentUserAccount?.id ?? '');
+	$effect(() => {
+		if (!isAuthenticated || !currentUserId) return;
+		loadGroups().catch(() => {});
+	});
+
 	// Menubar tabs are filters, not nav. List tabs are the user's real lists
 	// (capped, then "More" → /lists), no fabricated entries.
 	type TabItem = { label: string; href: string; disabled?: boolean; title?: string };
 
 	/** How many list tabs fit before they collapse into the "More" tab. */
 	const LIST_TAB_CAP = 3;
+
+	/** How many group tabs fit before they collapse into the "More" tab. */
+	const GROUP_TAB_CAP = 3;
 
 	const listTabs = $derived<TabItem[]>(
 		isAuthenticated
@@ -96,10 +109,37 @@
 		{ label: 'Links', href: '/explore/links', title: 'Trending links', disabled: !exploreSupport.links },
 	]);
 
+	// On `/groups` the menubar filters into the groups the user is subscribed
+	// to (following a Group actor = membership), capped, then "More" → the
+	// Discover Groups page (`/groups`).
+	const groupTabs = $derived<TabItem[]>(
+		isAuthenticated
+			? $groups.slice(0, GROUP_TAB_CAP).map((group) => {
+					const name = group.display_name || group.username;
+					return {
+						label: name,
+						href: `/groups/${encodeURIComponent(group.id)}`,
+						title: $t(I18nTags.groups.menubar_group_title, { name })
+					};
+				})
+			: []
+	);
+
+	const groupsMoreTab = $derived<TabItem[]>([
+		{
+			label: $t(I18nTags.groups.menubar_more),
+			href: '/groups',
+			title: $t(I18nTags.groups.menubar_more_title)
+		}
+	]);
+
+	const groupsTabs = $derived<TabItem[]>([...groupTabs, ...groupsMoreTab]);
+
 	const isHome = $derived(path === '/' || path.startsWith('/lists') || path.startsWith('/local') || path.startsWith('/public'));
 	const isExplore = $derived(path.startsWith('/explore'));
+	const isGroups = $derived(path.startsWith('/groups'));
 
-	const menubarTabs = $derived(isExplore ? exploreTabs : homeTabs);
+	const menubarTabs = $derived(isExplore ? exploreTabs : isGroups ? groupsTabs : homeTabs);
 	const menubarActive = $derived(activeHrefFor(menubarTabs, path));
 </script>
 

@@ -1,21 +1,25 @@
 <script lang="ts">
 	import { APP_NAME } from '$lib/constants';
 	import { goto } from '$app/navigation';
+	import { browser } from '$app/environment';
+	import { tick } from 'svelte';
+	import { slide } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
-	import { browser } from '$app/environment';
 	import { settings } from '$lib/stores/settings';
 	import {
+		parseAcct,
 		resolveGroupAcct,
-		getMembership,
-		joinGroup,
-		leaveGroup,
 		discoverGroups,
+		type GroupSuggestion,
 		type ProviderResult
 	} from '$lib/api/groups';
-	import { sanitizeHtml } from '$lib/sanitize';
+	import { DROPDOWN_FADE_MS } from '$lib/motion';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
+	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
+	import GroupTile from '$lib/components/GroupTile.svelte';
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
@@ -23,100 +27,188 @@
 	let searching = $state(false);
 	let result = $state<Entity.Account | null>(null);
 	let resultError = $state<string | null>(null);
-	let membership = $state<Entity.Relationship | null>(null);
-	let toggling = $state(false);
-	let actionError = $state<string | null>(null);
 
-	// Suggestions come from the group providers in Settings. Picking one fills
-	// the search box and resolves it through the home server.
+	// The head's single search affordance: `Find a group` slides the handle
+	// input open to its left (see the discovery screenshots). The input only
+	// exists in the DOM while open, so it is never tab-focusable when closed.
+	let searchOpen = $state(false);
+	let searchInput = $state<HTMLInputElement | null>(null);
+	let actionsEl = $state<HTMLDivElement | null>(null);
+	let findButton = $state<HTMLButtonElement | null>(null);
+
+	// Suggestions come from the group providers in Settings. Each provider's
+	// suggestions render as Group tiles in a masonry grid.
 	const providers = $derived($settings.groupProviders);
 	let providerResults = $state<ProviderResult[]>([]);
 	let loadingSuggestions = $state(false);
+	// Monotonic token so a slow earlier load can never overwrite a newer one
+	// (the providers effect and an Enter-to-search can overlap).
+	let suggestionsLoad = 0;
 
-	$effect(() => {
-		if (!browser) return;
-		const list = providers;
+	/**
+	 * Fetch the provider surface. Used both by the providers effect and by
+	 * Enter-to-search for a plain term (a real re-query, not a re-filter).
+	 */
+	async function loadSuggestions(list: readonly string[]): Promise<void> {
+		const request = ++suggestionsLoad;
 		if (!list.length) {
 			providerResults = [];
 			return;
 		}
-		let cancelled = false;
 		loadingSuggestions = true;
-		discoverGroups(list)
-			.then((results) => {
-				if (!cancelled) providerResults = results;
-			})
-			.finally(() => {
-				if (!cancelled) loadingSuggestions = false;
-			});
-		return () => {
-			cancelled = true;
-		};
-	});
-
-	const displayName = $derived(result ? sanitizeHtml(result.display_name || result.username) : '');
-	const isJoined = $derived(Boolean(membership?.following));
-	const memberLabel = $derived(
-		result && result.followers_count === 1
-			? $t(I18nTags.groups.member_one, { count: result.followers_count })
-			: $t(I18nTags.groups.member_many, { count: result?.followers_count ?? 0 })
-	);
-
-	/**
-	 * Resolve a group handle. Successful Group actor resolution (search, with
-	 * a WebFinger fallback) is the enablement signal for the whole feature
-	 * it is what the page gates on, fail-closed.
-	 */
-	async function search(handle?: string): Promise<void> {
-		const acct = (handle ?? query).trim().replace(/^@/, '');
-		if (!acct || searching) return;
-		searching = true;
-		resultError = null;
-		actionError = null;
-		result = null;
-		membership = null;
 		try {
-			const account = await resolveGroupAcct(acct);
-			result = account;
-			if (isAuthenticated) {
-				try {
-					membership = await getMembership(account.id);
-				} catch {
-					membership = null; // join state unknown, the button can still try
-				}
-			}
-		} catch (err: unknown) {
-			resultError =
-				err instanceof Error ? err.message : translateCurrent(I18nTags.groups.not_found, { acct });
+			const results = await discoverGroups(list);
+			if (request === suggestionsLoad) providerResults = results;
 		} finally {
-			searching = false;
+			if (request === suggestionsLoad) loadingSuggestions = false;
 		}
 	}
 
-	function pickRecommended(handle: string): void {
-		query = handle;
-		void search(handle);
+	$effect(() => {
+		if (!browser) return;
+		void loadSuggestions(providers);
+	});
+
+	// The searched group, shaped as a suggestion for the shared tile.
+	const resultSuggestion = $derived<GroupSuggestion | null>(
+		result
+			? {
+					acct: result.acct,
+					name: result.display_name || result.username,
+					avatar: result.avatar,
+					header: result.header,
+					followers_count: result.followers_count,
+					statuses_count: result.statuses_count
+				}
+			: null
+	);
+
+	// --- In-place filter ---------------------------------------------------
+
+	/**
+	 * Live filter over the already-rendered suggestion tiles. Derived straight
+	 * from the input, so every keystroke narrows the grid locally, no request
+	 * is ever fired for typing.
+	 */
+	const filter = $derived(query.trim().toLowerCase());
+
+	/** Case-insensitive match on the group name and/or handle (`acct`). */
+	function matchesFilter(suggestion: GroupSuggestion, term: string): boolean {
+		if (!term) return true;
+		return (
+			suggestion.name.toLowerCase().includes(term) ||
+			suggestion.acct.toLowerCase().includes(term)
+		);
 	}
 
-	async function toggleJoin(): Promise<void> {
-		if (!result || toggling) return;
-		toggling = true;
-		actionError = null;
+	// Provider results with the filter applied. A provider whose every tile is
+	// filtered out is dropped, but an errored/empty provider stays so its
+	// honest message is not swallowed by the filter.
+	const visibleProviderResults = $derived(
+		providerResults
+			.map((res) => ({
+				...res,
+				suggestions: res.suggestions.filter((g) => matchesFilter(g, filter))
+			}))
+			.filter((res) => Boolean(res.error) || res.suggestions.length > 0)
+	);
+
+	const visibleSuggestionCount = $derived(
+		visibleProviderResults.reduce((total, res) => total + res.suggestions.length, 0)
+	);
+
+	// True only when providers actually listed groups and the filter removed
+	// them all, not when every provider errored or listed nothing.
+	const noFilterMatches = $derived(
+		filter.length > 0 &&
+			visibleSuggestionCount === 0 &&
+			providerResults.some((res) => res.suggestions.length > 0) &&
+			visibleProviderResults.every((res) => !res.error)
+	);
+
+	/**
+	 * The search affordance (Enter / Search button). The typed text is kept
+	 * and the live filter still applies afterwards.
+	 *
+	 * Handle vs plain term is decided by `parseAcct`: a value is a **handle**
+	 * when it has a domain part (`parseAcct(value).domain` is truthy), i.e. an
+	 * `@` after the optional leading `@`, so both `eevee@lemmy.world` and
+	 * `@eevee@lemmy.world` qualify. Anything else is a **plain term**.
+	 *
+	 * - handle     → resolve that specific Group actor (`resolveGroupAcct`),
+	 * - plain term → re-query the group providers (`discoverGroups`). No
+	 *   provider API takes a text query, so the fresh surface is then narrowed
+	 *   by the same local filter that typing uses.
+	 */
+	async function runSearch(): Promise<void> {
+		const value = query.trim();
+		if (!value || searching) return;
+		searching = true;
+		resultError = null;
+		// A new lookup replaces the previous single result either way.
+		result = null;
 		try {
-			membership = isJoined ? await leaveGroup(result.id) : await joinGroup(result.id);
+			if (parseAcct(value).domain) {
+				result = await resolveGroupAcct(value.replace(/^@/, ''));
+			} else {
+				await loadSuggestions(providers);
+			}
 		} catch (err: unknown) {
-			actionError =
+			resultError =
 				err instanceof Error
 					? err.message
-					: translateCurrent(I18nTags.groups.could_not_update_join);
+					: translateCurrent(I18nTags.groups.not_found, { acct: value });
 		} finally {
-			toggling = false;
+			searching = false;
 		}
 	}
 
 	function openGroup(account: Entity.Account): void {
 		void goto(`/groups/${encodeURIComponent(account.id)}`);
 	}
+
+	async function openSearch(): Promise<void> {
+		searchOpen = true;
+		await tick();
+		searchInput?.focus();
+	}
+
+	function closeSearch(): void {
+		if (!searchOpen) return;
+		searchOpen = false;
+	}
+
+	function toggleSearch(): void {
+		if (searchOpen) closeSearch();
+		else void openSearch();
+	}
+
+	/** Escape closes the search and returns focus to its trigger. */
+	function onSearchKeydown(event: KeyboardEvent): void {
+		if (event.key !== 'Escape') return;
+		event.preventDefault();
+		closeSearch();
+		findButton?.focus();
+	}
+
+	/** Tabbing or clicking out of the head closes the search. */
+	function onActionsFocusOut(event: FocusEvent): void {
+		const next = event.relatedTarget as Node | null;
+		if (!next || !actionsEl?.contains(next)) closeSearch();
+	}
+
+	// A pointer down anywhere outside the head closes the open search. Uses
+	// composedPath() (fixed at dispatch) like Popover, so a click that mutates
+	// the DOM cannot be misread as "inside".
+	$effect(() => {
+		if (!browser || !searchOpen) return;
+		const onPointerDown = (event: PointerEvent) => {
+			if (actionsEl && event.composedPath().includes(actionsEl)) return;
+			closeSearch();
+		};
+		document.addEventListener('pointerdown', onPointerDown);
+		return () => document.removeEventListener('pointerdown', onPointerDown);
+	});
 </script>
 
 <svelte:head>
@@ -127,74 +219,81 @@
 	{#if !isAuthenticated}
 		<p class="status-hint">{$t(I18nTags.groups.sign_in)}</p>
 	{:else}
-		<header class="page-header">
-			<span class="page-eyebrow primary-text-color">{$t(I18nTags.groups.discover)}</span>
-			<h1 class="page-title">{$t(I18nTags.groups.title)}</h1>
-			<p class="page-sub secondary-read-text-color">{$t(I18nTags.groups.page_sub)}</p>
+		<header class="discover-head">
+			<h1 class="discover-title">{$t(I18nTags.groups.discover_head)}</h1>
+			<div
+				class="discover-actions"
+				bind:this={actionsEl}
+				onfocusout={onActionsFocusOut}
+			>
+				{#if searchOpen}
+					<form
+						class="search-row dialog-theme-bg-color"
+						transition:slide={{ duration: DROPDOWN_FADE_MS, easing: cubicOut, axis: 'x' }}
+						onsubmit={(e) => {
+							e.preventDefault();
+							void runSearch();
+						}}
+					>
+						<span class="material-icons search-icon secondary-read-text-color" aria-hidden="true"
+							>search</span
+						>
+						<input
+							class="search-input"
+							type="text"
+							placeholder={$t(I18nTags.groups.search_placeholder)}
+							aria-label={$t(I18nTags.groups.search_aria)}
+							bind:this={searchInput}
+							bind:value={query}
+							onkeydown={onSearchKeydown}
+						/>
+						<button
+							class="search-btn primary-theme-bg-color"
+							type="submit"
+							disabled={searching || !query.trim()}
+						>
+							{searching ? $t(I18nTags.groups.searching) : $t(I18nTags.groups.search_btn)}
+						</button>
+					</form>
+				{/if}
+				<button
+					class="find-btn"
+					type="button"
+					bind:this={findButton}
+					aria-expanded={searchOpen}
+					onclick={toggleSearch}
+				>
+					<span class="material-icons" aria-hidden="true">search</span>
+					{$t(I18nTags.groups.find_a_group)}
+				</button>
+				<!-- Grey-not-hide: no Group-creation endpoint exists, so this stays
+				     visible but disabled (Ref/mocks/groups README → Unsupported). -->
+				<span
+					class="create-link disabled"
+					role="link"
+					aria-disabled="true"
+					title={$t(I18nTags.groups.create_group_hint)}
+				>
+					{$t(I18nTags.groups.create_group)}
+				</span>
+			</div>
 		</header>
-
-		<form
-			class="search-row dialog-theme-bg-color"
-			onsubmit={(e) => {
-				e.preventDefault();
-				void search();
-			}}
-		>
-			<span class="material-icons search-icon secondary-read-text-color">search</span>
-			<input
-				class="search-input"
-				type="text"
-				placeholder={$t(I18nTags.groups.search_placeholder)}
-				aria-label={$t(I18nTags.groups.search_aria)}
-				bind:value={query}
-			/>
-			<button class="search-btn primary-theme-bg-color" type="submit" disabled={searching || !query.trim()}>
-				{searching ? $t(I18nTags.groups.searching) : $t(I18nTags.groups.search_btn)}
-			</button>
-		</form>
 
 		{#if resultError}
 			<p class="status-hint error">{resultError}</p>
 		{/if}
 
-		{#if result}
-			<section class="result-card dialog-theme-bg-color">
-				<div class="result-main">
-					<img class="result-avatar" src={result.avatar} alt="" />
-					<div class="result-info">
-						<span class="result-name primary-read-text-color">{@html displayName}</span>
-						<span class="result-acct secondary-read-text-color">@{result.acct}</span>
-						<span class="result-count secondary-read-text-color">
-							{memberLabel}
-						</span>
-					</div>
+		{#if result && resultSuggestion}
+			<section class="result-section">
+				<h2 class="section-title">{$t(I18nTags.groups.result_label)}</h2>
+				<div class="single-tile">
+					<GroupTile
+						suggestion={resultSuggestion}
+						account={result}
+						prefetchMembership
+						onview={openGroup}
+					/>
 				</div>
-				<div class="result-actions">
-					<button
-						class="join-btn primary-theme-bg-color"
-						type="button"
-						disabled={toggling}
-						onclick={() => void toggleJoin()}
-					>
-						{toggling
-							? $t(I18nTags.groups.searching)
-							: isJoined
-								? $t(I18nTags.groups.leave_btn)
-								: $t(I18nTags.groups.join_btn)}
-					</button>
-					<button
-						class="open-btn"
-						type="button"
-						onclick={() => {
-							if (result) openGroup(result);
-						}}
-					>
-						{$t(I18nTags.groups.view_group)}
-					</button>
-				</div>
-				{#if actionError}
-					<p class="status-hint error action-error">{actionError}</p>
-				{/if}
 			</section>
 		{/if}
 
@@ -202,27 +301,36 @@
 			<h2 class="section-title">{$t(I18nTags.groups.recommended_label)}</h2>
 			<p class="section-sub secondary-read-text-color">{$t(I18nTags.groups.recommended_hint)}</p>
 			{#if providers.length === 0}
-				<p class="section-sub secondary-read-text-color">
-					{$t(I18nTags.groups.no_providers_hint)}
-					<a href="/settings">{$t(I18nTags.groups.open_settings)}</a>
-				</p>
+				<div class="providers-callout">
+					<span class="material-icons providers-callout-icon" aria-hidden="true">info_outline</span>
+					<div class="providers-callout-body">
+						<p class="providers-callout-text">{$t(I18nTags.groups.no_providers_hint)}</p>
+						<a class="providers-callout-action" href="/settings">
+							<span class="material-icons" aria-hidden="true">settings</span>
+							{$t(I18nTags.groups.open_settings)}
+						</a>
+					</div>
+				</div>
 			{:else if loadingSuggestions}
 				<p class="section-sub secondary-read-text-color">{$t(I18nTags.groups.loading_suggestions)}</p>
+			{:else if noFilterMatches}
+				<p class="section-sub secondary-read-text-color">
+					{$t(I18nTags.groups.no_matches, { term: query.trim() })}
+				</p>
 			{:else}
-				{#each providerResults as res (res.provider)}
+				{#each visibleProviderResults as res (res.provider)}
 					<div class="provider-block">
 						<h3 class="provider-name">{res.provider}</h3>
 						{#if res.error}
 							<p class="section-sub secondary-read-text-color">{res.error}</p>
 						{:else}
-							<div class="chips">
+							<MasonryGrid itemCount={res.suggestions.length}>
 								{#each res.suggestions as g (g.acct)}
-									<button class="chip" type="button" title={g.name} onclick={() => pickRecommended(g.acct)}>
-										{#if g.avatar}<img class="chip-avatar" src={g.avatar} alt="" />{/if}
-										@{g.acct}
-									</button>
+									<div class="masonry-item">
+										<GroupTile suggestion={g} onview={openGroup} />
+									</div>
 								{/each}
-							</div>
+							</MasonryGrid>
 						{/if}
 					</div>
 				{/each}
@@ -238,45 +346,75 @@
 
 <style>
 	.groups-page {
-		max-width: 720px;
-		margin: 0 auto;
-		padding: 20px;
+		padding: 20px 0;
 	}
 
-	.page-header {
+	.discover-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 12px;
 		margin-bottom: 16px;
 	}
-	.page-eyebrow {
-		display: block;
-		font-size: 11px;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		margin-bottom: 4px;
-	}
-	.page-title {
+	.discover-title {
 		margin: 0;
-		font-size: 28px;
-		font-weight: 700;
+		font-size: 22px;
+		font-weight: 300;
 		color: var(--text);
 	}
-	.page-sub {
-		margin: 4px 0 0;
-		font-size: 14px;
+	.discover-actions {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		flex-wrap: wrap;
+		gap: 12px;
+		min-width: 0;
+	}
+	.find-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 6px 12px;
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		background: #fff;
+		color: var(--text);
+		font-family: var(--font-family);
+		font-size: 12px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.find-btn:hover {
+		background: color-mix(in srgb, var(--text) 6%, transparent);
+	}
+	.find-btn .material-icons {
+		font-size: 16px;
+	}
+	.create-link {
+		font-size: 12px;
+		color: var(--secondary);
+	}
+	/* Grey-not-hide, visible but disabled (README → Unsupported). */
+	.create-link.disabled {
+		opacity: 0.4;
+		pointer-events: none;
 	}
 
+	/* The sliding handle search, inline to the left of `Find a group`. */
 	.search-row {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 12px 16px;
+		gap: 8px;
+		width: 320px;
+		max-width: 44vw;
+		padding: 5px 6px 5px 12px;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
 		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
-		margin-bottom: 16px;
 	}
 	.search-icon {
-		font-size: 22px;
+		font-size: 18px;
 		flex-shrink: 0;
 	}
 	.search-input {
@@ -286,16 +424,16 @@
 		outline: none;
 		background: none;
 		font-family: var(--font-family);
-		font-size: 15px;
+		font-size: 14px;
 		color: var(--text);
 	}
 	.search-btn {
 		border: none;
 		border-radius: 4px;
-		padding: 8px 16px;
+		padding: 6px 12px;
 		color: var(--alternate-text);
 		font-family: var(--font-family);
-		font-size: 14px;
+		font-size: 13px;
 		font-weight: 600;
 		cursor: pointer;
 		flex-shrink: 0;
@@ -312,86 +450,12 @@
 		color: var(--error);
 	}
 
-	.result-card {
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
-		padding: 16px;
-		margin-bottom: 24px;
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-	.result-main {
-		display: flex;
-		align-items: center;
-		gap: 14px;
-	}
-	.result-avatar {
-		width: 56px;
-		height: 56px;
-		border-radius: 50%;
-		object-fit: cover;
-		flex-shrink: 0;
-	}
-	.result-info {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-	.result-name {
-		font-size: 16px;
-		font-weight: 600;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-	.result-acct {
-		font-size: 13px;
-	}
-	.result-count {
-		font-size: 12px;
-		margin-top: 2px;
-	}
-	.result-actions {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-	.join-btn {
-		border: none;
-		border-radius: 4px;
-		padding: 8px 20px;
-		color: var(--alternate-text);
-		font-family: var(--font-family);
-		font-size: 14px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.join-btn:disabled {
-		opacity: 0.6;
-		cursor: default;
-	}
-	.open-btn {
-		border: 1px solid var(--border-color);
-		border-radius: 4px;
-		background: none;
-		padding: 8px 20px;
-		color: var(--text);
-		font-family: var(--font-family);
-		font-size: 14px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.open-btn:hover {
-		background: color-mix(in srgb, var(--text) 6%, transparent);
-	}
-	.action-error {
-		margin: 0;
-	}
-
+	.result-section,
 	.recommended-section {
 		margin-bottom: 24px;
+	}
+	.single-tile {
+		max-width: 386px;
 	}
 	.section-title {
 		margin: 0 0 4px;
@@ -403,27 +467,60 @@
 		margin: 0 0 12px;
 		font-size: 13px;
 	}
-	.chips {
+
+	/* Empty-providers attention callout, reads as a tile, not body text. */
+	.providers-callout {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
+		align-items: flex-start;
+		gap: 12px;
+		padding: 14px 16px;
+		border: 1px solid color-mix(in srgb, var(--warning) 55%, var(--border-color));
+		border-left: 4px solid var(--warning);
+		border-radius: 2px;
+		background-color: color-mix(in srgb, var(--warning) 12%, var(--dialog-bg));
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 	}
-	.chip {
-		border: 1px solid var(--border-color);
-		border-radius: 9999px;
-		background: none;
+	.providers-callout-icon {
+		flex-shrink: 0;
+		font-size: 22px;
+		line-height: 1;
+		color: var(--warning);
+	}
+	.providers-callout-body {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.providers-callout-text {
+		margin: 0;
+		font-size: 13px;
+		line-height: 1.5;
+		color: var(--text);
+	}
+	.providers-callout-action {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		align-self: flex-start;
+		margin-top: 10px;
 		padding: 6px 14px;
-		font-family: var(--font-family);
+		border-radius: 4px;
+		background-color: var(--primary);
+		color: var(--alternate-text);
 		font-size: 13px;
 		font-weight: 600;
-		color: var(--text);
-		cursor: pointer;
+		text-decoration: none;
 	}
-	.chip:hover {
-		background: color-mix(in srgb, var(--text) 6%, transparent);
+	.providers-callout-action .material-icons {
+		font-size: 16px;
+	}
+	.providers-callout-action:hover {
+		text-decoration: none;
+		box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.26);
 	}
 
 	.explainer {
+		max-width: 720px;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
 		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
@@ -442,20 +539,12 @@
 	}
 
 	.provider-block + .provider-block {
-		margin-top: 12px;
+		margin-top: 20px;
 	}
 	.provider-name {
-		margin: 0 0 6px;
+		margin: 0 0 12px;
 		font-size: 13px;
 		font-weight: 600;
 		color: var(--secondary-text);
-	}
-	.chip-avatar {
-		width: 18px;
-		height: 18px;
-		border-radius: 50%;
-		object-fit: cover;
-		margin-right: 6px;
-		vertical-align: middle;
 	}
 </style>

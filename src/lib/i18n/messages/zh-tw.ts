@@ -112,20 +112,27 @@ const notificationsNew: Record<string, string> = {
 const communities: Record<string, string> = {
 	groups_title: '社群',
 	groups_sign_in: '登入後即可瀏覽社群。',
-	groups_discover: '發掘群組',
-	groups_page_sub: '加入 Fediverse 群組社群，跟進他們的討論。',
+	groups_discover_head: '群組 · 發掘',
+	groups_find_a_group: '尋找群組',
+	groups_create_group: '建立群組',
+	groups_create_group_hint: '此伺服器不支援建立群組。',
 	groups_search_placeholder: '依社群帳號搜尋，例如 books@example.org',
 	groups_search_aria: '要搜尋的社群帳號',
 	groups_search_btn: '搜尋',
 	groups_searching: '搜尋中…',
+	groups_working: '處理中…',
 	groups_not_found: '在 @{acct} 找不到社群。',
 	groups_recommended_label: '推薦',
 	groups_recommended_hint: '熱門社群伺服器, 選一個即可搜尋。',
+	groups_result_label: '結果',
 	groups_join_btn: '加入',
 	groups_leave_btn: '退出',
+	groups_joined: '已加入',
+	groups_public: '公開',
+	groups_posts_count: '{count} 則貼文',
 	groups_member_one: '{count} 位成員',
 	groups_member_many: '{count} 位成員',
-	groups_view_group: '開啟社群',
+	groups_view_group: '檢視',
 	groups_explainer_title: '社群如何運作',
 	groups_explainer_body:
 		'社群是 Fediverse 的群組帳號。加入社群就是關注它；向社群發文就是在公開貼文中提及 @group@domain。社群沒有擁有者, 當有人提及一個新名字，新的社群就誕生了。',
@@ -137,7 +144,14 @@ const communities: Record<string, string> = {
 	groups_empty_timeline: '這個社群還沒有貼文。',
 	groups_post_by_mentioning: '在公開貼文中提及 @{acct} 即可在此發文。',
 	groups_members_section: '成員',
-	groups_post_placeholder: '發文到該社群…'
+	groups_post_placeholder: '發文到該社群…',
+	groups_no_providers_hint: '在設定中加入群組提供者後，這裡就會顯示推薦。',
+	groups_loading_suggestions: '正在載入推薦…',
+	groups_open_settings: '開啟設定',
+	groups_no_matches: '沒有符合「{term}」的群組。',
+	groups_menubar_more: '更多',
+	groups_menubar_more_title: '發掘群組',
+	groups_menubar_group_title: '群組：{name}'
 };
 
 // Admin panel, English fallback until translated.

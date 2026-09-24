@@ -308,17 +308,24 @@ export const I18nTags = {
 	groups: {
 		title: 'groups_title',
 		sign_in: 'groups_sign_in',
-		discover: 'groups_discover',
-		page_sub: 'groups_page_sub',
+		discover_head: 'groups_discover_head',
+		find_a_group: 'groups_find_a_group',
+		create_group: 'groups_create_group',
+		create_group_hint: 'groups_create_group_hint',
 		search_placeholder: 'groups_search_placeholder',
 		search_aria: 'groups_search_aria',
 		search_btn: 'groups_search_btn',
 		searching: 'groups_searching',
+		working: 'groups_working',
 		not_found: 'groups_not_found',
 		recommended_label: 'groups_recommended_label',
 		recommended_hint: 'groups_recommended_hint',
+		result_label: 'groups_result_label',
 		join_btn: 'groups_join_btn',
 		leave_btn: 'groups_leave_btn',
+		joined: 'groups_joined',
+		public_label: 'groups_public',
+		posts_count: 'groups_posts_count',
 		member_one: 'groups_member_one',
 		member_many: 'groups_member_many',
 		view_group: 'groups_view_group',
@@ -335,7 +342,13 @@ export const I18nTags = {
 		post_placeholder: 'groups_post_placeholder',
 		no_providers_hint: 'groups_no_providers_hint',
 		loading_suggestions: 'groups_loading_suggestions',
-		open_settings: 'groups_open_settings'
+		open_settings: 'groups_open_settings',
+		no_matches: 'groups_no_matches',
+
+		// New keys: /groups menubar tabs (subscribed groups + Discover "More").
+		menubar_more: 'groups_menubar_more',
+		menubar_more_title: 'groups_menubar_more_title',
+		menubar_group_title: 'groups_menubar_group_title'
 	},
 
 	explore: {
