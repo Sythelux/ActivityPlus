@@ -138,7 +138,8 @@
 				rateLimited = result.rateLimited;
 				// Guard the display assignment like the cache write: an empty
 				// revalidation (network blip) must not wipe a fresh warm cache.
-				// TTL expiry still clears, readHotCache drops stale entries.
+				// TTL expiry still clears the warm path, readHotCache only
+				// hands expired/small entries to allowStale readers.
 				if (result.statuses.length > 0) {
 					statuses = result.statuses;
 					// Cache-only results pass `source: null`, keep any prior hint.

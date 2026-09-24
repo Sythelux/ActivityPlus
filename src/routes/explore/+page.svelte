@@ -246,7 +246,8 @@
 				rateLimited = result.rateLimited || isDiscoveryPaused(server);
 				// Guard the display assignment like the cache write: an empty
 				// revalidation (network blip) must not wipe a fresh warm cache.
-				// TTL expiry still clears, readHotCache drops stale entries.
+				// TTL expiry still clears the warm path, readHotCache only
+				// hands expired/small entries to allowStale readers.
 				if (result.statuses.length > 0 && hotStatuses.length === 0) {
 					hotStatuses = result.statuses.slice(0, 9);
 				}

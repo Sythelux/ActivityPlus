@@ -503,8 +503,10 @@ let hotInflight: { key: string; promise: Promise<HotStreamResult> } | null = nul
  * Load the ranked Hot stream for `server` with a cache-first policy:
  *
  * 1. **Warm cache** → return it immediately, skip network entirely until the
- *    rank TTL expires (`readHotCache` only yields fresh entries unless
- *    `allowStale` is set below for the rate-limited path).
+ *    rank TTL expires or the entry falls below `HOT_MIN_CACHE_LENGTH`
+ *    (`readHotCache` only yields warm entries unless `allowStale` is set
+ *    below for the rate-limited path, expired and pathologically small
+ *    entries revalidate instead of pinning themselves for the TTL).
  * 2. **Circuit open** → serve stale cache if any (else empty),
  *    `rateLimited: true`, zero network.
  * 3. Otherwise probe/synthesize → rank context → `rankHot` → write cache,

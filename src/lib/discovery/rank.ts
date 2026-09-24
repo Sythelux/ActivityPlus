@@ -59,6 +59,17 @@ export interface RankContext {
 export const HOT_HALF_LIFE_HOURS = 8;
 /** Ranked-result cache TTL (~10 min, same as Phanpy's trends cache). */
 export const HOT_CACHE_TTL_MS = 10 * 60 * 1000;
+/**
+ * Minimum cached stream length that still counts as warm (issue #49: a
+ * session showed only 2 tiles because a pathologically small first write
+ * satisfied the cache-first policy for the whole TTL). Below this the
+ * entry is a degraded sample: it still serves `allowStale` readers (the
+ * rate-limit bail-out must "show what we got") but never the warm path
+ * the loader revalidates instead of pinning the small result. Half of
+ * Discover's 9-card widget; well under the ~10 a healthy server-trends
+ * fetch returns.
+ */
+export const HOT_MIN_CACHE_LENGTH = 5;
 const HOT_CACHE_PREFIX = 'activityplus.hotRank.v1';
 
 interface HotCacheEntry {
@@ -184,11 +195,23 @@ function cacheKey(server: string): string {
 }
 
 /**
- * Read the ranked Hot stream for `server` when younger than the TTL; else null.
+ * Read the ranked Hot stream for `server` when it is fit to serve warm;
+ * else null. Non-stale reads have two gates (both bypassed by
+ * `allowStale`):
  *
- * `allowStale` returns an expired entry instead of dropping it, used by the
- * rate-limit bail-out path so a throttled server still shows *something*
- * rather than an empty state (issue #49: "show what we got").
+ * - **Age**, older than `HOT_CACHE_TTL_MS` → miss. The entry is KEPT on
+ *   disk so `allowStale` readers can still find it. It used to be deleted
+ *   here, and every call site reads non-stale *before* `allowStale`, so
+ *   the stale bail-out ("show what we got") never actually saw an expired
+ *   entry, empty revalidation wiped the cache instead of falling back.
+ * - **Size**, fewer than `HOT_MIN_CACHE_LENGTH` statuses → miss. A
+ *   degraded first write (tiny synthesize pool, sparse server-trends
+ *   table) must not pin itself as warm for the full TTL; callers
+ *   revalidate so "only 2 tiles" recovers as soon as more are available.
+ *
+ * `allowStale` returns whatever entry exists, fresh or expired, large or
+ * small, for the rate-limit bail-out path (issue #49: "show what we got"
+ * rather than an empty state).
  */
 export function readHotCache(
 	server: string,
@@ -201,11 +224,9 @@ export function readHotCache(
 		const entry = JSON.parse(raw) as HotCacheEntry;
 		if (entry.server !== server.replace(/\/+$/, '')) return null;
 		if (!Array.isArray(entry.statuses)) return null;
-		if (Date.now() - entry.ts > HOT_CACHE_TTL_MS) {
-			if (opts?.allowStale) return entry.statuses;
-			localStorage.removeItem(cacheKey(server));
-			return null;
-		}
+		if (opts?.allowStale) return entry.statuses;
+		if (Date.now() - entry.ts > HOT_CACHE_TTL_MS) return null;
+		if (entry.statuses.length < HOT_MIN_CACHE_LENGTH) return null;
 		return entry.statuses;
 	} catch {
 		return null;
