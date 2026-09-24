@@ -2,7 +2,12 @@
 	import { browser } from '$app/environment';
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
-	import { getTrendingLinks, type TrendingLink, type DiscoverySource } from '$lib/api/discovery';
+	import {
+		getTrendingLinks,
+		linkHost,
+		type TrendingLink,
+		type DiscoverySource
+	} from '$lib/api/discovery';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -20,15 +25,6 @@
 	let source = $state<DiscoverySource | null>(null);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
-
-	/** Best-effort host for display (tracking params already stripped upstream). */
-	function hostOf(url: string): string {
-		try {
-			return new URL(url).host;
-		} catch {
-			return url;
-		}
-	}
 
 	$effect(() => {
 		if (!browser || !isAuthenticated) return;
@@ -97,7 +93,7 @@
 									<span class="link-desc secondary-read-text-color">{link.description}</span>
 								{/if}
 								<span class="link-meta secondary-read-text-color">
-									<span class="link-host">{hostOf(link.url)}</span>
+									<span class="link-host">{linkHost(link.url)}</span>
 									<span class="link-counts">
 										{$t(I18nTags.explore.links_shares, { count: link.shares })}
 										{#if link.boosts > 0} · ↑ {link.boosts}{/if}

@@ -14,7 +14,7 @@
 	} from '$lib/api/discovery';
 	import { rankHot, readHotCache, writeHotCache } from '$lib/discovery/rank';
 	import { getFollowing } from '$lib/api';
-	import { discoverGroups, resolveGroupAcct, type GroupSuggestion } from '$lib/api/groups';
+	import { discoverGroups, resolveGroupAcct, uniqueSuggestions, type GroupSuggestion } from '$lib/api/groups';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import AccountTile from '$lib/components/AccountTile.svelte';
 	import { goto } from '$app/navigation';
@@ -56,7 +56,9 @@
 	// --- Hot statuses widget (~9 cards) ---
 	let hotStatuses = $state<Entity.Status[]>([]);
 	let hotSource = $state<DiscoverySource | null>(null);
-	let loadingHot = $state(false);
+	// Starts true so the very first paint is warm cards or the loading hint
+	// never the "No hot posts" empty state before a load has even begun.
+	let loadingHot = $state(true);
 
 	// --- masonry geometry (same fit rules as TimelineWaterfall) ---
 	let rootEl = $state<HTMLElement | null>(null);
@@ -96,7 +98,6 @@
 
 	$effect(() => {
 		if (!browser || !containerEl || !isAuthenticated) return;
-		void hotStatuses.length;
 		void cardWidth;
 
 		let cancelled = false;
@@ -124,11 +125,37 @@
 		};
 	});
 
+	// Re-layout when the tile set changes, hot cards, trending tags, people,
+	// groups, or the loading↔empty swap. Masonry only measures what it knows,
+	// so widgets appearing later need an explicit reload or they overlap the
+	// absolute-positioned tiles. (Column geometry is the create-effect above.)
+	$effect(() => {
+		void trendingTags.length;
+		void knownPeople.length;
+		void groupSuggestions.length;
+		void hotStatuses.length;
+		void loadingHot;
+		if (!browser || !masonry) return;
+		masonry.reloadItems?.();
+		masonry.layout?.();
+	});
+
 	// --- data loading (browser-only: auth token lives in localStorage) ---
 	$effect(() => {
 		if (!browser || !isAuthenticated) return;
 		const providers = $settings.groupProviders;
+		const server = $auth.mastodonServerUri;
 		let cancelled = false;
+
+		// Hoisted warm-cache read (finding: it used to sit after several awaits,
+		// so the empty state flashed first). Flip the flag and paint from cache
+		// BEFORE any network work; a cache hit clears the flag synchronously.
+		loadingHot = true;
+		const cached = readHotCache(server);
+		if (cached && cached.length > 0) {
+			hotStatuses = cached.slice(0, 9);
+			loadingHot = false;
+		}
 
 		void (async () => {
 			// Trending tags, empty array on unsupported servers, never throws.
@@ -139,43 +166,47 @@
 				// empty state
 			}
 
-			// People you know, first page of following.
+			// People you know, first page of following, fetched ONCE and shared
+			// with buildRankContext below (no second getFollowing per load).
 			const me = $auth.currentUserAccount;
+			let following: Entity.Account[] = [];
 			if (me) {
 				try {
-					const following = await getFollowing(me.id);
+					following = await getFollowing(me.id);
 					if (!cancelled) knownPeople = following.slice(0, 6);
 				} catch {
-					// widget degrades to hidden
+					// widget degrades to hidden; affinity degrades with it
 				}
 			}
 
-			// Suggested groups from Settings providers.
+			// Suggested groups from Settings providers. Deduped by acct: two
+			// providers can resolve to the same group and the keyed {#each}
+			// throws on duplicate keys.
 			if (providers.length > 0) {
 				try {
 					const results = await discoverGroups(providers);
 					if (cancelled) return;
-					groupSuggestions = results.flatMap((r) => r.suggestions).slice(0, 6);
+					groupSuggestions = uniqueSuggestions(results.flatMap((r) => r.suggestions)).slice(0, 6);
 				} catch {
 					// widget degrades to hidden
 				}
 			}
 
-			// ~9 hot cards: cache → fetch + rank + cache (same pipeline as /explore/hot).
-			const server = $auth.mastodonServerUri;
-			const cached = readHotCache(server);
-			if (cached && cached.length > 0 && !cancelled) {
-				hotStatuses = cached.slice(0, 9);
-			}
-			if (!cancelled) loadingHot = hotStatuses.length === 0;
+			// ~9 hot cards: warm cache already applied above → fetch + rank +
+			// cache (same pipeline as /explore/hot).
 			try {
 				const { statuses: pool, source: poolSource } = await getTrendingStatuses(40);
-				const ctx = await buildRankContext();
+				const ctx = await buildRankContext(following);
 				const ranked = rankHot(pool, ctx);
 				if (cancelled) return;
-				if (ranked.length > 0) writeHotCache(server, ranked);
-				hotStatuses = ranked.slice(0, 9);
-				hotSource = poolSource;
+				// Guard the display assignment like the cache write: an empty
+				// revalidation (network blip) must not wipe a fresh warm cache.
+				// TTL expiry still clears, readHotCache drops stale entries.
+				if (ranked.length > 0) {
+					writeHotCache(server, ranked);
+					hotStatuses = ranked.slice(0, 9);
+					hotSource = poolSource;
+				}
 			} catch {
 				// keep whatever the cache gave us; empty state otherwise
 			} finally {

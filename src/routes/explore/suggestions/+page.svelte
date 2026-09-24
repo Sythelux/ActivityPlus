@@ -5,7 +5,7 @@
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
 	import { getSuggestedPeople } from '$lib/api/discovery';
-	import { discoverGroups, resolveGroupAcct, type GroupSuggestion } from '$lib/api/groups';
+	import { discoverGroups, resolveGroupAcct, uniqueSuggestions, type GroupSuggestion } from '$lib/api/groups';
 	import AccountTile from '$lib/components/AccountTile.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -55,7 +55,7 @@
 				try {
 					const results = await discoverGroups(providers);
 					if (cancelled) return;
-					groupSuggestions = results.flatMap((r) => r.suggestions).slice(0, 12);
+					groupSuggestions = uniqueSuggestions(results.flatMap((r) => r.suggestions)).slice(0, 12);
 				} catch {
 					// empty state
 				} finally {

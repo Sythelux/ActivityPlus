@@ -40,8 +40,6 @@ export interface TrendingLink {
 	/** Summed boosts / favourites across the posts featuring this link (aggregation path). */
 	boosts: number;
 	favourites: number;
-	/** A representative post featuring the link (aggregation path keeps a preview sample). */
-	sample: Entity.Status | null;
 }
 
 /**
@@ -146,7 +144,6 @@ export function aggregateLinkCards(statuses: Entity.Status[], limit = 10): Trend
 		shares: number;
 		boosts: number;
 		favourites: number;
-		sample: Entity.Status | null;
 		ids: Set<string>;
 	}
 	const buckets = new Map<string, Bucket>();
@@ -167,7 +164,6 @@ export function aggregateLinkCards(statuses: Entity.Status[], limit = 10): Trend
 				shares: 0,
 				boosts: 0,
 				favourites: 0,
-				sample: target,
 				ids: new Set()
 			};
 			buckets.set(key, bucket);
@@ -217,8 +213,7 @@ export async function getTrendingLinks(
 				// Server trends expose no engagement counts, approximate with author spread.
 				shares: Math.max(1, link.authors?.length ?? 1),
 				boosts: 0,
-				favourites: 0,
-				sample: null
+				favourites: 0
 			}));
 		return { links, source: 'server' };
 	}
@@ -333,20 +328,20 @@ export async function getFollowedTags(): Promise<Entity.Tag[]> {
  * Gather the affinity inputs for `$lib/discovery/rank`, followed authors
  * (first page of the viewer's following), followed tags, and the UI language.
  * Every input is best-effort: a failure narrows affinity, never blocks Hot.
+ *
+ * Callers that already fetched the viewer's following (e.g. Discover's
+ * people-you-know widget) pass it in so `getFollowing` runs once per load;
+ * omit the argument to fetch it here.
  */
-export async function buildRankContext(): Promise<RankContext> {
+export async function buildRankContext(
+	following?: Entity.Account[]
+): Promise<RankContext> {
 	const followedAuthorIds = new Set<string>();
 	const followedTagNames = new Set<string>();
 	const me = get(auth).currentUserAccount;
 
-	if (me) {
-		try {
-			const following = await getFollowing(me.id);
-			for (const account of following) followedAuthorIds.add(account.id);
-		} catch {
-			// affinity degrades to tags + language only
-		}
-	}
+	const list = following ?? (me ? await safeFollowing(me.id) : []);
+	for (const account of list) followedAuthorIds.add(account.id);
 	try {
 		for (const tag of await getFollowedTags()) followedTagNames.add(tag.name.toLowerCase());
 	} catch {
@@ -358,6 +353,16 @@ export async function buildRankContext(): Promise<RankContext> {
 		followedTagNames,
 		preferredLang: get(locale)
 	};
+}
+
+/** First page of `accountId`'s following; empty on failure (affinity narrows, never blocks). */
+async function safeFollowing(accountId: string): Promise<Entity.Account[]> {
+	try {
+		return await getFollowing(accountId);
+	} catch {
+		// affinity degrades to tags + language only
+		return [];
+	}
 }
 
 // --- Server-variant feature detection (grey-not-hide, STYLE_GUIDE) ---

@@ -335,3 +335,19 @@ export async function discoverGroups(providers: readonly string[]): Promise<Prov
 		})
 	);
 }
+
+/**
+ * Dedupe merged provider suggestions by `acct` (first wins). Two Settings
+ * providers can resolve to the same group (e.g. a handle entry and a domain
+ * listing); surfaces that `flatMap` results into ONE keyed `{#each}` must
+ * filter first or Svelte throws `each_key_duplicate`. Per-provider rendering
+ * (/groups) keys separately and does not need this.
+ */
+export function uniqueSuggestions(suggestions: readonly GroupSuggestion[]): GroupSuggestion[] {
+	const seen = new Set<string>();
+	return suggestions.filter((s) => {
+		if (seen.has(s.acct)) return false;
+		seen.add(s.acct);
+		return true;
+	});
+}

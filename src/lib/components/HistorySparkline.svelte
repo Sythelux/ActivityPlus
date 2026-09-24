@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Entity } from 'megalodon';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
 	 * HistorySparkline, 7-day usage sparkline for a trending tag
@@ -50,7 +52,7 @@
 		{#if trend === 'up'}▲{:else if trend === 'down'}▼{:else}▪{/if}
 	</span>
 {:else}
-	<span class="no-history secondary-read-text-color" title="No history yet">-</span>
+	<span class="no-history secondary-read-text-color" title={$t(I18nTags.explore.tags_history_empty)}>-</span>
 {/if}
 
 <style>

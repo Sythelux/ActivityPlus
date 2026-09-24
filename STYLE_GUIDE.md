@@ -26,7 +26,7 @@
 - **Command**, `Popover` open/close via `bind:open` + `use:clickOutside`.
 
 ### Repo-specific / emergent patterns
-- **Topbar vs Menubar split**, `Topbar 64px #fbf9f9` (global nav: Home/Profile/Explore/Events/Grou ps) vs `Menubar 48px #f5f3f3` (filters: Following/Local/Remote/Public vs Discover/Tags/People/Links). Structure: `src/lib/components/Topbar.svelte` + `Menubar.svelte` with `active` prop, swappable per route. Why: the 2013 reference had a single bar; the Fediverse needs where-am-I vs what-slice.
+- **Topbar vs Menubar split**, `Topbar 64px #fbf9f9` (global nav: Home/Profile/Explore/Events/Grou ps) vs `Menubar 48px #f5f3f3` (filters: Following/Local/Remote/Public vs Discover/Hot/Tags/People/Links, Explore grey rules come from `discoveryTabSupport()` in `src/lib/api/discovery.ts`). Structure: `src/lib/components/Topbar.svelte` + `Menubar.svelte` with `active` prop, swappable per route. Why: the 2013 reference had a single bar; the Fediverse needs where-am-I vs what-slice.
 - **Sensitive names in mocks**, HTML uses `href="#"` with `title="maps to mastodon.social/..."`, real URLs only in `README.md` sidecar. Why: mocks stay server-agnostic, docs are source of truth, avoids hardcoding `https://mastodon.social`.
 - **Icons only when active**, `Home` shows the `home` icon only on `/`, `Explore` only on `/explore`, `Groups` only on `/groups`. Why: mimics the reference's tab underline + avoids icon clutter.
 - **Grey not hide**, unsupported on Pixelfed/GTS/Mobilizon is `opacity-40 pointer-events-none` + tooltip, not `display:none`. Why: uniform UX, visible but disabled (seen with Events).

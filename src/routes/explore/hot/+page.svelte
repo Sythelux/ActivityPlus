@@ -106,7 +106,6 @@
 		const cached = readHotCache(server);
 		if (cached && cached.length > 0) {
 			statuses = cached;
-			source = source ?? null;
 		}
 
 		loading = statuses.length === 0;
@@ -118,9 +117,14 @@
 				const ctx = await buildRankContext();
 				const ranked = rankHot(pool, ctx);
 				if (cancelled) return;
-				statuses = ranked;
-				source = poolSource;
-				if (ranked.length > 0) writeHotCache(server, ranked);
+				// Guard the display assignment like the cache write: an empty
+				// revalidation (network blip) must not wipe a fresh warm cache.
+				// TTL expiry still clears, readHotCache drops stale entries.
+				if (ranked.length > 0) {
+					statuses = ranked;
+					source = poolSource;
+					writeHotCache(server, ranked);
+				}
 			} catch (err: unknown) {
 				if (cancelled) return;
 				// Keep the cached render; only surface an error when we have nothing.

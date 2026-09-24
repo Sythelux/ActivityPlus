@@ -3,7 +3,7 @@
 	 * Menubar, 48px filter tabs below Topbar.
 	 * Tokens from Ref/mocks/stream: bg #f5f3f3, height 48px, border-bottom 1px #e3e2e2.
 	 * Active tab: border-b-3 #0058bd, font-bold, text-primary.
-	 * Swappable per route: Home shows Following/Local/Remote/Public/Family..., Explore shows Discover/Tags/People/Links.
+	 * Swappable per route: Home shows Following/Local/Remote/Public/Family..., Explore shows Discover/Hot/Tags/People/Links.
 	 */
 	type TabItem = {
 		label: string;
@@ -27,7 +27,7 @@
 	<div class="menubar-inner">
 		{#each tabs as tab (tab.href)}
 			{#if tab.disabled}
-				<span class="tab disabled" title={tab.title}>
+				<span class="tab disabled" aria-disabled="true" title={tab.title}>
 					{tab.label}
 				</span>
 			{:else}
