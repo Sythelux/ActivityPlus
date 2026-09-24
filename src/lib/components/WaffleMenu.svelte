@@ -87,7 +87,7 @@
 				<span class="material-symbols-outlined waffle-icon waffle-blue-light">photo</span>
 				<span class="waffle-label">Photos</span>
 			</a>
-			<a href="#" class="waffle-item">
+			<a href="/explore/hot" class="waffle-item">
 				<span class="material-symbols-outlined waffle-icon waffle-orange">local_fire_department</span>
 				<span class="waffle-label">What's Hot</span>
 			</a>

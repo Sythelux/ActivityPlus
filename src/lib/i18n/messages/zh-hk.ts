@@ -174,6 +174,56 @@ const admin: Record<string, string> = {
 	admin_locked_hint: 'When locked, follow requests need your approval.'
 };
 
+// Explore / What's Hot (issue #49).
+const explore: Record<string, string> = {
+	explore_title: '探索',
+	explore_sign_in: '登入後即可探索聯邦宇宙。',
+	explore_loading: '正在載入探索內容…',
+	explore_empty: '呢度暫時冇內容。',
+	explore_hot_title: '熱門',
+	explore_hot_sub:
+		'喺你嘅裝置上為熱門帖文排名, 綜合互動、討論、時效，並做多樣性處理，避免同樣嘅聲音霸榜。',
+	explore_hot_loading: '正在搵緊熱門內容…',
+	explore_hot_empty: '暫時冇熱門帖文。',
+	explore_hot_source_server: '根據本伺服器嘅熱門帖文排名。',
+	explore_hot_source_synth: '本伺服器冇熱門帖文 API, 已由公開時間線合成熱門內容。',
+	explore_tags_title: '熱門標籤',
+	explore_tags_sub: '大家正在討論嘅話題，含最近 7 日嘅使用量。',
+	explore_tags_loading: '正在載入熱門標籤…',
+	explore_tags_empty: '本伺服器冇熱門標籤。',
+	explore_tags_select_hint: '揀一個標籤睇佢嘅時間線。',
+	explore_tags_history_empty: '暫時冇歷史資料',
+	explore_tags_uses: '{count} 次使用 | {count} 次使用',
+	explore_tag_timeline_loading: '正在載入標籤時間線…',
+	explore_tag_timeline_empty: '暫時冇帶呢個標籤嘅帖文。',
+	explore_people_title: '人物',
+	explore_people_sub: '你可能想追蹤嘅帳號。',
+	explore_people_loading: '正在載入推薦人物…',
+	explore_people_empty: '暫時冇推薦。',
+	explore_people_source_suggestions: '來自本伺服器嘅推薦。',
+	explore_people_source_directory: '呢度攞唔到推薦, 改為顯示個人檔案目錄。',
+	explore_people_you_know: '你識 {count} 個人 | 你識 {count} 個人',
+	explore_groups_title: '推薦群組',
+	explore_groups_sub: '嚟自你嘅提供方嘅群組, 一齊參與討論。',
+	explore_groups_empty: '暫時冇群組推薦。請喺設定加入群組提供方。',
+	explore_groups_open_settings: '開啟設定',
+	explore_links_title: '熱門連結',
+	explore_links_sub: '聯邦宇宙入面正被分享嘅內容。',
+	explore_links_loading: '正在載入熱門連結…',
+	explore_links_empty: '暫時冇熱門連結。',
+	explore_links_source_server: '來自本伺服器嘅熱門連結。',
+	explore_links_source_synth: '本伺服器冇熱門連結 API, 已由公開帖文彙總。',
+	explore_links_shares: '{count} 次分享 | {count} 次分享',
+	explore_trending: '趨勢',
+	explore_see_all: '睇晒全部',
+	explore_tile_discover: '探索聯邦宇宙',
+	explore_tile_discover_sub: '睇吓大家正喺度討論緊乜。',
+	explore_tile_verify: '驗證你嘅身分',
+	explore_tile_verify_sub: '加入資料欄位，等人知係你本人。',
+	explore_tile_move: '搬走而唔失去追蹤者',
+	explore_tile_move_sub: '將舊帳號重新導向到呢度，保住你嘅追蹤者。'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -185,5 +235,6 @@ export default {
 	...notifications,
 	...notificationsNew,
 	...communities,
-	...admin
+	...admin,
+	...explore
 };

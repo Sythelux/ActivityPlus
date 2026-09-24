@@ -174,6 +174,56 @@ const admin: Record<string, string> = {
 	admin_locked_hint: 'When locked, follow requests need your approval.'
 };
 
+// Explore / What's Hot (issue #49).
+const explore: Record<string, string> = {
+	explore_title: '探索',
+	explore_sign_in: '登入後即可探索聯邦宇宙。',
+	explore_loading: '正在載入探索內容…',
+	explore_empty: '這裡暫時沒有內容。',
+	explore_hot_title: '熱門',
+	explore_hot_sub:
+		'在你的裝置上為熱門貼文排名, 綜合互動、討論、時效，並做多樣性處理，避免同樣的聲音霸榜。',
+	explore_hot_loading: '正在尋找熱門內容…',
+	explore_hot_empty: '暫時沒有熱門貼文。',
+	explore_hot_source_server: '根據本伺服器的熱門貼文排名。',
+	explore_hot_source_synth: '本伺服器沒有熱門貼文 API, 已從公開時間線合成熱門內容。',
+	explore_tags_title: '熱門標籤',
+	explore_tags_sub: '大家正在討論的話題，含最近 7 天的使用量。',
+	explore_tags_loading: '正在載入熱門標籤…',
+	explore_tags_empty: '本伺服器沒有熱門標籤。',
+	explore_tags_select_hint: '選擇一個標籤查看它的時間線。',
+	explore_tags_history_empty: '尚無歷史資料',
+	explore_tags_uses: '{count} 次使用 | {count} 次使用',
+	explore_tag_timeline_loading: '正在載入標籤時間線…',
+	explore_tag_timeline_empty: '尚無帶此標籤的貼文。',
+	explore_people_title: '人物',
+	explore_people_sub: '你可能想追蹤的帳號。',
+	explore_people_loading: '正在載入推薦人物…',
+	explore_people_empty: '暫時沒有推薦。',
+	explore_people_source_suggestions: '來自本伺服器的推薦。',
+	explore_people_source_directory: '此處無法取得推薦, 改為顯示個人檔案目錄。',
+	explore_people_you_know: '你認識 {count} 個人 | 你認識 {count} 個人',
+	explore_groups_title: '推薦群組',
+	explore_groups_sub: '來自你的提供方的群組, 一起參與討論。',
+	explore_groups_empty: '尚無群組推薦。請在設定中新增群組提供方。',
+	explore_groups_open_settings: '開啟設定',
+	explore_links_title: '熱門連結',
+	explore_links_sub: '聯邦宇宙中正在被分享的內容。',
+	explore_links_loading: '正在載入熱門連結…',
+	explore_links_empty: '暫時沒有熱門連結。',
+	explore_links_source_server: '來自本伺服器的熱門連結。',
+	explore_links_source_synth: '本伺服器沒有熱門連結 API, 已從公開貼文中彙總。',
+	explore_links_shares: '{count} 次分享 | {count} 次分享',
+	explore_trending: '趨勢',
+	explore_see_all: '檢視全部',
+	explore_tile_discover: '探索聯邦宇宙',
+	explore_tile_discover_sub: '看看大家正在討論什麼。',
+	explore_tile_verify: '驗證你的身分',
+	explore_tile_verify_sub: '新增資料欄位，讓別人確認是你本人。',
+	explore_tile_move: '搬移而不失去追蹤者',
+	explore_tile_move_sub: '把舊帳號重新導向到這裡，保住你的追蹤者。'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -185,5 +235,6 @@ export default {
 	...notifications,
 	...notificationsNew,
 	...communities,
-	...admin
+	...admin,
+	...explore
 };

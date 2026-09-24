@@ -7,6 +7,8 @@
 	import { applyTheme } from '$lib/themes';
 	import Topbar from '$lib/components/Topbar.svelte';
 	import Menubar from '$lib/components/Menubar.svelte';
+	import { getDetectedSNS } from '$lib/api';
+	import { discoveryTabSupport } from '$lib/api/discovery';
 
 	let { children } = $props();
 
@@ -41,11 +43,22 @@
 		{ label: 'More', href: '/lists', title: 'All lists' },
 	]);
 
+	// Explore tabs (issue #49): Discover · Hot · Tags · People · Links.
+	// Grey-not-hide: unsupported subtabs stay visible but disabled
+	// (Menubar renders `disabled` as opacity-40). hot/links are always
+	// enabled, probe fails soft into client-side synthesis.
+	const exploreSupport = $derived.by(() => {
+		// Touch the store so the derived re-runs once auth hydrates on the
+		// client (getDetectedSNS() itself reads localStorage non-reactively).
+		void $auth.mastodonServerUri;
+		return discoveryTabSupport(getDetectedSNS());
+	});
 	const exploreTabs = $derived([
 		{ label: 'Discover', href: '/explore', title: 'Explore/discover (GET /api/v1/trends)' },
-		{ label: 'Tags', href: '/explore/tags', title: 'Trending tags' },
-		{ label: 'People', href: '/explore/suggestions', title: 'Suggested people' },
-		{ label: 'Lists', href: '/explore/links', title: 'Trending links' },
+		{ label: 'Hot', href: '/explore/hot', title: "What's Hot, ranked client-side", disabled: !exploreSupport.hot },
+		{ label: 'Tags', href: '/explore/tags', title: 'Trending tags', disabled: !exploreSupport.tags },
+		{ label: 'People', href: '/explore/suggestions', title: 'Suggested people', disabled: !exploreSupport.people },
+		{ label: 'Links', href: '/explore/links', title: 'Trending links', disabled: !exploreSupport.links },
 	]);
 
 	const isHome = $derived(path === '/' || path.startsWith('/lists') || path.startsWith('/local') || path.startsWith('/public'));
@@ -53,15 +66,31 @@
 
 	const menubarTabs = $derived(isExplore ? exploreTabs : homeTabs);
 	const menubarActive = $derived(
-		isExplore ? '/explore' :
-		path.startsWith('/local') ? '/local' :
-		path.startsWith('/public/remote') ? '/public/remote' :
-		path.startsWith('/public') ? '/public' :
-		path.startsWith('/lists/family') ? '/lists/family' :
-		path.startsWith('/lists/friends') ? '/lists/friends' :
-		path.startsWith('/lists/roomies') ? '/lists/roomies' :
-		path.startsWith('/lists') ? '/lists' :
-		'/'
+		isExplore
+			? path.startsWith('/explore/hot')
+				? '/explore/hot'
+				: path.startsWith('/explore/tags')
+					? '/explore/tags'
+					: path.startsWith('/explore/suggestions')
+						? '/explore/suggestions'
+						: path.startsWith('/explore/links')
+							? '/explore/links'
+							: '/explore'
+			: path.startsWith('/local')
+				? '/local'
+				: path.startsWith('/public/remote')
+					? '/public/remote'
+					: path.startsWith('/public')
+						? '/public'
+						: path.startsWith('/lists/family')
+							? '/lists/family'
+							: path.startsWith('/lists/friends')
+								? '/lists/friends'
+								: path.startsWith('/lists/roomies')
+									? '/lists/roomies'
+									: path.startsWith('/lists')
+										? '/lists'
+										: '/'
 	);
 </script>
 

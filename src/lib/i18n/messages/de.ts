@@ -207,6 +207,61 @@ const listsMotion: Record<string, string> = {
 	lists_picker_create_btn: 'Erstellen'
 };
 
+// Explore / What's Hot (issue #49).
+const explore: Record<string, string> = {
+	explore_title: 'Entdecken',
+	explore_sign_in: 'Melde dich an, um das Fediverse zu erkunden.',
+	explore_loading: 'Entdeckung wird geladen…',
+	explore_empty: 'Hier gibt es noch nichts zu sehen.',
+	explore_hot_title: 'Was gerade heiß ist',
+	explore_hot_sub:
+		'Beliebte Beiträge, direkt auf deinem Gerät gerankt, Interaktion, Unterhaltung, Aktualität und ein Diversitätsschritt, damit nicht immer dieselben Stimmen oben stehen.',
+	explore_hot_loading: 'Wir suchen gerade nach Hit-Beiträgen…',
+	explore_hot_empty: 'Zurzeit keine heißen Beiträge.',
+	explore_hot_source_server: 'Gerankt aus den Trending-Posts dieses Servers.',
+	explore_hot_source_synth:
+		'Dieser Server hat keinen Trending-Posts-Endpunkt, heiße Beiträge wurden aus den öffentlichen Zeitleisten zusammengestellt.',
+	explore_tags_title: 'Trending-Tags',
+	explore_tags_sub: 'Worüber die Leute sprechen, mit den Nutzungen der letzten 7 Tage.',
+	explore_tags_loading: 'Trending-Tags werden geladen…',
+	explore_tags_empty: 'Auf diesem Server gibt es keine Trending-Tags.',
+	explore_tags_select_hint: 'Wähle ein Tag, um seine Zeitleiste zu sehen.',
+	explore_tags_history_empty: 'Noch keine Historie',
+	explore_tags_uses: '{count} Nutzung | {count} Nutzungen',
+	explore_tag_timeline_loading: 'Tag-Zeitleiste wird geladen…',
+	explore_tag_timeline_empty: 'Noch keine Beiträge mit diesem Tag.',
+	explore_people_title: 'Personen',
+	explore_people_sub: 'Konten, denen du vielleicht folgen möchtest.',
+	explore_people_loading: 'Personen werden geladen…',
+	explore_people_empty: 'Zurzeit keine Vorschläge.',
+	explore_people_source_suggestions: 'Vorschläge von diesem Server.',
+	explore_people_source_directory:
+		'Vorschläge sind hier nicht verfügbar, stattdessen das Profil-Verzeichnis.',
+	explore_people_you_know: '{count} Person, die du kennst | {count} Personen, die du kennst',
+	explore_groups_title: 'Vorgeschlagene Gruppen',
+	explore_groups_sub: 'Gruppen von deinen Anbietern, mach bei den Gesprächen mit.',
+	explore_groups_empty:
+		'Noch keine Gruppen-Vorschläge. Füge Gruppen-Anbieter in den Einstellungen hinzu.',
+	explore_groups_open_settings: 'Einstellungen öffnen',
+	explore_links_title: 'Trending-Links',
+	explore_links_sub: 'Geschichten, die im Fediverse geteilt werden.',
+	explore_links_loading: 'Trending-Links werden geladen…',
+	explore_links_empty: 'Zurzeit keine Trending-Links.',
+	explore_links_source_server: 'Aus den Trending-Links dieses Servers.',
+	explore_links_source_synth:
+		'Dieser Server hat keinen Trending-Links-Endpunkt, Links wurden aus öffentlichen Beiträgen zusammengefasst.',
+	explore_links_shares: '{count} Mal geteilt',
+	explore_trending: 'Im Trend',
+	explore_see_all: 'Alle ansehen',
+	explore_tile_discover: 'Entdecke das Fediverse',
+	explore_tile_discover_sub: 'Sieh, worüber die Leute gerade sprechen.',
+	explore_tile_verify: 'Verifiziere deine Identität',
+	explore_tile_verify_sub:
+		'Füge Profilfelder hinzu, damit andere wissen, dass es wirklich du bist.',
+	explore_tile_move: 'Umziehen, ohne Follower zu verlieren',
+	explore_tile_move_sub: 'Leite dein altes Konto hierher um und behalte deine Follower.'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -219,5 +274,6 @@ export default {
 	...notificationsNew,
 	...communities,
 	...admin,
-	...listsMotion
+	...listsMotion,
+	...explore
 };

@@ -406,6 +406,59 @@ const adminNew: Record<string, string> = {
 	admin_relogin: 'Log out and log in again'
 };
 
+/* Explore / What's Hot (issue #49). */
+const exploreNew: Record<string, string> = {
+	explore_title: 'Explore',
+	explore_sign_in: 'Sign in to explore the Fediverse.',
+	explore_loading: 'Loading discovery…',
+	explore_empty: 'Nothing to show here yet.',
+	explore_hot_title: "What's Hot",
+	explore_hot_sub:
+		'Popular posts, ranked right here on your device, engagement, conversation, recency, and a diversity pass so the same voices do not dominate.',
+	explore_hot_loading: 'Finding what is hot…',
+	explore_hot_empty: 'No hot posts to show right now.',
+	explore_hot_source_server: "Ranked from this server's trending posts.",
+	explore_hot_source_synth:
+		'This server has no trending-posts endpoint, hot posts were synthesized from the public timelines.',
+	explore_tags_title: 'Trending tags',
+	explore_tags_sub: 'What people are talking about, with the last 7 days of use.',
+	explore_tags_loading: 'Loading trending tags…',
+	explore_tags_empty: 'No trending tags on this server.',
+	explore_tags_select_hint: 'Pick a tag to see its timeline.',
+	explore_tags_history_empty: 'No history yet',
+	explore_tags_uses: '{count} use | {count} uses',
+	explore_tag_timeline_loading: 'Loading the tag timeline…',
+	explore_tag_timeline_empty: 'No posts with this tag yet.',
+	explore_people_title: 'People',
+	explore_people_sub: 'Accounts you might want to follow.',
+	explore_people_loading: 'Loading people…',
+	explore_people_empty: 'No suggestions right now.',
+	explore_people_source_suggestions: 'Suggestions from this server.',
+	explore_people_source_directory:
+		'Suggestions are unavailable here, showing the profile directory instead.',
+	explore_people_you_know: '{count} person you know | {count} people you know',
+	explore_groups_title: 'Suggested groups',
+	explore_groups_sub: 'Groups from your providers, join the conversation.',
+	explore_groups_empty: 'No group suggestions yet. Add group providers in Settings.',
+	explore_groups_open_settings: 'Open Settings',
+	explore_links_title: 'Trending links',
+	explore_links_sub: 'Stories people are sharing across the Fediverse.',
+	explore_links_loading: 'Loading trending links…',
+	explore_links_empty: 'No trending links to show right now.',
+	explore_links_source_server: "From this server's trending links.",
+	explore_links_source_synth:
+		'This server has no trending-links endpoint, links were aggregated from public posts.',
+	explore_links_shares: '{count} share | {count} shares',
+	explore_trending: 'Trending',
+	explore_see_all: 'See all',
+	explore_tile_discover: 'Discover the Fediverse',
+	explore_tile_discover_sub: 'See what people are talking about right now.',
+	explore_tile_verify: 'Verify your identity',
+	explore_tile_verify_sub: 'Add profile fields so others know it is really you.',
+	explore_tile_move: 'Move without losing followers',
+	explore_tile_move_sub: 'Redirect your old account here and keep your followers.'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -426,5 +479,6 @@ export default {
 	...circlesNew,
 	...profileNew,
 	...communitiesNew,
-	...adminNew
+	...adminNew,
+	...exploreNew
 };

@@ -1,0 +1,330 @@
+<script lang="ts">
+	import { browser } from '$app/environment';
+	import type { Entity } from 'megalodon';
+	import { APP_NAME } from '$lib/constants';
+	import { auth } from '$lib/stores/auth';
+	import { getTrendingTags, getTagDetail, getTagTimeline } from '$lib/api/discovery';
+	import StatusCard from '$lib/components/StatusCard.svelte';
+	import HistorySparkline from '$lib/components/HistorySparkline.svelte';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
+
+	/**
+	 * Trending tags (/explore/tags), issue #49.
+	 *
+	 * Two-pane explorer (2013 the old network style): the left rail lists trending
+	 * tags with a 7-day usage sparkline and total uses; picking one loads its
+	 * detail (`GET /api/v1/tags/:id`, `history[]`) and timeline
+	 * (`GET /api/v1/timelines/tag/:tag`) on the right. All calls fail soft
+	 * GTS answers `[]` stubs / NotImplementedError and we render empty states.
+	 */
+	const isAuthenticated = $derived(Boolean($auth.accessToken));
+
+	let tags = $state<Entity.Tag[]>([]);
+	let tagsLoading = $state(false);
+	let tagsError = $state<string | null>(null);
+
+	let selected = $state<string | null>(null);
+	let detail = $state<Entity.Tag | null>(null);
+	let timeline = $state<Entity.Status[]>([]);
+	let timelineLoading = $state(false);
+
+	/** Total uses over the history window (0 when the server sent no history). */
+	function totalUses(tag: Entity.Tag | null): number {
+		if (!tag?.history?.length) return 0;
+		return tag.history.reduce((sum, h) => sum + (Number.isFinite(h.uses) ? h.uses : 0), 0);
+	}
+
+	/** Day-asc history for the sparkline (Mastodon sends newest-first). */
+	function historyFor(tag: Entity.Tag | null): Entity.History[] {
+		return [...(tag?.history ?? [])].sort((a, b) => String(a.day).localeCompare(String(b.day)));
+	}
+
+	$effect(() => {
+		if (!browser || !isAuthenticated) return;
+		let cancelled = false;
+		tagsLoading = true;
+		tagsError = null;
+
+		getTrendingTags(20)
+			.then((list) => {
+				if (cancelled) return;
+				tags = list;
+				if (list.length > 0 && selected === null) void selectTag(list[0].name);
+			})
+			.catch((err: unknown) => {
+				if (cancelled) return;
+				tagsError = err instanceof Error ? err.message : String(err);
+			})
+			.finally(() => {
+				if (!cancelled) tagsLoading = false;
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	/** Select a tag: fetch detail + timeline in parallel, fail soft. */
+	async function selectTag(name: string): Promise<void> {
+		selected = name;
+		timelineLoading = true;
+		const clean = name.replace(/^#/, '');
+		try {
+			const [tagDetail, statuses] = await Promise.all([
+				getTagDetail(clean),
+				getTagTimeline(clean, 40)
+			]);
+			if (selected !== clean && selected !== name) return; // user moved on
+			detail = tagDetail;
+			timeline = statuses;
+		} catch {
+			if (selected === clean || selected === name) {
+				detail = null;
+				timeline = [];
+			}
+		} finally {
+			if (selected === clean || selected === name) timelineLoading = false;
+		}
+	}
+</script>
+
+<svelte:head>
+	<title>{$t(I18nTags.explore.tags_title)}, {APP_NAME}</title>
+</svelte:head>
+
+<main class="tags-page">
+	{#if !isAuthenticated}
+		<p class="status-hint">{$t(I18nTags.explore.sign_in)}</p>
+	{:else}
+		<header class="page-header">
+			<span class="page-eyebrow primary-text-color">{$t(I18nTags.explore.title)}</span>
+			<h1 class="page-title">{$t(I18nTags.explore.tags_title)}</h1>
+			<p class="page-sub secondary-read-text-color">{$t(I18nTags.explore.tags_sub)}</p>
+		</header>
+
+		<div class="two-pane">
+			<!-- Left rail: trending tag list -->
+			<aside class="pane list-pane dialog-theme-bg-color" aria-label={$t(I18nTags.explore.tags_title)}>
+				{#if tagsLoading}
+					<p class="status-hint">{$t(I18nTags.explore.tags_loading)}</p>
+				{:else if tagsError}
+					<p class="status-hint error">{tagsError}</p>
+				{:else if tags.length === 0}
+					<p class="status-hint">{$t(I18nTags.explore.tags_empty)}</p>
+				{:else}
+					<ul class="tag-list">
+						{#each tags as tag (tag.name)}
+							<li>
+								<button
+									class="tag-row"
+									class:active={selected === tag.name}
+									type="button"
+									onclick={() => void selectTag(tag.name)}
+									aria-current={selected === tag.name ? 'true' : undefined}
+								>
+									<span class="tag-name primary-read-text-color">#{tag.name}</span>
+									<span class="tag-meta">
+										<span class="tag-uses secondary-read-text-color">
+											{$t(I18nTags.explore.tags_uses, { count: totalUses(tag) })}
+										</span>
+										<HistorySparkline history={historyFor(tag)} />
+									</span>
+									<span class="material-symbols-outlined tag-arrow secondary-read-text-color" aria-hidden="true">
+										chevron_right
+									</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</aside>
+
+			<!-- Right pane: tag detail + timeline -->
+			<section class="pane detail-pane">
+				{#if selected === null}
+					<p class="status-hint">{$t(I18nTags.explore.tags_select_hint)}</p>
+				{:else}
+					<header class="tag-detail dialog-theme-bg-color">
+						<h2 class="tag-detail-title">#{selected}</h2>
+						<div class="tag-detail-meta">
+							{#if detail}
+								<HistorySparkline history={historyFor(detail)} />
+								<span class="tag-uses secondary-read-text-color">
+									{$t(I18nTags.explore.tags_uses, { count: totalUses(detail) })}
+								</span>
+								{#if !detail.history || detail.history.length === 0}
+									<span class="history-empty secondary-read-text-color">
+										{$t(I18nTags.explore.tags_history_empty)}
+									</span>
+								{/if}
+							{:else if !timelineLoading}
+								<span class="history-empty secondary-read-text-color">
+									{$t(I18nTags.explore.tags_history_empty)}
+								</span>
+							{/if}
+						</div>
+					</header>
+
+					{#if timelineLoading}
+						<p class="status-hint">{$t(I18nTags.explore.tag_timeline_loading)}</p>
+					{:else if timeline.length === 0}
+						<p class="status-hint">{$t(I18nTags.explore.tag_timeline_empty)}</p>
+					{:else}
+						<div class="tag-statuses">
+							{#each timeline as status (status.id)}
+								<div class="tag-status">
+									<StatusCard {status} />
+								</div>
+							{/each}
+						</div>
+					{/if}
+				{/if}
+			</section>
+		</div>
+	{/if}
+</main>
+
+<style>
+	.tags-page {
+		padding-top: 8px;
+	}
+
+	.page-header {
+		margin-bottom: 16px;
+		max-width: 720px;
+	}
+	.page-eyebrow {
+		display: block;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		margin-bottom: 4px;
+	}
+	.page-title {
+		margin: 0;
+		font-size: 28px;
+		font-weight: 700;
+		color: var(--text);
+	}
+	.page-sub {
+		margin: 4px 0 0;
+		font-size: 14px;
+	}
+
+	.status-hint {
+		color: var(--secondary-text);
+	}
+	.status-hint.error {
+		color: var(--error);
+	}
+
+	.two-pane {
+		display: grid;
+		grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+		gap: 20px;
+		align-items: start;
+	}
+	@media (max-width: 720px) {
+		.two-pane {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	.pane {
+		border: 1px solid var(--border-color, #e5e5e5);
+		border-radius: 2px;
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+	}
+	.list-pane {
+		padding: 8px 0;
+		position: sticky;
+		top: 124px; /* below Topbar + Menubar */
+		max-height: calc(100vh - 148px);
+		overflow-y: auto;
+	}
+	.detail-pane {
+		border: none;
+		box-shadow: none;
+		background: none;
+		padding: 0;
+	}
+
+	.tag-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.tag-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		padding: 10px 14px;
+		border: none;
+		background: none;
+		cursor: pointer;
+		text-align: left;
+		font-family: var(--font-family);
+		transition: background 0.16s;
+	}
+	.tag-row:hover {
+		background: color-mix(in srgb, var(--text) 5%, transparent);
+	}
+	.tag-row.active {
+		background: color-mix(in srgb, var(--link, #1a73e8) 8%, transparent);
+	}
+	.tag-name {
+		font-size: 14px;
+		font-weight: 700;
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.tag-meta {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		flex-shrink: 0;
+	}
+	.tag-uses {
+		font-size: 11px;
+	}
+	.tag-arrow {
+		font-size: 18px;
+		flex-shrink: 0;
+	}
+
+	.tag-detail {
+		border: 1px solid var(--border-color, #e5e5e5);
+		border-radius: 2px;
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+		padding: 14px 16px;
+		margin-bottom: 16px;
+	}
+	.tag-detail-title {
+		margin: 0;
+		font-size: 20px;
+		font-weight: 700;
+		color: var(--text);
+	}
+	.tag-detail-meta {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 6px;
+	}
+	.history-empty {
+		font-size: 12px;
+	}
+
+	.tag-statuses {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		max-width: 530px;
+	}
+</style>

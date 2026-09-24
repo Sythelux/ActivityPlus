@@ -180,6 +180,56 @@ const admin: Record<string, string> = {
 	admin_locked_hint: 'When locked, follow requests need your approval.'
 };
 
+// Explore / What's Hot (issue #49).
+const explore: Record<string, string> = {
+	explore_title: '探索',
+	explore_sign_in: '登录后即可探索联邦宇宙。',
+	explore_loading: '正在加载发现内容…',
+	explore_empty: '这里暂时没有内容。',
+	explore_hot_title: '热门',
+	explore_hot_sub:
+		'在你的设备上为热门帖子排名, 综合互动、讨论、时效，并做多样性处理，避免同样的声音霸榜。',
+	explore_hot_loading: '正在寻找热门内容…',
+	explore_hot_empty: '暂时没有热门帖子。',
+	explore_hot_source_server: '根据本服务器的热门帖子排名。',
+	explore_hot_source_synth: '本服务器没有热门帖子接口, 已从公开时间线合成热门内容。',
+	explore_tags_title: '热门标签',
+	explore_tags_sub: '大家正在讨论的话题，含最近 7 天的使用量。',
+	explore_tags_loading: '正在加载热门标签…',
+	explore_tags_empty: '本服务器没有热门标签。',
+	explore_tags_select_hint: '选择一个标签查看它的时间线。',
+	explore_tags_history_empty: '暂无历史数据',
+	explore_tags_uses: '{count} 次使用 | {count} 次使用',
+	explore_tag_timeline_loading: '正在加载标签时间线…',
+	explore_tag_timeline_empty: '还没有带此标签的帖子。',
+	explore_people_title: '人物',
+	explore_people_sub: '你可能想关注的账号。',
+	explore_people_loading: '正在加载推荐人物…',
+	explore_people_empty: '暂时没有推荐。',
+	explore_people_source_suggestions: '来自本服务器的推荐。',
+	explore_people_source_directory: '此处无法获取推荐, 改为显示个人资料目录。',
+	explore_people_you_know: '你认识 {count} 个人 | 你认识 {count} 个人',
+	explore_groups_title: '推荐群组',
+	explore_groups_sub: '来自你的提供方的群组, 一起参与讨论。',
+	explore_groups_empty: '暂无群组推荐。请在设置中添加群组提供方。',
+	explore_groups_open_settings: '打开设置',
+	explore_links_title: '热门链接',
+	explore_links_sub: '联邦宇宙中正在被分享的内容。',
+	explore_links_loading: '正在加载热门链接…',
+	explore_links_empty: '暂时没有热门链接。',
+	explore_links_source_server: '来自本服务器的热门链接。',
+	explore_links_source_synth: '本服务器没有热门链接接口, 已从公开帖子中聚合。',
+	explore_links_shares: '{count} 次分享 | {count} 次分享',
+	explore_trending: '趋势',
+	explore_see_all: '查看全部',
+	explore_tile_discover: '探索联邦宇宙',
+	explore_tile_discover_sub: '看看大家正在讨论什么。',
+	explore_tile_verify: '验证你的身份',
+	explore_tile_verify_sub: '添加资料字段，让别人确认是你本人。',
+	explore_tile_move: '迁移而不失去关注者',
+	explore_tile_move_sub: '把旧账号重定向到这里，保住你的关注者。'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -191,5 +241,6 @@ export default {
 	...notifications,
 	...notificationsNew,
 	...communities,
-	...admin
+	...admin,
+	...explore
 };

@@ -334,6 +334,64 @@ export const I18nTags = {
 		open_settings: 'groups_open_settings'
 	},
 
+	explore: {
+		title: 'explore_title',
+		sign_in: 'explore_sign_in',
+		loading: 'explore_loading',
+		empty: 'explore_empty',
+
+		// What's Hot (/explore/hot)
+		hot_title: 'explore_hot_title',
+		hot_sub: 'explore_hot_sub',
+		hot_loading: 'explore_hot_loading',
+		hot_empty: 'explore_hot_empty',
+		hot_source_server: 'explore_hot_source_server',
+		hot_source_synth: 'explore_hot_source_synth',
+
+		// Trending tags (/explore/tags)
+		tags_title: 'explore_tags_title',
+		tags_sub: 'explore_tags_sub',
+		tags_loading: 'explore_tags_loading',
+		tags_empty: 'explore_tags_empty',
+		tags_select_hint: 'explore_tags_select_hint',
+		tags_history_empty: 'explore_tags_history_empty',
+		tags_uses: 'explore_tags_uses',
+		tag_timeline_loading: 'explore_tag_timeline_loading',
+		tag_timeline_empty: 'explore_tag_timeline_empty',
+
+		// People + groups (/explore/suggestions)
+		people_title: 'explore_people_title',
+		people_sub: 'explore_people_sub',
+		people_loading: 'explore_people_loading',
+		people_empty: 'explore_people_empty',
+		people_source_suggestions: 'explore_people_source_suggestions',
+		people_source_directory: 'explore_people_source_directory',
+		people_you_know: 'explore_people_you_know',
+		groups_title: 'explore_groups_title',
+		groups_sub: 'explore_groups_sub',
+		groups_empty: 'explore_groups_empty',
+		groups_open_settings: 'explore_groups_open_settings',
+
+		// Trending links (/explore/links)
+		links_title: 'explore_links_title',
+		links_sub: 'explore_links_sub',
+		links_loading: 'explore_links_loading',
+		links_empty: 'explore_links_empty',
+		links_source_server: 'explore_links_source_server',
+		links_source_synth: 'explore_links_source_synth',
+		links_shares: 'explore_links_shares',
+
+		// Discover widgets (/explore)
+		trending: 'explore_trending',
+		see_all: 'explore_see_all',
+		tile_discover: 'explore_tile_discover',
+		tile_discover_sub: 'explore_tile_discover_sub',
+		tile_verify: 'explore_tile_verify',
+		tile_verify_sub: 'explore_tile_verify_sub',
+		tile_move: 'explore_tile_move',
+		tile_move_sub: 'explore_tile_move_sub'
+	},
+
 	profile: {
 		posts: 'profile_posts',
 		replies: 'profile_replies',

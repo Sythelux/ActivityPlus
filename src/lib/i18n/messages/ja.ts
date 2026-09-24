@@ -186,6 +186,59 @@ const admin: Record<string, string> = {
 	admin_locked_hint: 'When locked, follow requests need your approval.'
 };
 
+// Explore / What's Hot (issue #49).
+const explore: Record<string, string> = {
+	explore_title: '探索',
+	explore_sign_in: 'サインインしてフェディバースを探索しましょう。',
+	explore_loading: '探索情報を読み込んでいます…',
+	explore_empty: 'まだ表示できるものはありません。',
+	explore_hot_title: '急上昇',
+	explore_hot_sub:
+		'人気の投稿をこの端末でランキング, エンゲージメント・会話・鮮度に加え、同じ声ばかり上がらないよう多様性も加味します。',
+	explore_hot_loading: '急上昇コンテンツを探しています…',
+	explore_hot_empty: '現在表示できる急上昇投稿はありません。',
+	explore_hot_source_server: 'このサーバーの急上昇投稿からランキング。',
+	explore_hot_source_synth:
+		'このサーバーには急上昇投稿 API がありません, 公開タイムラインからまとめました。',
+	explore_tags_title: '急上昇ハッシュタグ',
+	explore_tags_sub: '話題のタグと、直近7日間の使用数。',
+	explore_tags_loading: '急上昇タグを読み込んでいます…',
+	explore_tags_empty: 'このサーバーに急上昇タグはありません。',
+	explore_tags_select_hint: 'タグを選ぶとタイムラインを表示します。',
+	explore_tags_history_empty: '履歴はまだありません',
+	explore_tags_uses: '{count} 回使用 | {count} 回使用',
+	explore_tag_timeline_loading: 'タグのタイムラインを読み込んでいます…',
+	explore_tag_timeline_empty: 'このタグの投稿はまだありません。',
+	explore_people_title: 'おすすめの人',
+	explore_people_sub: 'フォローしてもよさそうなアカウント。',
+	explore_people_loading: '読み込んでいます…',
+	explore_people_empty: '現在おすすめはありません。',
+	explore_people_source_suggestions: 'このサーバーからのおすすめ。',
+	explore_people_source_directory:
+		'おすすめは利用できません, 代わりにプロフィール一覧を表示しています。',
+	explore_people_you_know: '{count} 人を知っています | {count} 人を知っています',
+	explore_groups_title: 'おすすめグループ',
+	explore_groups_sub: 'プロバイダー経由のグループ, 会話に参加しましょう。',
+	explore_groups_empty: 'グループのおすすめはまだありません。設定でグループプロバイダーを追加してください。',
+	explore_groups_open_settings: '設定を開く',
+	explore_links_title: '急上昇リンク',
+	explore_links_sub: 'フェディバース全体で共有されている話題。',
+	explore_links_loading: '急上昇リンクを読み込んでいます…',
+	explore_links_empty: '現在表示できる急上昇リンクはありません。',
+	explore_links_source_server: 'このサーバーの急上昇リンクから。',
+	explore_links_source_synth:
+		'このサーバーには急上昇リンク API がありません, 公開投稿から集計しました。',
+	explore_links_shares: '{count} 回共有 | {count} 回共有',
+	explore_trending: '急上昇',
+	explore_see_all: 'すべて見る',
+	explore_tile_discover: 'フェディバースを探索',
+	explore_tile_discover_sub: '今の話題をチェックしよう。',
+	explore_tile_verify: '本人確認をする',
+	explore_tile_verify_sub: 'プロフィールフィールドを追加して、自分であると伝えよう。',
+	explore_tile_move: 'フォロワーを失わずに移行',
+	explore_tile_move_sub: '旧アカウントをここへリダイレクトして、フォロワーを守住。'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -197,5 +250,6 @@ export default {
 	...notifications,
 	...notificationsNew,
 	...communities,
-	...admin
+	...admin,
+	...explore
 };
