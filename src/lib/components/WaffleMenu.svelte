@@ -86,11 +86,11 @@
 			<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
 				<span class="material-symbols-outlined waffle-icon waffle-blue-light">photo</span>
 				<span class="waffle-label">Photos</span>
-			</a>
+			</span>
 			<a href="/explore/hot" class="waffle-item">
 				<span class="material-symbols-outlined waffle-icon waffle-orange">local_fire_department</span>
 				<span class="waffle-label">What's Hot</span>
-			</span>
+			</a>
 			<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
 				<span class="material-symbols-outlined waffle-icon waffle-green">videocam</span>
 				<span class="waffle-label">Gatherings</span>

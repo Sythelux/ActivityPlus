@@ -140,6 +140,22 @@
 	const isGroups = $derived(path.startsWith('/groups'));
 
 	const menubarTabs = $derived(isExplore ? exploreTabs : isGroups ? groupsTabs : homeTabs);
+
+	/** Longest tab href the current path matches (exact or as a subpath). */
+	function activeHrefFor(tabs: TabItem[], pathname: string): string {
+		let best = '';
+		for (const tab of tabs) {
+			if (tab.href === '/') {
+				if (pathname === '/') return '/';
+				continue;
+			}
+			if (pathname === tab.href || pathname.startsWith(tab.href + '/')) {
+				if (tab.href.length > best.length) best = tab.href;
+			}
+		}
+		return best;
+	}
+
 	const menubarActive = $derived(activeHrefFor(menubarTabs, path));
 </script>
 
