@@ -27,7 +27,8 @@
 
 	let links = $state<TrendingLink[]>([]);
 	let source = $state<DiscoverySource | null>(null);
-	let loading = $state(false);
+	// Start as loading so first paint never flashes the empty state (see Hot).
+	let loading = $state(true);
 	let error = $state<string | null>(null);
 	let rateLimited = $state(false);
 

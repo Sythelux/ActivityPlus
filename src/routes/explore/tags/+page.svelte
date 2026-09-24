@@ -24,7 +24,8 @@
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
 	let tags = $state<Entity.Tag[]>([]);
-	let tagsLoading = $state(false);
+	// Start as loading so first paint never flashes the empty list (see Hot).
+	let tagsLoading = $state(true);
 	let tagsError = $state<string | null>(null);
 	let rateLimited = $state(false);
 

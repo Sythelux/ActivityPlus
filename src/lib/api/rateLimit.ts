@@ -33,6 +33,14 @@ const STORAGE_PREFIX = 'activityplus.discoveryCooldown.v1';
  */
 export const discoveryCooldown = writable<number | null>(null);
 
+/**
+ * Server the in-memory `discoveryCooldown` slot belongs to (`''` when the
+ * slot is null). Persistence is per-server in `localStorage`, but the store
+ * is a single slot mirroring one server's pause, so `isDiscoveryPaused`
+ * must only honour/clear it for that server, never for another host.
+ */
+let memoryServer = '';
+
 interface CooldownEntry {
 	server: string;
 	until: number;
@@ -83,6 +91,7 @@ function armExpiry(server: string, until: number): void {
 			const entry = readEntry(server);
 			if (entry && Date.now() >= entry.until) clearEntry(server);
 			if (get(discoveryCooldown) !== null && normalizeServer() === server) {
+				memoryServer = '';
 				discoveryCooldown.set(null);
 			}
 		},
@@ -96,17 +105,38 @@ export function isDiscoveryPaused(server?: string): boolean {
 	const key = normalizeServer(server);
 	const entry = readEntry(key);
 	if (!entry) {
-		if (get(discoveryCooldown) !== null && (!server || normalizeServer() === key)) {
-			discoveryCooldown.set(null);
+		// No storage entry: never paused for this server, persistence failed
+		// (quota / private mode) and only the in-memory signal remains, or the
+		// entry was already cleared. Honour a still-future in-memory signal
+		// for this server, otherwise a failed `setItem` turns the cooldown
+		// into a no-op and the next check resumes hammering a 429-ing server.
+		// Clear only once the in-memory deadline has passed.
+		if (memoryServer !== '' && memoryServer === key) {
+			const memory = get(discoveryCooldown);
+			if (memory !== null && Date.now() < memory) return true;
+			memoryServer = '';
+			if (memory !== null) discoveryCooldown.set(null);
 		}
 		return false;
 	}
 	if (Date.now() >= entry.until) {
 		clearEntry(key);
-		if (!server || normalizeServer() === key) discoveryCooldown.set(null);
+		if (!server || normalizeServer() === key) {
+			memoryServer = '';
+			discoveryCooldown.set(null);
+		}
 		return false;
 	}
-	if (get(discoveryCooldown) !== entry.until) discoveryCooldown.set(entry.until);
+	// Sync the single-slot signal, but only for the active server: it is the
+	// UI-facing mirror, and clobbering it with another host's pause would make
+	// this check drop the active server's own cooldown.
+	if (
+		get(discoveryCooldown) !== entry.until &&
+		(!server || normalizeServer() === key)
+	) {
+		memoryServer = key;
+		discoveryCooldown.set(entry.until);
+	}
 	return true;
 }
 
@@ -121,9 +151,16 @@ export function noteRateLimited(retryAfterMs?: number, server?: string): void {
 	const base = Number.isFinite(retryAfterMs) && (retryAfterMs ?? 0) > 0 ? retryAfterMs! : DEFAULT_COOLDOWN_MS;
 	const until = Date.now() + Math.min(base, MAX_COOLDOWN_MS);
 	const existing = readEntry(key);
-	// Never shorten an active pause (parallel 429s racing with different Retry-Afters).
-	if (existing && existing.until > until) {
-		if (normalizeServer() === key) discoveryCooldown.set(existing.until);
+	// Never shorten an active pause (parallel 429s racing with different
+	// Retry-Afters). When persistence failed only the in-memory signal
+	// remains, it counts as the active pause too.
+	const memoryUntil = memoryServer === key ? get(discoveryCooldown) : null;
+	const currentUntil = Math.max(existing?.until ?? 0, memoryUntil ?? 0);
+	if (currentUntil > until) {
+		if (normalizeServer() === key) {
+			memoryServer = key;
+			if (get(discoveryCooldown) !== currentUntil) discoveryCooldown.set(currentUntil);
+		}
 		return;
 	}
 	const entry: CooldownEntry = { server: key, until };
@@ -134,6 +171,7 @@ export function noteRateLimited(retryAfterMs?: number, server?: string): void {
 	}
 	resetFailures();
 	if (normalizeServer() === key) {
+		memoryServer = key;
 		discoveryCooldown.set(until);
 		armExpiry(key, until);
 	}
@@ -145,7 +183,10 @@ export function clearDiscoveryCooldown(server?: string): void {
 	if (!key) return;
 	clearEntry(key);
 	resetFailures();
-	if (!server || normalizeServer() === key) discoveryCooldown.set(null);
+	if (!server || normalizeServer() === key || memoryServer === key) {
+		memoryServer = '';
+		discoveryCooldown.set(null);
+	}
 }
 
 // --- consecutive-failure streak (5xx / network) ---

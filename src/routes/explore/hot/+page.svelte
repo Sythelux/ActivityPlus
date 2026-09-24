@@ -27,7 +27,9 @@
 
 	let statuses = $state<Entity.Status[]>([]);
 	let source = $state<DiscoverySource | null>(null);
-	let loading = $state(false);
+	// Start as loading: the `$effect` below resolves cache/rate-limit/network
+	// after first paint, starting at `false` flashed the empty state first.
+	let loading = $state(true);
 	let error = $state<string | null>(null);
 	// Bail-out signal: the server rate-limited us (or we're still cooling down).
 	let rateLimited = $state(false);

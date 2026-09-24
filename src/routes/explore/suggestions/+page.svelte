@@ -26,7 +26,8 @@
 
 	let accounts = $state<PeopleResult['accounts']>([]);
 	let peopleSource = $state<PeopleResult['source'] | null>(null);
-	let peopleLoading = $state(false);
+	// Start as loading so first paint never flashes the empty state (see Hot).
+	let peopleLoading = $state(true);
 	let peopleError = $state<string | null>(null);
 	let rateLimited = $state(false);
 
