@@ -183,19 +183,30 @@ function cacheKey(server: string): string {
 	return `${HOT_CACHE_PREFIX}:${server.replace(/\/+$/, '')}`;
 }
 
-/** Read the ranked Hot stream for `server` when younger than the TTL; else null. */
-export function readHotCache(server: string): Entity.Status[] | null {
+/**
+ * Read the ranked Hot stream for `server` when younger than the TTL; else null.
+ *
+ * `allowStale` returns an expired entry instead of dropping it, used by the
+ * rate-limit bail-out path so a throttled server still shows *something*
+ * rather than an empty state (issue #49: "show what we got").
+ */
+export function readHotCache(
+	server: string,
+	opts?: { allowStale?: boolean }
+): Entity.Status[] | null {
 	if (typeof localStorage === 'undefined' || !server) return null;
 	try {
 		const raw = localStorage.getItem(cacheKey(server));
 		if (!raw) return null;
 		const entry = JSON.parse(raw) as HotCacheEntry;
 		if (entry.server !== server.replace(/\/+$/, '')) return null;
+		if (!Array.isArray(entry.statuses)) return null;
 		if (Date.now() - entry.ts > HOT_CACHE_TTL_MS) {
+			if (opts?.allowStale) return entry.statuses;
 			localStorage.removeItem(cacheKey(server));
 			return null;
 		}
-		return Array.isArray(entry.statuses) ? entry.statuses : null;
+		return entry.statuses;
 	} catch {
 		return null;
 	}

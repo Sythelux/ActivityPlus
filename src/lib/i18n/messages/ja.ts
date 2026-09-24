@@ -236,7 +236,11 @@ const explore: Record<string, string> = {
 	explore_tile_verify: '本人確認をする',
 	explore_tile_verify_sub: 'プロフィールフィールドを追加して、自分であると伝えよう。',
 	explore_tile_move: 'フォロワーを失わずに移行',
-	explore_tile_move_sub: '旧アカウントをここへリダイレクトして、フォロワーを守住。'
+	explore_tile_move_sub: '旧アカウントをここへリダイレクトして、フォロワーを守住。',
+	explore_rate_limited:
+		'サーバーがリクエストを制限しています, すでにある内容を表示します。すぐに再試行します。',
+	explore_rate_limited_empty:
+		'サーバーがリクエストを制限しています。まだ表示できるものはありません, 1分後にもう一度お試しください。'
 };
 
 export default {

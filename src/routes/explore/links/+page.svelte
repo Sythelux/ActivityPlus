@@ -5,9 +5,11 @@
 	import {
 		getTrendingLinks,
 		linkHost,
+		isDiscoveryPaused,
 		type TrendingLink,
 		type DiscoverySource
 	} from '$lib/api/discovery';
+	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -17,7 +19,9 @@
 	 * PROBE FIRST, SYNTHESIZE SECOND: `GET /api/v1/trends/links` when the
 	 * server has it, else link cards aggregated from the public + local
 	 * timelines (Phanpy Top-Links style, shares → boosts → favourites). The
-	 * source hint discloses which path produced the list.
+	 * source hint discloses which path produced the list. Rate-limited →
+	 * bail out with a notice instead of aggregating (same timeline hammering
+	 * as Hot synthesis).
 	 */
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
@@ -25,22 +29,34 @@
 	let source = $state<DiscoverySource | null>(null);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
+	let rateLimited = $state(false);
 
 	$effect(() => {
 		if (!browser || !isAuthenticated) return;
 		let cancelled = false;
-		loading = true;
 		error = null;
+
+		if (isDiscoveryPaused()) {
+			rateLimited = true;
+			loading = false;
+			return;
+		}
+		loading = true;
+		rateLimited = false;
 
 		getTrendingLinks(10)
 			.then((result) => {
 				if (cancelled) return;
-				links = result.links;
-				source = result.source;
+				rateLimited = result.rateLimited;
+				if (result.links.length > 0 || !result.rateLimited) {
+					links = result.links;
+					source = result.source;
+				}
 			})
 			.catch((err: unknown) => {
 				if (cancelled) return;
-				error = err instanceof Error ? err.message : String(err);
+				rateLimited = isDiscoveryPaused();
+				if (!rateLimited) error = err instanceof Error ? err.message : String(err);
 			})
 			.finally(() => {
 				if (!cancelled) loading = false;
@@ -73,12 +89,20 @@
 			{/if}
 		</header>
 
+		{#if rateLimited}
+			<div class="notice-row">
+				<RateLimitNotice empty={links.length === 0 && !loading} />
+			</div>
+		{/if}
+
 		{#if loading}
 			<p class="status-hint">{$t(I18nTags.explore.links_loading)}</p>
-		{:else if error}
+		{:else if error && !rateLimited}
 			<p class="status-hint error">{error}</p>
 		{:else if links.length === 0}
-			<p class="status-hint">{$t(I18nTags.explore.links_empty)}</p>
+			{#if !rateLimited}
+				<p class="status-hint">{$t(I18nTags.explore.links_empty)}</p>
+			{/if}
 		{:else}
 			<ul class="link-grid">
 				{#each links as link (link.url)}
@@ -139,6 +163,10 @@
 	.source-hint {
 		margin: 8px 0 0;
 		font-size: 12px;
+	}
+	.notice-row {
+		margin-bottom: 16px;
+		max-width: 720px;
 	}
 
 	.status-hint {

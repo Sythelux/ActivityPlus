@@ -389,7 +389,11 @@ export const I18nTags = {
 		tile_verify: 'explore_tile_verify',
 		tile_verify_sub: 'explore_tile_verify_sub',
 		tile_move: 'explore_tile_move',
-		tile_move_sub: 'explore_tile_move_sub'
+		tile_move_sub: 'explore_tile_move_sub',
+
+		// Rate-limit bail-out (issue #49 user report), non-blocking notices.
+		rate_limited: 'explore_rate_limited',
+		rate_limited_empty: 'explore_rate_limited_empty'
 	},
 
 	profile: {

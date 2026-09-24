@@ -227,7 +227,9 @@ const explore: Record<string, string> = {
 	explore_tile_verify: '验证你的身份',
 	explore_tile_verify_sub: '添加资料字段，让别人确认是你本人。',
 	explore_tile_move: '迁移而不失去关注者',
-	explore_tile_move_sub: '把旧账号重定向到这里，保住你的关注者。'
+	explore_tile_move_sub: '把旧账号重定向到这里，保住你的关注者。',
+	explore_rate_limited: '服务器正在限制请求频率, 先显示已有的内容，稍后会自动重试。',
+	explore_rate_limited_empty: '服务器正在限制请求频率。暂时没有内容, 请一分钟后重试。'
 };
 
 export default {

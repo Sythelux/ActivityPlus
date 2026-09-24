@@ -8,15 +8,17 @@
 	import { settings } from '$lib/stores/settings';
 	import {
 		getTrendingTags,
-		getTrendingStatuses,
-		buildRankContext,
+		getHotStream,
+		isDiscoveryPaused,
 		type DiscoverySource
 	} from '$lib/api/discovery';
-	import { rankHot, readHotCache, writeHotCache } from '$lib/discovery/rank';
+	import { readHotCache } from '$lib/discovery/rank';
 	import { getFollowing } from '$lib/api';
+	import { noteDiscoveryError } from '$lib/api/rateLimit';
 	import { discoverGroups, resolveGroupAcct, uniqueSuggestions, type GroupSuggestion } from '$lib/api/groups';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import AccountTile from '$lib/components/AccountTile.svelte';
+	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 	import { goto } from '$app/navigation';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -59,6 +61,8 @@
 	// Starts true so the very first paint is warm cards or the loading hint
 	// never the "No hot posts" empty state before a load has even begun.
 	let loadingHot = $state(true);
+	// Bail-out signal: server rate-limited us / circuit breaker is open.
+	let rateLimited = $state(false);
 
 	// --- masonry geometry (same fit rules as TimelineWaterfall) ---
 	let rootEl = $state<HTMLElement | null>(null);
@@ -126,15 +130,17 @@
 	});
 
 	// Re-layout when the tile set changes, hot cards, trending tags, people,
-	// groups, or the loading↔empty swap. Masonry only measures what it knows,
-	// so widgets appearing later need an explicit reload or they overlap the
-	// absolute-positioned tiles. (Column geometry is the create-effect above.)
+	// groups, the rate-limit notice, or the loading↔empty swap. Masonry only
+	// measures what it knows, so widgets appearing later need an explicit
+	// reload or they overlap the absolute-positioned tiles. (Column geometry
+	// is the create-effect above.)
 	$effect(() => {
 		void trendingTags.length;
 		void knownPeople.length;
 		void groupSuggestions.length;
 		void hotStatuses.length;
 		void loadingHot;
+		void rateLimited;
 		if (!browser || !masonry) return;
 		masonry.reloadItems?.();
 		masonry.layout?.();
@@ -152,37 +158,58 @@
 		// BEFORE any network work; a cache hit clears the flag synchronously.
 		loadingHot = true;
 		const cached = readHotCache(server);
+		rateLimited = isDiscoveryPaused(server);
 		if (cached && cached.length > 0) {
 			hotStatuses = cached.slice(0, 9);
 			loadingHot = false;
 		}
 
-		void (async () => {
-			// Trending tags, empty array on unsupported servers, never throws.
-			try {
-				const tags = await getTrendingTags(10);
-				if (!cancelled) trendingTags = tags;
-			} catch {
-				// empty state
-			}
+		// Circuit open + no warm cache: paint stale if any, skip ALL discovery
+		// network stages (tags / following / groups / hot), zero hammering.
+		if (!cached && rateLimited) {
+			const stale = readHotCache(server, { allowStale: true });
+			if (stale && stale.length > 0) hotStatuses = stale.slice(0, 9);
+			loadingHot = false;
+			return;
+		}
 
-			// People you know, first page of following, fetched ONCE and shared
-			// with buildRankContext below (no second getFollowing per load).
-			const me = $auth.currentUserAccount;
-			let following: Entity.Account[] = [];
-			if (me) {
+		// Fresh hot cache → skip the hot revalidation pipeline entirely
+		// (cache-first policy). Lightweight widgets below still load, but each
+		// stage checks the shared bail-out flag and aborts on a 429.
+		const skipHotPipeline = Boolean(cached && cached.length > 0);
+
+		void (async () => {
+			// Stage 1, Trending tags (empty on unsupported servers, never throws).
+			if (!cancelled && !isDiscoveryPaused(server)) {
 				try {
-					following = await getFollowing(me.id);
-					if (!cancelled) knownPeople = following.slice(0, 6);
-				} catch {
-					// widget degrades to hidden; affinity degrades with it
+					const tags = await getTrendingTags(10);
+					if (!cancelled) trendingTags = tags;
+				} catch (err: unknown) {
+					noteDiscoveryError(err);
+					// empty state
 				}
 			}
 
-			// Suggested groups from Settings providers. Deduped by acct: two
-			// providers can resolve to the same group and the keyed {#each}
-			// throws on duplicate keys.
-			if (providers.length > 0) {
+			// Stage 2, People you know: first page of following, fetched ONCE and
+			// shared with the hot rank context (no second getFollowing per load).
+			// Aborts remaining stages when the breaker trips mid-load.
+			let following: Entity.Account[] = [];
+			if (!cancelled && !isDiscoveryPaused(server)) {
+				const me = $auth.currentUserAccount;
+				if (me) {
+					try {
+						following = await getFollowing(me.id);
+						if (!cancelled) knownPeople = following.slice(0, 6);
+					} catch (err: unknown) {
+						noteDiscoveryError(err);
+						// widget degrades to hidden; affinity degrades with it
+					}
+				}
+			}
+
+			// Stage 3, Suggested groups (Settings providers). Skip when we
+			// already know the mastodon server is throttling us.
+			if (!cancelled && providers.length > 0 && !isDiscoveryPaused(server)) {
 				try {
 					const results = await discoverGroups(providers);
 					if (cancelled) return;
@@ -192,21 +219,40 @@
 				}
 			}
 
-			// ~9 hot cards: warm cache already applied above → fetch + rank +
-			// cache (same pipeline as /explore/hot).
+			// Stage 4, ~9 hot cards. Warm cache already applied above → skip;
+			// otherwise the shared single-flight loader (probe → rank → cache).
+			// Refresh the bail-out flag so a mid-load 429 still shows the notice.
+			if (!cancelled && isDiscoveryPaused(server)) rateLimited = true;
+			if (skipHotPipeline) {
+				if (!cancelled) loadingHot = false;
+				return;
+			}
+			if (cancelled) return;
+			if (isDiscoveryPaused(server)) {
+				// Bail out mid-pipeline: show stale/empty + notice, no further calls.
+				const stale = readHotCache(server, { allowStale: true });
+				if (stale && stale.length > 0 && hotStatuses.length === 0) {
+					hotStatuses = stale.slice(0, 9);
+				}
+				if (!cancelled) {
+					rateLimited = true;
+					loadingHot = false;
+				}
+				return;
+			}
 			try {
-				const { statuses: pool, source: poolSource } = await getTrendingStatuses(40);
-				const ctx = await buildRankContext(following);
-				const ranked = rankHot(pool, ctx);
+				const result = await getHotStream(server, { following });
 				if (cancelled) return;
+				rateLimited = result.rateLimited || isDiscoveryPaused(server);
 				// Guard the display assignment like the cache write: an empty
 				// revalidation (network blip) must not wipe a fresh warm cache.
 				// TTL expiry still clears, readHotCache drops stale entries.
-				if (ranked.length > 0) {
-					writeHotCache(server, ranked);
-					hotStatuses = ranked.slice(0, 9);
-					hotSource = poolSource;
+				if (result.statuses.length > 0 && hotStatuses.length === 0) {
+					hotStatuses = result.statuses.slice(0, 9);
 				}
+				// Only overwrite the source hint when the loader actually has one
+				// (cache-only results pass `source: null`).
+				if (result.source) hotSource = result.source;
 			} catch {
 				// keep whatever the cache gave us; empty state otherwise
 			} finally {
@@ -249,6 +295,13 @@
 			style={containerStyle}
 			bind:this={containerEl}
 		>
+			<!-- Non-blocking rate-limit bail-out (spans the masonry width). -->
+			{#if rateLimited}
+				<div class="explore-item" style="width:{cardWidth}px;">
+					<RateLimitNotice empty={!loadingHot && hotStatuses.length === 0} />
+				</div>
+			{/if}
+
 			<!-- Onboarding hint tiles -->
 			{#each hintTiles as tile (tile.href + tile.titleKey)}
 				<div class="explore-item hint-tile dialog-theme-bg-color" style="width:{cardWidth}px;">

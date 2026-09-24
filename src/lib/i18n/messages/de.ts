@@ -259,7 +259,11 @@ const explore: Record<string, string> = {
 	explore_tile_verify_sub:
 		'Füge Profilfelder hinzu, damit andere wissen, dass es wirklich du bist.',
 	explore_tile_move: 'Umziehen, ohne Follower zu verlieren',
-	explore_tile_move_sub: 'Leite dein altes Konto hierher um und behalte deine Follower.'
+	explore_tile_move_sub: 'Leite dein altes Konto hierher um und behalte deine Follower.',
+	explore_rate_limited:
+		'Der Server begrenzt die Anfragen, wir zeigen, was bereits da ist. Wir versuchen es gleich erneut.',
+	explore_rate_limited_empty:
+		'Der Server begrenzt die Anfragen. Noch nichts zu zeigen, versuche es in einer Minute erneut.'
 };
 
 export default {

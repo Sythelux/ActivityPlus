@@ -11,6 +11,16 @@
  * aggregate link cards, Phanpy's Top-Links style). We do NOT contribute
  * upstream. Every workaround site carries a `WORKAROUND:` comment.
  *
+ * Rate-limit policy (issue #49 user report): a 429 is NOT "endpoint missing".
+ * `probeJson` distinguishes 404/other 4xx (→ synthesize path OK) from
+ * 429 / Retry-After (→ stop: no synthesis, no further probes). After a 429
+ * (or a run of unexpected failures) the circuit breaker in
+ * `$lib/api/rateLimit` pauses discovery network calls for a cooldown
+ * (honouring `Retry-After`, default 60s, persisted in localStorage).
+ * During cooldown every function here serves cache/empty results and sets
+ * `rateLimited: true`, callers (Explore pages) show what they already have
+ * with a non-blocking notice instead of hammering the server.
+ *
  * GTS realities this file fails soft against (see the #49 research comment):
  * `GET /api/v1/trends` alias 404s, megalodon's GTS adapter rejects
  * `getInstanceTrends/getTag/getSuggestions/getDirectory/getFollowedTags`,
@@ -24,7 +34,14 @@ import { auth } from '$lib/stores/auth';
 import { locale } from '$lib/i18n';
 import { createClient, getPublicTimeline, getLocalTimeline, getFollowing } from './index';
 import type { SNSType } from './detect';
-import type { RankContext } from '$lib/discovery/rank';
+import { rankHot, readHotCache, writeHotCache, type RankContext } from '$lib/discovery/rank';
+import {
+	isDiscoveryPaused,
+	noteDiscoveryError,
+	noteDiscoveryOk,
+	noteRateLimited,
+	parseRetryAfterMs
+} from './rateLimit';
 
 /** Where a discovery result came from: the server endpoint or our client-side synthesis. */
 export type DiscoverySource = 'server' | 'synthesized';
@@ -43,13 +60,30 @@ export interface TrendingLink {
 }
 
 /**
- * Raw JSON probe of an endpoint megalodon does not expose (or whose adapter
- * rejects it). Returns `null` on 404 / error, callers fail soft.
- * Auth header included when a token exists (some timelines require it on GTS).
+ * Outcome of a raw endpoint probe, the 404-vs-429 distinction the user
+ * report asked for. `missing` means "safe to synthesize"; `limited` means
+ * "bail out now, do not fire anything else".
  */
-async function probeJson<T>(path: string): Promise<T | null> {
+export type ProbeOutcome<T> =
+	| { kind: 'ok'; data: T }
+	/** Endpoint absent / unsupported (404, other 4xx, empty stub) → synthesize. */
+	| { kind: 'missing' }
+	/** Network unreachable or 5xx, do not synthesize (it would hit the same server). */
+	| { kind: 'unreachable' }
+	/** Rate limited (429 or breaker already open) → stop, serve what we have. */
+	| { kind: 'limited'; retryAfterMs?: number };
+
+/**
+ * Raw JSON probe of an endpoint megalodon does not expose (or whose adapter
+ * rejects it). Auth header included when a token exists (some timelines
+ * require it on GTS). Never throws; the kind tells the caller whether to
+ * synthesize (missing) or bail (limited).
+ */
+async function probeJson<T>(path: string): Promise<ProbeOutcome<T>> {
+	// Circuit already open → do not even ask (acceptance: zero further calls).
+	if (isDiscoveryPaused()) return { kind: 'limited' };
 	const { mastodonServerUri, accessToken } = get(auth);
-	if (!mastodonServerUri) return null;
+	if (!mastodonServerUri) return { kind: 'missing' };
 	const base = mastodonServerUri.replace(/\/+$/, '');
 	try {
 		const res = await fetch(`${base}${path}`, {
@@ -58,10 +92,24 @@ async function probeJson<T>(path: string): Promise<T | null> {
 				...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {})
 			}
 		});
-		if (!res.ok) return null;
-		return (await res.json()) as T;
-	} catch {
-		return null;
+		if (res.status === 429) {
+			const retryAfterMs = parseRetryAfterMs(res.headers.get('Retry-After'));
+			noteRateLimited(retryAfterMs);
+			return { kind: 'limited', retryAfterMs };
+		}
+		if (res.status >= 500) {
+			// Server struggling, count as a failure, do not pile on via synthesis.
+			noteDiscoveryError(Object.assign(new Error(`HTTP ${res.status}`), { status: res.status }));
+			return isDiscoveryPaused() ? { kind: 'limited' } : { kind: 'unreachable' };
+		}
+		if (!res.ok) return { kind: 'missing' };
+		const data = (await res.json()) as T;
+		noteDiscoveryOk();
+		return { kind: 'ok', data };
+	} catch (err: unknown) {
+		// fetch threw (DNS/offline/CORS), not an endpoint gap.
+		if (noteDiscoveryError(err)) return { kind: 'limited' };
+		return { kind: 'unreachable' };
 	}
 }
 
@@ -71,14 +119,20 @@ async function probeJson<T>(path: string): Promise<T | null> {
  * Merge the public + local timelines into a candidate pool for synthesis:
  * newest first, direct messages excluded, deduplicated by id. This is the
  * "server has no trends" path, the ranking itself lives in
- * `$lib/discovery/rank`.
+ * `$lib/discovery/rank`. Aborts up front (and mid-merge) when the circuit
+ * breaker is open so a rate-limited server gets zero extra timeline calls.
  */
 export async function synthesizeHotCandidates(limit = 40): Promise<Entity.Status[]> {
+	if (isDiscoveryPaused()) return [];
 	const results = await Promise.allSettled([getPublicTimeline(), getLocalTimeline()]);
 	const seen = new Set<string>();
 	const merged: Entity.Status[] = [];
 	for (const result of results) {
-		if (result.status !== 'fulfilled') continue;
+		if (result.status === 'rejected') {
+			// A 429 here trips the breaker; other errors count toward it.
+			noteDiscoveryError(result.reason);
+			continue;
+		}
 		for (const status of result.value) {
 			if (status.visibility === 'direct') continue;
 			if (seen.has(status.id)) continue;
@@ -94,16 +148,29 @@ export async function synthesizeHotCandidates(limit = 40): Promise<Entity.Status
  * Trending (hot) statuses: probe `GET /api/v1/trends/statuses` first; when the
  * server has no such endpoint (404), trends disabled, or returns an empty
  * stub (GTS `200 []`), synthesize a pool from the public + local timelines.
+ * On 429 / open breaker: return empty + `rateLimited: true` WITHOUT
+ * synthesizing (that was the death spiral, a 429 used to fall through and
+ * fire *more* timeline requests).
  */
 export async function getTrendingStatuses(
 	limit = 40
-): Promise<{ statuses: Entity.Status[]; source: DiscoverySource }> {
+): Promise<{ statuses: Entity.Status[]; source: DiscoverySource; rateLimited: boolean }> {
+	if (isDiscoveryPaused()) return { statuses: [], source: 'server', rateLimited: true };
 	// WORKAROUND: megalodon 10.3.0 has no getTrends(); remove when megalodon ships it.
 	const probed = await probeJson<Entity.Status[]>(`/api/v1/trends/statuses?limit=${limit}`);
-	if (probed && Array.isArray(probed) && probed.length > 0) {
-		return { statuses: probed, source: 'server' };
+	if (probed.kind === 'limited') {
+		return { statuses: [], source: 'server', rateLimited: true };
 	}
-	return { statuses: await synthesizeHotCandidates(limit), source: 'synthesized' };
+	if (probed.kind === 'ok' && Array.isArray(probed.data) && probed.data.length > 0) {
+		return { statuses: probed.data, source: 'server', rateLimited: false };
+	}
+	// Network/5xx: do not synthesize, public+local would hit the same host.
+	if (probed.kind === 'unreachable') {
+		return { statuses: [], source: 'synthesized', rateLimited: isDiscoveryPaused() };
+	}
+	// 404 / empty stub → synthesize (fallback path when not rate-limited).
+	const statuses = await synthesizeHotCandidates(limit);
+	return { statuses, source: 'synthesized', rateLimited: isDiscoveryPaused() };
 }
 
 // --- Trending links ---
@@ -188,10 +255,13 @@ export function aggregateLinkCards(statuses: Entity.Status[], limit = 10): Trend
 /**
  * Trending links: probe `GET /api/v1/trends/links` first; otherwise aggregate
  * link cards from the public + local timelines (Phanpy Top-Links style).
+ * Bails without aggregating when rate-limited (aggregation needs the same
+ * timeline fetches as Hot synthesis).
  */
 export async function getTrendingLinks(
 	limit = 10
-): Promise<{ links: TrendingLink[]; source: DiscoverySource }> {
+): Promise<{ links: TrendingLink[]; source: DiscoverySource; rateLimited: boolean }> {
+	if (isDiscoveryPaused()) return { links: [], source: 'server', rateLimited: true };
 	// WORKAROUND: megalodon 10.3.0 has no getTrends(); remove when megalodon ships it.
 	interface MastodonTrendLink {
 		url?: string;
@@ -201,8 +271,11 @@ export async function getTrendingLinks(
 		authors?: Array<{ name?: string }>;
 	}
 	const probed = await probeJson<MastodonTrendLink[]>(`/api/v1/trends/links?limit=${limit}`);
-	if (probed && Array.isArray(probed) && probed.length > 0) {
-		const links: TrendingLink[] = probed
+	if (probed.kind === 'limited') {
+		return { links: [], source: 'server', rateLimited: true };
+	}
+	if (probed.kind === 'ok' && Array.isArray(probed.data) && probed.data.length > 0) {
+		const links: TrendingLink[] = probed.data
 			.filter((link): link is MastodonTrendLink & { url: string } => Boolean(link.url))
 			.slice(0, limit)
 			.map((link) => ({
@@ -215,10 +288,17 @@ export async function getTrendingLinks(
 				boosts: 0,
 				favourites: 0
 			}));
-		return { links, source: 'server' };
+		return { links, source: 'server', rateLimited: false };
+	}
+	if (probed.kind === 'unreachable') {
+		return { links: [], source: 'synthesized', rateLimited: isDiscoveryPaused() };
 	}
 	const pool = await synthesizeHotCandidates(40);
-	return { links: aggregateLinkCards(pool, limit), source: 'synthesized' };
+	return {
+		links: aggregateLinkCards(pool, limit),
+		source: 'synthesized',
+		rateLimited: isDiscoveryPaused()
+	};
 }
 
 // --- Trending tags ---
@@ -227,43 +307,55 @@ export async function getTrendingLinks(
  * Trending tags via megalodon's `getInstanceTrends()` (`GET /api/v1/trends`).
  * When the adapter rejects it (GTS/Pixelfed) or the alias 404s, fall back to
  * a raw probe of the explicit `/api/v1/trends/tags` path (GTS answers
- * `200 []` there), else empty, never throws.
+ * `200 []` there), else empty, never throws. Rate-limited → empty, no probe.
  */
 export async function getTrendingTags(limit = 20): Promise<Entity.Tag[]> {
+	if (isDiscoveryPaused()) return [];
 	try {
 		const res = await createClient().getInstanceTrends(limit);
+		noteDiscoveryOk();
 		return res.data ?? [];
-	} catch {
+	} catch (err: unknown) {
+		// 429 / open breaker → bail before the fallback probe.
+		if (noteDiscoveryError(err) || isDiscoveryPaused()) return [];
 		// WORKAROUND: megalodon 10.3.0 adapters (gotosocial/pixelfed) reject getInstanceTrends(); probe the explicit path instead.
 		const probed = await probeJson<Entity.Tag[]>(`/api/v1/trends/tags?limit=${limit}`);
-		return probed ?? [];
+		if (probed.kind === 'ok') return probed.data ?? [];
+		return [];
 	}
 }
 
 /** Tag detail (`GET /api/v1/tags/:id`), name in, detail (with 7-day history) or null out. */
 export async function getTagDetail(name: string): Promise<Entity.Tag | null> {
+	if (isDiscoveryPaused()) return null;
 	const clean = name.replace(/^#/, '');
 	try {
 		const res = await createClient().getTag(clean);
+		noteDiscoveryOk();
 		return res.data;
-	} catch {
+	} catch (err: unknown) {
+		if (noteDiscoveryError(err) || isDiscoveryPaused()) return null;
 		// WORKAROUND: megalodon 10.3.0's gotosocial adapter rejects getTag(); probe raw (history may be []).
-		return probeJson<Entity.Tag>(`/api/v1/tags/${encodeURIComponent(clean)}`);
+		const probed = await probeJson<Entity.Tag>(`/api/v1/tags/${encodeURIComponent(clean)}`);
+		return probed.kind === 'ok' ? probed.data : null;
 	}
 }
 
 /** Tag timeline (`GET /api/v1/timelines/tag/:tag`), newest first; empty on failure. */
 export async function getTagTimeline(tag: string, limit = 40): Promise<Entity.Status[]> {
+	if (isDiscoveryPaused()) return [];
 	const clean = tag.replace(/^#/, '');
 	try {
 		const res = await createClient().getTagTimeline(clean, { limit });
+		noteDiscoveryOk();
 		return res.data ?? [];
-	} catch {
+	} catch (err: unknown) {
+		if (noteDiscoveryError(err) || isDiscoveryPaused()) return [];
 		// WORKAROUND: fall back to a raw probe when the adapter rejects the call.
 		const probed = await probeJson<Entity.Status[]>(
 			`/api/v1/timelines/tag/${encodeURIComponent(clean)}?limit=${limit}`
 		);
-		return probed ?? [];
+		return probed.kind === 'ok' ? probed.data ?? [] : [];
 	}
 }
 
@@ -274,19 +366,22 @@ export async function getTagTimeline(tag: string, limit = 40): Promise<Entity.St
  * Adapters that reject it (gotosocial/pixelfed) fall back to a raw probe.
  */
 export async function getDirectoryAccounts(limit = 20): Promise<Entity.Account[]> {
+	if (isDiscoveryPaused()) return [];
 	try {
 		const res = await createClient().getInstanceDirectory({
 			local: true,
 			order: 'active',
 			limit
 		});
+		noteDiscoveryOk();
 		return res.data ?? [];
-	} catch {
+	} catch (err: unknown) {
+		if (noteDiscoveryError(err) || isDiscoveryPaused()) return [];
 		// WORKAROUND: megalodon 10.3.0 gotosocial/pixelfed adapters reject getInstanceDirectory(); probe raw.
 		const probed = await probeJson<Entity.Account[]>(
 			`/api/v1/directory?local=true&order=active&limit=${limit}`
 		);
-		return probed ?? [];
+		return probed.kind === 'ok' ? probed.data ?? [] : [];
 	}
 }
 
@@ -295,31 +390,45 @@ export async function getDirectoryAccounts(limit = 20): Promise<Entity.Account[]
  * NotImplementedError / empty, fall back to the profile directory
  * (`GET /api/v1/directory`), the People tab must degrade, never error
  * (GTS: suggestions 404 → directory). The signed-in user is always filtered
- * out (the directory has no such filter).
+ * out (the directory has no such filter). Rate-limited → empty, no directory
+ * fallback (that would be one more request against a throttled server).
  */
 export async function getSuggestedPeople(
 	limit = 20
-): Promise<{ accounts: Entity.Account[]; source: 'suggestions' | 'directory' }> {
+): Promise<{
+	accounts: Entity.Account[];
+	source: 'suggestions' | 'directory';
+	rateLimited: boolean;
+}> {
+	if (isDiscoveryPaused()) return { accounts: [], source: 'suggestions', rateLimited: true };
 	const me = get(auth).currentUserAccount;
 	const notMe = (account: Entity.Account): boolean => !me || account.id !== me.id;
 
 	try {
 		const res = await createClient().getSuggestions(limit);
+		noteDiscoveryOk();
 		const accounts = (res.data ?? []).filter(notMe);
-		if (accounts.length > 0) return { accounts, source: 'suggestions' };
-	} catch {
-		// suggestions missing → directory fallback below
+		if (accounts.length > 0) return { accounts, source: 'suggestions', rateLimited: false };
+	} catch (err: unknown) {
+		// suggestions missing → directory fallback below (unless rate-limited)
+		if (noteDiscoveryError(err) || isDiscoveryPaused()) {
+			return { accounts: [], source: 'suggestions', rateLimited: true };
+		}
 	}
-	return { accounts: (await getDirectoryAccounts(limit)).filter(notMe), source: 'directory' };
+	const accounts = (await getDirectoryAccounts(limit)).filter(notMe);
+	return { accounts, source: 'directory', rateLimited: isDiscoveryPaused() };
 }
 
 /** Hashtags the viewer follows (`GET /api/v1/followed_tags`); empty when the adapter rejects it. */
 export async function getFollowedTags(): Promise<Entity.Tag[]> {
+	if (isDiscoveryPaused()) return [];
 	try {
 		const res = await createClient().getFollowedTags();
+		noteDiscoveryOk();
 		return res.data ?? [];
-	} catch {
+	} catch (err: unknown) {
 		// gotosocial/pleroma adapters reject it, affinity degrades to follows only
+		noteDiscoveryError(err);
 		return [];
 	}
 }
@@ -328,6 +437,8 @@ export async function getFollowedTags(): Promise<Entity.Tag[]> {
  * Gather the affinity inputs for `$lib/discovery/rank`, followed authors
  * (first page of the viewer's following), followed tags, and the UI language.
  * Every input is best-effort: a failure narrows affinity, never blocks Hot.
+ * When the circuit breaker is open, returns an empty context without network
+ * calls (affinity degrades; the caller should already be serving cache).
  *
  * Callers that already fetched the viewer's following (e.g. Discover's
  * people-you-know widget) pass it in so `getFollowing` runs once per load;
@@ -339,6 +450,10 @@ export async function buildRankContext(
 	const followedAuthorIds = new Set<string>();
 	const followedTagNames = new Set<string>();
 	const me = get(auth).currentUserAccount;
+
+	if (isDiscoveryPaused()) {
+		return { followedAuthorIds, followedTagNames, preferredLang: get(locale) };
+	}
 
 	const list = following ?? (me ? await safeFollowing(me.id) : []);
 	for (const account of list) followedAuthorIds.add(account.id);
@@ -358,11 +473,112 @@ export async function buildRankContext(
 /** First page of `accountId`'s following; empty on failure (affinity narrows, never blocks). */
 async function safeFollowing(accountId: string): Promise<Entity.Account[]> {
 	try {
-		return await getFollowing(accountId);
-	} catch {
+		const res = await getFollowing(accountId);
+		noteDiscoveryOk();
+		return res;
+	} catch (err: unknown) {
 		// affinity degrades to tags + language only
+		noteDiscoveryError(err);
 		return [];
 	}
+}
+
+// --- Hot stream: cache-first + single-flight loader ---
+
+/** Result of the shared Hot pipeline used by /explore and /explore/hot. */
+export interface HotStreamResult {
+	statuses: Entity.Status[];
+	/** `null` when we served the cache without a source hint. */
+	source: DiscoverySource | null;
+	rateLimited: boolean;
+	/** True when nothing hit the network (warm cache or open breaker). */
+	fromCache: boolean;
+}
+
+// Single-flight: concurrent mounts / effect re-runs share one in-flight load
+// per server so a cold cache cannot fan out into a request storm.
+let hotInflight: { key: string; promise: Promise<HotStreamResult> } | null = null;
+
+/**
+ * Load the ranked Hot stream for `server` with a cache-first policy:
+ *
+ * 1. **Warm cache** → return it immediately, skip network entirely until the
+ *    rank TTL expires (`readHotCache` only yields fresh entries unless
+ *    `allowStale` is set below for the rate-limited path).
+ * 2. **Circuit open** → serve stale cache if any (else empty),
+ *    `rateLimited: true`, zero network.
+ * 3. Otherwise probe/synthesize → rank context → `rankHot` → write cache,
+ *    with a single in-flight request per server.
+ *
+ * Acceptance #3 from the rate-limit ticket: a fresh `readHotCache` must not
+ * re-run the full synthesize pipeline on every mount.
+ */
+export async function getHotStream(
+	server: string,
+	opts?: { following?: Entity.Account[]; limit?: number }
+): Promise<HotStreamResult> {
+	const key = server.replace(/\/+$/, '');
+
+	// 1. Warm cache → paint, no network.
+	const fresh = readHotCache(server);
+	if (fresh && fresh.length > 0) {
+		return {
+			statuses: fresh,
+			source: null,
+			rateLimited: isDiscoveryPaused(server),
+			fromCache: true
+		};
+	}
+
+	// 2. Breaker open → stale cache or empty; never probe/synthesize.
+	if (isDiscoveryPaused(server)) {
+		const stale = readHotCache(server, { allowStale: true });
+		if (stale && stale.length > 0) {
+			return { statuses: stale, source: null, rateLimited: true, fromCache: true };
+		}
+		return { statuses: [], source: null, rateLimited: true, fromCache: false };
+	}
+
+	// 3. Single-flight per server.
+	if (hotInflight && hotInflight.key === key) return hotInflight.promise;
+
+	const promise = (async (): Promise<HotStreamResult> => {
+		const { statuses: pool, source, rateLimited } = await getTrendingStatuses(opts?.limit ?? 40);
+		// Mid-pipeline 429: do not synthesize/rank further, return what the
+		// cache still has (stale allowed) so the UI can show a partial state.
+		if (rateLimited || isDiscoveryPaused(server)) {
+			const stale = readHotCache(server, { allowStale: true });
+			const statuses = stale && stale.length > 0 ? stale : pool;
+			return {
+				statuses,
+				source: stale && stale.length > 0 ? null : source,
+				rateLimited: true,
+				fromCache: Boolean(stale && stale.length > 0)
+			};
+		}
+		const ctx = await buildRankContext(opts?.following);
+		const ranked = rankHot(pool, ctx);
+		// Cache a non-empty revalidation even if the breaker tripped during
+		// rank-context gathering, the pool itself was fresh.
+		if (ranked.length > 0) writeHotCache(server, ranked);
+		const limited = isDiscoveryPaused(server);
+		if (ranked.length > 0) {
+			return { statuses: ranked, source, rateLimited: limited, fromCache: false };
+		}
+		// Empty revalidation, fall back to (stale) cache rather than wiping.
+		const stale = readHotCache(server, { allowStale: true });
+		return {
+			statuses: stale ?? [],
+			source: null,
+			rateLimited: limited,
+			fromCache: Boolean(stale && stale.length > 0)
+		};
+	})().finally(() => {
+		if (hotInflight && hotInflight.key === key) hotInflight = null;
+	});
+
+	hotInflight = { key, promise };
+	return promise;
 }
 
 // --- Server-variant feature detection (grey-not-hide, STYLE_GUIDE) ---
@@ -405,3 +621,6 @@ export function discoveryTabSupport(sns: SNSType): DiscoveryTabSupport {
 
 /** Host of a URL, '' when unparseable, used by the Links cards. */
 export { hostOf as linkHost };
+
+// Re-export the bail-out signal so Explore pages import from one place.
+export { isDiscoveryPaused, discoveryCooldown } from './rateLimit';

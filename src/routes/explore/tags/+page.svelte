@@ -3,9 +3,10 @@
 	import type { Entity } from 'megalodon';
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
-	import { getTrendingTags, getTagDetail, getTagTimeline } from '$lib/api/discovery';
+	import { getTrendingTags, getTagDetail, getTagTimeline, isDiscoveryPaused } from '$lib/api/discovery';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import HistorySparkline from '$lib/components/HistorySparkline.svelte';
+	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -17,12 +18,15 @@
 	 * detail (`GET /api/v1/tags/:id`, `history[]`) and timeline
 	 * (`GET /api/v1/timelines/tag/:tag`) on the right. All calls fail soft
 	 * GTS answers `[]` stubs / NotImplementedError and we render empty states.
+	 * When the discovery circuit breaker is open (429 cooldown), no further
+	 * tag/detail/timeline requests fire and a non-blocking notice explains why.
 	 */
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
 	let tags = $state<Entity.Tag[]>([]);
 	let tagsLoading = $state(false);
 	let tagsError = $state<string | null>(null);
+	let rateLimited = $state(false);
 
 	let selected = $state<string | null>(null);
 	let detail = $state<Entity.Tag | null>(null);
@@ -43,6 +47,12 @@
 	$effect(() => {
 		if (!browser || !isAuthenticated) return;
 		let cancelled = false;
+		rateLimited = isDiscoveryPaused();
+		if (rateLimited) {
+			// Circuit open: keep whatever we already listed, fire nothing.
+			tagsLoading = false;
+			return;
+		}
 		tagsLoading = true;
 		tagsError = null;
 
@@ -50,11 +60,13 @@
 			.then((list) => {
 				if (cancelled) return;
 				tags = list;
+				rateLimited = isDiscoveryPaused();
 				if (list.length > 0 && selected === null) void selectTag(list[0].name);
 			})
 			.catch((err: unknown) => {
 				if (cancelled) return;
-				tagsError = err instanceof Error ? err.message : String(err);
+				rateLimited = isDiscoveryPaused();
+				if (!rateLimited) tagsError = err instanceof Error ? err.message : String(err);
 			})
 			.finally(() => {
 				if (!cancelled) tagsLoading = false;
@@ -65,9 +77,14 @@
 		};
 	});
 
-	/** Select a tag: fetch detail + timeline in parallel, fail soft. */
+	/** Select a tag: fetch detail + timeline in parallel, fail soft (bails when rate-limited). */
 	async function selectTag(name: string): Promise<void> {
 		selected = name;
+		if (isDiscoveryPaused()) {
+			rateLimited = true;
+			timelineLoading = false;
+			return;
+		}
 		timelineLoading = true;
 		const clean = name.replace(/^#/, '');
 		try {
@@ -75,10 +92,12 @@
 				getTagDetail(clean),
 				getTagTimeline(clean, 40)
 			]);
+			rateLimited = isDiscoveryPaused();
 			if (selected !== clean && selected !== name) return; // user moved on
 			detail = tagDetail;
 			timeline = statuses;
 		} catch {
+			rateLimited = isDiscoveryPaused();
 			if (selected === clean || selected === name) {
 				detail = null;
 				timeline = [];
@@ -103,15 +122,23 @@
 			<p class="page-sub secondary-read-text-color">{$t(I18nTags.explore.tags_sub)}</p>
 		</header>
 
+		{#if rateLimited}
+			<div class="notice-row">
+				<RateLimitNotice empty={tags.length === 0 && !tagsLoading} />
+			</div>
+		{/if}
+
 		<div class="two-pane">
 			<!-- Left rail: trending tag list -->
 			<aside class="pane list-pane dialog-theme-bg-color" aria-label={$t(I18nTags.explore.tags_title)}>
 				{#if tagsLoading}
 					<p class="status-hint">{$t(I18nTags.explore.tags_loading)}</p>
-				{:else if tagsError}
+				{:else if tagsError && !rateLimited}
 					<p class="status-hint error">{tagsError}</p>
 				{:else if tags.length === 0}
-					<p class="status-hint">{$t(I18nTags.explore.tags_empty)}</p>
+					{#if !rateLimited}
+						<p class="status-hint">{$t(I18nTags.explore.tags_empty)}</p>
+					{/if}
 				{:else}
 					<ul class="tag-list">
 						{#each tags as tag (tag.name)}
@@ -211,6 +238,10 @@
 	.page-sub {
 		margin: 4px 0 0;
 		font-size: 14px;
+	}
+	.notice-row {
+		margin-bottom: 16px;
+		max-width: 720px;
 	}
 
 	.status-hint {

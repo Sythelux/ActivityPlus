@@ -4,9 +4,10 @@
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
-	import { getSuggestedPeople } from '$lib/api/discovery';
+	import { getSuggestedPeople, isDiscoveryPaused } from '$lib/api/discovery';
 	import { discoverGroups, resolveGroupAcct, uniqueSuggestions, type GroupSuggestion } from '$lib/api/groups';
 	import AccountTile from '$lib/components/AccountTile.svelte';
+	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -17,6 +18,7 @@
 	 * directory when the endpoint is missing (GTS: suggestions 404 →
 	 * directory). The source hint discloses which path was used. Groups come
 	 * from the Settings group providers (same `discoverGroups` as /groups).
+	 * Rate-limited → bail out with a notice (no directory fallback either).
 	 */
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
@@ -26,6 +28,7 @@
 	let peopleSource = $state<PeopleResult['source'] | null>(null);
 	let peopleLoading = $state(false);
 	let peopleError = $state<string | null>(null);
+	let rateLimited = $state(false);
 
 	let groupSuggestions = $state<GroupSuggestion[]>([]);
 	let groupsLoading = $state(false);
@@ -35,21 +38,38 @@
 		const providers = $settings.groupProviders;
 		let cancelled = false;
 
+		if (isDiscoveryPaused()) {
+			rateLimited = true;
+			peopleLoading = false;
+			groupsLoading = false;
+			return;
+		}
+		rateLimited = false;
+
 		void (async () => {
 			peopleLoading = true;
 			peopleError = null;
 			try {
 				const result = await getSuggestedPeople(20);
 				if (cancelled) return;
-				accounts = result.accounts;
-				peopleSource = result.source;
+				rateLimited = result.rateLimited;
+				if (result.accounts.length > 0 || !result.rateLimited) {
+					accounts = result.accounts;
+					peopleSource = result.source;
+				}
 			} catch (err: unknown) {
 				if (cancelled) return;
-				peopleError = err instanceof Error ? err.message : String(err);
+				rateLimited = isDiscoveryPaused();
+				if (!rateLimited) peopleError = err instanceof Error ? err.message : String(err);
 			} finally {
 				if (!cancelled) peopleLoading = false;
 			}
 
+			// Abort the groups stage when a 429 tripped the breaker above.
+			if (cancelled || isDiscoveryPaused()) {
+				rateLimited = isDiscoveryPaused() || rateLimited;
+				return;
+			}
 			if (providers.length > 0) {
 				groupsLoading = true;
 				try {
@@ -101,13 +121,21 @@
 			{/if}
 		</header>
 
+		{#if rateLimited}
+			<div class="notice-row">
+				<RateLimitNotice empty={accounts.length === 0 && !peopleLoading} />
+			</div>
+		{/if}
+
 		<section class="section" aria-label={$t(I18nTags.explore.people_title)}>
 			{#if peopleLoading}
 				<p class="status-hint">{$t(I18nTags.explore.people_loading)}</p>
-			{:else if peopleError}
+			{:else if peopleError && !rateLimited}
 				<p class="status-hint error">{peopleError}</p>
 			{:else if accounts.length === 0}
-				<p class="status-hint">{$t(I18nTags.explore.people_empty)}</p>
+				{#if !rateLimited}
+					<p class="status-hint">{$t(I18nTags.explore.people_empty)}</p>
+				{/if}
 			{:else}
 				<div class="people-grid">
 					{#each accounts as account (account.id)}
@@ -176,6 +204,9 @@
 	.source-hint {
 		margin: 8px 0 0;
 		font-size: 12px;
+	}
+	.notice-row {
+		margin-bottom: 16px;
 	}
 
 	.status-hint {

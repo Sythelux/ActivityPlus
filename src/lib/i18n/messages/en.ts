@@ -456,7 +456,11 @@ const exploreNew: Record<string, string> = {
 	explore_tile_verify: 'Verify your identity',
 	explore_tile_verify_sub: 'Add profile fields so others know it is really you.',
 	explore_tile_move: 'Move without losing followers',
-	explore_tile_move_sub: 'Redirect your old account here and keep your followers.'
+	explore_tile_move_sub: 'Redirect your old account here and keep your followers.',
+	explore_rate_limited:
+		'The server is rate-limiting requests, showing what we already have. We will try again shortly.',
+	explore_rate_limited_empty:
+		'The server is rate-limiting requests. Nothing to show yet, try again in a minute.'
 };
 
 export default {

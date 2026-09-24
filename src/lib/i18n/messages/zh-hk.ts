@@ -221,7 +221,9 @@ const explore: Record<string, string> = {
 	explore_tile_verify: '驗證你嘅身分',
 	explore_tile_verify_sub: '加入資料欄位，等人知係你本人。',
 	explore_tile_move: '搬走而唔失去追蹤者',
-	explore_tile_move_sub: '將舊帳號重新導向到呢度，保住你嘅追蹤者。'
+	explore_tile_move_sub: '將舊帳號重新導向到呢度，保住你嘅追蹤者。',
+	explore_rate_limited: '伺服器正在限制請求頻率, 先顯示已有嘅內容，稍後會自動重試。',
+	explore_rate_limited_empty: '伺服器正在限制請求頻率。暫時冇嘢可以顯示, 請一分鐘後再試。'
 };
 
 export default {
