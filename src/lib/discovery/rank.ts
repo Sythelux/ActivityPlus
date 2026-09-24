@@ -8,7 +8,9 @@
  * settings UI; the ranking is transparent (readable, commented source)
  * rather than configurable (locked decision #2).
  *
- * Algorithm v1 (per the ticket, verbatim terms):
+ * Algorithm v1 (ticket terms; the MMR coefficients and the hard cap below
+ * were strengthened in the #49 B1 rework, owner signed off on the constant
+ * change, the ticket quoted the old 0.5/0.3/0.4 values verbatim):
  *
  * ```ts
  * // engagement, spread (boosts) weighs more than a like, matching the old network Ripples
@@ -22,8 +24,13 @@
  * // log-compress so mid-tier buzz can compete with famous accounts
  * const base = Math.pow(engagement, 0.6) * conversation * freshness * affinity;
  * // MMR diversity pass: greedily pick, penalising repeats by author / hashtag / source domain
- * const penalty = 1 / (1 + 0.5*seenAuthor + 0.3*seenTag + 0.4*seenDomain);
+ * const penalty = 1 / (1 + 1.0*seenAuthor + 0.8*seenTag + 1.0*seenDomain);
  * const score = base * penalty;
+ * // HARD diversity cap (windowed): within the first HOT_DIVERSITY_WINDOW picks
+ * // no author repeats more than HOT_MAX_PER_AUTHOR times and no hashtag more
+ * // than HOT_MAX_PER_TAG times. The cap only binds while a compliant
+ * // candidate exists; a pool with too few distinct authors/tags is filled in
+ * // penalised order, never truncated.
  * ```
  *
  * The `penalty` term is the whole trick: a cheap maximal-marginal-relevance
@@ -32,6 +39,13 @@
  * `seenDomain` count how many ALREADY-PICKED posts share this post's author /
  * at least one hashtag / source domain (0 on first pick, so the top slot is
  * always the pure base score).
+ *
+ * The soft penalty alone is only a bounded multiplier, so a genuinely
+ * dominant account or viral hashtag can still out-score the whole mid tier:
+ * measured with the B1 harness, at ~25× engagement one author filled the
+ * entire top-5 and at ~5× a single hashtag did. The coefficients were
+ * therefore raised (author/domain 1.0, tag 0.8), and the windowed hard cap
+ * above is the robust guarantee that no longer depends on the score gap.
  *
  * The ranked result is cached in `localStorage` with a ~10 min TTL (same as
  * Phanpy's trends cache) and recomputed on refresh, see
@@ -57,6 +71,31 @@ export interface RankContext {
 
 /** Freshness half-life in hours, a post loses half its heat every ~8h. */
 export const HOT_HALF_LIFE_HOURS = 8;
+
+/**
+ * MMR coefficients (issue #49, B1). The diversity penalty is
+ * `1 / (1 + A·seenAuthor + T·seenTag + D·seenDomain)`, so a larger number
+ * makes a repeat by the same author / hashtag / source domain cost more.
+ * Owner-approved change: the ticket body quoted the original 0.5 / 0.3 / 0.4.
+ */
+export const HOT_PENALTY_PER_AUTHOR = 1;
+export const HOT_PENALTY_PER_TAG = 0.8;
+export const HOT_PENALTY_PER_DOMAIN = 1;
+
+/**
+ * Hard diversity cap (issue #49, B1), the robust guarantee on top of the
+ * soft penalty. Within the leading `HOT_DIVERSITY_WINDOW` picks, no author
+ * may appear more than `HOT_MAX_PER_AUTHOR` times and no hashtag may appear
+ * more than `HOT_MAX_PER_TAG` times. Documented, deterministic, and degrades
+ * gracefully: when fewer distinct authors/tags remain than the cap needs, the
+ * cap is relaxed step-by-step and every post still gets returned (the stream
+ * is never shorter than the pool). The stream is ~10 tiles, so the window
+ * matches the visible top slice.
+ */
+export const HOT_DIVERSITY_WINDOW = 10;
+export const HOT_MAX_PER_AUTHOR = 2;
+export const HOT_MAX_PER_TAG = 2;
+
 /** Ranked-result cache TTL (~10 min, same as Phanpy's trends cache). */
 export const HOT_CACHE_TTL_MS = 10 * 60 * 1000;
 /**
@@ -131,8 +170,9 @@ export function accountDomain(account: Entity.Account): string {
 /**
  * Rank a pool of statuses into the Hot stream: base score, then a greedy
  * MMR-style diversity re-rank penalising repeats by author / hashtag /
- * source domain (the anti-echo-chamber step). Deduplicates by status id.
- * O(n²), pools are ≤ ~80 posts, so greedy max-scan is fine.
+ * source domain (the anti-echo-chamber step), plus a windowed hard diversity
+ * cap (see `HOT_MAX_PER_AUTHOR` / `HOT_MAX_PER_TAG`). Deduplicates by status
+ * id. O(n²), pools are ≤ ~80 posts, so greedy max-scan is fine.
  */
 export function rankHot(statuses: Entity.Status[], ctx: RankContext): Entity.Status[] {
 	const seenIds = new Set<string>();
@@ -142,7 +182,15 @@ export function rankHot(statuses: Entity.Status[], ctx: RankContext): Entity.Sta
 		return true;
 	});
 
-	const candidates = pool.map((status) => ({
+	interface Candidate {
+		status: Entity.Status;
+		base: number;
+		authorId: string;
+		domain: string;
+		tags: string[];
+	}
+
+	const candidates: Candidate[] = pool.map((status) => ({
 		status,
 		base: hotBaseScore(status, ctx),
 		// Precompute diversity keys once per candidate.
@@ -151,18 +199,34 @@ export function rankHot(statuses: Entity.Status[], ctx: RankContext): Entity.Sta
 		tags: (status.reblog ?? status).tags.map((tag) => tag.name.toLowerCase())
 	}));
 
-	// Greedy MMR: at each step pick the candidate with the best penalised score.
+	// Greedy MMR with a windowed hard cap. The penalty counts ALL picks so far
+	// (it keeps growing past the window, so later repeats stay suppressed);
+	// the cap counts only picks inside the leading window.
 	const pickedAuthors = new Map<string, number>();
 	const pickedDomains = new Map<string, number>();
 	const pickedTagPosts: string[][] = []; // tag sets of already-picked posts
+	const windowAuthors = new Map<string, number>(); // author repeats inside the window
+	const windowTags = new Map<string, number>(); // hashtag repeats inside the window
 	const out: Entity.Status[] = [];
 	const remaining = [...candidates];
 
+	/** Cap-compliant = does not exceed the per-author / per-hashtag maximum inside the window. */
+	const capCompliant = (c: Candidate): boolean =>
+		(windowAuthors.get(c.authorId) ?? 0) < HOT_MAX_PER_AUTHOR &&
+		c.tags.every((tag) => (windowTags.get(tag) ?? 0) < HOT_MAX_PER_TAG);
+
 	while (remaining.length > 0) {
+		const withinWindow = out.length < HOT_DIVERSITY_WINDOW;
+		// Enforce the cap only while a compliant candidate exists. If the pool
+		// has fewer distinct authors/tags than the cap needs, the window relaxes
+		// and the remaining posts fill in penalised order, never truncated.
+		const enforceCap = withinWindow && remaining.some(capCompliant);
+
 		let bestIdx = 0;
 		let bestScore = -Infinity;
 		for (let i = 0; i < remaining.length; i++) {
 			const c = remaining[i];
+			if (enforceCap && !capCompliant(c)) continue;
 			const seenAuthor = pickedAuthors.get(c.authorId) ?? 0;
 			const seenDomain = pickedDomains.get(c.domain) ?? 0;
 			// A picked post "shares a tag" with this one when they intersect.
@@ -172,17 +236,31 @@ export function rankHot(statuses: Entity.Status[], ctx: RankContext): Entity.Sta
 					seenTag++;
 				}
 			}
-			const penalty = 1 / (1 + 0.5 * seenAuthor + 0.3 * seenTag + 0.4 * seenDomain);
+			const penalty =
+				1 /
+				(1 +
+					HOT_PENALTY_PER_AUTHOR * seenAuthor +
+					HOT_PENALTY_PER_TAG * seenTag +
+					HOT_PENALTY_PER_DOMAIN * seenDomain);
 			const score = c.base * penalty;
 			if (score > bestScore) {
 				bestScore = score;
 				bestIdx = i;
 			}
 		}
+
 		const [best] = remaining.splice(bestIdx, 1);
 		pickedAuthors.set(best.authorId, (pickedAuthors.get(best.authorId) ?? 0) + 1);
 		pickedDomains.set(best.domain, (pickedDomains.get(best.domain) ?? 0) + 1);
 		pickedTagPosts.push(best.tags);
+
+		if (withinWindow) {
+			windowAuthors.set(best.authorId, (windowAuthors.get(best.authorId) ?? 0) + 1);
+			for (const tag of best.tags) {
+				windowTags.set(tag, (windowTags.get(tag) ?? 0) + 1);
+			}
+		}
+
 		out.push(best.status);
 	}
 	return out;
