@@ -2,36 +2,67 @@
 	import type { Entity } from 'megalodon';
 	import { browser } from '$app/environment';
 	import { goto } from '$app/navigation';
+	import { tick } from 'svelte';
 	import { auth } from '$lib/stores/auth';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import { computeHashtagBar } from '$lib/hashtagBar';
-	import { getFromNowTime, formatFullDate, formatCompactNumber } from '$lib/formatter';
+	import { getFromNowTime, formatFullDate, fullFediverseHandle } from '$lib/formatter';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import {
 		reblogStatus,
 		unreblogStatus,
 		favouriteStatus,
-		unfavouriteStatus
+		unfavouriteStatus,
+		bookmarkStatus,
+		unbookmarkStatus,
+		deleteStatus,
+		muteStatus,
+		unmuteStatus,
+		blockAccount,
+		postStatus,
+		getStatusContext
 	} from '$lib/api';
+	import { pickTrendingBandageTag, getRelatedTags, getTagCarousel } from '$lib/api/tagInsights';
+	import { FLIP_MS, FLIP_EASE, prefersReducedMotion } from '$lib/motion';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
+	import MediaViewer from '$lib/components/MediaViewer.svelte';
+	import Popover from '$lib/components/Popover.svelte';
+	import { anchored } from '$lib/anchored';
 
 	/**
-	 * The full status card (ported from src.bak/components/StatusCard/*):
-	 * header, spoiler handling, content, link preview, media panel and a full
-	 * action bar (reply / boost / favourite / copy link). Clicking the card
-	 * body navigates to `/statuses/<id>` unless `navigable` is false (the
-	 * detail page renders itself) or the click landed on an interactive
-	 * element (links, buttons, media controls).
+	 * The full status card (issue #53 rework). Per the research:
+	 *
+	 * - The flip belongs to the hashtag bandage ONLY, clicking the image now
+	 *   opens the MediaViewer slideshow; the thread lives on /statuses/[id]
+	 *   (card body/time navigate there).
+	 * - The card shows 1-3 recent comments inline (from `context.descendants`,
+	 *   single-flight cached) with a `View all N →` link.
+	 * - Avatar/name open an account popover (profile / copy / mention);
+	 *   the booster of a reblog is attributed with `statusCard_originally_shared_by`.
+	 * - The flip back face is a real tag-timeline carousel with co-occurring
+	 *   "Also related" tags (client-derived, cached).
+	 *
+	 * Clicking the card body navigates to `/statuses/<id>` unless `navigable`
+	 * is false, or the click landed on an interactive element (links, buttons,
+	 * media, `[data-no-nav]`).
 	 */
 	let {
 		status,
 		navigable = true,
+		detailMode = false,
 		onreply
 	}: {
 		status: Entity.Status;
 		/** When true (default), clicking the card body opens the status detail page. */
 		navigable?: boolean;
+		/**
+		 * Detail/thread mode (visual-review #6): on the `/statuses/[id]` page the
+		 * route already renders the full `Replies (N)` conversation, so the card's
+		 * own inline comment summary + `View all` would duplicate + self-link to
+		 * the same page. Set true to hide that block.
+		 */
+		detailMode?: boolean;
 		/**
 		 * Optional handler for the Reply button (used by the detail page so it
 		 * can refresh the thread after posting). When omitted the card opens
@@ -56,17 +87,22 @@
 	});
 	const content = $derived(hashtagBar.cleanContent);
 	const barTags = $derived(hashtagBar.barTags);
-	const acct = $derived(target.account.acct);
 	const avatar = $derived(target.account.avatar);
-	const profileHref = $derived(`/accounts/${encodeURIComponent(target.account.acct)}`);
 	const createdAt = $derived(getFromNowTime(target.created_at));
 	const fullDate = $derived(formatFullDate(target.created_at));
-	const detailHref = $derived(`/statuses/${status.id}`);
+	const detailHref = $derived(`/statuses/${target.id}`);
 
-	const mediaList = $derived(target.media_attachments.slice(0, 4));
+	const allMedia = $derived(target.media_attachments);
+	/** Media cap: first 4 render; the rest collapse into the `+N` badge. */
+	const mediaList = $derived(allMedia.slice(0, 4));
 	const mediaCount = $derived(mediaList.length);
+	const mediaOverflow = $derived(allMedia.length - mediaList.length);
 
-	/** Link previews only render for `link` cards (old `StatusCardTypes.LINK`). */
+	/**
+	 * Link previews only render for `link` cards, Mastodon `photo`/`video`/
+	 * `rich` cards duplicate what the media panel already shows, so they are
+	 * intentionally skipped (issue #53 decision; documented, not a bug).
+	 */
 	const hasCard = $derived(
 		Boolean(target.card && target.card.type === 'link' && (target.card.image || target.card.title))
 	);
@@ -82,33 +118,80 @@
 	let favOverrides = $state<{ favourited: boolean; count: number } | null>(null);
 	let reblogOverrides = $state<{ reblogged: boolean; count: number } | null>(null);
 	let actionBusy: 'reblog' | 'favourite' | null = $state(null);
-	let copied = $state(false);
-	let bookmarked = $state(Boolean(target.bookmarked));
+	// `bookmarked` is optimistic; seed from a fresh status only (id-keyed reset),
+	// so a card reused across statuses doesn't keep the previous post's state.
+	let bookmarked = $state(false);
+	let bookmarkBusy = $state(false);
+	// Server-reported mute state for THIS status (reflects `target.muted`).
+	// Seeded in the id-keyed effect below; plain false here avoids an early
+	// local-state reference to `target` (svelte state_referenced_locally).
+	let statusMuted = $state(false);
+	// Transient feedback for destructive menu actions (delete/mute/block).
+	let cardNotice: { kind: 'success' | 'error'; text: string } | null = $state(null);
 
 	// --- flip state (hashtag bandage → carousel) ---
 	let flipped = $state(false);
-	let altFlipped = $state(false);
-	let altText = $state('');
+	let flipInnerEl = $state<HTMLElement | null>(null);
+	let frontFaceEl = $state<HTMLElement | null>(null);
+	let backFaceEl = $state<HTMLElement | null>(null);
+	let bandageEl = $state<HTMLElement | null>(null);
+	let hashPosts = $state<Entity.Status[]>([]);
+	let hashIndex = $state(0);
+	let hashLoading = $state(false);
+	let relatedTags = $state<string[]>([]);
+	let hashTagKey = $state('');
+
+	// --- media viewer state ---
+	let viewerOpen = $state(false);
+	let viewerStart = $state(0);
 
 	// --- inline comment expand state ---
 	let commentExpanded = $state(false);
 	let commentText = $state('');
 	let commentPosting = $state(false);
 	let commentsExpanded = $state(false);
+	let commentsLoading = $state(false);
+	let commentsLoaded = $state(false);
+	let descendants = $state<Entity.Status[]>([]);
 	let menuOpen = $state(false);
+	let menuConfirming: 'delete' | null = $state(null);
+
+	// --- account popover (avatar / name / booster) ---
+	let personAccount = $state<Entity.Account | null>(null);
+	// Trigger rows for the two overlays. Both overlays are portalled to
+	// document.body (see $lib/anchored): the card's flip faces make it a
+	// stacking context, so a z-index inside can never beat the next masonry tile.
+	let personHitEl = $state<HTMLElement | null>(null);
+	let menuBtnEl = $state<HTMLButtonElement | null>(null);
+	let menuDropdownEl = $state<HTMLDivElement | null>(null);
+
+	// --- mention compose state ---
+	let mentionOpen = $state(false);
+	let mentionTarget = $state<Entity.Account | null>(null);
 
 	const favourited = $derived(favOverrides ? favOverrides.favourited : Boolean(target.favourited));
 	const favouritesCount = $derived(favOverrides ? favOverrides.count : target.favourites_count);
 	const reblogged = $derived(reblogOverrides ? reblogOverrides.reblogged : Boolean(target.reblogged));
 	const reblogsCount = $derived(reblogOverrides ? reblogOverrides.count : target.reblogs_count);
 
+	// Seed/refresh `bookmarked` when a DIFFERENT status is rendered into a reused
+	// card. Keyed on `status.id`, never on `target.bookmarked`, so the effect
+	// doesn't clobber an optimistic toggle while the user is on the same post.
+	let lastBookmarkedId: string | null = null;
+	$effect(() => {
+		const id = status.id;
+		if (lastBookmarkedId !== id) {
+			lastBookmarkedId = id;
+			bookmarked = Boolean(target.bookmarked);
+			statusMuted = Boolean(target.muted);
+		}
+	});
+
 	// Localized action labels (re-resolve on locale change).
 	const boostLabel = $derived($t(reblogged ? I18nTags.statusCard.undo_boost : I18nTags.statusCard.boost));
 	const favouriteLabel = $derived(
 		$t(favourited ? I18nTags.statusCard.remove_favourite : I18nTags.statusCard.favourite)
 	);
-	const copyLinkLabel = $derived($t(I18nTags.statusCard.copy_link));
-	const copiedLabel = $derived($t(I18nTags.statusCard.copied));
 
 	// --- reply dialog (self-contained mode) ---
 	let replyOpen = $state(false);
@@ -178,22 +261,11 @@
 		}
 	}
 
-	async function copyLink() {
-		const url = target.url ?? target.uri;
-		try {
-			await navigator.clipboard.writeText(url);
-			copied = true;
-			window.setTimeout(() => (copied = false), 2000);
-		} catch {
-			// Clipboard unavailable (e.g. non-secure context), ignore silently.
-		}
-	}
-
 	function onCardClick(event: MouseEvent) {
 		if (!navigable) return;
 		// Never navigate when the click landed on a link, button, or other
 		// interactive element (avatar, name, action bar, spoiler toggle,
-		// sensitive cover, link preview, media controls).
+		// sensitive cover, link preview, media).
 		const el = event.target as HTMLElement | null;
 		if (el?.closest('a, button, [data-no-nav]')) return;
 		void goto(detailHref);
@@ -201,12 +273,15 @@
 
 	function onCardKeydown(event: KeyboardEvent) {
 		if (!navigable) return;
-		if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
-			const el = event.target as HTMLElement | null;
-			if (el?.closest('a, button, [data-no-nav]')) return;
-			void goto(detailHref);
-		}
+		if (event.key !== 'Enter' && event.key !== ' ') return;
+		// Let interactive controls keep their native activation. keydown bubbles
+		// from inner elements up to the card, so guard FIRST, otherwise
+		// preventDefault swallows Enter/Space on every button/link/input inside,
+		// making the whole card keyboard-dead.
+		const el = event.target as HTMLElement | null;
+		if (el?.closest('a, button, [data-no-nav], input, textarea, [role="button"]')) return;
+		event.preventDefault();
+		void goto(detailHref);
 	}
 
 	function onLinkPreviewClick(event: Event) {
@@ -217,6 +292,13 @@
 	function revealSensitive(event: Event) {
 		event.stopPropagation();
 		sensitiveRevealed = true;
+	}
+
+	/** Re-censor: hide the sensitive media again, and any slideshow opened from it. */
+	function hideSensitive(event: Event) {
+		event.stopPropagation();
+		sensitiveRevealed = false;
+		viewerOpen = false;
 	}
 
 	function mediaAspect(media: Entity.Attachment): string | null {
@@ -231,81 +313,417 @@
 	const showSensitiveCover = $derived(target.sensitive && !sensitiveRevealed);
 	const showContent = $derived(!target.spoiler_text || spoilerRevealed);
 
-	// Bandage: most trending tag (or first if available)
-	const tags = $derived(target.tags.map((t) => t.name));
-	const bandageTag = $derived(tags[0] ?? null);
+	// --- bandage tag: most-trending via trending rank / tag history, first-tag fallback ---
+	const tags = $derived(target.tags.map((tag) => tag.name));
+	let bandageTag = $state<string | null>(null);
+	$effect(() => {
+		if (tags.length === 0) {
+			bandageTag = null;
+			return;
+		}
+		// Paint the first tag immediately; upgrade when the trending pick lands.
+		bandageTag = tags[0];
+		void pickTrendingBandageTag(tags).then((picked) => {
+			if (picked) bandageTag = picked;
+		}, () => undefined);
+	});
 
-	// Hashtags row below image: barTags computed by computeHashtagBar (strips last-line-only hashtags)
-
-	// Visibility label
+	// Visibility label (i18n; direct → "Shared with mentioned", etc.).
 	const visibilityLabel = $derived(
-		target.visibility === 'public' ? 'Shared publicly' :
-		target.visibility === 'unlisted' ? 'Shared quietly' :
-		target.visibility === 'private' ? 'Shared with followers' :
-		target.visibility === 'direct' ? 'Shared with mentioned' :
-		target.visibility
+		target.visibility === 'public'
+			? $t(I18nTags.statusCard.visibility_public)
+			: target.visibility === 'unlisted'
+				? $t(I18nTags.statusCard.visibility_unlisted)
+				: target.visibility === 'private'
+					? $t(I18nTags.statusCard.visibility_private)
+					: target.visibility === 'direct'
+						? $t(I18nTags.statusCard.visibility_direct)
+						: target.visibility
 	);
 
-	// Flip handlers
-	function flipToHashtag() {
+	// ---------------------------------------------------------------------------
+	// Flip (bandage-only; height-synced like the mock's syncFlipHeight)
+	// ---------------------------------------------------------------------------
+
+	const flipTransition = $derived(
+		prefersReducedMotion() ? 'none' : `transform ${FLIP_MS}ms ${FLIP_EASE}`
+	);
+
+	/**
+	 * Sync the flip-inner height to the active face (mock `syncFlipHeight`):
+	 * both faces are absolutely stacked, so without this a taller back face
+	 * overflows the tile. While flipped the inner height is pinned to the back
+	 * face; otherwise it is cleared so the front face (in-flow, relative)
+	 * sizes the tile naturally, lazy front images then grow the card instead
+	 * of spilling out of a stale fixed height.
+	 */
+	async function syncFlipHeight(): Promise<void> {
+		await tick();
+		if (!flipInnerEl) return;
+		if (flipped) {
+			if (frontFaceEl && backFaceEl) {
+				// Pin to the taller of the two faces so a shorter back face never
+				// leaves a blank gap under the carousel (the mock's behavior).
+				const height = Math.max(frontFaceEl.offsetHeight, backFaceEl.offsetHeight);
+				if (flipInnerEl.offsetHeight !== height) flipInnerEl.style.height = `${height}px`;
+			}
+		} else if (flipInnerEl.style.height) {
+			flipInnerEl.style.height = '';
+		}
+	}
+
+	function flipToHashtag(event?: Event) {
+		event?.stopPropagation();
 		flipped = true;
-		altFlipped = false;
+		void syncFlipHeight();
+		requestAnimationFrame(() => backFaceEl?.focus());
 	}
 
-	function flipToAlt(event: Event, description: string) {
+	function flipBackFromHashtag() {
+		flipped = false;
+		void syncFlipHeight();
+		requestAnimationFrame(() => bandageEl?.focus());
+	}
+
+	// Re-sync when the visible face's size changes (flip toggle, carousel
+	// advance, related tags landing, comments expand/collapse).
+	$effect(() => {
+		if (!flipInnerEl) return;
+		void flipped;
+		void hashIndex;
+		void hashPosts.length;
+		void relatedTags.length;
+		void commentsExpanded;
+		void descendants.length;
+		void syncFlipHeight();
+	});
+
+	/** Esc flips the card back; also closes the card menu. */
+	function onWindowKeydown(event: KeyboardEvent) {
+		const el = event.target as HTMLElement | null;
+		if (el?.closest('input, textarea, [contenteditable]')) return;
+		if (event.key !== 'Escape') return;
+		if (flipped) {
+			event.preventDefault();
+			flipBackFromHashtag();
+		} else if (menuOpen) {
+			menuOpen = false;
+			menuConfirming = null;
+		}
+	}
+
+	// --- back-face carousel data (tag timeline + co-occurring related tags) ---
+	async function loadHashData(): Promise<void> {
+		if (!bandageTag) return;
+		hashLoading = true;
+		try {
+			const [posts, related] = await Promise.all([
+				getTagCarousel(bandageTag),
+				getRelatedTags(bandageTag)
+			]);
+			if (!flipped || bandageTag !== hashTagKey) return; // user flipped back / moved on
+			hashPosts = posts;
+			hashIndex = 0;
+			relatedTags = related;
+		} catch {
+			// cache/empty on failure, the back face renders its empty state
+		} finally {
+			hashLoading = false;
+		}
+	}
+
+	$effect(() => {
+		if (!flipped || !bandageTag) return;
+		if (hashTagKey !== bandageTag) {
+			hashTagKey = bandageTag;
+			void loadHashData();
+		}
+	});
+
+	function hashPrev() {
+		if (hashPosts.length === 0) return;
+		hashIndex = (hashIndex - 1 + hashPosts.length) % hashPosts.length;
+		void syncFlipHeight();
+	}
+
+	function hashNext() {
+		if (hashPosts.length === 0) return;
+		hashIndex = (hashIndex + 1) % hashPosts.length;
+		void syncFlipHeight();
+	}
+
+	/**
+	 * Pager dots, windowed like the reference (a small set of dots + arrow
+	 * keys, not one dot per post, visual-review #4). Returns up to DOT_MAX
+	 * entries: the first, the current (with a neighbour on each side), the
+	 * last, and `null` markers where a gap is elided with "…".
+	 */
+	const DOT_MAX = 5;
+	const pagerDots = $derived.by(() => {
+		const n = hashPosts.length;
+		if (n <= DOT_MAX) return hashPosts.map((_, i) => i);
+		// Candidate indices: first, current (± neighbourhood), last, deduped & sorted.
+		const candidates = new Set<number>([
+			0,
+			Math.max(1, hashIndex - 1),
+			hashIndex,
+			Math.min(n - 2, hashIndex + 1),
+			n - 1
+		]);
+		const sorted = [...candidates].sort((a, b) => a - b);
+		const out: (number | null)[] = [];
+		for (const i of sorted) {
+			const prev = out[out.length - 1];
+			if (typeof prev === 'number' && i - prev > 1) out.push(null);
+			out.push(i);
+		}
+		return out;
+	});
+
+	// ---------------------------------------------------------------------------
+	// Media viewer
+	// ---------------------------------------------------------------------------
+
+	/** Map a clicked attachment (index within the rendered first-4) to its image index. */
+	function openViewerAt(mediaIndex: number) {
+		const imgIndex = allMedia.slice(0, mediaIndex + 1).filter((m) => m.type === 'image').length - 1;
+		viewerStart = Math.max(0, imgIndex);
+		viewerOpen = true;
+	}
+
+	// ---------------------------------------------------------------------------
+	// Comments: context.descendants (single-flight cached) → 1-3 preview + facepile
+	// ---------------------------------------------------------------------------
+
+	const contextCache = new Map<string, { at: number; context: Entity.Context }>();
+	const contextInflight = new Map<string, Promise<Entity.Context | null>>();
+	const CONTEXT_TTL_MS = 60_000;
+
+	function loadContext(id: string): Promise<Entity.Context | null> {
+		const hit = contextCache.get(id);
+		if (hit && Date.now() - hit.at < CONTEXT_TTL_MS) return Promise.resolve(hit.context);
+		const inflight = contextInflight.get(id);
+		if (inflight) return inflight;
+		const promise = getStatusContext(id)
+			.then((context) => {
+				contextCache.set(id, { at: Date.now(), context });
+				return context;
+			})
+			.catch(() => null);
+		contextInflight.set(id, promise);
+		void promise.finally(() => contextInflight.delete(id));
+		return promise;
+	}
+
+	// Fetch the thread context when the card mounts, so a non-zero server count
+	// shows the preview AND the "replies_count: 0 but replies exist" fallback is
+	// reachable (Mastodon sometimes under-reports; descendants always win the
+	// count). `loadContext` is single-flight-per-id, so this is one request per
+	// status, the cost of making the 0-count fallback real rather than circular.
+	// Uses `target.id` (the original, not the reblog wrapper) so a boosted post
+	// previews its original's comments and facepile.
+	$effect(() => {
+		if (!browser || !$auth.accessToken) return;
+		if (commentsLoaded) return;
+		commentsLoaded = true;
+		commentsLoading = true;
+		void loadContext(target.id).then((context) => {
+			commentsLoading = false;
+			if (!context) return;
+			descendants = [...context.descendants].sort(
+				(a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+			);
+		});
+	});
+
+	/** Most recent first for the preview: the last 3 comments, newest at the top
+	 *  (visual-review #14, previously listed oldest→newest). */
+	const recentComments = $derived(descendants.slice(-3).reverse());
+	/** Trust the fetched thread over the server's count (0-but-replies fallback). */
+	const replyCount = $derived(Math.max(target.replies_count, descendants.length));
+	/** Up to 5 distinct commenter avatars, most recent commenters first.
+	 *  Reverse the (oldest→newest) list, then keep the FIRST occurrence per
+	 *  account, i.e. that account's most recent comment, so dedupe keeps the
+	 *  newest appearance and recency order is meaningful, not approximate. */
+	const facepile = $derived(
+		[...new Map([...descendants].reverse().map((d) => [d.account.id, d.account])).values()].slice(0, 5)
+	);
+
+	async function postComment(): Promise<void> {
+		const text = commentText.trim();
+		if (!text || commentPosting) return;
+		commentPosting = true;
+		try {
+			const created = await postStatus({
+				status: text,
+				visibility: target.visibility,
+				in_reply_to_id: target.id
+			});
+			descendants = [...descendants, created].sort(
+				(a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+			);
+			commentText = '';
+			commentExpanded = false;
+		} catch {
+			// keep the draft so the user can retry
+		} finally {
+			commentPosting = false;
+		}
+	}
+
+	// ---------------------------------------------------------------------------
+	// Bookmark / menu / account popover
+	// ---------------------------------------------------------------------------
+
+	async function toggleBookmark(): Promise<void> {
+		if (bookmarkBusy) return;
+		bookmarkBusy = true;
+		const prev = bookmarked;
+		bookmarked = !prev;
+		try {
+			const updated = prev ? await unbookmarkStatus(target.id) : await bookmarkStatus(target.id);
+			bookmarked = Boolean(updated.bookmarked);
+		} catch {
+			bookmarked = prev;
+		} finally {
+			bookmarkBusy = false;
+		}
+	}
+
+	function toggleMenu(event: Event) {
 		event.stopPropagation();
-		altText = description;
-		altFlipped = true;
-		flipped = false;
-	}
-
-	function flipBack() {
-		flipped = false;
-		altFlipped = false;
-	}
-
-	function toggleBookmark() {
-		bookmarked = !bookmarked;
-		// TODO: wire to API POST /api/v1/statuses/:id/bookmark / unfavourite
-	}
-
-	// --- Menu actions (PostAnatomy §1) ---
-
-	function toggleMenu(e: Event) {
-		e.stopPropagation();
 		menuOpen = !menuOpen;
+		menuConfirming = null;
 	}
 
-	function closeMenu() {
+	/** Close the menu on any outside click (attached once via <svelte:window>). */
+	function onOutsideClick(event: MouseEvent) {
+		if (!menuOpen) return;
+		const el = event.target as HTMLElement | null;
+		if (el?.closest('.menu-wrap')) return;
+		// The dropdown is portalled to <body>, so it is no longer a descendant of
+		// .menu-wrap. composedPath() is fixed at dispatch time and stays valid even
+		// if the clicked item is swapped out of the DOM before this runs.
+		if (menuDropdownEl && event.composedPath().includes(menuDropdownEl)) return;
 		menuOpen = false;
+		menuConfirming = null;
 	}
 
-	function menuAction(action: string) {
-		closeMenu();
+	let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+
+	/** Show a transient success/error notice in the card, auto-dismissing. */
+	function showNotice(kind: 'success' | 'error', text: string) {
+		cardNotice = { kind, text };
+		if (noticeTimer) clearTimeout(noticeTimer);
+		noticeTimer = setTimeout(() => {
+			cardNotice = null;
+			noticeTimer = null;
+		}, 4000);
+	}
+
+	async function runMenuAction(
+		action: 'edit' | 'delete' | 'mute' | 'block' | 'report' | 'copy-link' | 'open-new-tab'
+	): Promise<void> {
 		switch (action) {
-			case 'edit':
-				// TODO: open edit dialog
+			case 'delete': {
+				if (!menuConfirming) {
+					menuConfirming = 'delete';
+					return;
+				}
+				menuOpen = false;
+				menuConfirming = null;
+				try {
+					await deleteStatus(target.id);
+					showNotice('success', $t(I18nTags.statusCard.delete_success));
+				} catch {
+					showNotice('error', $t(I18nTags.statusCard.action_failed));
+				}
 				break;
-			case 'delete':
-				// TODO: confirm + DELETE /api/v1/statuses/:id
-				break;
+			}
 			case 'mute':
-				// TODO: POST /api/v1/statuses/:id/mute
+				menuOpen = false;
+				try {
+					if (statusMuted) {
+						await unmuteStatus(target.id);
+						statusMuted = false;
+						showNotice('success', $t(I18nTags.statusCard.unmute_success));
+					} else {
+						await muteStatus(target.id);
+						statusMuted = true;
+						showNotice('success', $t(I18nTags.statusCard.mute_success));
+					}
+				} catch {
+					showNotice('error', $t(I18nTags.statusCard.action_failed));
+				}
 				break;
 			case 'block':
-				// TODO: POST /api/v1/accounts/:id/block
+				menuOpen = false;
+				try {
+					await blockAccount(target.account.id);
+					showNotice('success', $t(I18nTags.statusCard.block_success));
+				} catch {
+					showNotice('error', $t(I18nTags.statusCard.action_failed));
+				}
+				break;
+			case 'edit':
+				// No edit dialog yet, composing an edit of an existing status is a follow-up.
+				menuOpen = false;
 				break;
 			case 'report':
-				// TODO: open report dialog
+				// No report dialog yet, follow-up (the status page links there too).
+				menuOpen = false;
+				break;
+			case 'copy-link': {
+				menuOpen = false;
+				// Prefer the canonical remote permalink (https://<instance>/@user/<id>);
+				// fall back to the in-app route for local-only statuses.
+				const remote = target.url || target.uri;
+				const url = remote || (browser ? new URL(detailHref, window.location.href).href : detailHref);
+				await copyText(url);
+				showNotice('success', $t(I18nTags.statusCard.link_copied));
+				break;
+			}
+			case 'open-new-tab':
+				menuOpen = false;
+				if (browser) window.open(detailHref, '_blank', 'noopener');
 				break;
 		}
 	}
 
-	// Close menu on outside click
-	function onMenuOutsideClick(e: MouseEvent) {
-		if (menuOpen && !(e.target as HTMLElement)?.closest('.menu-wrap')) {
-			closeMenu();
+	function openPersonMenu(account: Entity.Account, event: Event) {
+		event.preventDefault();
+		event.stopPropagation();
+		personAccount = account;
+	}
+
+	/** Raw display name as plain text (for clipboard/tooltips). */
+	function plainAccountName(account: Entity.Account): string {
+		const raw = account.display_name || account.username;
+		if (!browser) return raw;
+		const div = document.createElement('div');
+		div.innerHTML = raw;
+		return div.textContent ?? raw;
+	}
+
+	async function copyText(text: string): Promise<void> {
+		try {
+			await navigator.clipboard.writeText(text);
+		} catch {
+			// clipboard unavailable, ignore silently
 		}
+	}
+
+	function copyPerson(what: 'name' | 'handle' | 'full-handle') {
+		if (!personAccount) return;
+		if (what === 'name') void copyText(plainAccountName(personAccount));
+		else if (what === 'handle') void copyText(`@${personAccount.acct}`);
+		else void copyText(fullFediverseHandle(personAccount.acct, personAccount.url));
+	}
+
+	function writePostMentioning(account: Entity.Account) {
+		personAccount = null;
+		mentionTarget = account;
+		mentionOpen = true;
 	}
 </script>
 
@@ -315,7 +733,9 @@
 <div class="perspective">
 <div
 	class="flip-inner"
-	class:flipped={flipped || altFlipped}
+	class:flipped={flipped}
+	style:transition={flipTransition}
+	bind:this={flipInnerEl}
 >
 <!-- FRONT face: the card -->
 <div
@@ -326,60 +746,221 @@
 	aria-label={navigable ? $t(I18nTags.statusCard.open_status_detail) : undefined}
 	onclick={onCardClick}
 	onkeydown={onCardKeydown}
+	bind:this={frontFaceEl}
+	inert={flipped}
 >
 	{#if isReblog}
-		<div class="boosted secondary-read-text-color">{$t(I18nTags.statusCard.boosted)}</div>
+		<div class="boosted" data-no-nav>
+			<button
+				class="booster-avatar-btn"
+				type="button"
+				aria-label={$t(I18nTags.statusCard.open_profile)}
+				onclick={(e) => openPersonMenu(status.account, e)}
+			>
+				<img class="booster-avatar" src={status.account.avatar} alt="" />
+			</button>
+			<span class="boosted-text">
+				{@html $t(I18nTags.statusCard.boosted_by, {
+					displayName: sanitizeHtml(status.account.display_name || status.account.username),
+					atName: sanitizeHtml(status.account.acct)
+				})}
+			</span>
+		</div>
 	{/if}
 
 	<header class="status-header">
-		<a class="avatar-link" href={profileHref}>
-			<img class="avatar" src={avatar} alt="" />
-		</a>
-		<div class="status-meta">
-			<a class="display-name" href={profileHref}>{@html displayName}</a>
-			<div class="sub-meta">
-				<span class="visibility">{visibilityLabel}</span>
-				<span class="time-sep">·</span>
-				<time class="created-at secondary-read-text-color" datetime={target.created_at} title={fullDate}>
-					{createdAt}
-				</time>
+		<div class="status-header-top">
+			<div class="person-hit" bind:this={personHitEl}>
+				<button
+					class="avatar-link avatar-btn"
+					type="button"
+					aria-label={$t(I18nTags.statusCard.open_profile)}
+					onclick={(e) => openPersonMenu(target.account, e)}
+				>
+					<img class="avatar" src={avatar} alt="" />
+				</button>
+				<div class="status-meta">
+					<button
+						class="display-name"
+						type="button"
+						onclick={(e) => openPersonMenu(target.account, e)}
+					>
+						{@html displayName}
+					</button>
+					<div class="sub-meta">
+						<span class="visibility secondary-read-text-color">{visibilityLabel}</span>
+						<span class="time-sep secondary-read-text-color">·</span>
+						<time
+							class="created-at secondary-read-text-color"
+							datetime={target.created_at}
+							title={fullDate}
+						>
+							<a href={detailHref} onclick={(e) => e.stopPropagation()}>{createdAt}</a>
+						</time>
+						{#if target.edited_at}
+							<span class="edited-marker secondary-read-text-color">
+								{$t(I18nTags.statusCard.edited)}
+							</span>
+						{/if}
+					</div>
+				</div>
+				{#if personAccount}
+					{@const acct = personAccount}
+					<Popover
+						onclose={() => (personAccount = null)}
+						anchor={() => personHitEl}
+						placement="bottom-left"
+						gap={6}
+					>
+						<div class="person-card">
+							<div class="person-header">
+								<img class="person-avatar" src={acct.avatar} alt="" />
+								<div class="person-identity">
+									<span class="person-name">
+										{@html sanitizeHtml(acct.display_name || acct.username)}
+									</span>
+									<span class="person-handle">@{acct.acct}</span>
+								</div>
+							</div>
+							<div class="person-actions">
+								<a
+									class="person-action"
+									href={`/accounts/${encodeURIComponent(acct.acct)}`}
+									onclick={() => (personAccount = null)}
+								>
+									<span class="material-symbols-outlined person-action-icon">person</span>
+									{$t(I18nTags.statusCard.open_profile)}
+								</a>
+								<button class="person-action" type="button" onclick={() => copyPerson('name')}>
+									<span class="material-symbols-outlined person-action-icon">content_copy</span>
+									{$t(I18nTags.statusCard.copy_name)}
+								</button>
+								<button class="person-action" type="button" onclick={() => copyPerson('handle')}>
+									<span class="material-symbols-outlined person-action-icon">alternate_email</span>
+									{$t(I18nTags.statusCard.copy_handle)}
+								</button>
+								<button class="person-action" type="button" onclick={() => copyPerson('full-handle')}>
+									<span class="material-symbols-outlined person-action-icon">language</span>
+									{$t(I18nTags.statusCard.copy_full_handle)}
+								</button>
+								<button
+									class="person-action"
+									type="button"
+									onclick={() => writePostMentioning(acct)}
+								>
+									<span class="material-symbols-outlined person-action-icon">edit</span>
+									{$t(I18nTags.statusCard.write_post_mentioning)}
+								</button>
+							</div>
+						</div>
+					</Popover>
+				{/if}
+			</div>
+			<div class="menu-wrap">
+				<button
+					class="menu-btn"
+					type="button"
+					aria-label={$t(I18nTags.statusCard.more_options)}
+					aria-haspopup="true"
+					aria-expanded={menuOpen}
+					onclick={toggleMenu}
+					bind:this={menuBtnEl}
+				>
+					<span class="material-symbols-outlined menu-icon">more_horiz</span>
+				</button>
+				{#if menuOpen}
+					<div
+						class="menu-dropdown"
+						role="menu"
+						bind:this={menuDropdownEl}
+						use:anchored={{ anchor: () => menuBtnEl, placement: 'bottom-right', gap: 4 }}
+					>
+						<!-- Common actions for every card (visual-review #18). -->
+						<button class="menu-item" type="button" role="menuitem" onclick={() => void runMenuAction('copy-link')}>
+							<span class="material-symbols-outlined menu-item-icon">link</span>
+							{$t(I18nTags.statusCard.menu_copy_link)}
+						</button>
+						<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('open-new-tab')}>
+							<span class="material-symbols-outlined menu-item-icon">open_in_new</span>
+							{$t(I18nTags.statusCard.menu_open_in_new_tab)}
+						</button>
+						<button
+							class="menu-item"
+							type="button"
+							role="menuitem"
+							onclick={() => {
+								menuOpen = false;
+								void toggleBookmark();
+							}}
+						>
+							<span class="material-symbols-outlined menu-item-icon">bookmark</span>
+							{$t(bookmarked ? I18nTags.statusCard.menu_unbookmark : I18nTags.statusCard.menu_bookmark)}
+						</button>
+						{#if isOwnPost}
+							<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('edit')}>
+								<span class="material-symbols-outlined menu-item-icon">edit</span>
+								{$t(I18nTags.statusCard.menu_edit)}
+							</button>
+							{#if menuConfirming === 'delete'}
+								<div class="menu-confirm">
+									<span class="menu-confirm-text">{$t(I18nTags.statusCard.confirm_delete)}</span>
+									<div class="menu-confirm-actions">
+										<button class="menu-confirm-btn" type="button" onclick={() => (menuConfirming = null)}>
+											{$t(I18nTags.statusCard.cancel_comment)}
+										</button>
+										<button
+											class="menu-confirm-btn danger"
+											type="button"
+											onclick={() => runMenuAction('delete')}
+										>
+											{$t(I18nTags.statusCard.menu_delete)}
+										</button>
+									</div>
+								</div>
+							{:else}
+								<button class="menu-item menu-item-danger" type="button" role="menuitem" onclick={() => runMenuAction('delete')}>
+									<span class="material-symbols-outlined menu-item-icon">delete</span>
+									{$t(I18nTags.statusCard.menu_delete)}
+								</button>
+							{/if}
+						{:else}
+							<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('mute')}>
+								<span class="material-symbols-outlined menu-item-icon">volume_off</span>
+								{$t(statusMuted ? I18nTags.statusCard.menu_unmute : I18nTags.statusCard.menu_mute)}
+							</button>
+							<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('block')}>
+								<span class="material-symbols-outlined menu-item-icon">block</span>
+								{$t(I18nTags.statusCard.menu_block)}
+							</button>
+							<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('report')}>
+								<span class="material-symbols-outlined menu-item-icon">flag</span>
+								{$t(I18nTags.statusCard.menu_report)}
+							</button>
+						{/if}
+					</div>
+				{/if}
 			</div>
 		</div>
-		<div class="menu-wrap">
-			<button class="menu-btn" type="button" aria-label="More options" onclick={toggleMenu}>
-				<span class="material-symbols-outlined menu-icon">more_horiz</span>
-			</button>
-			{#if menuOpen}
-				<div class="menu-dropdown" role="menu">
-					{#if isOwnPost}
-						<button class="menu-item" type="button" role="menuitem" onclick={() => menuAction('edit')}>
-							<span class="material-symbols-outlined menu-item-icon">edit</span> Edit
-						</button>
-						<button class="menu-item menu-item-danger" type="button" role="menuitem" onclick={() => menuAction('delete')}>
-							<span class="material-symbols-outlined menu-item-icon">delete</span> Delete
-						</button>
-					{:else}
-						<button class="menu-item" type="button" role="menuitem" onclick={() => menuAction('mute')}>
-							<span class="material-symbols-outlined menu-item-icon">volume_off</span> Mute
-						</button>
-						<button class="menu-item" type="button" role="menuitem" onclick={() => menuAction('block')}>
-							<span class="material-symbols-outlined menu-item-icon">block</span> Block
-						</button>
-						<button class="menu-item" type="button" role="menuitem" onclick={() => menuAction('report')}>
-							<span class="material-symbols-outlined menu-item-icon">flag</span> Report
-						</button>
-					{/if}
-				</div>
-			{/if}
-		</div>
 		{#if bandageTag}
-			<a class="bandage" href={`/tags/${encodeURIComponent(bandageTag)}`} title={`#${bandageTag}`}
-				onclick={(e) => e.stopPropagation()}
+			<button
+				class="bandage"
+				type="button"
+				bind:this={bandageEl}
+				aria-expanded={flipped}
+				aria-label={$t(I18nTags.statusCard.hashtag_flip_aria, { tag: bandageTag })}
+				title={$t(I18nTags.statusCard.hashtag_flip_aria, { tag: bandageTag })}
+				onclick={flipToHashtag}
 			>
 				#{bandageTag}
-			</a>
+			</button>
 		{/if}
 	</header>
+
+	{#if cardNotice}
+		<div class="card-notice card-notice-{cardNotice.kind}" role="status">
+			{cardNotice.text}
+		</div>
+	{/if}
 
 	{#if target.spoiler_text}
 		<div class="spoiler">
@@ -421,9 +1002,10 @@
 			class="media media-{mediaCount}"
 			class:multi={mediaCount > 1}
 			class:sensitive-hidden={showSensitiveCover}
+			data-no-nav
 		>
 			{#if showSensitiveCover}
-				<div class="sensitive-cover" data-no-nav role="button" tabindex="0"
+				<div class="sensitive-cover" role="button" tabindex="0"
 					onclick={revealSensitive}
 					onkeydown={(e) => {
 						if (e.key === 'Enter' || e.key === ' ') {
@@ -435,9 +1017,23 @@
 					{$t(I18nTags.statusCard.sensitive_content_click_to_view)}
 				</div>
 			{/if}
-			{#each mediaList as media (media.id)}
+			{#if target.sensitive && !showSensitiveCover}
+				<button class="re-censor" type="button" onclick={hideSensitive}>
+					{$t(I18nTags.statusCard.hide_again)}
+				</button>
+			{/if}
+			{#if mediaOverflow > 0}
+				<span class="media-more-badge" title={$t(I18nTags.statusCard.more_media_title, { count: mediaOverflow })}>
+					{$t(I18nTags.statusCard.more_media, { count: mediaOverflow })}
+				</span>
+			{/if}
+			{#each mediaList as media, i (media.id)}
 				{#if media.type === 'image'}
-					<div class="media-item-wrap">
+					{@const mediaLabel = media.description
+						? $t(I18nTags.statusCard.open_media_desc, { desc: media.description })
+						: $t(I18nTags.statusCard.open_media)}
+					{@const openMedia = () => openViewerAt(i)}
+					<div class="media-item-wrap" class:has-alt={Boolean(media.description)}>
 						<img
 							class="media-item"
 							class:single={mediaCount === 1}
@@ -446,17 +1042,38 @@
 							loading="lazy"
 							style:aspect-ratio={mediaCount === 1 ? mediaAspect(media) : undefined}
 						/>
+						{#if !showSensitiveCover}
+							<button
+								class="media-open-btn"
+								type="button"
+								aria-label={mediaLabel}
+								onclick={(e) => {
+									e.stopPropagation();
+									openMedia();
+								}}
+							></button>
+						{/if}
 						{#if media.description}
-							<span
-								class="alt-badge"
-								title={media.description}
-								onclick={(e) => flipToAlt(e, media.description ?? '')}
-								role="button"
-								tabindex="0"
-								onkeydown={(e) => { if (e.key === 'Enter') flipToAlt(e, media.description ?? ''); }}
-							>
-								Alt
+							<span class="media-hover-caption">
+								<span class="media-hover-label">{$t(I18nTags.statusCard.alt)}: </span>
+								{media.description}
 							</span>
+						{/if}
+						{#if !media.description}
+							{#if isOwnPost}
+								<a
+									class="alt-badge no-alt"
+									href={detailHref}
+									onclick={(e) => e.stopPropagation()}
+									title={$t(I18nTags.statusCard.no_alt_tooltip_own)}
+								>
+									{$t(I18nTags.statusCard.no_alt)}
+								</a>
+							{:else}
+								<span class="alt-badge no-alt" title={$t(I18nTags.statusCard.no_alt_tooltip)}>
+									{$t(I18nTags.statusCard.no_alt)}
+								</span>
+							{/if}
 						{/if}
 					</div>
 				{:else if media.type === 'gifv' || media.type === 'video'}
@@ -466,9 +1083,10 @@
 						src={media.url}
 						controls
 						playsinline
+						autoplay={media.type === 'gifv'}
 						loop={media.type === 'gifv'}
 						muted={media.type === 'gifv'}
-						preload="metadata"
+						preload={media.type === 'gifv' ? 'auto' : 'metadata'}
 						style:aspect-ratio={mediaCount === 1 ? (mediaAspect(media) ?? '16 / 9') : undefined}
 					>
 						<track kind="captions" />
@@ -489,12 +1107,13 @@
 	{/if}
 
 	<footer class="action-bar">
-		<!-- +1 (favourite): own fave = red bg white text, others = white bg dark text -->
+		<!-- +1 (favourite): own fave = brand red bg white text, others = white bg dark text -->
 		<button
 			class="action-btn plus-one"
 			class:faved={favourited}
 			type="button"
 			disabled={actionBusy !== null}
+			title={favouriteLabel}
 			onclick={toggleFavourite}
 		>
 			<span class="plus-label">+{favouritesCount || 1}</span>
@@ -507,46 +1126,41 @@
 				class:boosted={reblogged}
 				type="button"
 				disabled={actionBusy !== null}
+				title={boostLabel}
 				onclick={toggleReblog}
 			>
 				<span class="material-symbols-outlined action-icon">repeat</span>
 			</button>
 		{/if}
 
-		<!-- Add a comment inline (fill & expand per PostAnatomy.md §5) -->
-		<div class="comment-inline">
-			{#if commentExpanded}
-				<div class="comment-expanded">
-					<textarea
-						class="comment-textarea"
-						placeholder="Add a comment..."
-						bind:value={commentText}
-						onclick={(e) => e.stopPropagation()}
-						onkeydown={(e) => e.stopPropagation()}
-					></textarea>
-					<div class="comment-actions">
-						<button class="comment-post-btn" type="button" disabled={!commentText.trim() || commentPosting}>Post comment</button>
-						<button class="comment-cancel-btn" type="button" onclick={(e) => { e.stopPropagation(); commentExpanded = false; commentText = ''; }}>Cancel</button>
-					</div>
-				</div>
-			{:else}
-				<input
-					class="comment-input"
-					type="text"
-					placeholder="Add a comment..."
-					onfocus={(e) => { e.stopPropagation(); commentExpanded = true; }}
-					onclick={(e) => e.stopPropagation()}
-					readonly
-				/>
-			{/if}
-		</div>
+		<!-- Inline comment: part of the one-line bar (+1 · reshare · input ·
+		     bookmark) until focused, per #53. -->
+		{#if !commentExpanded}
+			<input
+				class="comment-input"
+				type="text"
+				placeholder={$t(I18nTags.statusCard.add_a_comment)}
+				onfocus={(e) => {
+					e.stopPropagation();
+					commentExpanded = true;
+				}}
+				onclick={(e) => e.stopPropagation()}
+				readonly
+			/>
+		{/if}
 
 		<!-- Bookmark far right -->
 		<button
 			class="action-btn bookmark-btn"
 			class:bookmarked
 			type="button"
-			onclick={(e) => { e.stopPropagation(); toggleBookmark(); }}
+			disabled={bookmarkBusy}
+			aria-label={$t(I18nTags.statusCard.bookmark_aria)}
+			title={$t(I18nTags.statusCard.bookmark_aria)}
+			onclick={(e) => {
+				e.stopPropagation();
+				void toggleBookmark();
+			}}
 		>
 			<span class="material-symbols-outlined action-icon">
 				{bookmarked ? 'bookmark' : 'bookmark_border'}
@@ -554,69 +1168,261 @@
 		</button>
 	</footer>
 
-	<!-- Comments summary (PostAnatomy §6), bg #f8f8f8, replies_count + facepile -->
-	{#if target.replies_count > 0}
+	<!-- Composer, only while composing: the action bar stays one line
+	     (`+1 · reshare · bookmark`) and the textarea + Post/Cancel drop to a
+	     full-width row below it (#53, visual-review #13). -->
+	{#if commentExpanded}
+		<div class="comment-inline">
+			<div class="comment-expanded">
+				<textarea
+					class="comment-textarea"
+					placeholder={$t(I18nTags.statusCard.add_a_comment)}
+					bind:value={commentText}
+					onclick={(e) => e.stopPropagation()}
+					onkeydown={(e) => {
+						e.stopPropagation();
+						if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void postComment();
+					}}
+				></textarea>
+				<div class="comment-actions">
+					<button
+						class="comment-post-btn"
+						type="button"
+						disabled={!commentText.trim() || commentPosting}
+						onclick={() => void postComment()}
+					>
+						{commentPosting
+							? $t(I18nTags.statusCard.comment_posting)
+							: $t(I18nTags.statusCard.post_comment)}
+					</button>
+					<button class="comment-cancel-btn" type="button" onclick={(e) => {
+						e.stopPropagation();
+						commentExpanded = false;
+						commentText = '';
+					}}>
+						{$t(I18nTags.statusCard.cancel_comment)}
+					</button>
+				</div>
+			</div>
+		</div>
+	{/if}
+
+	<!-- Comments summary (PostAnatomy §6), comments count + facepile on the right.
+	     Hidden in detail mode: the /statuses/[id] route renders Replies (N) itself (#6). -->
+	{#if replyCount > 0 && !detailMode}
 		<div class="comments-summary">
 			<div class="comments-header">
 				<button
 					class="comments-toggle"
 					type="button"
-					onclick={(e) => { e.stopPropagation(); commentsExpanded = !commentsExpanded; }}
+					aria-expanded={commentsExpanded}
+					aria-label={$t(I18nTags.statusCard.comments_aria)}
+					onclick={(e) => {
+						e.stopPropagation();
+						commentsExpanded = !commentsExpanded;
+						void syncFlipHeight();
+					}}
 				>
-					<span class="comments-count">{target.replies_count} comments</span>
+					<span class="comments-count">{$t(I18nTags.statusCard.n_comments, { count: replyCount })}</span>
 					<span class="material-symbols-outlined comments-expand-icon">
 						{commentsExpanded ? 'expand_less' : 'expand_more'}
 					</span>
 				</button>
-				<!-- Facepile: up to 5 small avatars from context.descendants (TODO: fetch context) -->
-				<div class="facepile">
-					<!-- Placeholder: avatars will be populated when context data is available -->
-				</div>
+				{#if facepile.length > 0}
+					<div class="facepile">
+						{#each facepile as account (account.id)}
+							<a
+								class="facepile-avatar"
+								href={`/accounts/${encodeURIComponent(account.acct)}`}
+								onclick={(e) => e.stopPropagation()}
+								title={plainAccountName(account)}
+							>
+								<img src={account.avatar} alt="" />
+							</a>
+						{/each}
+					</div>
+				{/if}
 			</div>
-			<!-- 1-3 recent comments (TODO: fetch context.descendants) -->
 			{#if commentsExpanded}
 				<div class="comments-preview">
-					<p class="comments-hint">Loading comments...</p>
+					{#if commentsLoading && recentComments.length === 0}
+						<p class="comments-hint">{$t(I18nTags.statusCard.loading_comments)}</p>
+					{:else if recentComments.length === 0}
+						<p class="comments-hint">{$t(I18nTags.statusCard.no_comments_yet)}</p>
+					{:else}
+						{#each recentComments as comment (comment.id)}
+							<div class="comment-row">
+								<a
+									class="comment-avatar-link"
+									href={`/accounts/${encodeURIComponent(comment.account.acct)}`}
+									onclick={(e) => e.stopPropagation()}
+								>
+									<img class="comment-avatar" src={comment.account.avatar} alt="" />
+								</a>
+								<div class="comment-body">
+									<div class="comment-meta">
+										<span class="comment-author">
+											{@html sanitizeHtml(comment.account.display_name || comment.account.username)}
+										</span>
+										<span class="comment-time secondary-read-text-color">
+											{getFromNowTime(comment.created_at)}
+										</span>
+									</div>
+									<p class="comment-text">{@html sanitizeHtml(comment.content)}</p>
+								</div>
+							</div>
+						{/each}
+						<a class="view-all-link" href={detailHref} onclick={(e) => e.stopPropagation()}>
+							{$t(I18nTags.statusCard.view_all_comments, { count: replyCount })}
+						</a>
+					{/if}
 				</div>
 			{/if}
 		</div>
 	{/if}
 </div>
-<!-- BACK face: alt text or hashtag carousel -->
-{#if altFlipped}
-	<div class="flip-face flip-back dialog-theme-bg-color">
-		<div class="alt-back-header">
-			<span class="alt-back-label">Alt text</span>
-			<button class="alt-back-close" type="button" onclick={flipBack} aria-label="Close">
-				<span class="material-symbols-outlined">close</span>
-			</button>
-		</div>
-		<div class="alt-back-content">{altText}</div>
-	</div>
-{:else if flipped && bandageTag}
-	<div class="flip-face flip-back dialog-theme-bg-color">
+<!-- BACK face: hashtag carousel (bandage flip only) -->
+{#if flipped && bandageTag}
+	<div
+		class="flip-face flip-back dialog-theme-bg-color"
+		bind:this={backFaceEl}
+		tabindex="-1"
+		role="region"
+		aria-label={$t(I18nTags.statusCard.hashtag_view)}
+	>
 		<div class="hashtag-back-header">
-			<button class="hashtag-back-close" type="button" onclick={flipBack} aria-label="Close">
+			<button
+				class="hashtag-back-close"
+				type="button"
+				aria-label={$t(I18nTags.statusCard.close_hashtag_view)}
+				title={$t(I18nTags.statusCard.close_hashtag_view)}
+				onclick={flipBackFromHashtag}
+			>
 				<span class="material-symbols-outlined">close</span>
 			</button>
-			<a class="hashtag-back-title" href={`/tags/${encodeURIComponent(bandageTag)}`}>#{bandageTag}</a>
-			<div class="hashtag-back-related">
-				Also related: <a href={`/tags/${encodeURIComponent(bandageTag)}`}>#More</a>
+			<a
+				class="hashtag-back-title"
+				href={`/tags/${encodeURIComponent(bandageTag)}`}
+				onclick={(e) => e.stopPropagation()}
+			>
+				#{bandageTag}
+			</a>
+			{#if relatedTags.length > 0}
+				<div class="hashtag-back-related">
+					<span class="related-label">{$t(I18nTags.statusCard.also_related)}</span>
+					{#each relatedTags as relatedTag (relatedTag)}
+						<a href={`/tags/${encodeURIComponent(relatedTag)}`} onclick={(e) => e.stopPropagation()}>
+							#{relatedTag}
+						</a>
+					{/each}
+				</div>
+			{/if}
+		</div>
+		<div class="hashtag-back-carousel">
+			{#if hashLoading && hashPosts.length === 0}
+				<p class="hashtag-back-hint">{$t(I18nTags.statusCard.hashtag_loading)}</p>
+			{:else if hashPosts.length === 0}
+				<p class="hashtag-back-hint">{$t(I18nTags.statusCard.hashtag_empty, { tag: bandageTag })}</p>
+			{:else}
+				{@const post = hashPosts[Math.min(hashIndex, hashPosts.length - 1)]}
+				{#if hashPosts.length > 1}
+					<button
+						class="carousel-arrow prev"
+						type="button"
+						aria-label={$t(I18nTags.statusCard.prev_post)}
+						onclick={hashPrev}
+					>
+						<span class="material-symbols-outlined">chevron_left</span>
+					</button>
+					<button
+						class="carousel-arrow next"
+						type="button"
+						aria-label={$t(I18nTags.statusCard.next_post)}
+						onclick={hashNext}
+					>
+						<span class="material-symbols-outlined">chevron_right</span>
+					</button>
+				{/if}
+				<div class="carousel-post">
+					<div class="carousel-post-header">
+						<img class="carousel-avatar" src={post.account.avatar} alt="" />
+						<div class="carousel-post-meta">
+							<span class="carousel-author">
+								{@html sanitizeHtml(post.account.display_name || post.account.username)}
+							</span>
+							<span class="carousel-time secondary-read-text-color">
+								{getFromNowTime(post.created_at)}
+							</span>
+						</div>
+						<a
+							class="carousel-open"
+							href={`/statuses/${post.id}`}
+							onclick={(e) => e.stopPropagation()}
+							title={$t(I18nTags.statusCard.open_status_detail)}
+						>
+							<span class="material-symbols-outlined">open_in_new</span>
+						</a>
+					</div>
+					<p class="carousel-content">{@html sanitizeHtml(post.content)}</p>
+					{#each post.media_attachments as attachment (attachment.id)}
+						{#if attachment.type === 'image'}
+							<img
+								class="carousel-image"
+								src={attachment.url}
+								alt={attachment.description ?? ''}
+								loading="lazy"
+								onload={() => void syncFlipHeight()}
+							/>
+						{/if}
+					{/each}
+				</div>
+			{/if}
+		</div>
+		{#if hashPosts.length > 1}
+			<div class="carousel-dots">
+				{#each pagerDots as dot, idx (idx)}
+					{#if dot === null}
+						<span class="carousel-dot-ellipsis">…</span>
+					{:else}
+						<button
+							class="carousel-dot"
+							class:active={dot === hashIndex}
+							type="button"
+							aria-label={$t(I18nTags.statusCard.hashtag_view) + ` ${dot + 1}`}
+							onclick={() => {
+								hashIndex = dot;
+								void syncFlipHeight();
+							}}
+						></button>
+					{/if}
+				{/each}
 			</div>
-		</div>
-		<div class="hashtag-back-post">
-			<p class="hashtag-back-hint">Tag timeline for #{bandageTag}</p>
-		</div>
+		{/if}
 	</div>
 {/if}
 </div>
 </div>
+
+<svelte:window onkeydown={onWindowKeydown} onclick={onOutsideClick} onresize={() => void syncFlipHeight()} />
 
 <ComposeDialog
 	open={replyOpen}
 	in_reply_to_id={replyTarget?.id}
 	presetMentions={replyTarget ? buildReplyMentions(replyTarget) : []}
 	onclose={() => (replyOpen = false)}
+/>
+
+<ComposeDialog
+	open={mentionOpen}
+	presetMentions={mentionTarget ? [mentionTarget.acct.replace(/^@/, '')] : []}
+	onclose={() => (mentionOpen = false)}
+/>
+
+<MediaViewer
+	open={viewerOpen}
+	media={allMedia}
+	startIndex={viewerStart}
+	onclose={() => (viewerOpen = false)}
 />
 
 <style>
@@ -627,7 +1433,6 @@
 	.flip-inner {
 		position: relative;
 		transform-style: preserve-3d;
-		transition: transform 620ms cubic-bezier(0.2, 0, 0, 1);
 	}
 	.flip-inner.flipped {
 		transform: rotateY(180deg);
@@ -647,15 +1452,24 @@
 	.flip-back {
 		transform: rotateY(180deg);
 	}
+	@media (prefers-reduced-motion: reduce) {
+		/* Inline transition carries the FLIP token; !important wins over it. */
+		.flip-inner,
+		.flip-inner.flipped {
+			transition: none !important;
+		}
+	}
 
 	/* ---- stream card tokens ---- */
 	.status-card {
-		background: #fff;
-		border: 1px solid #e5e5e5;
+		background: var(--card-bg);
+		border: 1px solid var(--border-color);
 		border-radius: 2px;
 		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		transition: box-shadow 0.2s;
-		overflow: hidden;
+		/* visible (not hidden): the menu dropdown + person popover anchor inside
+		   the card and must be able to hang below it; media clips itself. */
+		overflow: visible;
 	}
 	.status-card:hover {
 		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
@@ -665,20 +1479,95 @@
 		cursor: pointer;
 	}
 
+	/* Transient feedback for destructive menu actions (delete/mute/block). */
+	.card-notice {
+		position: absolute;
+		top: 8px;
+		left: 50%;
+		transform: translateX(-50%);
+		z-index: 80;
+		padding: 5px 12px;
+		border-radius: 2px;
+		font-size: 12px;
+		font-weight: 600;
+		white-space: nowrap;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+	}
+	.card-notice-success {
+		background: var(--success);
+		color: var(--alternate-text);
+	}
+	.card-notice-error {
+		background: var(--error);
+		color: var(--alternate-text);
+	}
+
 	.boosted {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 		font-size: 0.75rem;
 		text-transform: uppercase;
 		letter-spacing: 0.05em;
 		padding: 12px 16px 0;
 	}
+	.boosted-text :global(.at-name) {
+		text-transform: none;
+		letter-spacing: 0;
+	}
+	.booster-avatar-btn {
+		flex-shrink: 0;
+		display: flex;
+		padding: 0;
+		border: none;
+		background: transparent;
+		border-radius: 50%;
+		cursor: pointer;
+	}
+	.booster-avatar {
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		display: block;
+	}
 
-	/* ---- header ---- */
+	/* ---- header ----
+	   Two rows: top row = [person-hit][⋯ menu], second row = hashtag
+	   bandage flush to the right edge. Keeping them on separate rows is
+	   what stops the bandage from colliding with the menu (issue #22). */
 	.status-header {
+		/* The inline padding is referenced by .bandage below, which cancels it
+		   to sit flush on the card's right border. Keep both sides on this
+		   token so they can never drift apart. */
+		--status-header-pad-x: 16px;
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 6px;
+		padding: var(--status-header-pad-x) var(--status-header-pad-x) 12px;
+		position: relative;
+	}
+	.status-header-top {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+	}
+
+	/* Avatar + name are one click target that opens the account popover. */
+	.person-hit {
+		position: relative;
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		align-items: flex-start;
 		gap: 12px;
-		padding: 16px 16px 12px;
-		position: relative;
+	}
+	.person-hit :global(.popover) {
+		right: auto;
+		left: 0;
+		top: calc(100% + 6px);
+		/* The popover is narrower than the trigger row, keep it tidily below. */
+		max-width: calc(100vw - 32px);
 	}
 
 	.avatar-link {
@@ -686,15 +1575,19 @@
 		display: flex;
 		line-height: 0;
 	}
-	.avatar-link:hover {
-		text-decoration: none;
+	.avatar-btn {
+		padding: 0;
+		border: none;
+		background: transparent;
+		border-radius: 50%;
+		cursor: pointer;
 	}
-
 	.avatar {
 		width: 40px;
 		height: 40px;
 		border-radius: 50%;
 		flex-shrink: 0;
+		display: block;
 	}
 
 	.status-meta {
@@ -707,6 +1600,15 @@
 		font-weight: 700;
 		line-height: 20px;
 		color: var(--text);
+		background: none;
+		border: none;
+		padding: 0;
+		margin: 0;
+		font-family: var(--font-family);
+		cursor: pointer;
+		text-align: left;
+		display: block;
+		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -720,23 +1622,44 @@
 		align-items: center;
 		gap: 4px;
 		margin-top: 2px;
+		flex-wrap: wrap;
 	}
 	.visibility {
 		font-size: 12px;
-		color: #727785;
 	}
 	.time-sep {
 		font-size: 12px;
-		color: #727785;
 	}
 	.created-at {
 		font-size: 12px;
 		flex-shrink: 0;
 		white-space: nowrap;
 	}
+	.created-at a {
+		color: inherit;
+		text-decoration: none;
+	}
+	.created-at a:hover {
+		text-decoration: underline;
+	}
+	.edited-marker {
+		font-size: 12px;
+		font-style: italic;
+	}
 
+	/* ---- card menu (CSS added in issue #53; was unstyled) ---- */
+	/* Positioning context for the non-portalled fallback; the dropdown itself
+	   is portalled to <body> (see `use:anchored`) so it can clear the card. */
+	.menu-wrap {
+		position: relative;
+		flex-shrink: 0;
+		/* The ⋯ button lives in the card's top-right corner. */
+		margin-left: auto;
+		align-self: flex-start;
+	}
 	.menu-btn {
 		display: flex;
+		align-self: flex-start;
 		align-items: center;
 		justify-content: center;
 		width: 32px;
@@ -745,41 +1668,116 @@
 		background: transparent;
 		border-radius: 50%;
 		cursor: pointer;
-		color: #727785;
+		color: var(--secondary-text);
 		transition: background 0.16s;
 		flex-shrink: 0;
 	}
 	.menu-btn:hover {
-		background: #f1f3f4;
+		background: color-mix(in srgb, var(--text) 5%, transparent);
 	}
 	.menu-icon {
 		font-size: 18px;
 	}
 
-	/* ---- bandage (hashtag top-right) ---- */
-	.bandage {
+	.menu-dropdown {
 		position: absolute;
-		top: 12px;
-		right: -1px;
-		background: #f1f3f4;
-		color: #5f6368;
+		top: calc(100% + 4px);
+		right: 0;
+		min-width: 168px;
+		padding: 4px 0;
+		background: var(--dialog-bg);
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+		z-index: 70;
+	}
+	.menu-item {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		width: 100%;
+		padding: 8px 14px;
+		border: none;
+		background: none;
+		font-size: 13px;
+		font-family: var(--font-family);
+		color: var(--text);
+		text-align: left;
+		cursor: pointer;
+		transition: background 0.16s;
+	}
+	.menu-item:hover {
+		background: color-mix(in srgb, var(--text) 5%, transparent);
+	}
+	.menu-item-icon {
+		font-size: 17px;
+		color: var(--secondary-text);
+	}
+	.menu-item-danger {
+		color: var(--error);
+	}
+	.menu-item-danger .menu-item-icon {
+		color: var(--error);
+	}
+	.menu-confirm {
+		padding: 8px 14px;
+	}
+	.menu-confirm-text {
+		display: block;
+		font-size: 12px;
+		color: var(--secondary-text);
+		padding-bottom: 8px;
+	}
+	.menu-confirm-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+	.menu-confirm-btn {
+		border: none;
+		background: none;
+		padding: 4px 10px;
+		font-size: 12px;
+		font-family: var(--font-family);
+		color: var(--secondary-text);
+		cursor: pointer;
+		border-radius: 2px;
+	}
+	.menu-confirm-btn.danger {
+		background: var(--error);
+		color: var(--alternate-text);
+		font-weight: 600;
+	}
+
+	/* ---- bandage (hashtag; right edge of the row BELOW the ⋯ menu, with
+	     the classic 2013 overhang, issue #22) ---- */
+	.bandage {
+		align-self: flex-end;
+		/* align-self: flex-end resolves against the header's CONTENT box, so
+		   the chip still sits inset by the header's right padding. Cancel that
+		   padding, then push 1px further so the chip bleeds past the card's
+		   right border (the card is overflow: visible, so it isn't clipped). */
+		margin-right: calc(-1 * var(--status-header-pad-x) - 1px);
+		margin-top: 2px;
+		background: color-mix(in srgb, var(--text) 6%, transparent);
+		color: var(--secondary-text);
+		border: 1px solid var(--border-color);
+		border-right: none;
 		font-size: 12px;
 		font-weight: 500;
 		letter-spacing: 0.01em;
-		padding: 2px 10px 3px 10px;
-		border: 1px solid #dadce0;
-		border-right: none;
+		padding: 2px 10px 3px;
+		/* Left corners rounded only, the right edge is cut off. */
 		border-radius: 2px 0 0 2px;
 		cursor: pointer;
-		text-decoration: none;
 		line-height: 16px;
+		white-space: nowrap;
 		transition: background 0.16s, color 0.16s, border-color 0.16s;
 	}
 	.bandage:hover {
-		background: #4285f4;
-		color: #fff;
-		border-color: #4285f4;
-		text-decoration: none;
+		background: var(--secondary);
+		color: var(--alternate-text);
+		border-color: var(--secondary);
 	}
 
 	/* ---- spoiler ---- */
@@ -814,7 +1812,7 @@
 		color: var(--text);
 	}
 	.content :global(a) {
-		color: #1a73e8;
+		color: var(--secondary);
 	}
 	.content :global(a:hover) {
 		text-decoration: underline;
@@ -835,7 +1833,7 @@
 	}
 	.hashtag-pill {
 		font-size: 12px;
-		color: #1a73e8;
+		color: var(--secondary);
 		text-decoration: none;
 	}
 	.hashtag-pill:hover {
@@ -847,7 +1845,7 @@
 		display: flex;
 		align-items: center;
 		margin: 0 16px 16px;
-		border: 1px solid #e5e5e5;
+		border: 1px solid var(--border-color);
 		border-radius: 2px;
 		overflow: hidden;
 		cursor: pointer;
@@ -905,13 +1903,15 @@
 	/* ---- media panel ---- */
 	.media {
 		position: relative;
+		overflow: hidden;
+		border-radius: 2px;
 	}
 
 	.media.multi {
 		display: grid;
 		grid-template-columns: repeat(2, 1fr);
 		gap: 2px;
-		background: #e5e5e5;
+		background: var(--border-color);
 	}
 
 	.media-3 .media-item:first-child {
@@ -923,10 +1923,30 @@
 		position: relative;
 	}
 
+	/* Invisible full-cell button overlaying the image: gives the slideshow a
+	   real focusable activation target (the alternative, onclick on the img
+	   tripped svelte-check a11y warnings and was unreachable by keyboard).
+	   The alt badge / hover caption (z-index 2) sit above it and stay clickable. */
+	.media-open-btn {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		padding: 0;
+		border: none;
+		background: transparent;
+		border-radius: 2px;
+		cursor: pointer;
+	}
+	.media-open-btn:focus-visible {
+		outline: 2px solid var(--secondary);
+		outline-offset: -2px;
+	}
+
 	.media-item {
 		display: block;
 		width: 100%;
 		max-width: 100%;
+		cursor: pointer;
 	}
 
 	img.media-item,
@@ -956,7 +1976,7 @@
 	.sensitive-cover {
 		position: absolute;
 		inset: 0;
-		z-index: 1;
+		z-index: 2;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -968,7 +1988,73 @@
 		cursor: pointer;
 	}
 
-	/* ---- alt badge (black/50 11px top-left) ---- */
+	/* Re-censor: "Hide again" once sensitive media was revealed (issue #53). */
+	.re-censor {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		z-index: 3;
+		background: rgba(0, 0, 0, 0.55);
+		border: 1px solid rgba(255, 255, 255, 0.35);
+		color: #fff;
+		font-size: 11px;
+		font-weight: 600;
+		padding: 3px 10px;
+		border-radius: 2px;
+		cursor: pointer;
+		transition: background 0.16s;
+	}
+	.re-censor:hover {
+		background: rgba(0, 0, 0, 0.75);
+	}
+
+	/* "+N" overflow badge when more than 4 attachments (issue #53). */
+	.media-more-badge {
+		position: absolute;
+		bottom: 8px;
+		right: 8px;
+		z-index: 3;
+		background: rgba(0, 0, 0, 0.6);
+		color: #fff;
+		font-size: 13px;
+		font-weight: 700;
+		padding: 2px 10px;
+		border-radius: 2px;
+		pointer-events: none;
+	}
+
+	/* Hover alt-text strip (issue #53, replaces the old click-to-flip). */
+	.media-hover-caption {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 2;
+		padding: 8px 10px;
+		font-size: 12px;
+		line-height: 16px;
+		color: #fff;
+		background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.15));
+		opacity: 0;
+		transition: opacity 0.16s;
+		pointer-events: none;
+		/* Long alt must stay inside the image box (visual-review #9): clamp the
+		   caption to a bounded strip that scrolls when the alt overflows. */
+		max-height: 45%;
+		overflow: hidden;
+		display: -webkit-box;
+		-webkit-line-clamp: 5;
+		-webkit-box-orient: vertical;
+		line-clamp: 5;
+	}
+	.media-item-wrap:hover .media-hover-caption {
+		opacity: 1;
+	}
+	.media-hover-label {
+		font-weight: 700;
+	}
+
+	/* ---- alt badge ---- */
 	.alt-badge {
 		position: absolute;
 		top: 8px;
@@ -980,11 +2066,18 @@
 		padding: 2px 8px;
 		border-radius: 2px;
 		z-index: 2;
-		cursor: pointer;
 		transition: background 0.16s;
 	}
 	.alt-badge:hover {
 		background: rgba(0, 0, 0, 0.7);
+	}
+	/* Missing description → warning-coloured "No alt" nudge (issue #53). */
+	.alt-badge.no-alt {
+		background: var(--warning);
+		color: #1b1c1c;
+	}
+	.alt-badge.no-alt:hover {
+		background: color-mix(in srgb, var(--warning) 80%, #000);
 	}
 
 	/* ---- action bar (2013-style: +1 / repost / comment / bookmark) ---- */
@@ -993,8 +2086,8 @@
 		align-items: center;
 		gap: 8px;
 		padding: 12px 16px;
-		border-top: 1px solid #e5e5e5;
-		background: #fff;
+		border-top: 1px solid var(--border-color);
+		background: var(--card-bg);
 	}
 
 	.action-btn {
@@ -1002,18 +2095,19 @@
 		align-items: center;
 		gap: 4px;
 		padding: 4px 12px;
-		border: 1px solid #e5e5e5;
+		border: 1px solid var(--border-color);
 		border-radius: 2px;
-		background: #f8f8f8;
+		background: color-mix(in srgb, var(--text) 4%, transparent);
 		font-size: 12px;
 		font-weight: 700;
-		font-family: inherit;
+		font-family: var(--font-family);
+		color: var(--secondary-text);
 		cursor: pointer;
 		transition: background 0.16s, border-color 0.16s;
 		white-space: nowrap;
 	}
 	.action-btn:hover {
-		background: #fff;
+		background: var(--card-bg);
 	}
 	.action-btn:disabled {
 		opacity: 0.5;
@@ -1023,89 +2117,96 @@
 		font-size: 16px;
 	}
 
-	/* +1: own fave = red bg white text, others = white bg dark text */
+	/* +1: own fave = brand red bg white text (favoured state) */
 	.plus-one.faved {
-		background: #db4437;
-		border-color: #db4437;
-		color: #fff;
+		background: var(--brand-mark);
+		border-color: var(--brand-mark);
+		color: var(--alternate-text);
 	}
 	.plus-one.faved .plus-label {
-		color: #fff;
+		color: var(--alternate-text);
 	}
 	.plus-one {
-		color: #5f6368;
+		color: var(--secondary-text);
 	}
 
 	/* Repost: boosted state */
 	.repost-btn.boosted {
-		background: #e6f4ea;
-		border-color: #34a853;
-		color: #34a853;
+		background: color-mix(in srgb, var(--success) 12%, transparent);
+		border-color: var(--success);
+		color: var(--success);
 	}
 
-	/* Inline comment: flex-1, fill & expand (PostAnatomy.md §5) */
+	/* Composer row: only rendered while composing, BELOW the one-line action
+	   bar (visual-review #13); no popover chrome / resize handle. */
 	.comment-inline {
-		flex: 1;
-		min-width: 0;
+		padding: 8px 16px;
+		background: var(--card-bg);
 	}
+	/* Idle: input sits inside the flex action bar between reshare and
+	   bookmark, grow into the slack so the bar stays ONE line (#53). */
 	.comment-input {
-		width: 100%;
+		flex: 1 1 auto;
+		min-width: 0;
 		padding: 6px 8px;
-		border: 1px solid #c2c6d5;
+		border: 1px solid var(--track);
 		border-radius: 2px;
-		background: #fff;
+		background: var(--dialog-bg);
 		font-size: 12px;
-		font-family: inherit;
-		color: #727785;
+		font-family: var(--font-family);
+		color: var(--secondary-text);
 		outline: none;
 		cursor: text;
 		transition: border-color 0.16s;
 	}
 	.comment-input::placeholder {
-		color: #727785;
+		color: var(--secondary-text);
 	}
 	.comment-input:focus {
-		border-color: #4285f4;
+		border-color: var(--secondary);
 	}
 
 	.comment-expanded {
-		border: 1px solid #4285f4;
-		border-radius: 2px;
-		background: #fff;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
 	}
 	.comment-textarea {
 		display: block;
 		width: 100%;
 		min-height: 60px;
-		border: none;
+		border: 1px solid var(--track);
+		border-radius: 2px;
 		padding: 8px;
 		font-size: 13px;
-		font-family: 'Roboto Flex', sans-serif;
-		color: #1b1c1c;
-		resize: vertical;
+		font-family: var(--font-family);
+		color: var(--text);
+		resize: none; /* drop the popover resize handle (visual-review #13) */
 		outline: none;
-		background: transparent;
+		background: var(--dialog-bg);
+	}
+	.comment-textarea:focus {
+		border-color: var(--secondary);
 	}
 	.comment-actions {
 		display: flex;
 		align-items: center;
+		justify-content: flex-end;
 		gap: 8px;
-		padding: 6px 8px;
-		border-top: 1px solid #e5e5e5;
 	}
 	.comment-post-btn {
-		background: #0f9d58;
-		color: #fff;
+		background: var(--success);
+		color: var(--alternate-text);
 		border: none;
 		border-radius: 2px;
 		padding: 4px 12px;
 		font-size: 12px;
 		font-weight: 600;
-		font-family: 'Roboto Flex', sans-serif;
+		font-family: var(--font-family);
 		cursor: pointer;
 	}
 	.comment-post-btn:hover:not(:disabled) {
-		background: #0b8043;
+		background: color-mix(in srgb, var(--success) 85%, #000);
 	}
 	.comment-post-btn:disabled {
 		opacity: 0.5;
@@ -1114,27 +2215,27 @@
 	.comment-cancel-btn {
 		background: none;
 		border: none;
-		color: #727785;
+		color: var(--secondary-text);
 		font-size: 12px;
-		font-family: 'Roboto Flex', sans-serif;
+		font-family: var(--font-family);
 		cursor: pointer;
 		padding: 4px 8px;
 	}
 	.comment-cancel-btn:hover {
-		color: #1b1c1c;
+		color: var(--text);
 	}
 
 	/* Bookmark far right */
 	.bookmark-btn.bookmarked {
-		background: #e8f0fe;
-		border-color: #4285f4;
-		color: #4285f4;
+		background: color-mix(in srgb, var(--secondary) 12%, transparent);
+		border-color: var(--secondary);
+		color: var(--secondary);
 	}
 
 	/* ---- comments summary (PostAnatomy §6) ---- */
 	.comments-summary {
-		background: #f8f8f8;
-		border-top: 1px solid #e5e5e5;
+		background: color-mix(in srgb, var(--text) 4%, var(--card-bg));
+		border-top: 1px solid var(--border-color);
 	}
 	.comments-header {
 		display: flex;
@@ -1149,13 +2250,13 @@
 		border: none;
 		background: none;
 		font-size: 12px;
-		font-family: inherit;
-		color: #5f6368;
+		font-family: var(--font-family);
+		color: var(--secondary-text);
 		cursor: pointer;
 		padding: 0;
 	}
 	.comments-toggle:hover {
-		color: #1a73e8;
+		color: var(--secondary);
 	}
 	.comments-count {
 		font-weight: 600;
@@ -1168,65 +2269,170 @@
 		display: flex;
 		align-items: center;
 	}
+	.facepile-avatar {
+		display: flex;
+		margin-left: -6px;
+		border: 2px solid var(--card-bg);
+		border-radius: 50%;
+	}
+	.facepile-avatar:first-child {
+		margin-left: 0;
+	}
+	.facepile-avatar img {
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		display: block;
+	}
+	.facepile-avatar:hover {
+		z-index: 1;
+	}
 	.comments-preview {
 		padding: 0 16px 12px;
 	}
 	.comments-hint {
 		font-size: 12px;
-		color: #727785;
+		color: var(--secondary-text);
 		margin: 0;
 	}
-
-	/* ---- flip back faces ---- */
-	.alt-back-header {
+	.comment-row {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 12px 16px;
-		border-bottom: 1px solid #e5e5e5;
+		gap: 8px;
+		padding: 6px 0;
 	}
-	.alt-back-label {
-		font-size: 13px;
+	.comment-avatar-link {
+		flex-shrink: 0;
+		display: flex;
+		line-height: 0;
+	}
+	.comment-avatar {
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+	}
+	.comment-body {
+		flex: 1;
+		min-width: 0;
+	}
+	.comment-meta {
+		display: flex;
+		align-items: baseline;
+		gap: 6px;
+	}
+	.comment-author {
+		font-size: 12px;
 		font-weight: 700;
 		color: var(--text);
 	}
-	.alt-back-close {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 28px;
-		height: 28px;
-		border: none;
-		background: #5f6368;
-		border-radius: 50%;
-		cursor: pointer;
-		color: #fff;
-		transition: background 0.16s;
+	.comment-time {
+		font-size: 11px;
 	}
-	.alt-back-close:hover {
-		background: #3c4043;
-	}
-	.alt-back-content {
-		padding: 16px;
+	.comment-text {
+		margin: 2px 0 0;
 		font-size: 13px;
-		line-height: 20px;
+		line-height: 18px;
 		color: var(--text);
+		word-wrap: break-word;
+	}
+	.comment-text :global(a) {
+		color: var(--secondary);
+	}
+	.view-all-link {
+		display: inline-block;
+		margin-top: 6px;
+		font-size: 12px;
+		color: var(--secondary);
+		text-decoration: none;
+	}
+	.view-all-link:hover {
+		text-decoration: underline;
 	}
 
+	/* ---- account popover (person-hit) ---- */
+	.person-card {
+		display: flex;
+		flex-direction: column;
+	}
+	.person-header {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 2px 2px 10px;
+	}
+	.person-avatar {
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		object-fit: cover;
+		flex-shrink: 0;
+	}
+	.person-identity {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.person-name {
+		font-size: 14px;
+		font-weight: 700;
+		color: var(--text);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.person-handle {
+		font-size: 12px;
+		color: var(--secondary-text);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.person-actions {
+		display: flex;
+		flex-direction: column;
+		border-top: 1px solid var(--border-color);
+		padding-top: 4px;
+	}
+	.person-action {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		width: 100%;
+		padding: 8px 4px;
+		border: none;
+		background: none;
+		font-size: 13px;
+		font-family: var(--font-family);
+		color: var(--text);
+		text-align: left;
+		text-decoration: none;
+		cursor: pointer;
+		border-radius: 2px;
+		transition: background 0.16s;
+	}
+	.person-action:hover {
+		background: color-mix(in srgb, var(--text) 5%, transparent);
+		text-decoration: none;
+	}
+	.person-action-icon {
+		font-size: 17px;
+		color: var(--secondary-text);
+	}
+
+	/* ---- flip back faces: hashtag carousel ---- */
 	.hashtag-back-header {
 		padding: 12px 16px;
 		text-align: center;
 		position: relative;
-		border-bottom: 1px solid #e5e5e5;
+		border-bottom: 1px solid var(--border-color);
 	}
 	.hashtag-back-close {
 		position: absolute;
-		top: -12px;
-		right: -12px;
+		top: 8px;
+		right: 8px;
 		width: 28px;
 		height: 28px;
 		border: none;
-		background: #5f6368;
+		background: var(--secondary-text);
 		border-radius: 50%;
 		cursor: pointer;
 		color: #fff;
@@ -1237,35 +2443,176 @@
 		transition: background 0.16s;
 	}
 	.hashtag-back-close:hover {
-		background: #3c4043;
+		background: color-mix(in srgb, var(--secondary-text) 75%, #000);
 	}
+
 	.hashtag-back-title {
 		font-size: 14px;
-		font-weight: 500;
-		color: #1a73e8;
+		font-weight: 600;
+		color: var(--secondary);
 		text-decoration: none;
 	}
 	.hashtag-back-title:hover {
 		text-decoration: underline;
 	}
+
 	.hashtag-back-related {
 		font-size: 11px;
-		color: #727785;
-		margin-top: 2px;
+		color: var(--secondary-text);
+		margin-top: 4px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+	.hashtag-back-related .related-label {
+		margin-right: 2px;
 	}
 	.hashtag-back-related a {
-		color: #1a73e8;
+		color: var(--secondary);
 		text-decoration: none;
 	}
 	.hashtag-back-related a:hover {
 		text-decoration: underline;
 	}
-	.hashtag-back-post {
-		padding: 16px;
+
+	.hashtag-back-carousel {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		padding: 14px 8px;
 	}
 	.hashtag-back-hint {
+		flex: 1 1 auto;
+		min-width: 0;
 		font-size: 13px;
-		color: #727785;
+		color: var(--secondary-text);
 		text-align: center;
+		margin: 0;
+		padding: 8px 0;
+	}
+
+	.carousel-arrow {
+		flex: 0 0 auto;
+		width: 28px;
+		height: 28px;
+		border: none;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--secondary-text);
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		transition: background 0.16s;
+	}
+	.carousel-arrow:hover {
+		background: color-mix(in srgb, var(--text) 6%, transparent);
+	}
+	.carousel-arrow.prev {
+		order: 0;
+	}
+	.carousel-arrow.next {
+		order: 2;
+	}
+
+	.carousel-post {
+		order: 1;
+		flex: 1 1 auto;
+		min-width: 0;
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		padding: 12px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.carousel-post-header {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.carousel-avatar {
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		flex-shrink: 0;
+		display: block;
+	}
+	.carousel-post-meta {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.carousel-author {
+		font-size: 13px;
+		font-weight: 700;
+		color: var(--text);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.carousel-time {
+		font-size: 11px;
+	}
+	.carousel-open {
+		display: flex;
+		color: var(--secondary-text);
+		text-decoration: none;
+	}
+	.carousel-open:hover {
+		color: var(--secondary);
+	}
+	.carousel-content {
+		margin: 0;
+		font-size: 13px;
+		line-height: 20px;
+		color: var(--text);
+		word-wrap: break-word;
+		overflow: hidden;
+		display: -webkit-box;
+		-webkit-line-clamp: 4;
+		-webkit-box-orient: vertical;
+		line-clamp: 4;
+	}
+	.carousel-content :global(a) {
+		color: var(--secondary);
+	}
+	.carousel-image {
+		width: 100%;
+		height: auto;
+		display: block;
+		border-radius: 2px;
+	}
+
+	.carousel-dots {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 8px;
+		padding: 10px 0 14px;
+	}
+	.carousel-dot {
+		width: 11px;
+		height: 11px;
+		padding: 0;
+		border: none;
+		border-radius: 50%;
+		background: var(--track);
+		cursor: pointer;
+		transition: background 0.16s;
+	}
+	.carousel-dot.active {
+		background: var(--secondary);
+	}
+	.carousel-dot-ellipsis {
+		color: var(--secondary-text);
+		font-size: 13px;
+		line-height: 1;
+		padding-bottom: 2px;
+		pointer-events: none;
+		user-select: none;
 	}
 </style>

@@ -159,6 +159,47 @@ export async function unfavouriteStatus(id: string): Promise<Entity.Status> {
 	return res.data;
 }
 
+/** Bookmark a status (`POST /api/v1/statuses/:id/bookmark`). Returns the updated status. */
+export async function bookmarkStatus(id: string): Promise<Entity.Status> {
+	const client = createClient();
+	const res = await client.bookmarkStatus(id);
+	return res.data;
+}
+
+/** Remove a bookmark. Returns the updated status. */
+export async function unbookmarkStatus(id: string): Promise<Entity.Status> {
+	const client = createClient();
+	const res = await client.unbookmarkStatus(id);
+	return res.data;
+}
+
+/** Delete a status (own posts only). */
+export async function deleteStatus(id: string): Promise<void> {
+	const client = createClient();
+	await client.deleteStatus(id);
+}
+
+/** Mute a status so its notifications stop (`POST /api/v1/statuses/:id/mute`). */
+export async function muteStatus(id: string): Promise<Entity.Status> {
+	const client = createClient();
+	const res = await client.muteStatus(id);
+	return res.data;
+}
+
+/** Undo a status mute (`POST /api/v1/statuses/:id/unmute`). */
+export async function unmuteStatus(id: string): Promise<Entity.Status> {
+	const client = createClient();
+	const res = await client.unmuteStatus(id);
+	return res.data;
+}
+
+/** Block an account (`POST /api/v1/accounts/:id/block`). */
+export async function blockAccount(id: string): Promise<Entity.Relationship> {
+	const client = createClient();
+	const res = await client.blockAccount(id);
+	return res.data;
+}
+
 /**
  * Publish a new status (toot) as the signed-in user.
  * Ported from the old `postStatus` Vuex action (src.bak/store/actions.ts)

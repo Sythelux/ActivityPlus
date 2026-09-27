@@ -1,22 +1,48 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { anchored } from '$lib/anchored';
 
 	/**
 	 * Popover, reusable 320px popup anchored to a trigger button.
 	 * Tokens from Ref/mocks/stream: bg #fff, 1px #c2c6d5, 2px, 0 8px 24px shadow.
 	 * role=dialog, clickOutside to close, Escape to close.
+	 *
+	 * Pass `anchor` when the caller cannot rely on the popover staying inside a
+	 * stacking context of its own (a status card is one, thanks to the flip
+	 * transform), the popover is then portalled to `document.body` and pinned
+	 * to the trigger, so it can never be covered by a neighbouring tile.
 	 */
 	let {
 		onclose,
+		anchor = null,
+		gap = 8,
+		placement = 'bottom-right',
 		children
 	}: {
 		/** Called when the popover should close (click outside, Escape). */
 		onclose: () => void;
+		/** Trigger element getter; enables the body portal. */
+		anchor?: (() => HTMLElement | null) | null;
+		/** Gap between trigger and popover when portalled. */
+		gap?: number;
+		/** Which trigger edge the popover lines up with. */
+		placement?: 'bottom-left' | 'bottom-right';
 		/** Popover content (slot). */
 		children: any;
 	} = $props();
 
 	let popoverEl = $state<HTMLDivElement | null>(null);
+
+	// Always an action: with no `anchor` the getter resolves to null, so the
+	// action leaves the popover in its original absolute-anchored place.
+	function noAnchor(): null {
+		return null;
+	}
+	const anchorOptions = $derived({
+		anchor: anchor ?? noAnchor,
+		gap,
+		placement
+	});
 
 	onMount(() => {
 		function handleClickOutside(event: MouseEvent) {
@@ -47,7 +73,7 @@
 	});
 </script>
 
-<div class="popover" bind:this={popoverEl} role="dialog">
+<div class="popover" bind:this={popoverEl} role="dialog" use:anchored={anchorOptions}>
 	{@render children()}
 </div>
 

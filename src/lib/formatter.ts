@@ -47,6 +47,25 @@ export function formatFullDate(iso: string): string {
 	return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
 }
 
+/**
+ * Full Fediverse handle for copy-to-clipboard: `acct` when it already carries
+ * a host (`user@instance`), else `user@host` derived from the account's
+ * profile `url`. Local accounts (bare `acct`) have no remote host, the url
+ * still carries the instance domain, so this is the "full handle" people
+ * paste elsewhere.
+ */
+export function fullFediverseHandle(acct: string, url: string): string {
+	const bare = acct.startsWith('@') ? acct.slice(1) : acct;
+	if (bare.includes('@')) return bare;
+	try {
+		const host = new URL(url).host;
+		if (host) return `${bare}@${host}`;
+	} catch {
+		// unparseable url, fall through to the bare handle
+	}
+	return bare;
+}
+
 /** Compact large numbers for counters: 1.2K, 3.4M, else the plain number. */
 export function formatCompactNumber(n: number): string {
 	if (n >= 1_000_000) {

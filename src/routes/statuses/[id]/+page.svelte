@@ -53,10 +53,19 @@
 		status = null;
 		context = null;
 
-		Promise.all([getStatus(id), getStatusContext(id)])
-			.then(([statusData, contextData]) => {
-				if (cancelled) return;
+		// Fetch the status, then its thread context. A boost (`status.reblog`)
+		// is the *wrapper* post: its own id has no descendants, so resolve the
+		// thread against the ORIGINAL status id (visual-review #7), consistent
+		// with the card's `loadContext(target.id)`.
+		getStatus(id)
+			.then((statusData) => {
+				if (cancelled) return null;
 				status = statusData;
+				const ctxTargetId = statusData.reblog?.id ?? statusData.id;
+				return getStatusContext(ctxTargetId);
+			})
+			.then((contextData) => {
+				if (cancelled || !contextData) return;
 				context = contextData;
 			})
 			.catch((err: unknown) => {
@@ -123,13 +132,13 @@
 			<section class="thread-block">
 				<p class="thread-label secondary-read-text-color">In reply to</p>
 				{#each context.ancestors as ancestor (ancestor.id)}
-					<StatusCard status={ancestor} onreply={openReply} />
+					<StatusCard status={ancestor} detailMode onreply={openReply} />
 				{/each}
 			</section>
 		{/if}
 
 		<div class="main-status">
-			<StatusCard status={status} navigable={false} onreply={openReply} />
+			<StatusCard status={status} detailMode navigable={false} onreply={openReply} />
 		</div>
 
 		{#if descendants.length > 0}
@@ -138,7 +147,7 @@
 					Replies ({descendants.length})
 				</p>
 				{#each descendants as descendant (descendant.id)}
-					<StatusCard status={descendant} onreply={openReply} />
+					<StatusCard status={descendant} detailMode onreply={openReply} />
 				{/each}
 			</section>
 		{/if}

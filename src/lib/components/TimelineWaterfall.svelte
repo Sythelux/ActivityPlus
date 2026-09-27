@@ -120,6 +120,36 @@
 		masonry?.layout?.();
 	}
 
+	/**
+	 * Watch one masonry item's size and re-layout when it changes (issue #53):
+	 * expanding comments and the flip grow a status card's height, but masonry
+	 * items are `position:absolute` and are never told again, the taller tile
+	 * would overlap the one below (LEARNINGS.md "masonry-layout items are
+	 * position:absolute"). Debounced via rAF; resizes only (masonry's layout
+	 * moves existing items, it never changes their size, so no feedback loop).
+	 */
+	function trackResize(node: HTMLElement): { destroy: () => void } {
+		let raf = 0;
+		// ResizeObserver always fires once on observe() with the initial size
+		// skip it (layout already ran); only react to actual size changes.
+		let first = true;
+		const observer = new ResizeObserver(() => {
+			if (first) {
+				first = false;
+				return;
+			}
+			cancelAnimationFrame(raf);
+			raf = requestAnimationFrame(() => relayout());
+		});
+		observer.observe(node);
+		return {
+			destroy: () => {
+				observer.disconnect();
+				cancelAnimationFrame(raf);
+			}
+		};
+	}
+
 	function onPosted(status: Entity.Status): void {
 		if (!knownStatusIds.has(status.id)) {
 			knownStatusIds.add(status.id);
@@ -451,7 +481,7 @@
 			</div>
 
 			{#each statuses as status (status.id)}
-				<div class="status-card-container {spanClass(status)}" style={cardStyle}>
+				<div class="status-card-container {spanClass(status)}" style={cardStyle} use:trackResize>
 					<div class:post-enter={status.id === justPostedId}>
 						<StatusCard {status} />
 					</div>
