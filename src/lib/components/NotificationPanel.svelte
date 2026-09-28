@@ -41,6 +41,9 @@
 	let permissionDenied = $state(false);
 	let seenIds = $state(new Set<string>());
 	let firstPoll = $state(true);
+	// Set by the user-stream handler; the next poll tick yields to it
+	// (stream-first, poll is the fallback, Fix 7).
+	let streamDeliveredRecently = false;
 
 	// Cross-close with WaffleMenu via shared store
 	$effect(() => {
@@ -103,6 +106,14 @@
 		let cancelled = false;
 
 		const poll = async () => {
+			// Fix 7: never poll a hidden tab (shared per-IP budget on GTS), and
+			// skip the poll when the user stream just delivered (stream-first,
+			// poll is the fallback for a dead socket).
+			if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+			if (streamDeliveredRecently) {
+				streamDeliveredRecently = false;
+				return;
+			}
 			try {
 				const list = await getNotifications();
 				if (cancelled) return;
@@ -129,10 +140,16 @@
 
 		void poll();
 		const timer = window.setInterval(() => void poll(), 60_000);
+		const onVisibility = () => {
+			// Resume promptly when the tab becomes visible again.
+			if (document.visibilityState === 'visible') void poll();
+		};
+		document.addEventListener('visibilitychange', onVisibility);
 
 		return () => {
 			cancelled = true;
 			window.clearInterval(timer);
+			document.removeEventListener('visibilitychange', onVisibility);
 		};
 	});
 
@@ -165,6 +182,7 @@
 		notifications = [n, ...notifications].slice(0, 20);
 		// Mark as seen so the polling fallback does not re-broadcast it.
 		seenIds.add(n.id);
+		streamDeliveredRecently = true;
 		if (notifEnabled) emitBrowserNotification(n);
 	}
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
+	import { tick } from 'svelte';
 	import type { Entity, WebSocketInterface } from 'megalodon';
 	// Type-only: masonry-layout touches `window` at import time, so it can only
 	// be loaded (dynamically) in the browser, never during SSR.
@@ -8,6 +9,7 @@
 	import { settings } from '$lib/stores/settings';
 	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline, openStream } from '$lib/api';
 	import { composerTrigger } from '$lib/stores/composerTrigger';
+	import { upsertStatuses, upsertStatus } from '$lib/data/entities';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import ComposerCard from '$lib/components/ComposerCard.svelte';
 	import NewPostsNotice from '$lib/components/NewPostsNotice.svelte';
@@ -82,6 +84,40 @@
 	let loading: boolean = $state(false);
 	let error: string | null = $state(null);
 
+	// --- Pagination (issue #55) ---
+	// `loading` is reserved for the FIRST page: it swaps the whole grid for the
+	// skeleton/hint. Paging older posts appends, so it needs its own flag
+	// reusing `loading` would throw the rendered timeline away on every page.
+	let loadingMore: boolean = $state(false);
+	// Latched once the server hands us a page with nothing new in it. Both an
+	// empty page and an all-duplicate page mean "no older posts": Pleroma and
+	// Firefish cap `limit` well below 40, so a SHORT page does NOT mean the end.
+	// An all-duplicate page also covers servers that quietly ignore `max_id`
+	// without it we would refetch the same first page forever.
+	let atEndOfFeed: boolean = $state(false);
+	// Whether the end-of-list sentinel is currently in view. The observer only
+	// writes this; an effect below turns it into a fetch, so a page appended
+	// while the sentinel is still on screen keeps filling the viewport.
+	let sentinelVisible: boolean = $state(false);
+	// A failed page, surfaced as a `status-hint` with a retry button (issue #55).
+	// Paging never touches the initial `error` state, so without this a failed
+	// page would be invisible, STYLE_GUIDE.md: "UI shows status-hint, not
+	// exceptions". Cleared when the next page attempt starts.
+	let loadMoreError: string | null = $state(null);
+	// Scope token for the feed currently being paged. `/lists/[id]` reuses THIS
+	// component instance when only the route param changes, so a page in flight
+	// when the scope moves would otherwise be appended to the new timeline (and
+	// pollute `knownStatusIds`). Bumped by the initial-fetch effect; `loadMore`
+	// compares its snapshot after the await. Plain int, never read by a
+	// template, so it does not need to be reactive.
+	let feedRun = 0;
+	// Auto-page budget (Fix 5): at most 2 pages without a real user scroll
+	// a tall viewport / short cards must not pull N pages (each with its own
+	// context + tag fan-out) on one visit. Reset on any scroll gesture.
+	// `$state` so the sentinel effect re-subscribes when a scroll resets it.
+	let autoPages = $state(0);
+	const MAX_AUTO_PAGES = 2;
+
 	// --- Realtime streaming (ported from src.bak/pages-components/timelines/edit-status.ts
 	// + NewStatusNoticeButton.vue) ---
 	// Statuses received via the stream while the user was scrolled down. They
@@ -151,6 +187,7 @@
 	}
 
 	function onPosted(status: Entity.Status): void {
+		upsertStatus(status);
 		if (!knownStatusIds.has(status.id)) {
 			knownStatusIds.add(status.id);
 			statuses = [status, ...statuses];
@@ -270,28 +307,42 @@
 		};
 	});
 
+	// One timeline page. `maxId` paginates: pass the oldest id already held and
+	// the server returns only statuses older than it. The read of `kind`/
+	// `listId` happens inside this function, so the calling effect still tracks
+	// them for re-runs.
+	function fetchTimelinePage(maxId?: string): Promise<Entity.Status[]> {
+		const page = maxId ? { max_id: maxId } : {};
+		return kind === 'list'
+			? getListTimeline(listId, page)
+			: kind === 'public'
+				? getPublicTimeline(page)
+				: kind === 'local'
+					? getLocalTimeline(page)
+					: getHomeTimeline(page);
+	}
+
 	$effect(() => {
 		// The token only exists in localStorage (client). Never fetch during SSR.
 		if (!browser) return;
 		if (!isAuthenticated) return;
 		if (kind === 'list' && !listId) return;
 
-		const fetchTimeline =
-			kind === 'list'
-				? () => getListTimeline(listId)
-				: kind === 'public'
-					? getPublicTimeline
-					: kind === 'local'
-						? getLocalTimeline
-						: getHomeTimeline;
-
-		let cancelled = false;
+		// Scope token: any work already in flight for the previous feed (initial
+		// page, a paged `loadMore`, a stream socket) belongs to a timeline we are
+		// no longer showing, so it must not write into this one.
+		const run = ++feedRun;
 		loading = true;
 		error = null;
+		// A new timeline starts a fresh pagination run.
+		atEndOfFeed = false;
+		autoPages = 0;
+		sentinelVisible = false;
+		loadMoreError = null;
 
-		fetchTimeline()
+		fetchTimelinePage()
 			.then((list: Entity.Status[]) => {
-				if (cancelled) return;
+				if (run !== feedRun) return;
 				// Merge anything the stream delivered while the fetch was in
 				// flight (buffered pending + already-prepended statuses) ahead
 				// of the fetched snapshot, deduped by id so a status can never
@@ -304,18 +355,145 @@
 					return true;
 				});
 				knownStatusIds = new Set(statuses.map((s) => s.id));
+				upsertStatuses(statuses);
 				pendingStatuses = [];
 			})
 			.catch((err: unknown) => {
-				if (cancelled) return;
+				if (run !== feedRun) return;
 				error = err instanceof Error ? err.message : `Failed to load the ${kind} timeline.`;
 			})
 			.finally(() => {
-				if (!cancelled) loading = false;
+				if (run === feedRun) loading = false;
 			});
 
+		// Runs on a scope change AND on unmount, bump the token so anything still
+		// in flight (this page, or a `loadMore`) sees a stale `run` and bails
+		// instead of writing into a component that is gone.
 		return () => {
-			cancelled = true;
+			feedRun++;
+		};
+	});
+
+	/**
+	 * Append the next page of older statuses (issue #55). The cursor is the
+	 * oldest status we already hold, matching the old Vue store, which walked
+	 * `list[list.length - 1]`. Stops (latching `atEndOfFeed`) on a page that
+	 * adds nothing new.
+	 *
+	 * Array order is a safe cursor (rather than a min-by-id) because every writer
+	 * keeps it sorted newest→oldest: pages append strictly older statuses, while
+	 * the stream handlers only ever prepend (`onStreamUpdate`) or *remove*
+	 * (`onStreamDelete`, which moves the tail forward and so overlaps, dedupe
+	 * absorbs the repeat, it cannot skip a status).
+	 */
+	async function loadMore(): Promise<void> {
+		if (loadingMore || atEndOfFeed) return;
+		const oldest = statuses[statuses.length - 1];
+		if (!oldest) return;
+
+		// Set before the first `await` so a double effect flush cannot fire a
+		// second concurrent page.
+		loadingMore = true;
+		loadMoreError = null;
+		// Scope at the time of the request: if the kind/listId changes while the
+		// page is in flight, this page belongs to the timeline we just left.
+		const run = feedRun;
+		try {
+			const list = await fetchTimelinePage(oldest.id);
+			// Discard the stale page before it can touch statuses/knownStatusIds.
+			if (run !== feedRun) return;
+			// The stream may have delivered (or deleted) some of these already.
+			const fresh = list.filter((s) => !knownStatusIds.has(s.id));
+			for (const s of fresh) knownStatusIds.add(s.id);
+			if (fresh.length === 0) {
+				atEndOfFeed = true;
+				return;
+			}
+			statuses = [...statuses, ...fresh];
+			upsertStatuses(fresh);
+			// Masonry is re-instantiated on `statuses.length`, but the new nodes
+			// are not in the DOM until the flush, relayout too early measures
+			// the pre-append list and the appended tiles overlap the ones below.
+			await tick();
+			relayout();
+		} catch (err) {
+			if (run !== feedRun) return;
+			// Paging is best-effort and never replaces the fetched feed. Drop the
+			// visibility flag so a failed page does not auto-retry in a loop while
+			// the sentinel sits on screen, the retry button is the way forward.
+			sentinelVisible = false;
+			loadMoreError = $t(I18nTags.timeLines.load_more_failed);
+			console.warn(`[timeline] could not load older ${kind} posts:`, err);
+		} finally {
+			loadingMore = false;
+		}
+	}
+
+	/** Manual retry for a failed page (the sentinel cannot scroll away and back). */
+	function retryLoadMore(): void {
+		void loadMore();
+	}
+
+	/**
+	 * Watch the end-of-list sentinel. Unlike `lazyHydrate` in GroupTile this
+	 * does NOT disconnect after the first hit, the same node has to keep
+	 * firing as the user scrolls on through page after page. The default root
+	 * (the viewport) is correct: timeline routes scroll the window.
+	 */
+	function observeLoadMore(node: HTMLElement): { destroy: () => void } {
+		if (!browser) return { destroy: () => {} };
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) sentinelVisible = entry.isIntersecting;
+			},
+			{ rootMargin: '400px' }
+		);
+		observer.observe(node);
+		return {
+			destroy: () => {
+				observer.disconnect();
+				// The sentinel node is destroyed whenever the {:else} branch above
+				// is swapped (loading / error / empty). Leaving the flag set would
+				// let a stale `true` fire a fetch before the new observer's first
+				// callback corrects it.
+				sentinelVisible = false;
+			}
+		};
+	}
+
+	// Sentinel in view (and not mid-fetch) → page in. Re-runs when
+	// `loadingMore` clears, so a short page that leaves the sentinel on screen
+	// keeps filling the viewport until it moves out of range or we hit the end.
+	// Fix 5: at most MAX_AUTO_PAGES without a real scroll; never page while
+	// the breaker is open (show the retry hint instead).
+	$effect(() => {
+		if (!browser || !sentinelVisible) return;
+		if (loading || loadingMore || atEndOfFeed) return;
+		if (statuses.length === 0) return;
+		if (autoPages >= MAX_AUTO_PAGES) return;
+		void (async () => {
+			const { isDiscoveryPaused } = await import('$lib/api/rateLimit');
+			if (isDiscoveryPaused()) return;
+			autoPages += 1;
+			void loadMore();
+		})();
+	});
+
+	// A real user gesture resets the auto-page budget (Fix 5). Gesture
+	// events only, `scroll` also fires on masonry relayout after each
+	// appended page, which would unwind the cap into unbounded paging.
+	$effect(() => {
+		if (!browser) return;
+		const onUserGesture = () => {
+			autoPages = 0;
+		};
+		window.addEventListener('wheel', onUserGesture, { passive: true });
+		window.addEventListener('touchmove', onUserGesture, { passive: true });
+		window.addEventListener('keydown', onUserGesture);
+		return () => {
+			window.removeEventListener('wheel', onUserGesture);
+			window.removeEventListener('touchmove', onUserGesture);
+			window.removeEventListener('keydown', onUserGesture);
 		};
 	});
 
@@ -337,6 +515,7 @@
 	function onStreamUpdate(status: Entity.Status): void {
 		if (knownStatusIds.has(status.id)) return;
 		knownStatusIds.add(status.id);
+		upsertStatus(status);
 		if (isNearTop()) {
 			statuses = [status, ...statuses];
 		} else {
@@ -487,6 +666,25 @@
 					</div>
 				</div>
 			{/each}
+		</div>
+		<!--
+			End-of-feed sentinel. Deliberately OUTSIDE .status-cards-container and
+			without the .status-card-container class, masonry picks every
+			`.status-card-container` up as an item, and an absolutely-positioned
+			placeholder tile would break the waterfall. `aria-live` announces the
+			hint (paging in / end of feed / failed) as it changes.
+		-->
+		<div class="load-more-sentinel" aria-live="polite" use:observeLoadMore>
+			{#if loadingMore}
+				<p class="status-hint">{labels[kind].loading}</p>
+			{:else if loadMoreError}
+				<p class="status-hint error">{loadMoreError}</p>
+				<button class="load-more-retry" type="button" onclick={retryLoadMore}>
+					{$t(I18nTags.timeLines.load_more_retry)}
+				</button>
+			{:else if atEndOfFeed}
+				<p class="status-hint">{$t(I18nTags.timeLines.no_load_more_status_notice)}</p>
+			{/if}
 		</div>
 	{/if}
 </main>
@@ -657,6 +855,34 @@
 		.post-enter {
 			animation: none;
 		}
+	}
+
+	/* Invisible trigger for the next page; only its hint text takes up space. */
+	.load-more-sentinel {
+		padding: 4px 0 24px;
+		text-align: center;
+	}
+
+	/* Manual retry for a failed page, a real button, so keyboard and touch
+	   users have a way forward when the sentinel cannot scroll out and back. */
+	.load-more-retry {
+		margin-top: 8px;
+		padding: 6px 18px;
+		font-family: inherit;
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--secondary);
+		background: var(--card-bg);
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		cursor: pointer;
+	}
+	.load-more-retry:hover {
+		border-color: var(--secondary);
+	}
+	.load-more-retry:focus-visible {
+		outline: 2px solid var(--secondary);
+		outline-offset: 1px;
 	}
 
 	.status-hint {

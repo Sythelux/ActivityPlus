@@ -155,7 +155,11 @@ export const I18nTags = {
 		empty_local: 'timeLines_empty_local',
 		empty_list: 'timeLines_empty_list',
 		welcome: 'timeLines_welcome',
-		sign_in: 'timeLines_sign_in'
+		sign_in: 'timeLines_sign_in',
+
+		// A failed page load (issue #55): hint + manual retry.
+		load_more_failed: 'timeLines_load_more_failed',
+		load_more_retry: 'timeLines_load_more_retry'
 	},
 
 	drawer: {

@@ -10,6 +10,9 @@ import {
 	type OAuthRegisterMode
 } from '$lib/api/oauth_scopes';
 import { APP_NAME } from '$lib/constants';
+import { clearAdminFlagCache } from '$lib/api/adminFlagCache';
+import { clearAcctCache } from '$lib/api/acctCache';
+import { clearEntities } from '$lib/data/entities';
 
 export { ScopeRejectedError };
 export type { OAuthRegisterMode };
@@ -138,6 +141,12 @@ function createAuthStore() {
 			persistString(KEYS.tokenScope, '');
 			persistString(KEYS.code, '');
 			persistAccount(null);
+			// Wash the cached admin probe (request-budget Fix 4): the grant
+			// belongs to the previous server + account. Shared leaf module,
+			// so no circular import with api/admin.ts.
+			clearAdminFlagCache();
+			clearEntities();
+			clearAcctCache();
 			if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(OAUTH_NEXT_KEY);
 			set(initial());
 		},
@@ -209,6 +218,9 @@ function createAuthStore() {
 			persistString(KEYS.accessToken, next.accessToken);
 			persistString(KEYS.tokenScope, next.tokenScope);
 			persistString(KEYS.code, next.code);
+			// A new token (incl. the admin re-grant) can change the grant:
+			// drop the stale admin probe so isAdmin() re-probes once.
+			clearAdminFlagCache();
 			set(next);
 			return next.accessToken;
 		}

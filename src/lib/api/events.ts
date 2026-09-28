@@ -11,6 +11,7 @@
  * the `.well-known/nodeinfo` document (the same signal megalodon's detector
  * uses, minus the missing `mobilizon` case).
  */
+import { gateFetch, noteBudgetHeaders } from './http';
 
 const CACHE_PREFIX = 'mobilizonSoftware:';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -60,7 +61,11 @@ export function isMobilizonCached(serverUri: string): boolean | null {
 
 async function probeInstanceApi(base: string): Promise<boolean | null> {
 	try {
-		const res = await fetch(`${base}/api/v2/instance`, { headers: { Accept: 'application/json' } });
+		const res = await gateFetch(`${base}/api/v2/instance`, {
+			priority: 'background',
+			headers: { Accept: 'application/json' }
+		});
+		noteBudgetHeaders(res);
 		if (!res.ok) return null;
 		const data = (await res.json()) as { software?: { name?: string } };
 		const name = data.software?.name?.toLowerCase();
@@ -73,14 +78,19 @@ async function probeInstanceApi(base: string): Promise<boolean | null> {
 
 async function probeNodeinfo(base: string): Promise<boolean | null> {
 	try {
-		const wellKnown = await fetch(`${base}/.well-known/nodeinfo`, {
+		const wellKnown = await gateFetch(`${base}/.well-known/nodeinfo`, {
+			priority: 'background',
 			headers: { Accept: 'application/json' }
 		});
+		noteBudgetHeaders(wellKnown);
 		if (!wellKnown.ok) return null;
 		const wk = (await wellKnown.json()) as { links?: Array<{ href?: string }> };
 		const href = wk.links?.find((link) => link.href)?.href;
 		if (!href) return null;
-		const doc = await fetch(href, { headers: { Accept: 'application/json' } });
+		const doc = await gateFetch(href, {
+			priority: 'background',
+			headers: { Accept: 'application/json' }
+		});
 		if (!doc.ok) return null;
 		const data = (await doc.json()) as { software?: { name?: string } };
 		const name = data.software?.name?.toLowerCase();

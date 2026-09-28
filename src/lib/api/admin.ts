@@ -3,6 +3,10 @@ import type { Entity } from 'megalodon';
 import { auth } from '$lib/stores/auth';
 import { createClient } from './index';
 import { getSNSSync, supportsAdmin, type SNSType } from './detect';
+import { adminFlagKey, clearAdminFlagCache } from './adminFlagCache';
+import { gateFetch, noteBudgetHeaders, type RequestPriority } from './http';
+
+export { clearAdminFlagCache };
 
 export type AdminRole = 'admin' | 'moderator' | 'user';
 
@@ -44,16 +48,18 @@ export function isInsufficientScopeMessage(msg: string): boolean {
 	return m.includes('insufficient') && m.includes('scope');
 }
 
-async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function adminFetch<T>(path: string, init: RequestInit = {}, priority: RequestPriority = 'view'): Promise<T> {
 	const { base, token } = requireAuth();
-	const res = await fetch(`${base}${path}`, {
+	const res = await gateFetch(`${base}${path}`, {
 		...init,
+		priority,
 		headers: {
 			'Content-Type': 'application/json',
 			Authorization: `Bearer ${token}`,
 			...(init.headers as Record<string, string> | undefined)
 		}
 	});
+	noteBudgetHeaders(res);
 	if (!res.ok) {
 		const text = await res.text().catch(() => '');
 		const raw = text || `Admin request failed: ${res.status}`;
@@ -94,28 +100,119 @@ export function hasAdminRole(acct: Entity.Account): boolean {
 	return false;
 }
 
+// --- Admin-flag cache (request-budget Fix 4) ---
+//
+// `isAdmin()` runs on every layout mount. For non-admins it used to fire two
+// admin probes + `verify_credentials` on each load. The result is persisted
+// per server + account for ~24h so repeat visits cost zero requests.
+// A 429 / open breaker is "unknown, stop probing": return false WITHOUT
+// caching, so a throttled probe never locks the flag in.
+
+const ADMIN_FLAG_TTL_MS = 24 * 60 * 60 * 1000;
+
+interface AdminFlagEntry {
+	value: boolean;
+	ts: number;
+}
+
+function adminFlagContext(): { server: string; accountId: string } | null {
+	try {
+		const { mastodonServerUri, currentUserAccount } = get(auth);
+		const server = (mastodonServerUri ?? '').replace(/\/+$/, '');
+		const accountId = currentUserAccount?.id ?? '';
+		if (!server || !accountId) return null;
+		return { server, accountId };
+	} catch {
+		return null;
+	}
+}
+
+function readAdminFlag(): boolean | null {
+	if (typeof localStorage === 'undefined') return null;
+	const ctx = adminFlagContext();
+	if (!ctx) return null;
+	try {
+		const raw = localStorage.getItem(adminFlagKey(ctx.server, ctx.accountId));
+		if (!raw) return null;
+		const entry = JSON.parse(raw) as AdminFlagEntry;
+		if (typeof entry.value !== 'boolean' || typeof entry.ts !== 'number') return null;
+		if (Date.now() - entry.ts > ADMIN_FLAG_TTL_MS) {
+			localStorage.removeItem(adminFlagKey(ctx.server, ctx.accountId));
+			return null;
+		}
+		return entry.value;
+	} catch {
+		return null;
+	}
+}
+
+function writeAdminFlag(value: boolean): void {
+	if (typeof localStorage === 'undefined') return;
+	const ctx = adminFlagContext();
+	if (!ctx) return;
+	try {
+		const entry: AdminFlagEntry = { value, ts: Date.now() };
+		localStorage.setItem(adminFlagKey(ctx.server, ctx.accountId), JSON.stringify(entry));
+	} catch {
+		// quota / private mode, the flag just won't persist
+	}
+}
+
+/** Clear all cached admin flags (logout / admin re-login washes the grant). */
+// (implementation lives in ./adminFlagCache, re-exported above for callers)
+
+/** A 429 / rate-limit means "unknown, stop probing", never cache it. */
+function isRateLimitedError(err: unknown): boolean {
+	if (typeof err !== 'object' || err === null) return false;
+	const status = (err as { response?: { status?: unknown }; status?: unknown }).response?.status;
+	if (status === 429) return true;
+	if ((err as { status?: unknown }).status === 429) return true;
+	const msg = err instanceof Error ? err.message : String(err);
+	return isRateLimitedMessage(msg);
+}
+function isRateLimitedMessage(msg: string): boolean {
+	const m = msg.toLowerCase();
+	return (
+		m.includes('429') || m.includes('rate limit') || m.includes('ratelimit') || m.includes('too many requests')
+	);
+}
+
 export async function isAdmin(): Promise<boolean> {
 	if (!adminSupported()) return false;
-	// Fast-path: cached account role (covers GoToSocial tokens without admin scope)
+	// Fast-path: account role (covers GoToSocial tokens without admin scope).
+	// Persist it so repeat visits skip the probes entirely.
 	try {
 		const cached = get(auth).currentUserAccount;
-		if (cached && hasAdminRole(cached)) return true;
+		if (cached && hasAdminRole(cached)) {
+			writeAdminFlag(true);
+			return true;
+		}
 	} catch {
 		// ignore
 	}
+	// Persisted probe result (per server + account, ~24h).
+	const persisted = readAdminFlag();
+	if (persisted !== null) return persisted;
 	// Probe admin-only endpoints, try Mastodon shape then GoToSocial shape
 	const probes = ['/api/v1/admin/accounts?limit=1', '/api/v1/admin/accounts?limit=1&origin=local'];
 	for (const p of probes) {
 		try {
-			await adminFetch<unknown>(p);
+			await adminFetch<unknown>(p, {}, 'background');
+			writeAdminFlag(true);
 			return true;
 		} catch (e) {
 			const msg = e instanceof Error ? e.message : '';
 			if (msg === 'insufficient_scope') {
 				// token is admin on server but lacks scope, keep panel visible so UI can show re-login banner
+				writeAdminFlag(true);
 				return true;
 			}
-			if (msg.includes('403') || msg.includes('401')) return false;
+			// 429 / open breaker: unknown, stop probing, never cache this.
+			if (isRateLimitedError(e)) return false;
+			if (msg.includes('403') || msg.includes('401')) {
+				writeAdminFlag(false);
+				return false;
+			}
 			// 404/422 on GoToSocial without admin scope, fall through to role check
 			if (msg.includes('404') || msg.includes('422')) continue;
 			// other transient errors, try next probe
@@ -125,9 +222,14 @@ export async function isAdmin(): Promise<boolean> {
 	try {
 		const client = createClient();
 		const res = await client.verifyAccountCredentials();
-		if (hasAdminRole(res.data as Entity.Account)) return true;
-	} catch {
-		// ignore
+		const admin = hasAdminRole(res.data as Entity.Account);
+		// A successful verify is definitive either way, cache it.
+		writeAdminFlag(admin);
+		if (admin) return true;
+	} catch (e) {
+		// A throttled verify is unknown, not "not admin", don't cache.
+		if (isRateLimitedError(e)) return false;
+		// ignore transient failures (uncached `false` below, retried next mount)
 	}
 	return false;
 }

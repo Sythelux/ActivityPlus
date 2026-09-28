@@ -3,6 +3,10 @@ import generator from 'megalodon';
 import type { Entity, MegalodonInterface, WebSocketInterface } from 'megalodon';
 import { auth } from '$lib/stores/auth';
 import { getSNSSync, detectSNS, type SNSType } from './detect';
+import { guardAppCall, noteAppError } from './http';
+import { readAcctCache, writeAcctCache, clearAcctCache } from './acctCache';
+
+export { clearAcctCache };
 
 /**
  * Build a configured megalodon client from the current auth state.
@@ -36,25 +40,65 @@ export function getDetectedSNS(): SNSType {
 	return getSNSSync(mastodonServerUri);
 }
 
-/** Convenience: fetch the authenticated user's home timeline. */
-export async function getHomeTimeline(): Promise<Entity.Status[]> {
-	const client = createClient();
-	const res = await client.getHomeTimeline();
-	return res.data;
+/**
+ * Pagination cursor shared by the timeline helpers. Named after megalodon's
+ * (snake_case) option, which every adapter forwards to `?max_id=`.
+ */
+export interface TimelinePage {
+	/** Return only statuses OLDER than this id, the oldest id already held. */
+	max_id?: string;
+}
+
+/** How many statuses each timeline page asks for. */
+const TIMELINE_PAGE_SIZE = 40;
+
+/** getAccountByAcct cache (Fix 8) lives in ./acctCache (leaf, server-scoped). */
+
+function acctServer(): string {
+	try {
+		return get(auth).mastodonServerUri ?? '';
+	} catch {
+		return '';
+	}
+}
+
+/** Convenience: fetch the authenticated user's home timeline, newest first. */
+export async function getHomeTimeline(page: TimelinePage = {}): Promise<Entity.Status[]> {
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getHomeTimeline({ limit: TIMELINE_PAGE_SIZE, max_id: page.max_id });
+		return res.data;
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
 }
 
 /** Convenience: fetch the federated public timeline, newest first. */
-export async function getPublicTimeline(): Promise<Entity.Status[]> {
-	const client = createClient();
-	const res = await client.getPublicTimeline({ limit: 40 });
-	return res.data;
+export async function getPublicTimeline(page: TimelinePage = {}): Promise<Entity.Status[]> {
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getPublicTimeline({ limit: TIMELINE_PAGE_SIZE, max_id: page.max_id });
+		return res.data;
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
 }
 
 /** Convenience: fetch the local (same-instance) timeline, newest first. */
-export async function getLocalTimeline(): Promise<Entity.Status[]> {
-	const client = createClient();
-	const res = await client.getLocalTimeline({ limit: 40 });
-	return res.data;
+export async function getLocalTimeline(page: TimelinePage = {}): Promise<Entity.Status[]> {
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getLocalTimeline({ limit: TIMELINE_PAGE_SIZE, max_id: page.max_id });
+		return res.data;
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
 }
 
 /** Convenience: fetch the authenticated user's notifications, newest first. */
@@ -72,15 +116,21 @@ export async function getNotifications(): Promise<Entity.Notification[]> {
  */
 export async function getAccountByAcct(acct: string): Promise<Entity.Account> {
 	const normalized = acct.startsWith('@') ? acct.slice(1) : acct;
+	const server = acctServer();
+	const cached = readAcctCache(server, normalized);
+	if (cached) return cached;
+	guardAppCall();
 	// GoToSocial has no searchAccount, fall back to lookupAccount
 	const sns = getDetectedSNS();
 	if (sns === 'gotosocial') {
 		try {
 			const client = createClient();
 			const res = await client.lookupAccount(normalized);
+			writeAcctCache(server, normalized, res.data);
 			return res.data;
 		} catch {
-			// try search as last resort (some proxies)
+			// try search as last resort (some proxies), failure counting
+			// happens once, on the final throw below, not per attempt
 		}
 	}
 	const client = createClient();
@@ -89,36 +139,63 @@ export async function getAccountByAcct(acct: string): Promise<Entity.Account> {
 		const matches = res.data;
 		if (!matches || matches.length === 0) throw new Error(`Account @${normalized} was not found.`);
 		const exact = matches.find((a) => a.acct.toLowerCase() === normalized.toLowerCase());
-		return exact ?? matches[0];
+		const account = exact ?? matches[0];
+		writeAcctCache(server, normalized, account);
+		return account;
 	} catch (e) {
 		// GTS fallback: lookupAccount
 		if (sns === 'gotosocial' || (e instanceof Error && e.message.includes('does not support searchAccount'))) {
-			const res2 = await createClient().lookupAccount(normalized);
-			return res2.data;
+			try {
+				const res2 = await createClient().lookupAccount(normalized);
+				writeAcctCache(server, normalized, res2.data);
+				return res2.data;
+			} catch (e2) {
+				noteAppError(e2);
+				throw e2;
+			}
 		}
+		noteAppError(e);
 		throw e;
 	}
 }
 
 /** Fetch an account's own statuses (its posts), newest first. */
 export async function getAccountStatuses(accountId: string): Promise<Entity.Status[]> {
-	const client = createClient();
-	const res = await client.getAccountStatuses(accountId, { exclude_replies: false, limit: 40 });
-	return res.data;
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getAccountStatuses(accountId, { exclude_replies: false, limit: 40 });
+		return res.data;
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
 }
 
 /** Fetch a single account by id (used to resolve muted-user entries on the settings page). */
 export async function getAccount(id: string): Promise<Entity.Account> {
-	const client = createClient();
-	const res = await client.getAccount(id);
-	return res.data;
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getAccount(id);
+		return res.data;
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
 }
 
 /** Fetch a single status by id (the status detail page entry point). */
 export async function getStatus(id: string): Promise<Entity.Status> {
-	const client = createClient();
-	const res = await client.getStatus(id);
-	return res.data;
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getStatus(id);
+		return res.data;
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
 }
 
 /**
@@ -126,9 +203,15 @@ export async function getStatus(id: string): Promise<Entity.Status> {
  * the status) and `descendants` (replies to it, newest-first from the API).
  */
 export async function getStatusContext(id: string): Promise<Entity.Context> {
-	const client = createClient();
-	const res = await client.getStatusContext(id);
-	return res.data;
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getStatusContext(id);
+		return res.data;
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
 }
 
 /** Boost (reblog) a status. Returns the updated status. */
@@ -231,6 +314,27 @@ export async function getRelationship(accountId: string): Promise<Entity.Relatio
 	return res.data;
 }
 
+/**
+ * Batch per-item relationship lookups (architecture §4): one
+ * `GET /api/v1/accounts/relationships?id[]=…` instead of N `getRelationship`
+ * calls for account pages, group tiles and popovers. Order follows `ids`
+ * (unknown ids yield `null`); empty in, empty out, never throws for empty.
+ */
+export async function getRelationships(ids: string[]): Promise<(Entity.Relationship | null)[]> {
+	const clean = [...new Set(ids.filter(Boolean))];
+	if (clean.length === 0) return [];
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getRelationships(clean);
+		const byId = new Map((res.data ?? []).map((r) => [r.id, r]));
+		return clean.map((id) => byId.get(id) ?? null);
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
+}
+
 /** Follow an account. Returns the updated relationship. */
 export async function followAccount(accountId: string): Promise<Entity.Relationship> {
 	const client = createClient();
@@ -255,21 +359,29 @@ function isNotImplemented(e: unknown): boolean {
 export async function getLists(): Promise<Entity.List[]> {
 	const sns = getDetectedSNS();
 	if (sns === 'pixelfed') return [];
+	guardAppCall();
 	const client = createClient();
 	try {
 		const res = await client.getLists();
 		return res.data;
 	} catch (e) {
 		if (isNotImplemented(e)) return [];
+		noteAppError(e);
 		throw e;
 	}
 }
 
 /** Fetch a single list (circle) by id. */
 export async function getList(id: string): Promise<Entity.List> {
-	const client = createClient();
-	const res = await client.getList(id);
-	return res.data;
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getList(id);
+		return res.data;
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
 }
 
 /** Create a new list (circle) with the given title. Returns the created list. */
@@ -294,9 +406,15 @@ export async function deleteList(id: string): Promise<void> {
 
 /** Fetch the accounts (members) in a list (circle). */
 export async function getAccountsInList(id: string): Promise<Entity.Account[]> {
-	const client = createClient();
-	const res = await client.getAccountsInList(id, { limit: 200 });
-	return res.data;
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getAccountsInList(id, { limit: 200 });
+		return res.data;
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
 }
 
 /** Add an account to a list (circle) by id. */
@@ -326,21 +444,29 @@ export async function removeAccountFromList(listId: string, accountId: string): 
 export async function getAccountLists(accountId: string): Promise<Entity.List[]> {
 	const sns = getDetectedSNS();
 	if (sns === 'pixelfed') return [];
+	guardAppCall();
 	const client = createClient();
 	try {
 		const res = await client.getAccountLists(accountId);
 		return res.data;
 	} catch (e) {
 		if (isNotImplemented(e)) return [];
+		noteAppError(e);
 		throw e;
 	}
 }
 
 /** Accounts the given account follows (first page, up to 80). */
 export async function getFollowing(accountId: string): Promise<Entity.Account[]> {
-	const client = createClient();
-	const res = await client.getAccountFollowing(accountId, { limit: 80 });
-	return res.data;
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getAccountFollowing(accountId, { limit: 80 });
+		return res.data;
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
 }
 
 /**
@@ -355,15 +481,23 @@ export async function uploadMedia(file: File): Promise<{ id: string }> {
 }
 
 /** Fetch a list's (circle's) timeline, newest first. */
-export async function getListTimeline(listId: string): Promise<Entity.Status[]> {
+export async function getListTimeline(
+	listId: string,
+	page: TimelinePage = {}
+): Promise<Entity.Status[]> {
 	const sns = getDetectedSNS();
 	if (sns === 'pixelfed') throw new Error('Lists are not supported on Pixelfed.');
+	guardAppCall();
 	const client = createClient();
 	try {
-		const res = await client.getListTimeline(listId, { limit: 40 });
+		const res = await client.getListTimeline(listId, {
+			limit: TIMELINE_PAGE_SIZE,
+			max_id: page.max_id
+		});
 		return res.data;
 	} catch (e) {
 		if (isNotImplemented(e)) throw new Error('Lists are not supported on this server.');
+		noteAppError(e);
 		throw e;
 	}
 }

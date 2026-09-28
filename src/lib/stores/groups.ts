@@ -2,6 +2,7 @@ import { writable, get } from 'svelte/store';
 import type { Entity } from 'megalodon';
 import { auth } from '$lib/stores/auth';
 import { getFollowing } from '$lib/api';
+import { isDiscoveryPaused } from '$lib/api/rateLimit';
 
 /**
  * Shared "my groups" store.
@@ -75,16 +76,81 @@ export function setGroups(next: Entity.Account[]): void {
  * Fetch the signed-in user's subscribed groups. Concurrent calls share one
  * request; pass `force` to start a fresh fetch. Fails safe: on error the store
  * keeps its previous value (empty at startup) and the promise resolves to it.
+ *
+ * Stale-while-revalidate (Fix 6): like lists, persist the derived group set
+ * per server + account (5 min), paint instantly, revalidate only with budget.
  */
+const GROUPS_CACHE_TTL_MS = 5 * 60_000;
+const GROUPS_CACHE_PREFIX = 'activityplus.groups.v1:';
+
+function groupsCacheKey(): string | null {
+	try {
+		const { mastodonServerUri, currentUserAccount } = get(auth);
+		const server = (mastodonServerUri ?? '').replace(/\/+$/, '');
+		const accountId = currentUserAccount?.id ?? '';
+		return server && accountId ? `${GROUPS_CACHE_PREFIX}${server}:${accountId}` : null;
+	} catch {
+		return null;
+	}
+}
+
+let lastHydratedGroupsKey: string | null = null;
+
+// Self-reset on logout / server / account switch (see lists.ts).
+let lastSeenGroupsOwner: string | null = null;
+try {
+	auth.subscribe(() => {
+		const owner = groupsCacheKey();
+		if (owner !== lastSeenGroupsOwner) {
+			lastSeenGroupsOwner = owner;
+			lastHydratedGroupsKey = null;
+			inflight = null;
+			set([]);
+		}
+	});
+} catch {
+	// store unavailable, skip
+}
+
 export function loadGroups(force = false): Promise<Entity.Account[]> {
 	if (!force && inflight) return inflight;
+	const pendingKey = groupsCacheKey();
+	if (!force && pendingKey && lastHydratedGroupsKey !== pendingKey) {
+		lastHydratedGroupsKey = pendingKey;
+		if (typeof localStorage !== 'undefined') {
+			try {
+				const key = groupsCacheKey();
+				const raw = key ? localStorage.getItem(key) : null;
+				if (raw) {
+					const parsed = JSON.parse(raw) as { at: number; groups: Entity.Account[] };
+					if (Array.isArray(parsed.groups) && Date.now() - parsed.at <= GROUPS_CACHE_TTL_MS) {
+						set(mergeById(parsed.groups, knownGroups.values()));
+					}
+				}
+			} catch {
+				// corrupt cache, fetch fresh
+			}
+		}
+	}
+	if (!force && isDiscoveryPaused()) return Promise.resolve(get(store));
 	const currentUser = get(auth).currentUserAccount;
 	if (!currentUser?.id) return Promise.resolve(get(store));
+	const requestOwner = groupsCacheKey();
 	const request: Promise<Entity.Account[]> = getFollowing(currentUser.id)
 		.then((accounts) => {
+			// Owner moved on while fetching, keep the new owner's store.
+			if (requestOwner !== groupsCacheKey()) return get(store);
 			const followedGroups = accounts.filter((account) => account.group === true);
 			const next = mergeById(followedGroups, knownGroups.values());
 			set(next);
+			if (typeof localStorage !== 'undefined') {
+				try {
+					const key = groupsCacheKey();
+					if (key) localStorage.setItem(key, JSON.stringify({ at: Date.now(), groups: next }));
+				} catch {
+					// quota, optional
+				}
+			}
 			return next;
 		})
 		.catch(() => get(store));

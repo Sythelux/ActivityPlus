@@ -38,6 +38,7 @@ import {
 	unfollowAccount,
 	postStatus
 } from './index';
+import { gateFetch } from './http';
 
 export interface ParsedAcct {
 	name: string;
@@ -99,7 +100,7 @@ export function selectWebFingerSelfLink(links: WebFingerLink[] | undefined): Web
 }
 
 async function fetchJson(url: string, accept: string, signal?: AbortSignal): Promise<unknown> {
-	const res = await fetch(url, { headers: { Accept: accept }, signal });
+	const res = await gateFetch(url, { priority: 'background', headers: { Accept: accept }, signal });
 	if (!res.ok) throw new Error(`Request failed with status ${res.status}.`);
 	return res.json();
 }

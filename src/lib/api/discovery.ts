@@ -33,6 +33,7 @@ import type { Entity } from 'megalodon';
 import { auth } from '$lib/stores/auth';
 import { locale } from '$lib/i18n';
 import { createClient, getPublicTimeline, getLocalTimeline, getFollowing } from './index';
+import { gateFetch, noteBudgetHeaders } from './http';
 import type { SNSType } from './detect';
 import { rankHot, readHotCache, writeHotCache, type RankContext } from '$lib/discovery/rank';
 import {
@@ -86,12 +87,14 @@ async function probeJson<T>(path: string): Promise<ProbeOutcome<T>> {
 	if (!mastodonServerUri) return { kind: 'missing' };
 	const base = mastodonServerUri.replace(/\/+$/, '');
 	try {
-		const res = await fetch(`${base}${path}`, {
+		const res = await gateFetch(`${base}${path}`, {
+			priority: 'background',
 			headers: {
 				Accept: 'application/json',
 				...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {})
 			}
 		});
+		noteBudgetHeaders(res);
 		if (res.status === 429) {
 			const retryAfterMs = parseRetryAfterMs(res.headers.get('Retry-After'));
 			noteRateLimited(retryAfterMs);

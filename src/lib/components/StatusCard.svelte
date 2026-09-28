@@ -1,5 +1,70 @@
-<script lang="ts">
+<script module lang="ts">
 	import type { Entity } from 'megalodon';
+	import { get } from 'svelte/store';
+	import { auth as authStore } from '$lib/stores/auth';
+	import { getStatusContext } from '$lib/api';
+
+	// Thread-context cache shared by EVERY card (module scope, not per
+	// instance): the same status rendered twice, remounted by masonry, or
+	// re-rendered after a scope change reuses one entry instead of refetching.
+	// Keys are server-scoped (status ids are not globally unique) and the
+	// whole cache is dropped on logout / server / account switch.
+	const contextCache = new Map<string, { at: number; context: Entity.Context }>();
+	const contextInflight = new Map<string, Promise<Entity.Context | null>>();
+	const CONTEXT_TTL_MS = 60_000;
+
+	function contextScope(): string {
+		try {
+			const { mastodonServerUri, currentUserAccount } = get(authStore);
+			return `${(mastodonServerUri ?? '').replace(/\/+$/, '')}:${currentUserAccount?.id ?? ''}`;
+		} catch {
+			return '';
+		}
+	}
+
+	function contextKey(id: string): string {
+		return `${contextScope()}|${id}`;
+	}
+
+	/** Drop the thread-context cache (logout / server / account switch). */
+	export function clearContextCache(): void {
+		contextCache.clear();
+		// In-flight promises resolve into a cleared map, harmless (one write).
+	}
+
+	let lastContextScope = contextScope();
+	try {
+		authStore.subscribe(() => {
+			const scope = contextScope();
+			if (scope !== lastContextScope) {
+				lastContextScope = scope;
+				clearContextCache();
+			}
+		});
+	} catch {
+		// store unavailable, skip
+	}
+
+	/** Single-flight, TTL-cached `GET /statuses/:id/context`; `null` on failure. */
+	function loadContext(id: string): Promise<Entity.Context | null> {
+		const key = contextKey(id);
+		const hit = contextCache.get(key);
+		if (hit && Date.now() - hit.at < CONTEXT_TTL_MS) return Promise.resolve(hit.context);
+		const inflight = contextInflight.get(key);
+		if (inflight) return inflight;
+		const promise = getStatusContext(id)
+			.then((context) => {
+				contextCache.set(key, { at: Date.now(), context });
+				return context;
+			})
+			.catch(() => null);
+		contextInflight.set(key, promise);
+		void promise.finally(() => contextInflight.delete(key));
+		return promise;
+	}
+</script>
+
+<script lang="ts">
 	import { browser } from '$app/environment';
 	import { goto } from '$app/navigation';
 	import { tick } from 'svelte';
@@ -20,10 +85,9 @@
 		muteStatus,
 		unmuteStatus,
 		blockAccount,
-		postStatus,
-		getStatusContext
+		postStatus
 	} from '$lib/api';
-	import { pickTrendingBandageTag, getRelatedTags, getTagCarousel } from '$lib/api/tagInsights';
+	import { pickTrendingBandageTag, pickBandageTag, getTrendingTagNames, getRelatedTags, getTagCarousel } from '$lib/api/tagInsights';
 	import { FLIP_MS, FLIP_EASE, prefersReducedMotion } from '$lib/motion';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
 	import MediaViewer from '$lib/components/MediaViewer.svelte';
@@ -313,7 +377,9 @@
 	const showSensitiveCover = $derived(target.sensitive && !sensitiveRevealed);
 	const showContent = $derived(!target.spoiler_text || spoilerRevealed);
 
-	// --- bandage tag: most-trending via trending rank / tag history, first-tag fallback ---
+	// --- bandage tag: trending rank on mount (one cached call), per-tag
+	// history fallback deferred to flip (Fix 2: the history path costs one
+	// request per tag per card, never pay it for below-the-fold cards).
 	const tags = $derived(target.tags.map((tag) => tag.name));
 	let bandageTag = $state<string | null>(null);
 	$effect(() => {
@@ -323,7 +389,9 @@
 		}
 		// Paint the first tag immediately; upgrade when the trending pick lands.
 		bandageTag = tags[0];
-		void pickTrendingBandageTag(tags).then((picked) => {
+		const snapshot = tags;
+		void getTrendingTagNames().then((trending) => {
+			const picked = pickBandageTag(snapshot, trending);
 			if (picked) bandageTag = picked;
 		}, () => undefined);
 	});
@@ -436,7 +504,14 @@
 		if (!flipped || !bandageTag) return;
 		if (hashTagKey !== bandageTag) {
 			hashTagKey = bandageTag;
-			void loadHashData();
+			// History-aware upgrade now that the user flipped (was mount-time).
+			void pickTrendingBandageTag(tags).then((picked) => {
+				if (picked && picked !== hashTagKey) {
+					hashTagKey = picked;
+					bandageTag = picked;
+				}
+				void loadHashData();
+			}, () => void loadHashData());
 		}
 	});
 
@@ -495,36 +570,20 @@
 	// Comments: context.descendants (single-flight cached) → 1-3 preview + facepile
 	// ---------------------------------------------------------------------------
 
-	const contextCache = new Map<string, { at: number; context: Entity.Context }>();
-	const contextInflight = new Map<string, Promise<Entity.Context | null>>();
-	const CONTEXT_TTL_MS = 60_000;
-
-	function loadContext(id: string): Promise<Entity.Context | null> {
-		const hit = contextCache.get(id);
-		if (hit && Date.now() - hit.at < CONTEXT_TTL_MS) return Promise.resolve(hit.context);
-		const inflight = contextInflight.get(id);
-		if (inflight) return inflight;
-		const promise = getStatusContext(id)
-			.then((context) => {
-				contextCache.set(id, { at: Date.now(), context });
-				return context;
-			})
-			.catch(() => null);
-		contextInflight.set(id, promise);
-		void promise.finally(() => contextInflight.delete(id));
-		return promise;
-	}
-
-	// Fetch the thread context when the card mounts, so a non-zero server count
-	// shows the preview AND the "replies_count: 0 but replies exist" fallback is
-	// reachable (Mastodon sometimes under-reports; descendants always win the
-	// count). `loadContext` is single-flight-per-id, so this is one request per
-	// status, the cost of making the 0-count fallback real rather than circular.
+	// Fetch the thread context lazily: only for cards the server says have
+	// replies, and only once the card nears the viewport. Fetching on mount for
+	// every card cost one request per status (40 per timeline page) and burned
+	// through small rate limits (GoToSocial: 300 / 5 min). The trade-off: a
+	// Mastodon post that under-reports `replies_count: 0` shows no preview on
+	// the card, the detail page still loads the full thread. Detail mode skips
+	// it entirely: `/statuses/[id]` renders the replies itself.
 	// Uses `target.id` (the original, not the reblog wrapper) so a boosted post
 	// previews its original's comments and facepile.
+	let nearViewport = $state(false);
 	$effect(() => {
 		if (!browser || !$auth.accessToken) return;
-		if (commentsLoaded) return;
+		if (detailMode || target.replies_count <= 0) return;
+		if (!nearViewport || commentsLoaded) return;
 		commentsLoaded = true;
 		commentsLoading = true;
 		void loadContext(target.id).then((context) => {
@@ -535,6 +594,22 @@
 			);
 		});
 	});
+
+	/** Flip `nearViewport` once the card comes within reach; one-shot. */
+	function observeNearViewport(node: HTMLElement): { destroy: () => void } {
+		if (!browser) return { destroy: () => {} };
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
+					observer.disconnect();
+					nearViewport = true;
+				}
+			},
+			{ rootMargin: '240px' }
+		);
+		observer.observe(node);
+		return { destroy: () => observer.disconnect() };
+	}
 
 	/** Most recent first for the preview: the last 3 comments, newest at the top
 	 *  (visual-review #14, previously listed oldest→newest). */
@@ -730,7 +805,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -- the card is only
      interactive (role/tabindex) when `navigable`; static analysis can't
      resolve the conditional, so the guard is intentional. -->
-<div class="perspective">
+<div class="perspective" use:observeNearViewport>
 <div
 	class="flip-inner"
 	class:flipped={flipped}

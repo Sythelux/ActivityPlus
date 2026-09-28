@@ -5,6 +5,7 @@
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
 	import { getStatus, getStatusContext } from '$lib/api';
+	import { getStatus as getCachedStatus, upsertStatus, upsertStatuses } from '$lib/data/entities';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
@@ -57,16 +58,56 @@
 		// is the *wrapper* post: its own id has no descendants, so resolve the
 		// thread against the ORIGINAL status id (visual-review #7), consistent
 		// with the card's `loadContext(target.id)`.
+		// Entity-store shortcut: a status seen in any timeline paints instantly
+		// and only the context hits the network (2 requests → 1).
+		const cached = getCachedStatus(id);
+		if (cached) {
+			status = cached;
+			const ctxTargetId = cached.reblog?.id ?? cached.id;
+			// Revalidate the painted status in the background (an upstream
+			// edit must not paint stale forever); the context is the blocking path.
+			void getStatus(id).then(
+				(fresh) => {
+					if (cancelled) return;
+					if (JSON.stringify(fresh) !== JSON.stringify(cached)) {
+						status = fresh;
+						upsertStatus(fresh);
+					}
+				},
+				() => undefined
+			);
+			getStatusContext(ctxTargetId)
+				.then((contextData) => {
+					if (cancelled || !contextData) return;
+					context = contextData;
+					upsertStatuses(contextData.ancestors ?? []);
+					upsertStatuses(contextData.descendants ?? []);
+				})
+				.catch((err: unknown) => {
+					if (cancelled) return;
+					error =
+						err instanceof Error && err.message
+							? err.message
+							: 'Could not load this status. It may have been deleted or is not visible to you.';
+				})
+				.finally(() => {
+					if (!cancelled) loading = false;
+				});
+			return;
+		}
 		getStatus(id)
 			.then((statusData) => {
 				if (cancelled) return null;
 				status = statusData;
+				upsertStatus(statusData);
 				const ctxTargetId = statusData.reblog?.id ?? statusData.id;
 				return getStatusContext(ctxTargetId);
 			})
 			.then((contextData) => {
 				if (cancelled || !contextData) return;
 				context = contextData;
+				upsertStatuses(contextData.ancestors ?? []);
+				upsertStatuses(contextData.descendants ?? []);
 			})
 			.catch((err: unknown) => {
 				if (cancelled) return;

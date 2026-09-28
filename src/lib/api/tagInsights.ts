@@ -22,7 +22,10 @@
  * flipping over the same tag must not fire N parallel timeline fetches.
  */
 import type { Entity } from 'megalodon';
+import { get } from 'svelte/store';
+import { auth } from '$lib/stores/auth';
 import { getTagDetail, getTagTimeline, getTrendingTags } from './discovery';
+import { getDetectedSNS } from './index';
 import { isDiscoveryPaused } from './rateLimit';
 
 // ---------------------------------------------------------------------------
@@ -91,6 +94,52 @@ interface CacheEntry<T> {
 
 const cache = new Map<string, CacheEntry<unknown>>();
 
+// Self-reset on logout / server / account switch (this module already reads
+// auth; auth must NOT import this module back, no cycle either way).
+// Compared on server+account: clearAuth retains mastodonServerUri, so a
+// server-only comparison would never fire on same-server logout.
+function cacheOwner(): string {
+	try {
+		const { mastodonServerUri, currentUserAccount } = get(auth);
+		return `${(mastodonServerUri ?? '').replace(/\/+$/, '')}:${currentUserAccount?.id ?? ''}`;
+	} catch {
+		return '';
+	}
+}
+
+function cacheServer(): string {
+	try {
+		return (get(auth).mastodonServerUri ?? '').replace(/\/+$/, '');
+	} catch {
+		return '';
+	}
+}
+
+/** Prefix a memory-cache key with the server (never serve A's data to B). */
+function scopedKey(key: string): string {
+	return `${cacheServer()}|${key}`;
+}
+
+/** Drop the whole single-flight memory cache (logout / server switch). */
+export function clearTagInsightsCache(): void {
+	cache.clear();
+}
+
+// Self-reset on server/account switch (this module already reads auth;
+// auth must NOT import this module back, no cycle either way).
+let lastCacheOwner = cacheOwner();
+try {
+	auth.subscribe(() => {
+		const current = cacheOwner();
+		if (current !== lastCacheOwner) {
+			lastCacheOwner = current;
+			cache.clear();
+		}
+	});
+} catch {
+	// store unavailable (SSR test), skip
+}
+
 /** Single-flight cache: one in-flight promise per key until the TTL lapses. */
 function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
 	const hit = cache.get(key) as CacheEntry<T> | undefined;
@@ -109,15 +158,88 @@ function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<
 
 /** Trending tag names, most-trending first; cached 5 min. Empty when rate-limited. */
 export function getTrendingTagNames(): Promise<string[]> {
-	if (isDiscoveryPaused()) return Promise.resolve([]);
-	return cached('tagInsights.trending', 5 * 60_000, async () =>
-		(await getTrendingTags(20)).map((tag) => tag.name)
-	);
+	if (isDiscoveryPaused()) return Promise.resolve(readPersistedTrending() ?? []);
+	const persisted = readPersistedTrending();
+	if (persisted) {
+		// Stale-while-revalidate (Fix 6): paint persisted names instantly, refresh behind.
+		void cached(scopedKey('tagInsights.trending'), 5 * 60_000, async () =>
+			(await getTrendingTags(20)).map((tag) => tag.name)
+		).then(
+			(fresh) => writePersistedTrending(fresh),
+			() => undefined
+		);
+		return Promise.resolve(persisted);
+	}
+	return cached(scopedKey('tagInsights.trending'), 5 * 60_000, async () => {
+		const fresh = (await getTrendingTags(20)).map((tag) => tag.name);
+		writePersistedTrending(fresh);
+		return fresh;
+	});
+}
+
+const TRENDING_PERSIST_PREFIX = 'activityplus.trendingTags.v1:';
+const TRENDING_PERSIST_TTL_MS = 30 * 60_000;
+
+function trendingPersistKey(): string | null {
+	let server = '';
+	try {
+		server = (get(auth).mastodonServerUri ?? '').replace(/\/+$/, '');
+	} catch {
+		// ignore
+	}
+	// Logged-out / unknown server: no shared slot (would mix hosts).
+	return server ? `${TRENDING_PERSIST_PREFIX}${server}` : null;
+}
+
+function readPersistedTrending(): string[] | null {
+	if (typeof localStorage === 'undefined') return null;
+	const key = trendingPersistKey();
+	if (!key) return null;
+	try {
+		const raw = localStorage.getItem(key);
+		if (!raw) return null;
+		const parsed = JSON.parse(raw) as { at: number; names: string[] };
+		if (!Array.isArray(parsed.names) || typeof parsed.at !== 'number') return null;
+		if (Date.now() - parsed.at > TRENDING_PERSIST_TTL_MS) return null;
+		return parsed.names;
+	} catch {
+		return null;
+	}
+}
+
+function writePersistedTrending(names: string[]): void {
+	if (typeof localStorage === 'undefined') return;
+	const key = trendingPersistKey();
+	if (!key) return;
+	try {
+		localStorage.setItem(key, JSON.stringify({ at: Date.now(), names }));
+	} catch {
+		// quota, optional
+	}
+}
+
+/**
+ * Tag detail for the bandage history fallback, cached 30 min per tag, many
+ * cards share the same tags, and this runs for every tagged card. A `null`
+ * (no such tag / no history) is cached too; a `null` caused by the breaker
+ * tripping is not, so the tag is retried once the cooldown lapses.
+ */
+function getCachedTagDetail(name: string): Promise<Entity.Tag | null> {
+	const clean = name.replace(/^#/, '').toLowerCase();
+	return cached(scopedKey(`tagInsights.detail.${clean}`), 30 * 60_000, async () => {
+		const detail = await getTagDetail(name);
+		if (detail === null && isDiscoveryPaused()) throw new Error('rate limited');
+		return detail;
+	});
 }
 
 /**
  * Resolve the bandage tag for a status's tags: trending rank → per-tag
  * history usage → first tag. Never rejects (discovery calls fail soft).
+ *
+ * The history fallback is skipped when it cannot change the answer (a single
+ * tag) or cannot work (GoToSocial stubs tag history as `[]`, LEARNINGS.md),
+ * since it costs one request per tag per card.
  */
 export async function pickTrendingBandageTag(tags: string[]): Promise<string | null> {
 	if (tags.length === 0) return null;
@@ -125,13 +247,16 @@ export async function pickTrendingBandageTag(tags: string[]): Promise<string | n
 	const byTrend = pickBandageTag(tags, trending);
 	// A pick from the trending list, or a first-tag fallback that IS
 	// trending, is already the answer. Otherwise score the whole list by
-	// per-tag history usage (may be [] on GTS stubs).
+	// per-tag history usage.
 	if (byTrend !== tags[0] || trending.some((t) => t.toLowerCase() === tags[0].toLowerCase())) {
 		return byTrend;
 	}
+	if (tags.length === 1 || getDetectedSNS() === 'gotosocial' || isDiscoveryPaused()) {
+		return tags[0];
+	}
 	let best = tags[0];
 	let bestUses = -1;
-	const results = await Promise.allSettled(tags.map((name) => getTagDetail(name)));
+	const results = await Promise.allSettled(tags.map((name) => getCachedTagDetail(name)));
 	results.forEach((res, i) => {
 		if (res.status !== 'fulfilled' || !res.value?.history) return;
 		const uses = res.value.history.reduce(
@@ -154,7 +279,7 @@ export async function pickTrendingBandageTag(tags: string[]): Promise<string | n
 export function getRelatedTags(tag: string): Promise<string[]> {
 	if (isDiscoveryPaused()) return Promise.resolve([]);
 	const clean = tag.replace(/^#/, '').toLowerCase();
-	return cached(`tagInsights.related.${clean}`, 10 * 60_000, async () => {
+	return cached(scopedKey(`tagInsights.related.${clean}`), 10 * 60_000, async () => {
 		const statuses = await getTagTimeline(tag, 40);
 		return rankCooccurringTags(statuses, [clean], 6);
 	});
@@ -167,5 +292,5 @@ export function getRelatedTags(tag: string): Promise<string[]> {
 export function getTagCarousel(tag: string): Promise<Entity.Status[]> {
 	if (isDiscoveryPaused()) return Promise.resolve([]);
 	const clean = tag.replace(/^#/, '').toLowerCase();
-	return cached(`tagInsights.carousel.${clean}`, 3 * 60_000, () => getTagTimeline(tag, 40));
+	return cached(scopedKey(`tagInsights.carousel.${clean}`), 3 * 60_000, () => getTagTimeline(tag, 40));
 }

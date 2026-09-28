@@ -266,7 +266,9 @@ const timeLinesNew: Record<string, string> = {
 	timeLines_empty_local: 'No local posts to show right now.',
 	timeLines_empty_list: 'No posts in this circle yet.',
 	timeLines_welcome: 'Sign in with your Fediverse server to get started.',
-	timeLines_sign_in: 'Sign in'
+	timeLines_sign_in: 'Sign in',
+	timeLines_load_more_failed: 'Could not load older posts.',
+	timeLines_load_more_retry: 'Try again'
 };
 
 const settingsNew: Record<string, string> = {

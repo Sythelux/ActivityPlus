@@ -292,6 +292,12 @@ function isExpectedClientError(err: unknown): boolean {
 export function noteDiscoveryError(err: unknown, server?: string): boolean {
 	const key = normalizeServer(server);
 	if (isDiscoveryPaused(key)) return true;
+	// Gate-shed (priority reserve / open breaker) is flow control, not server
+	// failure, bail as limited WITHOUT feeding the failure streak, or low
+	// budget would escalate into a full pause for everyone.
+	if (typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'RateLimitedError') {
+		return true;
+	}
 	if (extractStatus(err) === 429) {
 		noteRateLimited(retryAfterFrom(err), key);
 		return true;

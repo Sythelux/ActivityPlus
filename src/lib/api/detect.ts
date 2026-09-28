@@ -1,4 +1,5 @@
 import { detector } from 'megalodon';
+import { gateFetch, noteBudgetHeaders } from './http';
 
 export type SNSType = 'mastodon' | 'pleroma' | 'friendica' | 'firefish' | 'gotosocial' | 'pixelfed';
 
@@ -68,7 +69,11 @@ export async function detectSNS(serverUri: string): Promise<SNSType> {
 	const cached = getCachedSNS(base);
 	if (cached) return cached;
 	try {
-		const res = await fetch(`${base}/api/v1/instance`, { headers: { Accept: 'application/json' } });
+		const res = await gateFetch(`${base}/api/v1/instance`, {
+			priority: 'background',
+			headers: { Accept: 'application/json' }
+		});
+		noteBudgetHeaders(res);
 		if (res.ok) {
 			const data = (await res.json()) as { version?: string };
 			const guessed = data.version ? guessFromVersionString(data.version) : null;
