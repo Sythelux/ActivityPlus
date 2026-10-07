@@ -36,6 +36,13 @@
 		applyTheme($settings.themeName);
 	});
 
+	// The Accessibility setting mirrors the OS-level `prefers-reduced-motion`
+	// by toggling a class on <html>; theme.css disables animations under it.
+	$effect(() => {
+		if (typeof document === 'undefined') return;
+		document.documentElement.classList.toggle('reduce-motion', $settings.reduceMotion);
+	});
+
 	// Load the signed-in user's lists once so the home menubar can show real
 	// list tabs; `/lists` shares the same fetch via the store.
 	$effect(() => {
@@ -54,7 +61,7 @@
 
 	// Menubar tabs are filters, not nav. List tabs are the user's real lists
 	// (capped, then "More" → /lists), no fabricated entries.
-	type TabItem = { label: string; href: string; disabled?: boolean; title?: string };
+	type TabItem = { label: string; href: string; icon?: string; disabled?: boolean; title?: string };
 
 	/** How many list tabs fit before they collapse into the "More" tab. */
 	const LIST_TAB_CAP = 3;
@@ -173,7 +180,57 @@
 	const isExplore = $derived(path.startsWith('/explore'));
 	const isGroups = $derived(path.startsWith('/groups'));
 
-	const menubarTabs = $derived(isExplore ? exploreTabs : isGroups ? groupsTabs : homeTabs);
+	// On Settings the sub bar shows a single "⚙ Settings" label, not stream
+	// filters (docs/research/reference-2013-2013-settings.md §1). This mirrors
+	// the profile's per-route sub bar.
+	const isSettings = $derived(path.startsWith('/settings'));
+	const settingsTabs = $derived<TabItem[]>([
+		{
+			label: $t(I18nTags.drawer.settings),
+			href: '/settings',
+			icon: 'settings',
+			title: $t(I18nTags.settings.page_sub)
+		}
+	]);
+
+	// On a profile the sub bar shows the profile's own tabs, not stream filters
+	// (docs/research/reference-2013-2013-profile.md §1). Posts is the default tab
+	// and lives at the base `/accounts/<acct>` path.
+	const isProfile = $derived(path.startsWith('/accounts/'));
+	const profileBase = $derived.by(() => {
+		const segment = path.slice('/accounts/'.length).split('/')[0];
+		return `/accounts/${segment}`;
+	});
+	const profileTabs = $derived<TabItem[]>([
+		{
+			label: $t(I18nTags.profile.posts),
+			href: profileBase,
+			title: 'Profile posts (GET /api/v1/accounts/:id/statuses)'
+		},
+		{ label: $t(I18nTags.profile.about), href: `${profileBase}/about`, title: 'About this profile' },
+		{
+			label: $t(I18nTags.profile.photos),
+			href: `${profileBase}/photos`,
+			title: 'Photos (GET /api/v1/accounts/:id/statuses?only_media=true)'
+		},
+		{
+			label: $t(I18nTags.profile.videos),
+			href: `${profileBase}/videos`,
+			title: 'Videos (media statuses filtered to video)'
+		}
+	]);
+
+	const menubarTabs = $derived(
+		isSettings
+			? settingsTabs
+			: isProfile
+				? profileTabs
+				: isExplore
+					? exploreTabs
+					: isGroups
+						? groupsTabs
+						: homeTabs
+	);
 
 	/** Longest tab href the current path matches (exact or as a subpath). */
 	function activeHrefFor(tabs: TabItem[], pathname: string): string {

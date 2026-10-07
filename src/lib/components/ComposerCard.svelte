@@ -7,6 +7,8 @@
 	import { auth } from '$lib/stores/auth';
 	import { getLists, postStatus, uploadMedia } from '$lib/api';
 	import { composerTrigger } from '$lib/stores/composerTrigger';
+	import { composerDraft } from '$lib/stores/composerDraft';
+	import { get } from 'svelte/store';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { COMPOSER_MORPH_MS, DROPDOWN_FADE_MS, EASE_OUT, prefersReducedMotion } from '$lib/motion';
@@ -440,6 +442,11 @@
 	$effect(() => {
 		if (!browser) return;
 		const unsub = composerTrigger.subscribe((trigger) => {
+			const draft = get(composerDraft);
+			if (trigger && draft) {
+				statusText = draft;
+				composerDraft.set(null);
+			}
 			if (trigger === 'topbar-share') void openFromTopbar();
 			else if (trigger === 'collapsed-card') void openFromCollapsed();
 			if (trigger) composerTrigger.set(null);

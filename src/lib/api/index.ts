@@ -159,12 +159,24 @@ export async function getAccountByAcct(acct: string): Promise<Entity.Account> {
 	}
 }
 
-/** Fetch an account's own statuses (its posts), newest first. */
-export async function getAccountStatuses(accountId: string): Promise<Entity.Status[]> {
+/**
+ * Fetch an account's own statuses (its posts), newest first.
+ * `onlyMedia` backs the profile Photos/Videos tabs (`only_media=true`);
+ * `maxId` pages older results (Load more).
+ */
+export async function getAccountStatuses(
+	accountId: string,
+	options: { onlyMedia?: boolean; maxId?: string; limit?: number } = {}
+): Promise<Entity.Status[]> {
 	guardAppCall();
 	try {
 		const client = createClient();
-		const res = await client.getAccountStatuses(accountId, { exclude_replies: false, limit: 40 });
+		const res = await client.getAccountStatuses(accountId, {
+			exclude_replies: false,
+			limit: options.limit ?? 40,
+			only_media: Boolean(options.onlyMedia),
+			max_id: options.maxId
+		});
 		return res.data;
 	} catch (e) {
 		noteAppError(e);
@@ -349,13 +361,13 @@ export async function unfollowAccount(accountId: string): Promise<Entity.Relatio
 	return res.data;
 }
 
-// --- Lists (circles) ---
+// --- Lists ---
 
 function isNotImplemented(e: unknown): boolean {
 	return e instanceof Error && /does not support|NotImplemented/i.test(e.message);
 }
 
-/** Fetch all of the authenticated user's lists (circles). */
+/** Fetch all of the authenticated user's lists. */
 export async function getLists(): Promise<Entity.List[]> {
 	const sns = getDetectedSNS();
 	if (sns === 'pixelfed') return [];
@@ -371,7 +383,7 @@ export async function getLists(): Promise<Entity.List[]> {
 	}
 }
 
-/** Fetch a single list (circle) by id. */
+/** Fetch a single list by id. */
 export async function getList(id: string): Promise<Entity.List> {
 	guardAppCall();
 	try {
@@ -384,27 +396,27 @@ export async function getList(id: string): Promise<Entity.List> {
 	}
 }
 
-/** Create a new list (circle) with the given title. Returns the created list. */
+/** Create a new list with the given title. Returns the created list. */
 export async function createList(title: string): Promise<Entity.List> {
 	const client = createClient();
 	const res = await client.createList(title);
 	return res.data;
 }
 
-/** Rename a list (circle). Returns the updated list. */
+/** Rename a list. Returns the updated list. */
 export async function updateList(id: string, title: string): Promise<Entity.List> {
 	const client = createClient();
 	const res = await client.updateList(id, title);
 	return res.data;
 }
 
-/** Delete a list (circle) by id. */
+/** Delete a list by id. */
 export async function deleteList(id: string): Promise<void> {
 	const client = createClient();
 	await client.deleteList(id);
 }
 
-/** Fetch the accounts (members) in a list (circle). */
+/** Fetch the accounts (members) in a list. */
 export async function getAccountsInList(id: string): Promise<Entity.Account[]> {
 	guardAppCall();
 	try {
@@ -417,14 +429,14 @@ export async function getAccountsInList(id: string): Promise<Entity.Account[]> {
 	}
 }
 
-/** Add an account to a list (circle) by id. */
+/** Add an account to a list by id. */
 export async function addAccountToList(listId: string, accountId: string): Promise<void> {
 	const client = createClient();
 	await client.addAccountsToList(listId, [accountId]);
 }
 
 /**
- * Add several accounts to a list (circle) in one request, the circle editor's
+ * Add several accounts to a list in one request, the list editor's
  * drag-and-drop drops a whole selection at once. Mastodon only accepts
  * accounts the user already follows.
  */
@@ -434,13 +446,13 @@ export async function addAccountsToList(listId: string, accountIds: string[]): P
 	await client.addAccountsToList(listId, accountIds);
 }
 
-/** Remove an account from a list (circle) by id. */
+/** Remove an account from a list by id. */
 export async function removeAccountFromList(listId: string, accountId: string): Promise<void> {
 	const client = createClient();
 	await client.deleteAccountsFromList(listId, [accountId]);
 }
 
-/** The lists (circles) of the signed-in user that contain the given account. */
+/** The lists of the signed-in user that contain the given account. */
 export async function getAccountLists(accountId: string): Promise<Entity.List[]> {
 	const sns = getDetectedSNS();
 	if (sns === 'pixelfed') return [];
@@ -587,9 +599,12 @@ export interface GetFollowingOptions {
 	 * caller knows whether the walk saw everything.
 	 */
 	all?: boolean;
+	/** Page size for a single, non-walking request. Defaults to 80. */
+	limit?: number;
 }
 
 export async function getFollowing(accountId: string): Promise<Entity.Account[]>;
+export async function getFollowing(accountId: string, limit: number): Promise<Entity.Account[]>;
 export async function getFollowing(accountId: string, options: { all: true }): Promise<FollowingPage>;
 export async function getFollowing(
 	accountId: string,
@@ -597,13 +612,16 @@ export async function getFollowing(
 ): Promise<Entity.Account[] | FollowingPage>;
 export async function getFollowing(
 	accountId: string,
-	options: GetFollowingOptions = {}
+	arg: number | GetFollowingOptions = {}
 ): Promise<Entity.Account[] | FollowingPage> {
+	const options: GetFollowingOptions = typeof arg === 'number' ? { limit: arg } : arg;
 	guardAppCall();
 	try {
 		const client = createClient();
 		if (!options.all) {
-			const res = await client.getAccountFollowing(accountId, { limit: FOLLOWING_PAGE_SIZE });
+			const res = await client.getAccountFollowing(accountId, {
+				limit: options.limit ?? FOLLOWING_PAGE_SIZE
+			});
 			return res.data;
 		}
 		return await collectFollowing(async (maxId) => {
@@ -623,6 +641,74 @@ export async function getFollowing(
 		noteAppError(e);
 		throw e;
 	}
+}
+
+/**
+ * Accounts following the given account (first page). Remote servers
+ * frequently hide this list (403), callers treat it as best-effort.
+ */
+export async function getFollowers(accountId: string, limit = 80): Promise<Entity.Account[]> {
+	const client = createClient();
+	const res = await client.getAccountFollowers(accountId, { limit });
+	return res.data;
+}
+
+/**
+ * Accounts the signed-in user follows that also follow the given account
+ * Mastodon's `GET /api/v1/accounts/familiar_followers?id[]=…` ("followed by
+ * people you follow"). One small request, and the correct overlap (unlike
+ * intersecting two capped following lists). Megalodon has no wrapper, so this
+ * uses `fetch`. Best-effort: unsupported/older servers 404 → the caller gets [].
+ */
+export async function getFamiliarFollowers(accountId: string): Promise<Entity.Account[]> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri || !accessToken) return [];
+
+	const url = new URL(
+		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/familiar_followers`
+	);
+	url.searchParams.append('id[]', accountId);
+	const res = await fetch(url, {
+		headers: { Authorization: `Bearer ${accessToken}` }
+	});
+	if (!res.ok) {
+		throw new Error(`Could not load familiar followers (${res.status}).`);
+	}
+	const data = (await res.json()) as Array<{ id: string; accounts: Entity.Account[] }>;
+	const match = data.find((entry) => entry.id === accountId);
+	return match?.accounts ?? [];
+}
+
+/**
+ * Update the signed-in user's avatar and/or cover. Megalodon's
+ * `updateCredentials` sends JSON, but Mastodon wants multipart for image
+ * uploads, so this posts the FormData with `fetch` directly. Returns the
+ * updated account.
+ */
+export async function updateProfileImages(images: {
+	avatar?: Blob;
+	header?: Blob;
+}): Promise<Entity.Account> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri) throw new Error('No server configured. Sign in to continue.');
+	if (!accessToken) throw new Error('You are not signed in. Sign in to continue.');
+
+	const form = new FormData();
+	if (images.avatar) form.append('avatar', images.avatar, 'avatar.jpg');
+	if (images.header) form.append('header', images.header, 'header.jpg');
+
+	const res = await fetch(
+		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/update_credentials`,
+		{
+			method: 'PATCH',
+			headers: { Authorization: `Bearer ${accessToken}` },
+			body: form
+		}
+	);
+	if (!res.ok) {
+		throw new Error(`Could not save the profile image (${res.status}).`);
+	}
+	return (await res.json()) as Entity.Account;
 }
 
 /**
@@ -656,6 +742,191 @@ export async function getListTimeline(
 		noteAppError(e);
 		throw e;
 	}
+}
+
+// --- Account settings (server-side preferences) ---
+
+/**
+ * The mutable server-side account settings backed by
+ * `PATCH /api/v1/accounts/update_credentials`. `privacy`/`sensitive` land in
+ * the nested `source` object; the rest are top-level. Kept as a dedicated
+ * shape (rather than leaning on megalodon's `updateCredentials`) because the
+ * Mastodon endpoint also accepts `indexable` / `hide_collections`, which the
+ * megalodon typings do not expose.
+ */
+export interface AccountSettingsPatch {
+	/** Default visibility of new posts (`source.privacy`). */
+	privacy?: Entity.StatusVisibility;
+	/** Mark media sensitive by default (`source.sensitive`). */
+	sensitive?: boolean;
+	/** Manually approve followers (`locked`). */
+	locked?: boolean;
+	/** Show the account in the profile directory and search (`discoverable`). */
+	discoverable?: boolean;
+	/** Allow search engines to index the profile (`indexable`). */
+	indexable?: boolean;
+	/** Hide the followers/following collections from visitors (`hide_collections`). */
+	hideCollections?: boolean;
+}
+
+/**
+ * Update the signed-in user's account settings and return the fresh account.
+ * Uses raw fetch (like `updateProfileImages`) so the nested `source` and the
+ * `indexable` / `hide_collections` fields can be sent as JSON.
+ */
+export async function updateAccountSettings(
+	patch: AccountSettingsPatch
+): Promise<Entity.Account> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri) throw new Error('No server configured. Sign in to continue.');
+	if (!accessToken) throw new Error('You are not signed in. Sign in to continue.');
+
+	const body: Record<string, unknown> = {};
+	if (patch.discoverable !== undefined) body.discoverable = patch.discoverable;
+	if (patch.locked !== undefined) body.locked = patch.locked;
+	if (patch.indexable !== undefined) body.indexable = patch.indexable;
+	if (patch.hideCollections !== undefined) body.hide_collections = patch.hideCollections;
+	const source: Record<string, unknown> = {};
+	if (patch.privacy !== undefined) source.privacy = patch.privacy;
+	if (patch.sensitive !== undefined) source.sensitive = patch.sensitive;
+	if (Object.keys(source).length > 0) body.source = source;
+
+	const res = await fetch(
+		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/update_credentials`,
+		{
+			method: 'PATCH',
+			headers: {
+				Authorization: `Bearer ${accessToken}`,
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify(body)
+		}
+	);
+	if (!res.ok) {
+		throw new Error(`Could not save account settings (${res.status}).`);
+	}
+	return (await res.json()) as Entity.Account;
+}
+
+/**
+ * A credential account also carries the fields Mastodon returns for the
+ * signed-in user but megalodon does not type: `indexable` and
+ * `hide_collections`. The settings page reads them to seed its toggles.
+ */
+export interface CredentialAccount extends Entity.Account {
+	indexable?: boolean;
+	hide_collections?: boolean;
+}
+
+/**
+ * Fetch the signed-in user's own account via `verify_credentials`, keeping
+ * the extra `indexable` / `hide_collections` fields. Uses raw fetch because
+ * megalodon's `verifyAccountCredentials` strips the untyped fields.
+ */
+export async function getCredentialAccount(): Promise<CredentialAccount> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri) throw new Error('No server configured. Sign in to continue.');
+	if (!accessToken) throw new Error('You are not signed in. Sign in to continue.');
+
+	const res = await fetch(
+		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/verify_credentials`,
+		{ headers: { Authorization: `Bearer ${accessToken}` } }
+	);
+	if (!res.ok) {
+		throw new Error(`Could not load your account (${res.status}).`);
+	}
+	return (await res.json()) as CredentialAccount;
+}
+
+/** Fetch the signed-in user's posting/reading preferences. */
+export async function getPreferences(): Promise<Entity.Preferences> {
+	const client = createClient();
+	const res = await client.getPreferences();
+	return res.data;
+}
+
+/**
+ * Update posting/reading preferences. Megalodon has no typed
+ * `updatePreferences`, so this hits the Mastodon endpoint directly with the
+ * same raw-fetch pattern as the other PATCH helpers.
+ */
+export async function updatePreferences(
+	patch: Partial<Entity.Preferences>
+): Promise<Entity.Preferences> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri) throw new Error('No server configured. Sign in to continue.');
+	if (!accessToken) throw new Error('You are not signed in. Sign in to continue.');
+
+	const res = await fetch(
+		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/preferences`,
+		{
+			method: 'PATCH',
+			headers: {
+				Authorization: `Bearer ${accessToken}`,
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify(patch)
+		}
+	);
+	if (!res.ok) {
+		throw new Error(`Could not save preferences (${res.status}).`);
+	}
+	return (await res.json()) as Entity.Preferences;
+}
+
+/**
+ * The server-side push subscription, or `null` when this device has none.
+ * Servers answer 404 when there is no subscription, that is not an error.
+ */
+export async function getPushSubscription(): Promise<Entity.PushSubscription | null> {
+	try {
+		const client = createClient();
+		const res = await client.getPushSubscription();
+		return res.data ?? null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Update the per-type alerts of the existing push subscription. Returns the
+ * updated subscription, or `null` when no subscription exists (nothing to
+ * update on this device).
+ */
+export async function updatePushAlerts(
+	alerts: Entity.Alerts
+): Promise<Entity.PushSubscription | null> {
+	const existing = await getPushSubscription();
+	if (!existing) return null;
+	const client = createClient();
+	const res = await client.updatePushSubscription({ alerts });
+	return res.data ?? null;
+}
+
+/** Remove this device's push subscription so the server stops pushing to it. */
+export async function deletePushSubscription(): Promise<void> {
+	const client = createClient();
+	await client.deletePushSubscription();
+}
+
+/** The hashtags the signed-in user has featured on their profile. */
+export async function getFeaturedTags(): Promise<Entity.FeaturedTag[]> {
+	const client = createClient();
+	const res = await client.getFeaturedTags();
+	return res.data;
+}
+
+/** Feature a hashtag on the profile. Returns the created tag. */
+export async function createFeaturedTag(name: string): Promise<Entity.FeaturedTag> {
+	const client = createClient();
+	const res = await client.createFeaturedTag(name);
+	return res.data;
+}
+
+/** Remove a featured hashtag by id. */
+export async function deleteFeaturedTag(id: string): Promise<void> {
+	const client = createClient();
+	await client.deleteFeaturedTag(id);
 }
 
 // --- Streaming ---

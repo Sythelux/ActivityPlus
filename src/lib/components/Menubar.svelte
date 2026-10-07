@@ -10,6 +10,7 @@
 	type TabItem = {
 		label: string;
 		href: string;
+		icon?: string;
 		disabled?: boolean;
 		title?: string;
 	};
@@ -39,6 +40,7 @@
 					href={tab.href}
 					title={tab.title}
 				>
+					{#if tab.icon}<span class="material-symbols-outlined tab-icon" aria-hidden="true">{tab.icon}</span>{/if}
 					{tab.label}
 				</a>
 			{/if}
@@ -99,6 +101,10 @@
 	.tab.active {
 		color: #0058bd;
 		border-bottom-color: #0058bd;
+	}
+	.tab-icon {
+		font-size: 16px;
+		margin-right: 4px;
 	}
 	.tab.disabled {
 		opacity: 0.4;

@@ -3,44 +3,308 @@
 	import { browser } from '$app/environment';
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
-	import { settings } from '$lib/stores/settings';
-	import { getAccount } from '$lib/api';
+	import {
+		settings,
+		isNotificationInAppEnabled,
+		isNotificationDesktopEnabled
+	} from '$lib/stores/settings';
+	import { get } from 'svelte/store';
+	import {
+		getAccount,
+		getCredentialAccount,
+		updateAccountSettings,
+		getFeaturedTags,
+		createFeaturedTag,
+		deleteFeaturedTag,
+		getPushSubscription,
+		updatePushAlerts,
+		type AccountSettingsPatch,
+		type CredentialAccount
+	} from '$lib/api';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import ThemePicker from '$lib/components/ThemePicker.svelte';
+	import AudienceSelect from '$lib/components/AudienceSelect.svelte';
+	import Notice from '$lib/components/Notice.svelte';
+	import { requestNotificationPermission } from '$lib/notifications';
 	import { t, setLocale, locale } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { LOCALE_LABELS, SUPPORTED_LOCALES, type LocaleCode } from '$lib/i18n/locales';
+	import { NotificationTypes } from '$lib/constants';
 
 	/**
-	 * Settings page. Server-side
-	 * muting through the Mastodon API (megalodon `muteAccount` / status mute)
-	 * is a follow-up; the muted lists below are persisted locally only.
+	 * Settings page, rebuilt on the 2013 the old network settings page
+	 * (docs/research/reference-2013-2013-settings.md).
+	 *
+	 * One scrolling card of bold sections with thin dividers. Privacy
+	 * questions use one shared `AudienceSelect`; server-backed settings
+	 * autosave (no Save button) and show a small floating toast; the
+	 * notification types are collapsible groups with "In-app" / "Desktop"
+	 * columns. The client-only settings (appearance, language, timeline,
+	 * providers, muted) are kept in the same card so there is a single place
+	 * to look.
 	 */
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
+
+	// --- Server account state ----------------------------------------------
+	let account = $state<CredentialAccount | null>(null);
+	let loading = $state(false);
+	let loadError = $state<string | null>(null);
+	let saveError = $state<string | null>(null);
+	let featuredTags = $state<Entity.FeaturedTag[]>([]);
+	let pushSub = $state<Entity.PushSubscription | null>(null);
+	let newTag = $state('');
+
+	const privacy = $derived((account?.source?.privacy as Entity.StatusVisibility) ?? 'public');
+	const sensitiveDefault = $derived(Boolean(account?.source?.sensitive));
+	const locked = $derived(Boolean(account?.locked));
+	const discoverable = $derived(Boolean(account?.discoverable));
+	// `indexable` defaults to true and `hide_collections` to false.
+	const indexable = $derived(account?.indexable !== false);
+	const showCollections = $derived(account?.hide_collections !== true);
+
+	// --- Autosave toast -----------------------------------------------------
+	let toast = $state<string | null>(null);
+	let toastTimer: ReturnType<typeof setTimeout> | undefined;
+	let permissionDenied = $state(false);
+
+	function flashToast(key: string = I18nTags.settings.updated): void {
+		toast = $t(key);
+		saveError = null;
+		clearTimeout(toastTimer);
+		toastTimer = setTimeout(() => (toast = null), 3000);
+	}
+
+	async function saveAccount(patch: AccountSettingsPatch): Promise<void> {
+		saveError = null;
+		try {
+			const updated = await updateAccountSettings(patch);
+			// Keep the untyped fields the PATCH response omits.
+			account = { ...account, ...updated } as CredentialAccount;
+			auth.setCurrentUserAccount(updated);
+			flashToast();
+		} catch (err: unknown) {
+			saveError = err instanceof Error ? err.message : $t(I18nTags.settings.save_failed);
+			toast = null;
+		}
+	}
+
+	$effect(() => {
+		return () => clearTimeout(toastTimer);
+	});
+
+	// Load the account, featured tags and push subscription once signed in.
+	$effect(() => {
+		if (!browser || !isAuthenticated) return;
+		let cancelled = false;
+		loading = true;
+		loadError = null;
+		(async () => {
+			try {
+				const acc = await getCredentialAccount();
+				if (cancelled) return;
+				account = acc;
+				auth.setCurrentUserAccount(acc);
+			} catch (err: unknown) {
+				if (cancelled) return;
+				loadError = err instanceof Error ? err.message : $t(I18nTags.settings.loading);
+			} finally {
+				if (!cancelled) loading = false;
+			}
+		})();
+		getFeaturedTags()
+			.then((tags) => {
+				if (!cancelled) featuredTags = tags;
+			})
+			.catch(() => {});
+		getPushSubscription()
+			.then((sub) => {
+				if (!cancelled) pushSub = sub;
+			})
+			.catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	// --- Server-backed handlers --------------------------------------------
+	function onAudienceChange(next: Entity.StatusVisibility): void {
+		void saveAccount({ privacy: next });
+	}
+
+	function toggleLocked(): void {
+		void saveAccount({ locked: !locked });
+	}
+
+	function toggleSensitive(): void {
+		void saveAccount({ sensitive: !sensitiveDefault });
+	}
+
+	function toggleDiscoverable(): void {
+		void saveAccount({ discoverable: !discoverable });
+	}
+
+	function toggleIndexable(): void {
+		void saveAccount({ indexable: !indexable });
+	}
+
+	function toggleShowCollections(): void {
+		void saveAccount({ hideCollections: !showCollections });
+	}
+
+	async function addFeaturedTag(): Promise<void> {
+		const name = newTag.trim().replace(/^#+/, '');
+		if (!name) return;
+		try {
+			const tag = await createFeaturedTag(name);
+			featuredTags = [...featuredTags, tag];
+			newTag = '';
+			flashToast();
+		} catch (err: unknown) {
+			saveError = err instanceof Error ? err.message : $t(I18nTags.settings.save_failed);
+		}
+	}
+
+	async function removeFeaturedTag(id: string): Promise<void> {
+		try {
+			await deleteFeaturedTag(id);
+			featuredTags = featuredTags.filter((tag) => tag.id !== id);
+			flashToast();
+		} catch (err: unknown) {
+			saveError = err instanceof Error ? err.message : $t(I18nTags.settings.save_failed);
+		}
+	}
+
+	// --- Notifications ------------------------------------------------------
+	interface NotifItem {
+		type: string;
+		tag: string;
+		/** Matching server push alert, when the server supports one. */
+		push?: keyof Entity.Alerts;
+	}
+	interface NotifGroup {
+		id: string;
+		titleTag: string;
+		items: NotifItem[];
+	}
+
+	const NOTIF_GROUPS: NotifGroup[] = [
+		{
+			id: 'posts',
+			titleTag: I18nTags.settings.notif_group_posts,
+			items: [
+				{ type: NotificationTypes.MENTION, tag: I18nTags.settings.notif_type_mention, push: 'mention' },
+				{ type: NotificationTypes.STATUS, tag: I18nTags.settings.notif_type_status },
+				{ type: NotificationTypes.REBLOG, tag: I18nTags.settings.notif_type_reblog, push: 'reblog' },
+				{ type: NotificationTypes.FAVOURITE, tag: I18nTags.settings.notif_type_favourite, push: 'favourite' }
+			]
+		},
+		{
+			id: 'people',
+			titleTag: I18nTags.settings.notif_group_people,
+			items: [
+				{ type: NotificationTypes.FOLLOW, tag: I18nTags.settings.notif_type_follow, push: 'follow' },
+				{ type: NotificationTypes.FOLLOW_REQUEST, tag: I18nTags.settings.notif_type_follow_request }
+			]
+		},
+		{
+			id: 'polls',
+			titleTag: I18nTags.settings.notif_group_polls,
+			items: [{ type: NotificationTypes.POLL, tag: I18nTags.settings.notif_type_poll, push: 'poll' }]
+		},
+		{
+			id: 'account',
+			titleTag: I18nTags.settings.notif_group_account,
+			items: [
+				{ type: NotificationTypes.UPDATE, tag: I18nTags.settings.notif_type_update },
+				{ type: NotificationTypes.MOVE, tag: I18nTags.settings.notif_type_move }
+			]
+		}
+	];
+
+	async function toggleDesktopMaster(): Promise<void> {
+		if ($settings.desktopNotifications) {
+			settings.setDesktopNotifications(false);
+			return;
+		}
+		const granted = await requestNotificationPermission();
+		if (granted) {
+			settings.setDesktopNotifications(true);
+			permissionDenied = false;
+		} else {
+			permissionDenied = true;
+		}
+	}
+
+	function toggleInApp(type: string): void {
+		settings.setNotificationInApp(type, !isNotificationInAppEnabled($settings, type));
+		flashToast();
+	}
+
+	/** Mirror the per-type desktop policy to the server push subscription, if any. */
+	async function syncPushAlerts(): Promise<void> {
+		if (!pushSub) return;
+		const state = get(settings);
+		const alerts: Entity.Alerts = {
+			mention: isNotificationDesktopEnabled(state, NotificationTypes.MENTION),
+			favourite: isNotificationDesktopEnabled(state, NotificationTypes.FAVOURITE),
+			reblog: isNotificationDesktopEnabled(state, NotificationTypes.REBLOG),
+			follow: isNotificationDesktopEnabled(state, NotificationTypes.FOLLOW),
+			poll: isNotificationDesktopEnabled(state, NotificationTypes.POLL)
+		};
+		try {
+			const updated = await updatePushAlerts(alerts);
+			if (updated) pushSub = updated;
+		} catch {
+			// Best-effort: the local policy still applies while the app is open.
+		}
+	}
+
+	function toggleDesktopType(type: string): void {
+		settings.setNotificationDesktop(type, !isNotificationDesktopEnabled($settings, type));
+		flashToast();
+		void syncPushAlerts();
+	}
+
+	// --- Client-only settings (existing store) ------------------------------
+	const SHOW_THEME_PICKER = false;
+	const COLUMN_OPTIONS = [1, 2, 3, 4];
+	const COLUMN_MIN = 1;
+	const COLUMN_MAX = 4;
 
 	const multiLineMode = $derived($settings.multiLineMode);
 	const maxColumns = $derived($settings.maximumNumberOfColumnsInMultiLineMode);
 	const mutedUserIds = $derived($settings.mutedUserIds);
 	const mutedStatusIds = $derived($settings.mutedStatusIds);
 	const groupProviders = $derived($settings.groupProviders);
-	let newProvider = $state('');
+	const videoProviders = $derived($settings.videoProviders);
+	const identityProviders = $derived($settings.identityProviders);
+	const streamLinks = $derived($settings.streamLinks);
 
-	/**
-	 * The theme machinery stays (presets, applyTheme, ThemePicker) but there is
-	 * only one finished theme, so the picker is hidden until Dark covers every
-	 * component (docs/Themes.md).
-	 */
-	const SHOW_THEME_PICKER = false;
+	let newProvider = $state('');
+	let newVideoProvider = $state('');
+	let newStreamLink = $state('');
+	let newIdentityProvider = $state('');
+
+	const initial = get(settings);
+	const gatheringsConfigured = initial.videoProviders.length > 0 || initial.streamLinks.length > 0;
 
 	function addProvider(): void {
 		settings.addGroupProvider(newProvider);
 		newProvider = '';
 	}
-
-	const COLUMN_OPTIONS = [1, 2, 3, 4];
-	const COLUMN_MIN = 1;
-	const COLUMN_MAX = 4;
+	function addVideoProvider(): void {
+		settings.addVideoProvider(newVideoProvider);
+		newVideoProvider = '';
+	}
+	function addStreamLink(): void {
+		settings.addStreamLink(newStreamLink);
+		newStreamLink = '';
+	}
+	function addIdentityProvider(): void {
+		settings.addIdentityProvider(newIdentityProvider);
+		newIdentityProvider = '';
+	}
 
 	const currentLocale = $derived($locale);
 	const columnsFootnote = $derived(
@@ -51,17 +315,23 @@
 		const code = (event.currentTarget as HTMLSelectElement).value as LocaleCode;
 		setLocale(code);
 	}
-
 	function onToggleMultiLine(event: Event): void {
 		settings.setMultiLineMode((event.currentTarget as HTMLInputElement).checked);
 	}
-
 	function stepColumns(delta: number): void {
 		settings.setMaximumNumberOfColumns(maxColumns + delta);
 	}
+	function toggleReduceMotion(): void {
+		settings.setReduceMotion(!$settings.reduceMotion);
+		flashToast();
+	}
 
-	// Resolve muted user ids to accounts (avatar + name) for a friendlier
-	// list. Falls back to the raw id when signed out or the lookup fails.
+	// The instance's own account page (delete / migrate lives there).
+	const accountUrl = $derived(
+		`${($auth.mastodonServerUri || '').replace(/\/$/, '')}/auth/edit`
+	);
+
+	// Resolve muted user ids to accounts (avatar + name) for a friendlier list.
 	let mutedAccounts = $state<Record<string, Entity.Account | null>>({});
 
 	$effect(() => {
@@ -94,190 +364,666 @@
 </svelte:head>
 
 <main class="settings">
-	<header class="page-header">
-		<h1 class="page-title">{$t(I18nTags.drawer.settings)}</h1>
-		<p class="page-sub secondary-read-text-color">{$t(I18nTags.settings.page_sub)}</p>
-	</header>
+	{#if !isAuthenticated}
+		<div class="status-hint">{$t(I18nTags.settings.sign_in)}</div>
+	{:else}
+		<header class="page-header">
+			<h1 class="page-title">{$t(I18nTags.drawer.settings)}</h1>
+			<p class="page-sub secondary-read-text-color">{$t(I18nTags.settings.page_sub)}</p>
+		</header>
 
-	{#if SHOW_THEME_PICKER}
-	<section class="settings-card dialog-theme-bg-color">
-		<h2 class="section-title">{$t(I18nTags.settings.appearance)}</h2>
-		<p class="section-sub secondary-read-text-color">
-			{$t(I18nTags.settings.appearance_sub)}
-		</p>
-		<div class="setting-row">
-			<span class="setting-label">{$t(I18nTags.settings.theme_label)}</span>
-			<div class="setting-control theme-control">
-				<ThemePicker />
-			</div>
-		</div>
-	</section>
-	{/if}
-
-	<section class="settings-card dialog-theme-bg-color">
-		<h2 class="section-title">{$t(I18nTags.settings.choose_language)}</h2>
-		<p class="section-sub secondary-read-text-color">
-			{$t(I18nTags.settings.language_sub)}
-		</p>
-		<div class="setting-row">
-			<span class="setting-label">{$t(I18nTags.settings.choose_language)}</span>
-			<div class="setting-control">
-				<select class="locale-select" value={currentLocale} onchange={onLocaleChange} aria-label={$t(I18nTags.settings.choose_language)}>
-					{#each SUPPORTED_LOCALES as code (code)}
-						<option value={code}>{LOCALE_LABELS[code]}</option>
-					{/each}
-				</select>
-			</div>
-		</div>
-	</section>
-
-	<section class="settings-card dialog-theme-bg-color">
-		<h2 class="section-title">{$t(I18nTags.settings.timeline)}</h2>
-		<p class="section-sub secondary-read-text-color">
-			{$t(I18nTags.settings.timeline_sub)}
-		</p>
-
-		<div class="setting-row">
-			<div class="setting-text">
-				<span class="setting-label">{$t(I18nTags.settings.multi_line_timeline)}</span>
-				<span class="setting-hint secondary-read-text-color">
-					{$t(I18nTags.settings.multi_line_timeline_hint)}
-				</span>
-			</div>
-			<label class="switch">
-				<input
-					type="checkbox"
-					checked={multiLineMode}
-					onchange={onToggleMultiLine}
-					aria-label={$t(I18nTags.settings.multi_line_timeline)}
-				/>
-				<span class="track"><span class="knob"></span></span>
-			</label>
-		</div>
-
-		<div class="setting-row" class:disabled={!multiLineMode}>
-			<div class="setting-text">
-				<span class="setting-label">{$t(I18nTags.settings.maximum_columns)}</span>
-				<span class="setting-hint secondary-read-text-color">
-					{$t(I18nTags.settings.maximum_columns_hint)}
-				</span>
-			</div>
-			<div class="stepper" aria-label={$t(I18nTags.settings.max_columns_aria)}>
-				<button
-					type="button"
-					class="stepper-btn"
-					onclick={() => stepColumns(-1)}
-					disabled={!multiLineMode || maxColumns <= COLUMN_MIN}
-					aria-label={$t(I18nTags.settings.fewer_columns)}
-				>−</button>
-				<span class="stepper-value">{maxColumns}</span>
-				<button
-					type="button"
-					class="stepper-btn"
-					onclick={() => stepColumns(1)}
-					disabled={!multiLineMode || maxColumns >= COLUMN_MAX}
-					aria-label={$t(I18nTags.settings.more_columns)}
-				>+</button>
-			</div>
-		</div>
-		<p class="setting-footnote secondary-read-text-color">
-			{columnsFootnote}
-		</p>
-	</section>
-
-	<section class="settings-card dialog-theme-bg-color">
-		<h2 class="section-title">{$t(I18nTags.settings.group_providers)}</h2>
-		<p class="section-sub secondary-read-text-color">
-			{$t(I18nTags.settings.group_providers_sub)}
-		</p>
-		<form
-			class="provider-form"
-			onsubmit={(e) => {
-				e.preventDefault();
-				addProvider();
-			}}
-		>
-			<input
-				class="provider-input"
-				type="text"
-				bind:value={newProvider}
-				placeholder={$t(I18nTags.settings.group_provider_placeholder)}
-				aria-label={$t(I18nTags.settings.group_provider_placeholder)}
-			/>
-			<button class="unmute-btn" type="submit" disabled={!newProvider.trim()}>
-				{$t(I18nTags.settings.group_provider_add)}
-			</button>
-		</form>
-		{#if groupProviders.length === 0}
-			<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.no_group_providers)}</p>
-		{:else}
-			<ul class="muted-list">
-				{#each groupProviders as provider (provider)}
-					<li class="muted-row">
-						<span class="muted-id">{provider}</span>
-						<button class="unmute-btn" type="button" onclick={() => settings.removeGroupProvider(provider)}>
-							{$t(I18nTags.settings.group_provider_remove)}
-						</button>
-					</li>
-				{/each}
-			</ul>
+		{#if loading && !account}
+			<p class="status-hint">{$t(I18nTags.settings.loading)}</p>
+		{:else if loadError}
+			<p class="status-hint error">{loadError}</p>
 		{/if}
-	</section>
 
-	<section class="settings-card dialog-theme-bg-color">
-		<h2 class="section-title">{$t(I18nTags.settings.muted)}</h2>
-		<p class="section-sub secondary-read-text-color">
-			{$t(I18nTags.settings.muted_sub)}
-		</p>
-
-		<div class="muted-block">
-			<h3 class="muted-heading">{$t(I18nTags.settings.muted_users)}</h3>
-			{#if mutedUserIds.length === 0}
-				<p class="muted-empty secondary-read-text-color">
-					{$t(I18nTags.settings.no_muted_users)}
+		<div class="settings-card dialog-theme-bg-color">
+			<!-- Who can interact ------------------------------------------------->
+			<section class="settings-section">
+				<h2 class="section-title">{$t(I18nTags.settings.section_interact)}</h2>
+				<p class="section-sub secondary-read-text-color">
+					{$t(I18nTags.settings.interact_sub)}
 				</p>
-			{:else}
-				<ul class="muted-list">
-					{#each mutedUserIds as id (id)}
-						{@const account = mutedAccounts[id] ?? null}
-						<li class="muted-row">
-							{#if account}
-								<img class="muted-avatar" src={account.avatar} alt="" />
-								<span class="muted-name">{@html sanitizeHtml(account.display_name || account.username)}</span>
-								<span class="muted-handle secondary-read-text-color">@{account.acct}</span>
-							{:else}
-								<span class="muted-id">{$t(I18nTags.settings.user_id_label, { id })}</span>
-							{/if}
-							<button type="button" class="unmute-btn" onclick={() => settings.unmuteUser(id)}>
-								{$t(I18nTags.settings.unmute)}
-							</button>
-						</li>
+
+				<div class="setting-row">
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.default_visibility)}</span>
+						<span class="setting-hint secondary-read-text-color">
+							{$t(I18nTags.settings.default_visibility_hint)}
+						</span>
+					</div>
+					<AudienceSelect
+						value={privacy}
+						onchange={onAudienceChange}
+						disabled={!account}
+						ariaLabel={$t(I18nTags.settings.default_visibility)}
+					/>
+				</div>
+
+				<div class="setting-row">
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.manually_approve)}</span>
+						<span class="setting-hint secondary-read-text-color">
+							{$t(I18nTags.settings.manually_approve_hint)}
+						</span>
+					</div>
+					<label class="switch">
+						<input
+							type="checkbox"
+							checked={locked}
+							disabled={!account}
+							onchange={toggleLocked}
+							aria-label={$t(I18nTags.settings.manually_approve)}
+						/>
+						<span class="track"><span class="knob"></span></span>
+					</label>
+				</div>
+			</section>
+
+			<!-- Notifications ---------------------------------------------------->
+			<section class="settings-section">
+				<h2 class="section-title">{$t(I18nTags.settings.section_notifications)}</h2>
+				<p class="section-sub secondary-read-text-color">
+					{$t(I18nTags.settings.notifications_sub)}
+				</p>
+
+				<div class="setting-row">
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.desktop_notifications)}</span>
+						<span class="setting-hint secondary-read-text-color">
+							{$t(I18nTags.settings.desktop_notifications_hint)}
+						</span>
+						{#if permissionDenied}
+							<span class="setting-hint error">
+								{$t(I18nTags.notifications.blocked_hint)}
+							</span>
+						{/if}
+					</div>
+					<label class="switch">
+						<input
+							type="checkbox"
+							checked={$settings.desktopNotifications}
+							onchange={toggleDesktopMaster}
+							aria-label={$t(I18nTags.settings.desktop_notifications)}
+						/>
+						<span class="track"><span class="knob"></span></span>
+					</label>
+				</div>
+
+				<p class="notif-lead secondary-read-text-color">
+					{$t(I18nTags.settings.receive_notifications)}
+				</p>
+
+				<div class="notif-groups" role="group" aria-label={$t(I18nTags.settings.receive_notifications)}>
+					{#each NOTIF_GROUPS as group (group.id)}
+						<details class="notif-group">
+							<summary class="notif-group-summary">
+								<span class="material-symbols-outlined chevron" aria-hidden="true">chevron_right</span>
+								<span class="notif-group-title">{$t(group.titleTag)}</span>
+							</summary>
+							<div class="notif-group-body">
+								<div class="notif-cols" aria-hidden="true">
+									<span class="notif-col-label"></span>
+									<span class="notif-col-label">{$t(I18nTags.settings.notif_in_app)}</span>
+									<span class="notif-col-label">{$t(I18nTags.settings.notif_desktop)}</span>
+								</div>
+								{#each group.items as item (item.type)}
+									<div class="notif-row">
+										<span class="notif-label">{$t(item.tag)}</span>
+										<span class="notif-check">
+											<input
+												type="checkbox"
+												checked={isNotificationInAppEnabled($settings, item.type)}
+												onchange={() => toggleInApp(item.type)}
+												aria-label={`${$t(item.tag)}, ${$t(I18nTags.settings.notif_in_app)}`}
+											/>
+										</span>
+										<span
+											class="notif-check"
+											class:unsupported={pushSub !== null && !item.push}
+											title={pushSub !== null && !item.push
+												? $t(I18nTags.settings.notif_unsupported)
+												: undefined}
+										>
+											<input
+												type="checkbox"
+												checked={isNotificationDesktopEnabled($settings, item.type)}
+												disabled={!$settings.desktopNotifications}
+												onchange={() => toggleDesktopType(item.type)}
+												aria-label={`${$t(item.tag)}, ${$t(I18nTags.settings.notif_desktop)}`}
+											/>
+										</span>
+									</div>
+								{/each}
+							</div>
+						</details>
 					{/each}
-				</ul>
-			{/if}
+				</div>
+			</section>
+
+			<!-- Lists ------------------------------------------------------------>
+			<section class="settings-section">
+				<h2 class="section-title">{$t(I18nTags.settings.section_lists)}</h2>
+				<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.lists_sub)}</p>
+				<div class="setting-row">
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.manage_lists)}</span>
+					</div>
+					<a class="row-btn" href="/lists">{$t(I18nTags.settings.manage_lists)}</a>
+				</div>
+			</section>
+
+			<!-- Profile ---------------------------------------------------------->
+			<section class="settings-section">
+				<h2 class="section-title">{$t(I18nTags.settings.section_profile)}</h2>
+				<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.profile_sub)}</p>
+
+				<div class="setting-row">
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.show_collections)}</span>
+						<span class="setting-hint secondary-read-text-color">
+							{$t(I18nTags.settings.show_collections_hint)}
+						</span>
+					</div>
+					<label class="switch">
+						<input
+							type="checkbox"
+							checked={showCollections}
+							disabled={!account}
+							onchange={toggleShowCollections}
+							aria-label={$t(I18nTags.settings.show_collections)}
+						/>
+						<span class="track"><span class="knob"></span></span>
+					</label>
+				</div>
+
+				<div class="setting-row">
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.discoverable)}</span>
+						<span class="setting-hint secondary-read-text-color">
+							{$t(I18nTags.settings.discoverable_hint)}
+						</span>
+					</div>
+					<label class="switch">
+						<input
+							type="checkbox"
+							checked={discoverable}
+							disabled={!account}
+							onchange={toggleDiscoverable}
+							aria-label={$t(I18nTags.settings.discoverable)}
+						/>
+						<span class="track"><span class="knob"></span></span>
+					</label>
+				</div>
+
+				<div class="setting-row">
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.indexable)}</span>
+						<span class="setting-hint secondary-read-text-color">
+							{$t(I18nTags.settings.indexable_hint)}
+						</span>
+					</div>
+					<label class="switch">
+						<input
+							type="checkbox"
+							checked={indexable}
+							disabled={!account}
+							onchange={toggleIndexable}
+							aria-label={$t(I18nTags.settings.indexable)}
+						/>
+						<span class="track"><span class="knob"></span></span>
+					</label>
+				</div>
+			</section>
+
+			<!-- Hashtags --------------------------------------------------------->
+			<section class="settings-section">
+				<h2 class="section-title">{$t(I18nTags.settings.section_hashtags)}</h2>
+				<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.hashtags_sub)}</p>
+
+				<div class="setting-text">
+					<span class="setting-label">{$t(I18nTags.settings.featured_tags)}</span>
+					<span class="setting-hint secondary-read-text-color">
+						{$t(I18nTags.settings.featured_tags_hint)}
+					</span>
+				</div>
+
+				{#if featuredTags.length > 0}
+					<ul class="chip-list" aria-label={$t(I18nTags.settings.featured_tags)}>
+						{#each featuredTags as tag (tag.id)}
+							<li class="chip">
+								<span class="chip-label">#{tag.name}</span>
+								<button
+									type="button"
+									class="chip-remove"
+									onclick={() => removeFeaturedTag(tag.id)}
+									aria-label={`${$t(I18nTags.settings.featured_tag_remove)} #${tag.name}`}
+								>×</button>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="setting-footnote secondary-read-text-color">
+						{$t(I18nTags.settings.no_featured_tags)}
+					</p>
+				{/if}
+
+				<form
+					class="provider-form"
+					onsubmit={(e) => {
+						e.preventDefault();
+						void addFeaturedTag();
+					}}
+				>
+					<input
+						class="provider-input"
+						type="text"
+						bind:value={newTag}
+						placeholder={$t(I18nTags.settings.featured_tag_placeholder)}
+						aria-label={$t(I18nTags.settings.featured_tag_placeholder)}
+					/>
+					<button class="row-btn" type="submit" disabled={!newTag.trim()}>
+						{$t(I18nTags.settings.featured_tag_add)}
+					</button>
+				</form>
+			</section>
+
+			<!-- Photos and media ------------------------------------------------->
+			<section class="settings-section">
+				<h2 class="section-title">{$t(I18nTags.settings.section_photos)}</h2>
+				<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.photos_sub)}</p>
+
+				<div class="setting-row">
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.sensitive_default)}</span>
+						<span class="setting-hint secondary-read-text-color">
+							{$t(I18nTags.settings.sensitive_default_hint)}
+						</span>
+					</div>
+					<label class="switch">
+						<input
+							type="checkbox"
+							checked={sensitiveDefault}
+							disabled={!account}
+							onchange={toggleSensitive}
+							aria-label={$t(I18nTags.settings.sensitive_default)}
+						/>
+						<span class="track"><span class="knob"></span></span>
+					</label>
+				</div>
+
+				<div class="setting-row disabled">
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.auto_backup)}</span>
+						<span class="setting-hint secondary-read-text-color">
+							{$t(I18nTags.settings.auto_backup_hint)}
+						</span>
+					</div>
+					<label class="switch">
+						<input type="checkbox" disabled aria-label={$t(I18nTags.settings.auto_backup)} />
+						<span class="track"><span class="knob"></span></span>
+					</label>
+				</div>
+			</section>
+
+			<!-- Accessibility ---------------------------------------------------->
+			<section class="settings-section">
+				<h2 class="section-title">{$t(I18nTags.settings.section_accessibility)}</h2>
+				<p class="section-sub secondary-read-text-color">
+					{$t(I18nTags.settings.accessibility_sub)}
+				</p>
+
+				<div class="setting-row">
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.reduce_motion)}</span>
+						<span class="setting-hint secondary-read-text-color">
+							{$t(I18nTags.settings.reduce_motion_hint)}
+						</span>
+					</div>
+					<label class="switch">
+						<input
+							type="checkbox"
+							checked={$settings.reduceMotion}
+							onchange={toggleReduceMotion}
+							aria-label={$t(I18nTags.settings.reduce_motion)}
+						/>
+						<span class="track"><span class="knob"></span></span>
+					</label>
+				</div>
+			</section>
+
+			<!-- Appearance + Language -------------------------------------------->
+			<section class="settings-section">
+				<h2 class="section-title">{$t(I18nTags.settings.appearance)}</h2>
+				<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.appearance_sub)}</p>
+				{#if SHOW_THEME_PICKER}
+					<div class="setting-row">
+						<span class="setting-label">{$t(I18nTags.settings.theme_label)}</span>
+						<div class="setting-control theme-control"><ThemePicker /></div>
+					</div>
+				{/if}
+				<div class="setting-row">
+					<span class="setting-label">{$t(I18nTags.settings.choose_language)}</span>
+					<div class="setting-control">
+						<select
+							class="locale-select"
+							value={currentLocale}
+							onchange={onLocaleChange}
+							aria-label={$t(I18nTags.settings.choose_language)}
+						>
+							{#each SUPPORTED_LOCALES as code (code)}
+								<option value={code}>{LOCALE_LABELS[code]}</option>
+							{/each}
+						</select>
+					</div>
+				</div>
+			</section>
+
+			<!-- Timeline ---------------------------------------------------------->
+			<section class="settings-section">
+				<h2 class="section-title">{$t(I18nTags.settings.timeline)}</h2>
+				<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.timeline_sub)}</p>
+
+				<div class="setting-row">
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.multi_line_timeline)}</span>
+						<span class="setting-hint secondary-read-text-color">
+							{$t(I18nTags.settings.multi_line_timeline_hint)}
+						</span>
+					</div>
+					<label class="switch">
+						<input
+							type="checkbox"
+							checked={multiLineMode}
+							onchange={onToggleMultiLine}
+							aria-label={$t(I18nTags.settings.multi_line_timeline)}
+						/>
+						<span class="track"><span class="knob"></span></span>
+					</label>
+				</div>
+
+				<div class="setting-row" class:disabled={!multiLineMode}>
+					<div class="setting-text">
+						<span class="setting-label">{$t(I18nTags.settings.maximum_columns)}</span>
+						<span class="setting-hint secondary-read-text-color">
+							{$t(I18nTags.settings.maximum_columns_hint)}
+						</span>
+					</div>
+					<div class="stepper" aria-label={$t(I18nTags.settings.max_columns_aria)}>
+						<button
+							type="button"
+							class="stepper-btn"
+							onclick={() => stepColumns(-1)}
+							disabled={!multiLineMode || maxColumns <= COLUMN_MIN}
+							aria-label={$t(I18nTags.settings.fewer_columns)}
+						>−</button>
+						<span class="stepper-value">{maxColumns}</span>
+						<button
+							type="button"
+							class="stepper-btn"
+							onclick={() => stepColumns(1)}
+							disabled={!multiLineMode || maxColumns >= COLUMN_MAX}
+							aria-label={$t(I18nTags.settings.more_columns)}
+						>+</button>
+					</div>
+				</div>
+				<p class="setting-footnote secondary-read-text-color">{columnsFootnote}</p>
+			</section>
+
+			<!-- Providers --------------------------------------------------------->
+			<section class="settings-section">
+				<h2 class="section-title">{$t(I18nTags.settings.section_providers)}</h2>
+				<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.providers_sub)}</p>
+
+				<div class="muted-block">
+					<h3 class="muted-heading">{$t(I18nTags.settings.group_providers)}</h3>
+					<p class="section-sub secondary-read-text-color">
+						{$t(I18nTags.settings.group_providers_sub)}
+					</p>
+					<form
+						class="provider-form"
+						onsubmit={(e) => {
+							e.preventDefault();
+							addProvider();
+						}}
+					>
+						<input
+							class="provider-input"
+							type="text"
+							bind:value={newProvider}
+							placeholder={$t(I18nTags.settings.group_provider_placeholder)}
+							aria-label={$t(I18nTags.settings.group_provider_placeholder)}
+						/>
+						<button class="row-btn" type="submit" disabled={!newProvider.trim()}>
+							{$t(I18nTags.settings.group_provider_add)}
+						</button>
+					</form>
+					{#if groupProviders.length === 0}
+						<p class="setting-footnote secondary-read-text-color">
+							{$t(I18nTags.settings.no_group_providers)}
+						</p>
+					{:else}
+						<ul class="muted-list">
+							{#each groupProviders as provider (provider)}
+								<li class="muted-row">
+									<span class="muted-id">{provider}</span>
+									<button
+										class="row-btn"
+										type="button"
+										onclick={() => settings.removeGroupProvider(provider)}
+									>{$t(I18nTags.settings.group_provider_remove)}</button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+
+				<div class="muted-block">
+					<h3 class="muted-heading">{$t(I18nTags.settings.video_providers)}</h3>
+					<p class="section-sub secondary-read-text-color">
+						{$t(I18nTags.settings.video_providers_sub)}
+					</p>
+					<form
+						class="provider-form"
+						onsubmit={(e) => {
+							e.preventDefault();
+							addVideoProvider();
+						}}
+					>
+						<input
+							class="provider-input"
+							type="text"
+							bind:value={newVideoProvider}
+							placeholder={$t(I18nTags.settings.video_provider_placeholder)}
+							aria-label={$t(I18nTags.settings.video_provider_placeholder)}
+						/>
+						<button class="row-btn" type="submit" disabled={!newVideoProvider.trim()}>
+							{$t(I18nTags.settings.group_provider_add)}
+						</button>
+					</form>
+					{#if videoProviders.length === 0}
+						<p class="setting-footnote secondary-read-text-color">
+							{$t(I18nTags.settings.no_video_providers)}
+						</p>
+					{:else}
+						<ul class="muted-list">
+							{#each videoProviders as provider (provider)}
+								<li class="muted-row">
+									<span class="muted-id">{provider}</span>
+									<button
+										class="row-btn"
+										type="button"
+										onclick={() => settings.removeVideoProvider(provider)}
+									>{$t(I18nTags.settings.group_provider_remove)}</button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+
+				<div class="muted-block">
+					<h3 class="muted-heading">{$t(I18nTags.settings.stream_links)}</h3>
+					<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.stream_links_sub)}</p>
+					<form
+						class="provider-form"
+						onsubmit={(e) => {
+							e.preventDefault();
+							addStreamLink();
+						}}
+					>
+						<input
+							class="provider-input"
+							type="text"
+							bind:value={newStreamLink}
+							placeholder={$t(I18nTags.settings.stream_link_placeholder)}
+							aria-label={$t(I18nTags.settings.stream_link_placeholder)}
+						/>
+						<button class="row-btn" type="submit" disabled={!newStreamLink.trim()}>
+							{$t(I18nTags.settings.group_provider_add)}
+						</button>
+					</form>
+					{#if streamLinks.length === 0}
+						<p class="setting-footnote secondary-read-text-color">
+							{$t(I18nTags.settings.no_stream_links)}
+						</p>
+					{:else}
+						<ul class="muted-list">
+							{#each streamLinks as link (link)}
+								<li class="muted-row">
+									<span class="muted-id">{link}</span>
+									<button
+										class="row-btn"
+										type="button"
+										onclick={() => settings.removeStreamLink(link)}
+									>{$t(I18nTags.settings.group_provider_remove)}</button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+
+				<details class="accordion" open={gatheringsConfigured}>
+					<summary class="accordion-summary">
+						<span class="muted-heading">{$t(I18nTags.settings.identity_providers)}</span>
+						<span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
+					</summary>
+					<p class="section-sub secondary-read-text-color">
+						{$t(I18nTags.settings.identity_providers_sub)}
+					</p>
+					<form
+						class="provider-form"
+						onsubmit={(e) => {
+							e.preventDefault();
+							addIdentityProvider();
+						}}
+					>
+						<input
+							class="provider-input"
+							type="text"
+							bind:value={newIdentityProvider}
+							placeholder={$t(I18nTags.settings.identity_provider_placeholder)}
+							aria-label={$t(I18nTags.settings.identity_provider_placeholder)}
+						/>
+						<button class="row-btn" type="submit" disabled={!newIdentityProvider.trim()}>
+							{$t(I18nTags.settings.group_provider_add)}
+						</button>
+					</form>
+					{#if identityProviders.length === 0}
+						<p class="setting-footnote secondary-read-text-color">
+							{$t(I18nTags.settings.no_identity_providers)}
+						</p>
+					{:else}
+						<ul class="muted-list">
+							{#each identityProviders as provider (provider)}
+								<li class="muted-row">
+									<span class="muted-id">{provider}</span>
+									<button
+										class="row-btn"
+										type="button"
+										onclick={() => settings.removeIdentityProvider(provider)}
+									>{$t(I18nTags.settings.group_provider_remove)}</button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</details>
+			</section>
+
+			<!-- Muted ------------------------------------------------------------->
+			<section class="settings-section">
+				<h2 class="section-title">{$t(I18nTags.settings.muted)}</h2>
+				<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.muted_sub)}</p>
+
+				<div class="muted-block">
+					<h3 class="muted-heading">{$t(I18nTags.settings.muted_users)}</h3>
+					{#if mutedUserIds.length === 0}
+						<p class="setting-footnote secondary-read-text-color">
+							{$t(I18nTags.settings.no_muted_users)}
+						</p>
+					{:else}
+						<ul class="muted-list">
+							{#each mutedUserIds as id (id)}
+								{@const muted = mutedAccounts[id] ?? null}
+								<li class="muted-row">
+									{#if muted}
+										<img class="muted-avatar" src={muted.avatar} alt="" />
+										<span class="muted-name">{@html sanitizeHtml(muted.display_name || muted.username)}</span>
+										<span class="muted-handle secondary-read-text-color">@{muted.acct}</span>
+									{:else}
+										<span class="muted-id">{$t(I18nTags.settings.user_id_label, { id })}</span>
+									{/if}
+									<button type="button" class="row-btn" onclick={() => settings.unmuteUser(id)}>
+										{$t(I18nTags.settings.unmute)}
+									</button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+
+				<div class="muted-block">
+					<h3 class="muted-heading">{$t(I18nTags.settings.muted_posts)}</h3>
+					{#if mutedStatusIds.length === 0}
+						<p class="setting-footnote secondary-read-text-color">
+							{$t(I18nTags.settings.no_muted_posts)}
+						</p>
+					{:else}
+						<ul class="muted-list">
+							{#each mutedStatusIds as id (id)}
+								<li class="muted-row">
+									<span class="muted-id">{$t(I18nTags.settings.post_id_label, { id })}</span>
+									<button type="button" class="row-btn" onclick={() => settings.unmuteStatus(id)}>
+										{$t(I18nTags.settings.unmute)}
+									</button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+			</section>
+
+			<!-- Account ----------------------------------------------------------->
+			<section class="settings-section account-section">
+				<h2 class="section-title">{$t(I18nTags.settings.account_link_title)}</h2>
+				<p class="section-sub secondary-read-text-color">
+					{$t(I18nTags.settings.account_link_hint)}
+				</p>
+				<a class="account-link" href={accountUrl} target="_blank" rel="noopener noreferrer">
+					{$t(I18nTags.settings.account_link)}
+				</a>
+			</section>
 		</div>
 
-		<div class="muted-block">
-			<h3 class="muted-heading">{$t(I18nTags.settings.muted_posts)}</h3>
-			{#if mutedStatusIds.length === 0}
-				<p class="muted-empty secondary-read-text-color">
-					{$t(I18nTags.settings.no_muted_posts)}
-				</p>
-			{:else}
-				<ul class="muted-list">
-					{#each mutedStatusIds as id (id)}
-						<li class="muted-row">
-							<span class="muted-id">{$t(I18nTags.settings.post_id_label, { id })}</span>
-							<button type="button" class="unmute-btn" onclick={() => settings.unmuteStatus(id)}>
-								{$t(I18nTags.settings.unmute)}
-							</button>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</div>
-	</section>
+		{#if saveError}
+			<Notice tone="error" placement="inline">{saveError}</Notice>
+		{/if}
+	{/if}
 </main>
+
+{#if toast}
+	<Notice tone="warning" placement="floating">{toast}</Notice>
+{/if}
 
 <style>
 	.settings {
@@ -300,17 +1046,24 @@
 		font-size: 14px;
 	}
 
+	/* One single-column card for the whole page (the old network §1). */
 	.settings-card {
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
 		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
-		padding: 16px;
-		margin-bottom: 16px;
+		padding: 4px 20px;
+	}
+	.settings-section {
+		padding: 16px 0;
+		border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
+	}
+	.settings-section:first-child {
+		border-top: none;
 	}
 	.section-title {
 		margin: 0;
 		font-size: 16px;
-		font-weight: 600;
+		font-weight: 700;
 		color: var(--text);
 	}
 	.section-sub {
@@ -318,8 +1071,7 @@
 		font-size: 14px;
 	}
 
-	/* Row: label block on the left, control on the right (ported from the old
-	 * `.setting-row` flex layout in src.bak/pages/settings.vue). */
+	/* Row: label block on the left, control on the right. */
 	.setting-row {
 		display: flex;
 		align-items: center;
@@ -348,19 +1100,156 @@
 		font-size: 13px;
 		margin-top: 2px;
 	}
+	.setting-hint.error {
+		color: var(--error);
+	}
 	.setting-footnote {
 		margin: 4px 0 0;
 		font-size: 13px;
 	}
-	.theme-control {
+	.setting-control {
 		flex-shrink: 0;
+	}
+	.theme-control {
 		min-width: 220px;
 	}
 	.theme-control :global(.theme-picker) {
 		margin: 0;
 	}
 
-	/* Language select, matches the theme picker's control slot. */
+	/* Notification groups. */
+	.notif-lead {
+		margin: 8px 0 4px;
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.notif-groups {
+		border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
+	}
+	.notif-group {
+		border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
+	}
+	.notif-group-summary {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 10px 2px;
+		cursor: pointer;
+		list-style: none;
+	}
+	.notif-group-summary::-webkit-details-marker {
+		display: none;
+	}
+	.notif-group-summary .chevron {
+		font-size: 20px;
+		color: var(--secondary-text);
+		transition: transform 150ms ease;
+	}
+	.notif-group[open] .chevron {
+		transform: rotate(90deg);
+	}
+	.notif-group-title {
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--text);
+	}
+	.notif-group-body {
+		padding: 0 2px 10px 26px;
+	}
+	.notif-cols {
+		display: grid;
+		grid-template-columns: 1fr 56px 56px;
+		padding-bottom: 4px;
+		border-bottom: 1px solid color-mix(in srgb, var(--border-color) 50%, transparent);
+	}
+	.notif-col-label {
+		font-size: 11px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+		color: var(--secondary-text);
+		text-align: center;
+	}
+	.notif-row {
+		display: grid;
+		grid-template-columns: 1fr 56px 56px;
+		align-items: center;
+		padding: 6px 0;
+	}
+	.notif-label {
+		font-size: 13px;
+		color: var(--text);
+	}
+	.notif-check {
+		display: flex;
+		justify-content: center;
+	}
+	.notif-check input {
+		accent-color: var(--secondary);
+	}
+	.notif-check.unsupported {
+		opacity: 0.4;
+	}
+
+	/* Chips (featured hashtags). */
+	.chip-list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		list-style: none;
+		margin: 8px 0 12px;
+		padding: 0;
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		padding: 3px 4px 3px 10px;
+		border: 1px solid var(--border-color);
+		border-radius: 9999px;
+		background: color-mix(in srgb, var(--text) 4%, transparent);
+		font-size: 13px;
+	}
+	.chip-label {
+		color: var(--secondary);
+		font-weight: 600;
+	}
+	.chip-remove {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 18px;
+		height: 18px;
+		border: none;
+		border-radius: 50%;
+		background: none;
+		color: var(--secondary-text);
+		font-size: 15px;
+		line-height: 1;
+		cursor: pointer;
+	}
+	.chip-remove:hover {
+		background: color-mix(in srgb, var(--text) 10%, transparent);
+	}
+
+	.accordion-summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		cursor: pointer;
+		list-style: none;
+	}
+	.accordion-summary::-webkit-details-marker {
+		display: none;
+	}
+	.accordion-chevron {
+		color: var(--text);
+		transition: transform 150ms ease;
+	}
+	.accordion[open] .accordion-chevron {
+		transform: rotate(180deg);
+	}
+
 	.provider-form {
 		display: flex;
 		gap: 8px;
@@ -398,7 +1287,7 @@
 		outline-offset: 1px;
 	}
 
-	/* Switch, subtle 2013-style track with a round knob. */
+	/* 2013-style switch with a round knob. */
 	.switch {
 		position: relative;
 		display: inline-block;
@@ -480,7 +1369,7 @@
 		color: var(--text);
 	}
 
-	/* Muted lists. */
+	/* Muted lists / provider entries. */
 	.muted-block {
 		margin-top: 12px;
 	}
@@ -489,10 +1378,6 @@
 		font-size: 14px;
 		font-weight: 600;
 		color: var(--text);
-	}
-	.muted-empty {
-		margin: 0;
-		font-size: 13px;
 	}
 	.muted-list {
 		list-style: none;
@@ -541,8 +1426,9 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.unmute-btn {
+	.row-btn {
 		flex-shrink: 0;
+		display: inline-block;
 		border: 1px solid var(--border-color);
 		border-radius: 4px;
 		background: none;
@@ -551,13 +1437,49 @@
 		font-size: 13px;
 		font-weight: 600;
 		color: var(--secondary);
+		text-decoration: none;
 		cursor: pointer;
 	}
-	.unmute-btn:hover {
+	.row-btn:hover {
 		background: color-mix(in srgb, var(--secondary) 8%, transparent);
 	}
-	.unmute-btn:focus-visible {
+	.row-btn:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.row-btn:focus-visible {
 		outline: 2px solid var(--secondary);
 		outline-offset: 1px;
+	}
+
+	.account-section {
+		padding-bottom: 20px;
+	}
+	.account-link {
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	.status-hint {
+		color: var(--secondary-text);
+	}
+	.status-hint.error {
+		color: var(--error);
+	}
+
+	@media (max-width: 600px) {
+		.setting-row {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 8px;
+		}
+		.setting-row .switch,
+		.setting-row .stepper,
+		.setting-row .row-btn {
+			align-self: flex-end;
+		}
+		.notif-group-body {
+			padding-left: 4px;
+		}
 	}
 </style>

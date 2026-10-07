@@ -91,10 +91,10 @@
 				<span class="material-symbols-outlined waffle-icon waffle-orange">local_fire_department</span>
 				<span class="waffle-label">What's Hot</span>
 			</a>
-			<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
+			<a href="/gatherings" class="waffle-item">
 				<span class="material-symbols-outlined waffle-icon waffle-green">videocam</span>
-				<span class="waffle-label">Gatherings</span>
-			</span>
+				<span class="waffle-label">{$t(I18nTags.gatherings.title)}</span>
+			</a>
 			<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
 				<span class="material-symbols-outlined waffle-icon waffle-grey">article</span>
 				<span class="waffle-label">Pages</span>

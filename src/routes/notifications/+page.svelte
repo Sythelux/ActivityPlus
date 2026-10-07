@@ -3,6 +3,7 @@
 	import { browser } from '$app/environment';
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
+	import { settings, isNotificationInAppEnabled } from '$lib/stores/settings';
 	import { getNotifications } from '$lib/api';
 	import NotificationCard from '$lib/components/NotificationCard.svelte';
 	import { t, translateCurrent } from '$lib/i18n';
@@ -27,7 +28,9 @@
 		getNotifications()
 			.then((list) => {
 				if (cancelled) return;
-				notifications = list;
+				// Respect the per-type "In-app" policy from Settings (default on).
+				const policy = $settings;
+				notifications = list.filter((n) => isNotificationInAppEnabled(policy, n.type));
 			})
 			.catch((err: unknown) => {
 				if (cancelled) return;

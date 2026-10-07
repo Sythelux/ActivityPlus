@@ -26,7 +26,7 @@ describe('i18n translate', () => {
 
 	it('falls back to English when the locale lacks the key', () => {
 		// `lists_title` exists in en but not in the de catalog.
-		expect(translate(I18nLocales.DE, I18nTags.lists.title)).toBe('Circles');
+		expect(translate(I18nLocales.DE, I18nTags.lists.title)).toBe('Lists');
 		expect(translate(I18nLocales.JA, 'settings_appearance')).toBe('Appearance');
 	});
 
