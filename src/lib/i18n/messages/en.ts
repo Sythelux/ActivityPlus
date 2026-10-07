@@ -150,6 +150,7 @@ const profile: Record<string, string> = {
 	profile_following_label: 'following',
 	profile_pinned_posts: 'Pinned posts',
 	profile_joined: 'Joined',
+	profile_verify_identity: 'Verify linked accounts on Keyoxide',
 	profile_edit_profile: 'Edit Profile'
 };
 
@@ -238,7 +239,21 @@ const settingsNew: Record<string, string> = {
 	settings_group_provider_placeholder: 'Server domain or group handle, e.g. example.org',
 	settings_group_provider_add: 'Add',
 	settings_group_provider_remove: 'Remove',
-	settings_no_group_providers: 'No group providers yet.'
+	settings_no_group_providers: 'No group providers yet.',
+	settings_video_providers: 'Video call providers',
+	settings_video_providers_sub: 'Jitsi servers used for gathering video calls. Calls stay off until you add one. Stored on this device.',
+	settings_video_provider_placeholder: 'Jitsi domain, e.g. meet.jit.si',
+	settings_no_video_providers: 'No video call providers yet.',
+	settings_identity_providers: 'Identity verification (Keyoxide)',
+	settings_identity_providers_sub: 'A Keyoxide instance used to verify the linked accounts (Matrix, XMPP, Bluesky, …) on profiles. Stays off until you add one. Stored on this device.',
+	settings_identity_provider_placeholder: 'Keyoxide instance, e.g. keyoxide.org',
+	settings_no_identity_providers: 'No identity verification set up yet.',
+	settings_gathering_providers: 'Gathering providers',
+	settings_gathering_providers_sub: 'Video calls for friends and groups, livestreams for creators. The share box button turns on once one is set.',
+	settings_stream_links: 'Livestreams',
+	settings_stream_links_sub: 'Your Owncast server (self-hosted and part of the fediverse), or your channel on Twitch or Picarto. Adds an "Announce livestream" button to the share box.',
+	settings_stream_link_placeholder: 'Owncast server or channel link, e.g. live.example.org or twitch.tv/yourname',
+	settings_no_stream_links: 'No livestream channels yet.'
 };
 
 const oauthNew: Record<string, string> = {
@@ -493,6 +508,25 @@ const navNew: Record<string, string> = {
 	nav_coming_soon: 'Coming soon'
 };
 
+const gatheringsNew: Record<string, string> = {
+	gatherings_title: 'Gatherings',
+	gatherings_start: 'Gathering',
+	gatherings_needs_provider: 'Add a video call provider or livestream channel in Settings',
+	gatherings_post_text: 'Starting a gathering, join me: {url}',
+	gatherings_dm_text: 'Join my gathering: {url}',
+	gatherings_announce_stream: 'Announce livestream',
+	gatherings_stream_post_text: "I'm live now, come watch: {url}",
+	gatherings_loading: 'Loading conversations…',
+	gatherings_empty: 'No private conversations yet.',
+	gatherings_pick: 'Pick a conversation.',
+	gatherings_reply_placeholder: 'Send a private message…',
+	gatherings_send: 'Send',
+	gatherings_video_call: 'Video call',
+	gatherings_open_new_tab: 'Open in new tab',
+	gatherings_failed: 'Could not load conversations.',
+	gatherings_sign_in: 'Sign in to see your gatherings.'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -516,5 +550,6 @@ export default {
 	...adminNew,
 	...exploreNew,
 	...eventsNew,
-	...navNew
+	...navNew,
+	...gatheringsNew
 };

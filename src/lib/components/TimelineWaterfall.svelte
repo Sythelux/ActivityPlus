@@ -8,6 +8,8 @@
 	import { settings } from '$lib/stores/settings';
 	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline, openStream } from '$lib/api';
 	import { composerTrigger } from '$lib/stores/composerTrigger';
+	import { composerDraft } from '$lib/stores/composerDraft';
+	import { activeStreamLink, activeVideoProvider, callRoute } from '$lib/api/gatherings';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import ComposerCard from '$lib/components/ComposerCard.svelte';
 	import NewPostsNotice from '$lib/components/NewPostsNotice.svelte';
@@ -370,6 +372,29 @@
 		window.addEventListener('scroll', onScroll, { passive: true });
 		return () => window.removeEventListener('scroll', onScroll);
 	});
+
+	// Gathering button: only live once a video call provider is set in Settings.
+	// Like the old network, it starts a call (new tab) and drafts a post inviting people.
+	// Creators with a livestream channel get "Announce livestream" instead; with
+	// both set, both buttons show. With neither, the Gathering button is greyed.
+	const videoProvider = $derived(activeVideoProvider($settings.videoProviders));
+	const streamLink = $derived(activeStreamLink($settings.streamLinks));
+
+	function announceStream(event: MouseEvent): void {
+		event.stopPropagation();
+		if (!streamLink) return;
+		composerDraft.set($t(I18nTags.gatherings.stream_post_text, { url: streamLink.url }));
+		composerTrigger.set('collapsed-card');
+	}
+
+	function startGathering(event: MouseEvent): void {
+		event.stopPropagation();
+		if (!videoProvider) return;
+		const room = videoProvider.createRoom();
+		window.open(callRoute(room), '_blank', 'noopener');
+		composerDraft.set($t(I18nTags.gatherings.post_text, { url: room.url }));
+		composerTrigger.set('collapsed-card');
+	}
 </script>
 
 <main class="timeline" class:composing bind:this={rootEl}>
@@ -442,10 +467,24 @@
 							<span class="material-symbols-outlined action-icon" style="color:#5f6368">videocam</span>
 							<span class="action-label">Video</span>
 						</button>
-						<button class="collapsed-action" type="button">
-							<span class="material-symbols-outlined action-icon" style="color:#5f6368">video_call</span>
-							<span class="action-label">Gathering</span>
+{#if videoProvider || !streamLink}
+						<button
+							class="collapsed-action"
+							type="button"
+							disabled={!videoProvider}
+							title={videoProvider ? undefined : $t(I18nTags.gatherings.needs_provider)}
+							onclick={startGathering}
+						>
+							<span class="material-symbols-outlined action-icon" style="color:{videoProvider ? '#0f9d58' : '#5f6368'}">video_call</span>
+							<span class="action-label">{$t(I18nTags.gatherings.start)}</span>
 						</button>
+						{/if}
+						{#if streamLink}
+							<button class="collapsed-action" type="button" onclick={announceStream}>
+								<span class="material-symbols-outlined action-icon" style="color:#d23f31">live_tv</span>
+								<span class="action-label">{$t(I18nTags.gatherings.announce_stream)}</span>
+							</button>
+						{/if}
 					</div>
 				</div>
 			</div>
@@ -581,6 +620,10 @@
 	}
 	.collapsed-action:not(:last-child) {
 		border-right: 1px solid #e5e5e5;
+	}
+	.collapsed-action:disabled {
+		opacity: 0.5;
+		cursor: default;
 	}
 	.collapsed-action:hover {
 		color: #1a73e8;

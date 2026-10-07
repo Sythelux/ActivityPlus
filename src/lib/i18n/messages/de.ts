@@ -164,7 +164,22 @@ const communities: Record<string, string> = {
 	settings_group_provider_placeholder: 'Server-Domain oder Gruppen-Handle, z. B. example.org',
 	settings_group_provider_add: 'Hinzufügen',
 	settings_group_provider_remove: 'Entfernen',
-	settings_no_group_providers: 'Noch keine Gruppen-Anbieter.'
+	settings_no_group_providers: 'Noch keine Gruppen-Anbieter.',
+	settings_video_providers: 'Videoanruf-Anbieter',
+	settings_video_providers_sub: 'Jitsi-Server für Videoanrufe bei Treffen. Anrufe bleiben aus, bis du einen hinzufügst. Nur auf diesem Gerät gespeichert.',
+	settings_video_provider_placeholder: 'Jitsi-Domain, z. B. meet.jit.si',
+	settings_no_video_providers: 'Noch keine Videoanruf-Anbieter.',
+	settings_identity_providers: 'Identitätsprüfung (Keyoxide)',
+	settings_identity_providers_sub: 'Eine Keyoxide-Instanz, mit der verknüpfte Konten (Matrix, XMPP, Bluesky, …) auf Profilen geprüft werden. Bleibt aus, bis du eine hinzufügst. Nur auf diesem Gerät gespeichert.',
+	settings_identity_provider_placeholder: 'Keyoxide-Instanz, z. B. keyoxide.org',
+	settings_no_identity_providers: 'Noch keine Identitätsprüfung eingerichtet.',
+	settings_gathering_providers: 'Treffen-Anbieter',
+	settings_gathering_providers_sub: 'Videoanrufe für Freunde und Gruppen, Livestreams für Creator. Der Button im Teilen-Feld wird aktiv, sobald einer eingerichtet ist.',
+	settings_stream_links: 'Livestreams',
+	settings_stream_links_sub: 'Dein Owncast-Server (selbst gehostet und Teil des Fediverse) oder dein Kanal auf Twitch oder Picarto. Fügt dem Teilen-Feld einen „Livestream ankündigen“-Button hinzu.',
+	settings_stream_link_placeholder: 'Owncast-Server oder Kanal-Link, z. B. live.example.org oder twitch.tv/deinname',
+	settings_no_stream_links: 'Noch keine Livestream-Kanäle.',
+	profile_verify_identity: 'Verknüpfte Konten auf Keyoxide prüfen'
 };
 
 // Admin panel, English fallback until translated (lookup falls back to en, but explicit keys keep catalogs complete).
@@ -277,6 +292,25 @@ const explore: Record<string, string> = {
 		'Der Server begrenzt die Anfragen. Noch nichts zu zeigen, versuche es in einer Minute erneut.'
 };
 
+const gatherings: Record<string, string> = {
+	gatherings_title: 'Treffen',
+	gatherings_start: 'Treffen',
+	gatherings_needs_provider: 'Füge in den Einstellungen einen Videoanruf-Anbieter oder Livestream-Kanal hinzu',
+	gatherings_post_text: 'Ich starte ein Treffen, komm dazu: {url}',
+	gatherings_dm_text: 'Komm zu meinem Treffen: {url}',
+	gatherings_announce_stream: 'Livestream ankündigen',
+	gatherings_stream_post_text: 'Ich bin jetzt live, schau vorbei: {url}',
+	gatherings_loading: 'Unterhaltungen werden geladen…',
+	gatherings_empty: 'Noch keine privaten Unterhaltungen.',
+	gatherings_pick: 'Wähle eine Unterhaltung.',
+	gatherings_reply_placeholder: 'Private Nachricht senden…',
+	gatherings_send: 'Senden',
+	gatherings_video_call: 'Videoanruf',
+	gatherings_open_new_tab: 'In neuem Tab öffnen',
+	gatherings_failed: 'Unterhaltungen konnten nicht geladen werden.',
+	gatherings_sign_in: 'Melde dich an, um deine Treffen zu sehen.'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -290,5 +324,6 @@ export default {
 	...communities,
 	...admin,
 	...listsMotion,
-	...explore
+	...explore,
+	...gatherings
 };

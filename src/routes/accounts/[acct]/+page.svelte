@@ -13,6 +13,7 @@
 		unfollowAccount
 	} from '$lib/api';
 	import { sanitizeHtml } from '$lib/sanitize';
+	import { keyoxideProfileUrl } from '$lib/api/identity';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import ListPicker from '$lib/components/ListPicker.svelte';
 	import { t, translateCurrent } from '$lib/i18n';
@@ -37,6 +38,10 @@
 	const isMuted = $derived(Boolean(account && $settings.mutedUserIds.includes(account.id)));
 	const displayName = $derived(account ? sanitizeHtml(account.display_name || account.username) : '');
 	const note = $derived(account ? sanitizeHtml(account.note) : '');
+	// Only when a Keyoxide instance is set in Settings and the profile links one.
+	const keyoxideUrl = $derived(
+		account ? keyoxideProfileUrl($settings.identityProviders, account.fields) : null
+	);
 
 	$effect(() => {
 		if (!browser || !isAuthenticated || !acct) return;
@@ -185,6 +190,12 @@
 								</div>
 							{/each}
 						</div>
+					{/if}
+					{#if keyoxideUrl}
+						<a class="profile-keyoxide" href={keyoxideUrl} target="_blank" rel="noopener noreferrer">
+							<span class="material-symbols-outlined">verified_user</span>
+							{$t(I18nTags.profile.verify_identity)}
+						</a>
 					{/if}
 					{#if account.created_at}
 						<div class="profile-joined">{$t(I18nTags.profile.joined)} {formatJoinDate(account.created_at)}</div>
@@ -341,6 +352,16 @@
 	}
 	.profile-bio :global(a) {
 		color: var(--secondary);
+	}
+	.profile-keyoxide {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		margin-top: 8px;
+		font-size: 13px;
+	}
+	.profile-keyoxide .material-symbols-outlined {
+		font-size: 18px;
 	}
 	.profile-fields {
 		margin-bottom: 12px;

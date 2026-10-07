@@ -4,6 +4,7 @@
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
+	import { get } from 'svelte/store';
 	import { getAccount } from '$lib/api';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import ThemePicker from '$lib/components/ThemePicker.svelte';
@@ -25,6 +26,30 @@
 	const mutedStatusIds = $derived($settings.mutedStatusIds);
 	const groupProviders = $derived($settings.groupProviders);
 	let newProvider = $state('');
+	const videoProviders = $derived($settings.videoProviders);
+	let newVideoProvider = $state('');
+	const streamLinks = $derived($settings.streamLinks);
+	let newStreamLink = $state('');
+	// Folded by default; opens on load when something is already set up.
+	const initial = get(settings);
+	const gatheringsConfigured = initial.videoProviders.length > 0 || initial.streamLinks.length > 0;
+
+	function addStreamLink(): void {
+		settings.addStreamLink(newStreamLink);
+		newStreamLink = '';
+	}
+	const identityProviders = $derived($settings.identityProviders);
+	let newIdentityProvider = $state('');
+
+	function addIdentityProvider(): void {
+		settings.addIdentityProvider(newIdentityProvider);
+		newIdentityProvider = '';
+	}
+
+	function addVideoProvider(): void {
+		settings.addVideoProvider(newVideoProvider);
+		newVideoProvider = '';
+	}
 
 	/**
 	 * The theme machinery stays (presets, applyTheme, ThemePicker) but there is
@@ -224,6 +249,131 @@
 		{/if}
 	</section>
 
+	<details class="settings-card dialog-theme-bg-color accordion" open={gatheringsConfigured}>
+		<summary class="accordion-summary">
+			<h2 class="section-title">{$t(I18nTags.settings.gathering_providers)}</h2>
+			<span class="material-symbols-outlined accordion-chevron" aria-hidden="true">expand_more</span>
+		</summary>
+		<p class="section-sub secondary-read-text-color">
+			{$t(I18nTags.settings.gathering_providers_sub)}
+		</p>
+		<div class="accordion-block">
+		<h3 class="muted-heading">{$t(I18nTags.settings.video_providers)}</h3>
+		<p class="section-sub secondary-read-text-color">
+			{$t(I18nTags.settings.video_providers_sub)}
+		</p>
+		<form
+			class="provider-form"
+			onsubmit={(e) => {
+				e.preventDefault();
+				addVideoProvider();
+			}}
+		>
+			<input
+				class="provider-input"
+				type="text"
+				bind:value={newVideoProvider}
+				placeholder={$t(I18nTags.settings.video_provider_placeholder)}
+				aria-label={$t(I18nTags.settings.video_provider_placeholder)}
+			/>
+			<button class="unmute-btn" type="submit" disabled={!newVideoProvider.trim()}>
+				{$t(I18nTags.settings.group_provider_add)}
+			</button>
+		</form>
+		{#if videoProviders.length === 0}
+			<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.no_video_providers)}</p>
+		{:else}
+			<ul class="muted-list">
+				{#each videoProviders as provider (provider)}
+					<li class="muted-row">
+						<span class="muted-id">{provider}</span>
+						<button class="unmute-btn" type="button" onclick={() => settings.removeVideoProvider(provider)}>
+							{$t(I18nTags.settings.group_provider_remove)}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</div>
+		<div class="accordion-block">
+			<h3 class="muted-heading">{$t(I18nTags.settings.stream_links)}</h3>
+			<p class="section-sub secondary-read-text-color">
+				{$t(I18nTags.settings.stream_links_sub)}
+			</p>
+			<form
+				class="provider-form"
+				onsubmit={(e) => {
+					e.preventDefault();
+					addStreamLink();
+				}}
+			>
+				<input
+					class="provider-input"
+					type="text"
+					bind:value={newStreamLink}
+					placeholder={$t(I18nTags.settings.stream_link_placeholder)}
+					aria-label={$t(I18nTags.settings.stream_link_placeholder)}
+				/>
+				<button class="unmute-btn" type="submit" disabled={!newStreamLink.trim()}>
+					{$t(I18nTags.settings.group_provider_add)}
+				</button>
+			</form>
+			{#if streamLinks.length === 0}
+				<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.no_stream_links)}</p>
+			{:else}
+				<ul class="muted-list">
+					{#each streamLinks as link (link)}
+						<li class="muted-row">
+							<span class="muted-id">{link}</span>
+							<button class="unmute-btn" type="button" onclick={() => settings.removeStreamLink(link)}>
+								{$t(I18nTags.settings.group_provider_remove)}
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	</details>
+
+	<section class="settings-card dialog-theme-bg-color">
+		<h2 class="section-title">{$t(I18nTags.settings.identity_providers)}</h2>
+		<p class="section-sub secondary-read-text-color">
+			{$t(I18nTags.settings.identity_providers_sub)}
+		</p>
+		<form
+			class="provider-form"
+			onsubmit={(e) => {
+				e.preventDefault();
+				addIdentityProvider();
+			}}
+		>
+			<input
+				class="provider-input"
+				type="text"
+				bind:value={newIdentityProvider}
+				placeholder={$t(I18nTags.settings.identity_provider_placeholder)}
+				aria-label={$t(I18nTags.settings.identity_provider_placeholder)}
+			/>
+			<button class="unmute-btn" type="submit" disabled={!newIdentityProvider.trim()}>
+				{$t(I18nTags.settings.group_provider_add)}
+			</button>
+		</form>
+		{#if identityProviders.length === 0}
+			<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.no_identity_providers)}</p>
+		{:else}
+			<ul class="muted-list">
+				{#each identityProviders as provider (provider)}
+					<li class="muted-row">
+						<span class="muted-id">{provider}</span>
+						<button class="unmute-btn" type="button" onclick={() => settings.removeIdentityProvider(provider)}>
+							{$t(I18nTags.settings.group_provider_remove)}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+
 	<section class="settings-card dialog-theme-bg-color">
 		<h2 class="section-title">{$t(I18nTags.settings.muted)}</h2>
 		<p class="section-sub secondary-read-text-color">
@@ -361,6 +511,28 @@
 	}
 
 	/* Language select, matches the theme picker's control slot. */
+	.accordion-summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		cursor: pointer;
+		list-style: none;
+	}
+	.accordion-summary::-webkit-details-marker {
+		display: none;
+	}
+	.accordion-chevron {
+		color: var(--text);
+		transition: transform 150ms ease;
+	}
+	.accordion[open] .accordion-chevron {
+		transform: rotate(180deg);
+	}
+	.accordion-block {
+		padding-top: 12px;
+		border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
+		margin-top: 12px;
+	}
 	.provider-form {
 		display: flex;
 		gap: 8px;

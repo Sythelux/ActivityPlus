@@ -3,6 +3,7 @@ import { ThemeNames, isThemeName, type ThemeName } from '$lib/themes';
 import { TIMELINE_MAX_COLUMNS } from '$lib/constants';
 import { FALLBACK_LOCALE, isLocaleCode, type LocaleCode } from '$lib/i18n/locales';
 import { migrateStorageKey } from '$lib/storage';
+import { normalizeStreamLink } from '$lib/api/gatherings';
 
 /**
  * Client-side settings. Like the auth store, everything is persisted to
@@ -30,6 +31,12 @@ export interface SettingsState {
 	mutedStatusIds: string[];
 	/** Group providers: server domains or group handles that feed the suggested groups. */
 	groupProviders: string[];
+	/** Video call providers (Jitsi domains) that enable gathering video calls. */
+	videoProviders: string[];
+	/** Keyoxide instances used to verify linked identities on profiles. */
+	identityProviders: string[];
+	/** Creator livestream channels (Twitch, Picarto, …) for "Announce livestream". */
+	streamLinks: string[];
 }
 
 const THEME_STORAGE_KEY = 'activityTheme';
@@ -43,6 +50,9 @@ const MAX_COLUMNS_STORAGE_KEY = 'maximumNumberOfColumnsInMultiLineMode';
 const MUTED_USERS_STORAGE_KEY = 'userMuteList';
 const MUTED_STATUSES_STORAGE_KEY = 'statusMuteList';
 const GROUP_PROVIDERS_STORAGE_KEY = 'activityGroupProviders';
+const VIDEO_PROVIDERS_STORAGE_KEY = 'activityVideoProviders';
+const IDENTITY_PROVIDERS_STORAGE_KEY = 'activityIdentityProviders';
+const STREAM_LINKS_STORAGE_KEY = 'activityStreamLinks';
 
 const DEFAULT_THEME_NAME: ThemeName = ThemeNames.LIGHT;
 const DEFAULT_MULTI_LINE_MODE = true;
@@ -112,7 +122,10 @@ function createSettingsStore() {
 		maximumNumberOfColumnsInMultiLineMode: readNumber(MAX_COLUMNS_STORAGE_KEY, DEFAULT_MAX_COLUMNS),
 		mutedUserIds: readStringArray(MUTED_USERS_STORAGE_KEY),
 		mutedStatusIds: readStringArray(MUTED_STATUSES_STORAGE_KEY),
-		groupProviders: readStringArray(GROUP_PROVIDERS_STORAGE_KEY)
+		groupProviders: readStringArray(GROUP_PROVIDERS_STORAGE_KEY),
+		videoProviders: readStringArray(VIDEO_PROVIDERS_STORAGE_KEY),
+		identityProviders: readStringArray(IDENTITY_PROVIDERS_STORAGE_KEY),
+		streamLinks: readStringArray(STREAM_LINKS_STORAGE_KEY)
 	});
 
 	const { subscribe, update } = store;
@@ -180,6 +193,57 @@ function createSettingsStore() {
 			const next = toggleInList(get(store).groupProviders, entry, false);
 			persist(GROUP_PROVIDERS_STORAGE_KEY, JSON.stringify(next));
 			update((state) => ({ ...state, groupProviders: next }));
+		},
+
+		addVideoProvider: (entry: string) => {
+			const value = entry
+				.trim()
+				.replace(/^https?:\/\//i, '')
+				.replace(/\/.*$/, '')
+				.toLowerCase();
+			if (!value) return;
+			const next = toggleInList(get(store).videoProviders, value, true);
+			persist(VIDEO_PROVIDERS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, videoProviders: next }));
+		},
+
+		removeVideoProvider: (entry: string) => {
+			const next = toggleInList(get(store).videoProviders, entry, false);
+			persist(VIDEO_PROVIDERS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, videoProviders: next }));
+		},
+
+		addIdentityProvider: (entry: string) => {
+			const value = entry
+				.trim()
+				.replace(/^https?:\/\//i, '')
+				.replace(/\/.*$/, '')
+				.toLowerCase();
+			if (!value) return;
+			const next = toggleInList(get(store).identityProviders, value, true);
+			persist(IDENTITY_PROVIDERS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, identityProviders: next }));
+		},
+
+		removeIdentityProvider: (entry: string) => {
+			const next = toggleInList(get(store).identityProviders, entry, false);
+			persist(IDENTITY_PROVIDERS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, identityProviders: next }));
+		},
+
+		/** Stores a normalized https channel URL; ignores anything unparseable. */
+		addStreamLink: (entry: string) => {
+			const value = normalizeStreamLink(entry);
+			if (!value) return;
+			const next = toggleInList(get(store).streamLinks, value, true);
+			persist(STREAM_LINKS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, streamLinks: next }));
+		},
+
+		removeStreamLink: (entry: string) => {
+			const next = toggleInList(get(store).streamLinks, entry, false);
+			persist(STREAM_LINKS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, streamLinks: next }));
 		},
 
 		unmuteStatus: (statusId: string) => {

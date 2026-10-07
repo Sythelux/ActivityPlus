@@ -172,7 +172,21 @@ export const I18nTags = {
 		group_provider_placeholder: 'settings_group_provider_placeholder',
 		group_provider_add: 'settings_group_provider_add',
 		group_provider_remove: 'settings_group_provider_remove',
-		no_group_providers: 'settings_no_group_providers'
+		no_group_providers: 'settings_no_group_providers',
+		video_providers: 'settings_video_providers',
+		video_providers_sub: 'settings_video_providers_sub',
+		video_provider_placeholder: 'settings_video_provider_placeholder',
+		no_video_providers: 'settings_no_video_providers',
+		identity_providers: 'settings_identity_providers',
+		identity_providers_sub: 'settings_identity_providers_sub',
+		identity_provider_placeholder: 'settings_identity_provider_placeholder',
+		no_identity_providers: 'settings_no_identity_providers',
+		gathering_providers: 'settings_gathering_providers',
+		gathering_providers_sub: 'settings_gathering_providers_sub',
+		stream_links: 'settings_stream_links',
+		stream_links_sub: 'settings_stream_links_sub',
+		stream_link_placeholder: 'settings_stream_link_placeholder',
+		no_stream_links: 'settings_no_stream_links'
 	},
 
 	header: {},
@@ -428,6 +442,7 @@ export const I18nTags = {
 		following_label: 'profile_following_label',
 		pinned_posts: 'profile_pinned_posts',
 		joined: 'profile_joined',
+		verify_identity: 'profile_verify_identity',
 		edit_profile: 'profile_edit_profile',
 
 		// New keys: current profile page wording.
@@ -490,6 +505,25 @@ export const I18nTags = {
 	nav: {
 		profile_sign_in: 'nav_profile_sign_in',
 		coming_soon: 'nav_coming_soon'
+	},
+
+	gatherings: {
+		title: 'gatherings_title',
+		start: 'gatherings_start',
+		needs_provider: 'gatherings_needs_provider',
+		post_text: 'gatherings_post_text',
+		dm_text: 'gatherings_dm_text',
+		announce_stream: 'gatherings_announce_stream',
+		stream_post_text: 'gatherings_stream_post_text',
+		loading: 'gatherings_loading',
+		empty: 'gatherings_empty',
+		pick: 'gatherings_pick',
+		reply_placeholder: 'gatherings_reply_placeholder',
+		send: 'gatherings_send',
+		video_call: 'gatherings_video_call',
+		open_new_tab: 'gatherings_open_new_tab',
+		failed: 'gatherings_failed',
+		sign_in: 'gatherings_sign_in'
 	}
 } as const;
 
