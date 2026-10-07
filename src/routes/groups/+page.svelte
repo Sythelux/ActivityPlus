@@ -11,6 +11,7 @@
 		rememberRejectedCandidates
 	} from '$lib/stores/groups';
 	import { getFollowing } from '$lib/api';
+	import { isDiscoveryPaused } from '$lib/api/rateLimit';
 	import {
 		accountToGroupSuggestion,
 		deriveMyGroupsState,
@@ -23,6 +24,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
 	import GroupTile from '$lib/components/GroupTile.svelte';
+	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
@@ -32,9 +34,17 @@
 	// cold window. `loadGroups` resolves (never rejects) on failure, so this
 	// cannot stick.
 	let loading = $state(false);
+	// Mirrors the issue #49 discovery circuit breaker (shared with Explore):
+	// `resolveGroupViaWebFinger` feeds a failing home-server WebFinger probe
+	// into it, so a relay that is down (not the documented, expected "does not
+	// proxy remote WebFinger" 404, but a real 5xx/network failure) shows the
+	// same bail-out notice here instead of Re-check silently reading as "found
+	// nothing" every time.
+	let rateLimited = $state(false);
 
 	$effect(() => {
 		if (!isAuthenticated) return;
+		rateLimited = isDiscoveryPaused();
 		// `loadGroups` dedupes concurrent calls, and the layout already calls it
 		// for the menubar, this is the same request, never a second one.
 		loading = true;
@@ -42,6 +52,7 @@
 			.catch(() => {})
 			.finally(() => {
 				loading = false;
+				rateLimited = isDiscoveryPaused();
 			});
 	});
 
@@ -133,6 +144,7 @@
 		} finally {
 			recheckAbort = null;
 			rechecking = false;
+			rateLimited = isDiscoveryPaused();
 		}
 	}
 </script>
@@ -177,6 +189,10 @@
 		</header>
 
 		<p class="section-hint secondary-read-text-color">{$t(I18nTags.groups.mine_hint)}</p>
+
+		{#if rateLimited}
+			<RateLimitNotice empty={total === 0} />
+		{/if}
 
 		{#if recheckMessage}
 			<p class="section-sub secondary-read-text-color">{recheckMessage}</p>

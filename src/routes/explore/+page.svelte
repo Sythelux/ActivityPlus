@@ -14,7 +14,7 @@
 		type DiscoverySource
 	} from '$lib/api/discovery';
 	import { readHotCache } from '$lib/discovery/rank';
-	import { getFollowing } from '$lib/api';
+	import { loadMyFollowing } from '$lib/stores/connections';
 	import { noteDiscoveryError } from '$lib/api/rateLimit';
 	import { discoverGroups, resolveGroupAcct, uniqueSuggestions, type GroupSuggestion } from '$lib/api/groups';
 	import StatusCard from '$lib/components/StatusCard.svelte';
@@ -191,16 +191,19 @@
 				}
 			}
 
-			// Stage 2, People you might know: first page of following, fetched
-			// ONCE and shared with the hot rank context (no second getFollowing
-			// per load), then expanded to friends of friends ranked by interaction.
-			// Aborts remaining stages when the breaker trips mid-load.
+			// Stage 2, People you might know: first page of following, from the
+			// shared "my connections" cache (`$lib/stores/connections.ts`) rather
+			// than a page-local `getFollowing` call, idle-warmed from the root
+			// layout, so this is usually already cached instead of a fresh
+			// request on every Explore load. Expanded to friends of friends
+			// ranked by interaction. Aborts remaining stages when the breaker
+			// trips mid-load.
 			let following: Entity.Account[] = [];
 			if (!cancelled && !isDiscoveryPaused(server)) {
 				const me = $auth.currentUserAccount;
 				if (me) {
 					try {
-						following = await getFollowing(me.id);
+						following = await loadMyFollowing();
 						const suggestions = await getPeopleYouMightKnow(6, following);
 						if (!cancelled) knownPeople = suggestions.map((s) => s.account);
 					} catch (err: unknown) {

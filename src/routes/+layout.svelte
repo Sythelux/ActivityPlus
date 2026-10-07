@@ -6,6 +6,7 @@
 	import { settings } from '$lib/stores/settings';
 	import { lists, loadLists } from '$lib/stores/lists';
 	import { groups, loadGroups } from '$lib/stores/groups';
+	import { scheduleIdleConnectionsWarmup } from '$lib/stores/connections';
 	import { applyTheme } from '$lib/themes';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -57,6 +58,14 @@
 	$effect(() => {
 		if (!isAuthenticated || !currentUserId) return;
 		loadGroups().catch(() => {});
+	});
+
+	// Warm the shared "my following/followers" cache during idle time so
+	// features that need it (the list editor, Explore's suggestions) usually
+	// find it already there instead of each firing their own request.
+	$effect(() => {
+		if (!isAuthenticated || !currentUserId) return;
+		scheduleIdleConnectionsWarmup();
 	});
 
 	// Menubar tabs are filters, not nav. List tabs are the user's real lists

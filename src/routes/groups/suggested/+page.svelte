@@ -15,8 +15,10 @@
 		groupFilterTerm,
 		matchesGroupFilter,
 		type GroupSuggestion,
-		type ProviderResult
+		type ProviderResult,
+		type ProviderKind
 	} from '$lib/api/groups';
+	import { isDiscoveryPaused } from '$lib/api/rateLimit';
 	import { DROPDOWN_FADE_MS } from '$lib/motion';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -44,31 +46,131 @@
 	let providerResults = $state<ProviderResult[]>([]);
 	let loadingSuggestions = $state(false);
 	// Monotonic token so a slow earlier load can never overwrite a newer one
-	// (the providers effect and an Enter-to-search can overlap).
+	// (the providers effect and an Enter-to-search can overlap, and a fresh
+	// reload must invalidate an in-flight `loadMore` from the previous one).
 	let suggestionsLoad = 0;
 
+	// --- Infinite scroll over the provider pages ---------------------------
+	//
+	// `discoverGroups` fetches one page per provider at a time (`$lib/api/
+	// groups.ts`'s `SUGGESTIONS_PER_PROVIDER`). `page` and `knownKinds` are
+	// threaded back in on every further call so a domain already identified as
+	// a Lemmy instance (or a Mastodon directory) is not re-probed, and so later
+	// pages ask the SAME API the first page settled on.
+	let page = $state(1);
+	let loadingMore = $state(false);
+	let loadMoreError = $state<string | null>(null);
+	const knownKinds = $derived(
+		new Map(
+			providerResults
+				.filter((res): res is ProviderResult & { kind: ProviderKind } => res.kind !== null)
+				.map((res) => [res.provider, res.kind])
+		)
+	);
+	const hasMoreSuggestions = $derived(providerResults.some((res) => res.hasMore));
+
+	// Bounded auto-paging while the sentinel sits in view, same guard as
+	// `TimelineWaterfall`'s Fix 5: without a cap, a short page that still
+	// leaves the sentinel on screen would auto-load forever on its own.
+	let sentinelVisible = $state(false);
+	let autoPages = $state(0);
+	const MAX_AUTO_PAGES = 2;
+
 	/**
-	 * Fetch the provider surface. Used both by the providers effect and by
-	 * Enter-to-search for a plain term (a real re-query, not a re-filter).
+	 * Fetch page 1 of the provider surface, a full reset, not a continuation.
+	 * Used both by the providers effect and by Enter-to-search for a plain
+	 * term (a real re-query, not a re-filter).
 	 */
 	async function loadSuggestions(list: readonly string[]): Promise<void> {
 		const request = ++suggestionsLoad;
+		page = 1;
+		loadMoreError = null;
+		autoPages = 0;
 		if (!list.length) {
 			providerResults = [];
 			return;
 		}
 		loadingSuggestions = true;
 		try {
-			const results = await discoverGroups(list);
+			const results = await discoverGroups(list, 1);
 			if (request === suggestionsLoad) providerResults = results;
 		} finally {
 			if (request === suggestionsLoad) loadingSuggestions = false;
 		}
 	}
 
+	/** The next page, merged onto what each provider already has. */
+	async function loadMore(): Promise<void> {
+		if (loadingMore || loadingSuggestions || !hasMoreSuggestions) return;
+		const request = suggestionsLoad;
+		loadingMore = true;
+		loadMoreError = null;
+		try {
+			const nextPage = page + 1;
+			const results = await discoverGroups(providers, nextPage, knownKinds);
+			if (request !== suggestionsLoad) return; // superseded by a fresh reload
+			page = nextPage;
+			const byProvider = new Map(results.map((res) => [res.provider, res]));
+			providerResults = providerResults.map((existing) => {
+				const next = byProvider.get(existing.provider);
+				if (!next) return existing;
+				return { ...next, suggestions: [...existing.suggestions, ...next.suggestions] };
+			});
+		} catch {
+			if (request === suggestionsLoad) loadMoreError = $t(I18nTags.groups.load_more_failed);
+		} finally {
+			if (request === suggestionsLoad) loadingMore = false;
+		}
+	}
+
 	$effect(() => {
 		if (!browser) return;
 		void loadSuggestions(providers);
+	});
+
+	/** Sentinel in view (and not mid-fetch) → page in, capped at `MAX_AUTO_PAGES`. */
+	function observeLoadMore(node: HTMLElement): { destroy: () => void } {
+		if (!browser) return { destroy: () => {} };
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) sentinelVisible = entry.isIntersecting;
+			},
+			{ rootMargin: '400px' }
+		);
+		observer.observe(node);
+		return {
+			destroy: () => {
+				observer.disconnect();
+				sentinelVisible = false;
+			}
+		};
+	}
+
+	$effect(() => {
+		if (!browser || !sentinelVisible) return;
+		if (loadingSuggestions || loadingMore || !hasMoreSuggestions) return;
+		if (autoPages >= MAX_AUTO_PAGES) return;
+		if (isDiscoveryPaused()) return;
+		autoPages += 1;
+		void loadMore();
+	});
+
+	// A real user gesture resets the auto-page budget, `scroll` also fires
+	// after each appended page's relayout, which would otherwise unwind the
+	// cap into unbounded auto-paging.
+	$effect(() => {
+		if (!browser) return;
+		const onUserGesture = () => {
+			autoPages = 0;
+		};
+		window.addEventListener('wheel', onUserGesture, { passive: true });
+		window.addEventListener('touchmove', onUserGesture, { passive: true });
+		window.addEventListener('keydown', onUserGesture);
+		return () => {
+			window.removeEventListener('wheel', onUserGesture);
+			window.removeEventListener('touchmove', onUserGesture);
+			window.removeEventListener('keydown', onUserGesture);
+		};
 	});
 
 	// The searched group, shaped as a suggestion for the shared tile.
@@ -273,6 +375,11 @@
 			</div>
 		</header>
 
+		<section class="explainer dialog-theme-bg-color">
+			<h2 class="explainer-title">{$t(I18nTags.groups.explainer_title)}</h2>
+			<p class="explainer-body secondary-read-text-color">{$t(I18nTags.groups.explainer_body)}</p>
+		</section>
+
 		{#if resultError}
 			<p class="status-hint error">{resultError}</p>
 		{/if}
@@ -328,12 +435,26 @@
 						{/if}
 					</div>
 				{/each}
+				{#if visibleProviderResults.length > 0}
+					<!--
+						End-of-list sentinel. `aria-live` announces the paging-in /
+						failed / end-of-list hint as it changes, same convention as
+						`TimelineWaterfall`'s own `.load-more-sentinel`.
+					-->
+					<div class="load-more-sentinel" aria-live="polite" use:observeLoadMore>
+						{#if loadingMore}
+							<p class="section-sub secondary-read-text-color">{$t(I18nTags.groups.loading_more)}</p>
+						{:else if loadMoreError}
+							<p class="section-sub error">{loadMoreError}</p>
+							<button class="load-more-retry" type="button" onclick={() => void loadMore()}>
+								{$t(I18nTags.timeLines.load_more_retry)}
+							</button>
+						{:else if !hasMoreSuggestions}
+							<p class="section-sub secondary-read-text-color">{$t(I18nTags.groups.load_more_end)}</p>
+						{/if}
+					</div>
+				{/if}
 			{/if}
-		</section>
-
-		<section class="explainer dialog-theme-bg-color">
-			<h2 class="explainer-title">{$t(I18nTags.groups.explainer_title)}</h2>
-			<p class="explainer-body secondary-read-text-color">{$t(I18nTags.groups.explainer_body)}</p>
 		</section>
 	{/if}
 </main>
@@ -461,6 +582,9 @@
 		margin: 0 0 12px;
 		font-size: 13px;
 	}
+	.section-sub.error {
+		color: var(--error);
+	}
 
 	/* Empty-providers attention callout, reads as a tile, not body text. */
 	.providers-callout {
@@ -515,6 +639,7 @@
 
 	.explainer {
 		max-width: 720px;
+		margin-bottom: 24px;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
 		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
@@ -540,5 +665,25 @@
 		font-size: 13px;
 		font-weight: 600;
 		color: var(--secondary-text);
+	}
+
+	.load-more-sentinel {
+		margin-top: 20px;
+		text-align: center;
+	}
+	.load-more-retry {
+		margin-top: 8px;
+		padding: 6px 14px;
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		background: #fff;
+		color: var(--text);
+		font-family: var(--font-family);
+		font-size: 13px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.load-more-retry:hover {
+		background: color-mix(in srgb, var(--text) 6%, transparent);
 	}
 </style>

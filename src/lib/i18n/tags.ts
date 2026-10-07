@@ -496,6 +496,9 @@ export const I18nTags = {
 		loading_suggestions: 'groups_loading_suggestions',
 		open_settings: 'groups_open_settings',
 		no_matches: 'groups_no_matches',
+		loading_more: 'groups_loading_more',
+		load_more_failed: 'groups_load_more_failed',
+		load_more_end: 'groups_load_more_end',
 
 		// New keys: /groups menubar tabs (subscribed groups + Discover "More").
 		menubar_more: 'groups_menubar_more',

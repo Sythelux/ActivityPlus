@@ -39,6 +39,7 @@ import {
 	postStatus
 } from './index';
 import { gateFetch } from './http';
+import { noteDiscoveryError } from './rateLimit';
 
 export interface ParsedAcct {
 	name: string;
@@ -118,27 +119,38 @@ export function selectWebFingerSelfLink(links: WebFingerLink[] | undefined): Web
 	);
 }
 
+/** A fetch that reached the server but got a non-2xx back, `status` lets `noteDiscoveryError` classify it. */
+class HttpStatusError extends Error {
+	status: number;
+	constructor(status: number) {
+		super(`Request failed with status ${status}.`);
+		this.status = status;
+	}
+}
+
 async function fetchJson(url: string, accept: string, signal?: AbortSignal): Promise<unknown> {
 	const res = await gateFetch(url, { priority: 'background', headers: { Accept: accept }, signal });
-	if (!res.ok) throw new Error(`Request failed with status ${res.status}.`);
+	if (!res.ok) throw new HttpStatusError(res.status);
 	return res.json();
 }
 
 /**
- * Fetch and parse a WebFinger JRD for `resource` from one base URL. Returns
- * `null` when the endpoint 404s or is unreachable, so the caller can try the
- * next candidate host instead of aborting on the first miss.
+ * Fetch and parse a WebFinger JRD for `resource` from one base URL. `error` is
+ * the raw failure (for the caller to classify, see `resolveGroupViaWebFinger`
+ * feeding the home-server attempt into the discovery circuit breaker);
+ * `jrd: null` either way lets the caller try the next candidate host instead
+ * of aborting on the first miss.
  */
 async function fetchWebFinger(
 	base: string,
 	resource: string,
 	signal?: AbortSignal
-): Promise<WebFingerJrd | null> {
+): Promise<{ jrd: WebFingerJrd | null; error?: unknown }> {
 	const url = `${base}/.well-known/webfinger?resource=${encodeURIComponent(resource)}`;
 	try {
-		return (await fetchJson(url, 'application/jrd+json', signal)) as WebFingerJrd;
-	} catch {
-		return null;
+		return { jrd: (await fetchJson(url, 'application/jrd+json', signal)) as WebFingerJrd };
+	} catch (error) {
+		return { jrd: null, error };
 	}
 }
 
@@ -178,8 +190,19 @@ export async function resolveGroupViaWebFinger(
 
 	let self: WebFingerLink | null = null;
 	for (const base of candidates) {
-		const jrd = await fetchWebFinger(base, resource, signal);
-		self = selectWebFingerSelfLink(jrd?.links);
+		const attempt = await fetchWebFinger(base, resource, signal);
+		// Only the HOME server's own health belongs on the discovery breaker, a
+		// 404 there is the documented, expected "does not proxy remote WebFinger"
+		// case (see point 1 above) and `noteDiscoveryError` already discounts
+		// plain 4xx; a 5xx/network failure is a real signal the home server's
+		// relay is unwell, same as Explore's. A failure resolving the TARGET
+		// domain is about that one remote account, not discovery-wide, and must
+		// not trip a breaker that would then block every other candidate too.
+		// No explicit server arg: `noteDiscoveryError` defaults to the active
+		// `mastodonServerUri`, the exact key `isDiscoveryPaused()` reads
+		// elsewhere, the bare host here is not that key.
+		if (base === homeBase && attempt.error) noteDiscoveryError(attempt.error);
+		self = selectWebFingerSelfLink(attempt.jrd?.links);
 		if (self?.href) break;
 	}
 	if (!self?.href) {
@@ -337,9 +360,26 @@ export interface ProviderResult {
 	suggestions: GroupSuggestion[];
 	/** Set when the provider could not be reached or listed no groups. */
 	error: string | null;
+	/**
+	 * Whether a further `discoverGroups(providers, page + 1, …)` call could
+	 * still return more from this provider, a full page, by page size. A
+	 * short (or empty) page is the end of this provider's list.
+	 */
+	hasMore: boolean;
+	/**
+	 * Which listing API answered for this domain, once known (`null` for a
+	 * plain handle provider, or a domain nothing could be listed from). Pass
+	 * back via `knownKinds` on the next page so a domain already identified as
+	 * Lemmy is not re-probed as a Mastodon directory on every page, mixing
+	 * sources mid-pagination would also produce a nonsensical, possibly
+	 * duplicated list.
+	 */
+	kind: ProviderKind | null;
 }
 
-/** How many suggestions to take from one provider. */
+export type ProviderKind = 'mastodon' | 'lemmy';
+
+/** How many suggestions to take from one provider, per page. */
 const SUGGESTIONS_PER_PROVIDER = 12;
 
 /** A provider entry is either a single group handle or a server domain. */
@@ -371,33 +411,41 @@ interface LemmyCommunityView {
 	counts?: { subscribers?: number; posts?: number };
 }
 
-/**
- * Groups hosted on a server. Tries the Mastodon-compatible profile directory
- * first (keeping accounts flagged `group`), then Lemmy's community list
- * Lemmy communities are Group actors that Mastodon users can follow.
- */
-async function listProviderGroups(domain: string): Promise<GroupSuggestion[]> {
+interface ProviderPage {
+	suggestions: GroupSuggestion[];
+	kind: ProviderKind | null;
+}
+
+/** One page of the Mastodon-compatible profile directory, or `null` on any failure. */
+async function fetchDirectoryPage(
+	domain: string,
+	page: number,
+	limit: number
+): Promise<GroupSuggestion[] | null> {
 	try {
+		const offset = (page - 1) * limit;
 		const dir = (await fetchJson(
-			`https://${domain}/api/v1/directory?local=true&order=active&limit=80`,
+			`https://${domain}/api/v1/directory?local=true&order=active&limit=${limit}&offset=${offset}`,
 			'application/json'
 		)) as DirectoryAccount[];
 		const groups = Array.isArray(dir) ? dir.filter((a) => a.group && a.username) : [];
-		if (groups.length) {
-			return groups.slice(0, SUGGESTIONS_PER_PROVIDER).map((a) => ({
-				acct: `${a.username}@${domain}`,
-				name: a.display_name || a.username!,
-				avatar: a.avatar ?? '',
-				header: a.header ?? '',
-				followers_count: a.followers_count,
-				statuses_count: a.statuses_count
-			}));
-		}
+		return groups.map((a) => ({
+			acct: `${a.username}@${domain}`,
+			name: a.display_name || a.username!,
+			avatar: a.avatar ?? '',
+			header: a.header ?? '',
+			followers_count: a.followers_count,
+			statuses_count: a.statuses_count
+		}));
 	} catch {
-		// not a Mastodon-compatible directory, try Lemmy
+		return null;
 	}
+}
+
+/** One page of Lemmy's community list. */
+async function fetchLemmyPage(domain: string, page: number, limit: number): Promise<GroupSuggestion[]> {
 	const lemmy = (await fetchJson(
-		`https://${domain}/api/v3/community/list?type_=Local&sort=Active&limit=${SUGGESTIONS_PER_PROVIDER}`,
+		`https://${domain}/api/v3/community/list?type_=Local&sort=Active&limit=${limit}&page=${page}`,
 		'application/json'
 	)) as { communities?: LemmyCommunityView[] };
 	return (lemmy.communities ?? [])
@@ -418,31 +466,90 @@ async function listProviderGroups(domain: string): Promise<GroupSuggestion[]> {
 }
 
 /**
+ * One page of groups hosted on a server. `knownKind`, once a page has
+ * answered, pins which listing API this domain actually is, without it,
+ * every page would re-run the "try Mastodon, fall back to Lemmy" probe below,
+ * which is wasteful AND unsafe mid-pagination: an ambiguous domain could
+ * answer from a different API on page 2 than it did on page 1, producing a
+ * garbled, possibly-duplicated list. Only page 1, with no known kind yet, is
+ * allowed to make that call, a NON-empty page 1 result is what settles it;
+ * an empty page 1 directory response is not proof the domain isn't
+ * Mastodon-compatible (a server with zero local groups looks identical to a
+ * server with no directory at all), so Lemmy is still tried as the fallback
+ * exactly as before.
+ */
+async function listProviderGroups(
+	domain: string,
+	page: number,
+	knownKind?: ProviderKind
+): Promise<ProviderPage> {
+	if (knownKind !== 'lemmy') {
+		const directoryPage = await fetchDirectoryPage(domain, page, SUGGESTIONS_PER_PROVIDER);
+		if (directoryPage !== null && (knownKind === 'mastodon' || directoryPage.length > 0)) {
+			return { suggestions: directoryPage, kind: 'mastodon' };
+		}
+	}
+	try {
+		const lemmyPage = await fetchLemmyPage(domain, page, SUGGESTIONS_PER_PROVIDER);
+		return {
+			suggestions: lemmyPage,
+			kind: lemmyPage.length > 0 || knownKind === 'lemmy' ? 'lemmy' : null
+		};
+	} catch {
+		return { suggestions: [], kind: null };
+	}
+}
+
+/**
  * Turn the user's group providers into suggestions. Handles become one
  * suggestion each without a request; domains are listed via the provider's
  * public API. A provider that fails never blocks the others.
  */
-export async function discoverGroups(providers: readonly string[]): Promise<ProviderResult[]> {
+export async function discoverGroups(
+	providers: readonly string[],
+	page = 1,
+	knownKinds: ReadonlyMap<string, ProviderKind> = new Map()
+): Promise<ProviderResult[]> {
 	return Promise.all(
 		providers.map(async (entry): Promise<ProviderResult> => {
 			const parsed = parseProvider(entry);
-			if (!parsed) return { provider: entry, suggestions: [], error: 'Not a group handle or server domain.' };
-			if (parsed.kind === 'handle') {
+			if (!parsed) {
 				return {
 					provider: entry,
-					suggestions: [{ acct: parsed.acct, name: parseAcct(parsed.acct).name, avatar: '' }],
-					error: null
+					suggestions: [],
+					error: 'Not a group handle or server domain.',
+					hasMore: false,
+					kind: null
+				};
+			}
+			if (parsed.kind === 'handle') {
+				// A single handle is one suggestion, never a second page of it.
+				return {
+					provider: entry,
+					suggestions:
+						page === 1 ? [{ acct: parsed.acct, name: parseAcct(parsed.acct).name, avatar: '' }] : [],
+					error: null,
+					hasMore: false,
+					kind: null
 				};
 			}
 			try {
-				const suggestions = await listProviderGroups(parsed.domain);
+				const { suggestions, kind } = await listProviderGroups(
+					parsed.domain,
+					page,
+					knownKinds.get(parsed.domain)
+				);
 				return {
 					provider: parsed.domain,
 					suggestions,
-					error: suggestions.length ? null : 'No public groups listed.'
+					error: suggestions.length || page > 1 ? null : 'No public groups listed.',
+					// A full page might have a next one; a short (or empty) page is
+					// this provider's end, by page size.
+					hasMore: suggestions.length === SUGGESTIONS_PER_PROVIDER,
+					kind
 				};
 			} catch {
-				return { provider: parsed.domain, suggestions: [], error: 'Could not be reached.' };
+				return { provider: parsed.domain, suggestions: [], error: 'Could not be reached.', hasMore: false, kind: null };
 			}
 		})
 	);

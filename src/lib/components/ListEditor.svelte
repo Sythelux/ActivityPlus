@@ -4,7 +4,8 @@
 	import { fade } from 'svelte/transition';
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
-	import { addAccountsToList, createList, getFollowing } from '$lib/api';
+	import { addAccountsToList, createList } from '$lib/api';
+	import { loadMyFollowing } from '$lib/stores/connections';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { BIRTH, CIRCLE_GROW_SCALE, DROP, EASE_OUT, prefersReducedMotion } from '$lib/motion';
@@ -100,7 +101,7 @@
 		if (!browser || !currentUser) return;
 		let cancelled = false;
 		loadingPeople = true;
-		getFollowing(currentUser.id)
+		loadMyFollowing()
 			.then((list) => {
 				if (!cancelled) people = list;
 			})
