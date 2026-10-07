@@ -3,7 +3,13 @@
 	import { goto } from '$app/navigation';
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
-	import { groups, loadGroups, rememberGroup } from '$lib/stores/groups';
+	import {
+		groups,
+		loadGroups,
+		rememberGroup,
+		getRejectedCandidates,
+		rememberRejectedCandidates
+	} from '$lib/stores/groups';
 	import { getFollowing } from '$lib/api';
 	import {
 		accountToGroupSuggestion,
@@ -105,13 +111,21 @@
 			// server did not flag. The probing, not this, is what costs; the
 			// candidate list is capped.
 			const { accounts } = await getFollowing(userId, { all: true });
-			const candidates = recheckCandidates(accounts, $groups);
+			// Skip handles a past run already asked and got a "no" from, otherwise
+			// the cap (20, each a cross-origin request) fills from the front of the
+			// follow list on every click and Re-check can never reach anything past
+			// the same first 20 non-group accounts.
+			const candidates = recheckCandidates(accounts, $groups, undefined, getRejectedCandidates());
 			if (candidates.accts.length === 0) {
 				recheckMessage = $t(I18nTags.groups.recheck_none);
 				return;
 			}
 			const result = await probeGroupCandidates(candidates.accts, abort.signal);
 			for (const account of result.found) rememberGroup(account);
+			// Only a conclusive "not a Group" is safe to skip forever, a handle
+			// that merely failed to resolve this run (flaky relay, 401 on an
+			// authorized-fetch server) must stay eligible for the next Re-check.
+			rememberRejectedCandidates(result.confirmedNotGroup);
 			// A hit needs no message, the grid just grew, which is the feedback.
 			if (result.found.length === 0) recheckMessage = $t(I18nTags.groups.recheck_none);
 		} catch {

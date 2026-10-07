@@ -24,7 +24,7 @@
 //      `complete: false` costs one request and a stale entry that an in-app
 //      leave clears anyway.
 import type { Entity } from 'megalodon';
-import { collectFollowing, linkHasNext } from './index';
+import { collectFollowing, linkHasNext, parseNextMaxId } from './index';
 
 const PAGE = 80;
 
@@ -203,5 +203,75 @@ export async function testCollectFollowingTrustsLinkOverPageLength(): Promise<vo
 	}
 	if (parse(undefined) || parse('') || parse('<https://x/>; rel="prev"')) {
 		throw new Error('a missing or prev-only Link header must not advertise a next page');
+	}
+}
+
+export async function testCollectFollowingUsesRelationshipCursor(): Promise<void> {
+	// The bug this pins: `following`/`followers` paginate by the Follow
+	// relationship's own row id (small, sequential, e.g. `max_id=13234`), NOT
+	// by the followed account's id (a large snowflake). A walk that falls back
+	// to the last account's id sends a `max_id` far larger than any real
+	// relationship id, which matches every row, the server returns page 1
+	// again, forever, and the walk never advances past its first page in
+	// practice even though `last.id !== maxId` lets the stall guard miss it.
+	const cursors: Array<string | undefined> = [];
+	const relationshipCursored = await collectFollowing(async (maxId) => {
+		cursors.push(maxId);
+		if (cursors.length === 1) {
+			// Account ids are huge snowflakes; the relationship cursor (13234)
+			// looks nothing like them.
+			return {
+				accounts: page(PAGE, 999_999_999_999),
+				hasNext: true,
+				nextMaxId: '13234'
+			};
+		}
+		return { accounts: page(2, 500), hasNext: false, nextMaxId: undefined };
+	});
+	if (cursors.length !== 2) throw new Error(`expected 2 requests, got ${cursors.length}`);
+	if (cursors[1] !== '13234') {
+		throw new Error(`the second request must use the relationship cursor, got ${cursors[1]}`);
+	}
+	if (!relationshipCursored.complete) {
+		throw new Error('a full page then a short page with no next link is complete');
+	}
+	if (relationshipCursored.accounts.length !== PAGE + 2) {
+		throw new Error(`expected ${PAGE + 2} accounts, got ${relationshipCursored.accounts.length}`);
+	}
+
+	// Without a `nextMaxId` at all (a test double, or a server that drops the
+	// cursor from the Link header), the walk still falls back to the last
+	// account's id, worse than the real cursor, but better than never
+	// advancing when nothing else is available.
+	const fallbackCursors: Array<string | undefined> = [];
+	await collectFollowing(async (maxId) => {
+		fallbackCursors.push(maxId);
+		return {
+			accounts: fallbackCursors.length === 1 ? page(PAGE, 700) : page(2, 600),
+			hasNext: true
+		};
+	});
+	if (fallbackCursors[1] !== '621') {
+		throw new Error(`the fallback must use the last account's id, got ${fallbackCursors[1]}`);
+	}
+}
+
+export function testParseNextMaxId(): void {
+	const nextUrl = 'https://snaggletooth.life/api/v1/accounts/152120/following?limit=80&max_id=13234';
+	if (parseNextMaxId(`<${nextUrl}>; rel="next"`) !== '13234') {
+		throw new Error('must extract max_id from a lone rel="next" link');
+	}
+	const withPrev = `<${nextUrl}>; rel="next", <https://x/?since_id=99>; rel="prev"`;
+	if (parseNextMaxId(withPrev) !== '13234') {
+		throw new Error('must find rel="next" among multiple comma-separated links');
+	}
+	if (parseNextMaxId('<https://x/?since_id=99>; rel="prev"') !== undefined) {
+		throw new Error('a prev-only header has no next cursor');
+	}
+	if (parseNextMaxId('<https://x/following>; rel="next"') !== undefined) {
+		throw new Error('a next link with no max_id query param has no cursor');
+	}
+	if (parseNextMaxId(undefined) !== undefined || parseNextMaxId('') !== undefined) {
+		throw new Error('a missing Link header has no cursor');
 	}
 }

@@ -148,6 +148,61 @@ export function forgetGroup(accountId: string): void {
 	writeRegistry([...knownGroups.values()]);
 }
 
+/**
+ * Durable record of handles "Re-check" has already probed and rejected (not a
+ * Group actor, or unreachable). Without this, `recheckCandidates` re-asks the
+ * same handful of handles every click forever: the probe cap (20, a
+ * cross-origin request each) always fills from the front of the follow list,
+ * and a follow list of any real size has far more than 20 non-group accounts
+ * near the front. A click that makes no progress reads as "Re-check is
+ * broken" even though the walk and the probe are both working correctly, the
+ * fix is remembering what was already asked, so the next click reaches the
+ * NEXT 20 instead of the same 20. NO TTL, same reasoning as the registry: a
+ * regular account does not spontaneously become a Group actor.
+ */
+const RECHECK_REJECTED_PREFIX = 'activityplus.groups.recheckRejected.v1:';
+
+function rejectedKey(): string | null {
+	try {
+		const { mastodonServerUri, currentUserAccount } = get(auth);
+		const server = (mastodonServerUri ?? '').replace(/\/+$/, '');
+		const accountId = currentUserAccount?.id ?? '';
+		return server && accountId ? `${RECHECK_REJECTED_PREFIX}${server}:${accountId}` : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Handles already probed and rejected by a past Re-check run, for the current owner. */
+export function getRejectedCandidates(): ReadonlySet<string> {
+	if (typeof localStorage === 'undefined') return new Set();
+	const key = rejectedKey();
+	if (!key) return new Set();
+	try {
+		const raw = localStorage.getItem(key);
+		if (!raw) return new Set();
+		const parsed = JSON.parse(raw) as unknown;
+		if (!Array.isArray(parsed)) return new Set();
+		return new Set(parsed.filter((acct): acct is string => typeof acct === 'string'));
+	} catch {
+		return new Set();
+	}
+}
+
+/** Add handles to the rejected set after a Re-check probe comes back empty-handed on them. */
+export function rememberRejectedCandidates(accts: readonly string[]): void {
+	if (accts.length === 0 || typeof localStorage === 'undefined') return;
+	const key = rejectedKey();
+	if (!key) return;
+	const merged = new Set(getRejectedCandidates());
+	for (const acct of accts) merged.add(acct);
+	try {
+		localStorage.setItem(key, JSON.stringify([...merged]));
+	} catch {
+		// best-effort, a lost write just means those candidates get probed once more
+	}
+}
+
 /** Replace the stored groups (e.g. after a fetch or a membership change). */
 export function setGroups(next: Entity.Account[]): void {
 	set(next);

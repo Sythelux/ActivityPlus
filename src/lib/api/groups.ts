@@ -200,10 +200,26 @@ export async function resolveGroupViaWebFinger(
 	// Fail closed: the actor MUST declare `type: "Group"`. A missing type is a
 	// rejection, not an acceptance (the module contract is Group-only).
 	if (typeof actor.type !== 'string' || actor.type.toLowerCase() !== 'group') {
-		throw new Error(`@${acct} is not a group actor.`);
+		throw new NotAGroupError(acct);
 	}
 
 	return actorToAccount(actor, name, targetDomain);
+}
+
+/**
+ * Thrown only when a handle's actor document was actually fetched and
+ * declares a non-Group `type`, the one conclusive "no" `resolveGroupViaWebFinger`
+ * can give. Every other failure (home server WebFinger down, target domain
+ * unreachable, actor fetch 401/503/network error) means "could not tell this
+ * time", not "not a group", `probeGroupCandidates` relies on this distinction
+ * so a flaky relay or an authorized-fetch-only server does not get a handle
+ * permanently blacklisted from Re-check.
+ */
+export class NotAGroupError extends Error {
+	constructor(acct: string) {
+		super(`@${acct} is not a group actor.`);
+		this.name = 'NotAGroupError';
+	}
 }
 
 /**
@@ -645,12 +661,18 @@ export interface RecheckCandidates {
 /**
  * The followed accounts worth probing: everything the follow list returns that
  * the store does not already hold. A group already in the store is already a
- * confirmed Group, so probing it would be a wasted request.
+ * confirmed Group, so probing it would be a wasted request. `rejected` is the
+ * durable record of handles a PAST run already probed and got a "no" from
+ * (`$lib/stores/groups.ts`'s `getRejectedCandidates`), without it, the cap
+ * fills from the front of the follow list on every single run, so a follow
+ * list with more than `cap` non-group accounts near the front means Re-check
+ * can click forever and never reach anything past them.
  */
 export function recheckCandidates(
 	followed: readonly Entity.Account[],
 	known: readonly Entity.Account[],
-	cap: number = RECHECK_PROBE_CAP
+	cap: number = RECHECK_PROBE_CAP,
+	rejected: ReadonlySet<string> = new Set()
 ): RecheckCandidates {
 	const knownIds = new Set(known.map((account) => account.id));
 	const accts: string[] = [];
@@ -658,7 +680,7 @@ export function recheckCandidates(
 	for (const account of followed) {
 		if (!account?.id || knownIds.has(account.id)) continue;
 		const acct = (account.acct ?? '').trim();
-		if (!acct) continue;
+		if (!acct || rejected.has(acct)) continue;
 		if (accts.length >= cap) {
 			remaining += 1;
 			continue;
@@ -671,8 +693,21 @@ export function recheckCandidates(
 export interface RecheckResult {
 	/** Accounts that answered and declared themselves a `Group`. */
 	found: Entity.Account[];
-	/** Candidates that were not groups, or were unreachable. */
-	rejected: number;
+	/**
+	 * Handles whose actor document was actually fetched and is conclusively
+	 * NOT a Group, safe to remember and skip on every future Re-check
+	 * (`rememberRejectedCandidates`).
+	 */
+	confirmedNotGroup: string[];
+	/**
+	 * Count of handles that failed for any other reason (WebFinger down,
+	 * unreachable, 401/503, aborted), "could not tell this time", not a
+	 * conclusive no. These must NOT be remembered as rejected: a flaky home
+	 * server relay or a target server requiring authorized fetch would
+	 * otherwise permanently blacklist a handle that was never actually ruled
+	 * out, and the next Re-check should try it again.
+	 */
+	inconclusive: number;
 }
 
 /**
@@ -686,14 +721,16 @@ export async function probeGroupCandidates(
 	signal?: AbortSignal
 ): Promise<RecheckResult> {
 	const found: Entity.Account[] = [];
-	let rejected = 0;
+	const confirmedNotGroup: string[] = [];
+	let inconclusive = 0;
 	for (const acct of accts) {
 		try {
 			found.push(await resolveGroupViaWebFinger(acct, signal));
-		} catch {
-			rejected += 1;
+		} catch (e) {
+			if (e instanceof NotAGroupError) confirmedNotGroup.push(acct);
+			else inconclusive += 1;
 		}
 	}
-	return { found, rejected };
+	return { found, confirmedNotGroup, inconclusive };
 }
 

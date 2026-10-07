@@ -163,4 +163,20 @@ export function testRecheckCandidates(): void {
 		[]
 	);
 	assert(defaulted.accts.length === RECHECK_PROBE_CAP, 'the default cap applies without an argument');
+
+	// A handle a past run already got a conclusive "no" from must not refill
+	// the cap forever, otherwise Re-check can never progress past the first
+	// `cap` non-group accounts in follow order (the bug this whole parameter
+	// exists to close).
+	const rejected = new Set(['alice']);
+	const skipsRejected = recheckCandidates(followed, known, undefined, rejected);
+	assert(skipsRejected.accts.join(',') === 'bob,carol', 'a rejected handle is not re-probed');
+	assert(skipsRejected.remaining === 0, 'a rejected handle does not count as cut-off by the cap either');
+
+	// Combined with a tight cap: rejecting the front of the list is what lets
+	// the NEXT batch actually get probed instead of the same one forever.
+	const manyFollowed = Array.from({ length: 5 }, (_, i) => account(String(i), `u${i}@example`));
+	const rejectFirstThree = new Set(['u0@example', 'u1@example', 'u2@example']);
+	const nextBatch = recheckCandidates(manyFollowed, [], 2, rejectFirstThree);
+	assert(nextBatch.accts.join(',') === 'u3@example,u4@example', 'rejecting the front reaches the next batch');
 }

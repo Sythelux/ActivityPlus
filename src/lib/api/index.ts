@@ -499,6 +499,20 @@ export interface FollowingPageResult {
 	 * after a full page has proved the server can fill one.
 	 */
 	hasNext?: boolean;
+	/**
+	 * The real pagination cursor, parsed from `Link: <…max_id=X…>; rel="next"`.
+	 * `following`/`followers` lists paginate by the **Follow relationship's own
+	 * row id**, NOT the followed account's id (unlike every snowflake-ordered
+	 * timeline, where the last item's id doubles as the next cursor). Passing an
+	 * account id as `max_id` here filters against the wrong column: a followed
+	 * account's id is a huge snowflake, far larger than any relationship id, so
+	 * "relationship id < that" matches every row and the server just returns
+	 * page 1 again, the walk looks "stuck" forever. `undefined` when the
+	 * header is missing or unparsable; the walk then falls back to the last
+	 * account's id (wrong for this endpoint, but better than not advancing at
+	 * all when a caller's test double does not model a Link header).
+	 */
+	nextMaxId?: string;
 }
 
 /** One follow-list page request: the oldest id already held, or undefined. */
@@ -519,6 +533,28 @@ export type FollowingFetcher = (maxId: string | undefined) => Promise<FollowingP
 export function linkHasNext(link: unknown): boolean {
 	if (typeof link !== 'string' || !link) return false;
 	return /;\s*rel\s*=\s*"?next"?/i.test(link);
+}
+
+/**
+ * Extract the `max_id` query param from the `rel="next"` entry of a
+ * Mastodon-style `Link` header. This is the only correct next-page cursor for
+ * `following`/`followers` (see `FollowingPageResult.nextMaxId`), `undefined`
+ * when there is no `rel="next"` entry, its URL has no `max_id`, or the URL
+ * does not parse.
+ */
+export function parseNextMaxId(link: unknown): string | undefined {
+	if (typeof link !== 'string' || !link) return undefined;
+	for (const part of link.split(',')) {
+		if (!/rel\s*=\s*"?next"?/i.test(part)) continue;
+		const urlMatch = part.match(/<([^>]+)>/);
+		if (!urlMatch) continue;
+		try {
+			return new URL(urlMatch[1]).searchParams.get('max_id') ?? undefined;
+		} catch {
+			return undefined;
+		}
+	}
+	return undefined;
 }
 
 /**
@@ -581,9 +617,13 @@ export async function collectFollowing(fetchPage: FollowingFetcher): Promise<Fol
 			if (batch.length === 0) return { accounts, complete: true };
 			return { accounts, complete: sawFullPage };
 		}
-		const last = batch[batch.length - 1];
-		if (!last?.id || last.id === maxId) return { accounts, complete: false };
-		maxId = last.id;
+		// Prefer the server's own next-page cursor (the Follow relationship id)
+		// over the last account's id, see `FollowingPageResult.nextMaxId`. The
+		// account-id fallback only exists for callers whose test double does not
+		// model a `Link` header; on the real endpoint it never advances the walk.
+		const nextCursor = result.nextMaxId ?? batch[batch.length - 1]?.id;
+		if (!nextCursor || nextCursor === maxId) return { accounts, complete: false };
+		maxId = nextCursor;
 		if (page < FOLLOWING_MAX_PAGES - 1) {
 			await new Promise((resolve) => setTimeout(resolve, FOLLOWING_PAGE_DELAY_MS));
 		}
@@ -634,7 +674,8 @@ export async function getFollowing(
 			const link = (res.headers as { link?: unknown } | undefined)?.link;
 			return {
 				accounts: Array.isArray(res.data) ? res.data : [],
-				hasNext: typeof link === 'string' ? linkHasNext(link) : undefined
+				hasNext: typeof link === 'string' ? linkHasNext(link) : undefined,
+				nextMaxId: parseNextMaxId(link)
 			};
 		});
 	} catch (e) {

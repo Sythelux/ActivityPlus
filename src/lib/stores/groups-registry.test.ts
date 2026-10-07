@@ -11,13 +11,22 @@
 import type { Entity } from 'megalodon';
 import { auth, type OAuthState } from '$lib/stores/auth';
 import { groupAcctKey } from '$lib/api/groups';
-import { rememberGroup, forgetGroup, getKnownGroups, reconcileRegistry } from './groups';
+import {
+	rememberGroup,
+	forgetGroup,
+	getKnownGroups,
+	reconcileRegistry,
+	getRejectedCandidates,
+	rememberRejectedCandidates
+} from './groups';
 
 const SERVER = 'https://example.social';
 const ACCOUNT_ID = 'user-1';
 const OTHER_ACCOUNT_ID = 'user-2';
 const REGISTRY_PREFIX = 'activityplus.groups.registry.v1:';
 const REGISTRY_KEY = `${REGISTRY_PREFIX}${SERVER}:${ACCOUNT_ID}`;
+const REJECTED_PREFIX = 'activityplus.groups.recheckRejected.v1:';
+const REJECTED_KEY = `${REJECTED_PREFIX}${SERVER}:${ACCOUNT_ID}`;
 
 function account(id: string, acct = `group-${id}@pawb.social`): Entity.Account {
 	return { id, acct, username: acct.split('@')[0], display_name: acct } as unknown as Entity.Account;
@@ -259,5 +268,63 @@ export function testGroupAcctKeyNormalisation(): void {
 	}
 	if (key('', null) !== '' || key(null, null) !== '' || key('@', null) !== '') {
 		throw new Error('an unusable handle must key to the empty string');
+	}
+}
+
+/**
+ * Covers the Re-check rejection cache (the fix for "Re-check never makes
+ * progress"): without remembering a conclusive "not a group" answer, the probe
+ * cap refills from the front of the follow list every click and can never
+ * reach anything past the first `RECHECK_PROBE_CAP` non-group accounts.
+ */
+export async function testRecheckRejectedCandidatesPersist(): Promise<void> {
+	const restore = installStorage();
+	try {
+		signIn(ACCOUNT_ID);
+
+		if (getRejectedCandidates().size !== 0) throw new Error('a fresh owner has no rejected handles');
+
+		rememberRejectedCandidates(['alice@example.social', 'bob@example.social']);
+		const raw = localStorage.getItem(REJECTED_KEY);
+		if (!raw) throw new Error(`rememberRejectedCandidates must persist under ${REJECTED_KEY}`);
+		const stored = JSON.parse(raw) as string[];
+		if (stored.length !== 2) throw new Error(`expected 2 rejected handles, got ${stored.length}`);
+
+		const rejected = getRejectedCandidates();
+		if (!rejected.has('alice@example.social') || !rejected.has('bob@example.social')) {
+			throw new Error('both rejected handles must read back');
+		}
+
+		// A second call accumulates, not replaces, each Re-check run adds to the
+		// same durable set so the window keeps moving forward.
+		rememberRejectedCandidates(['carol@example.social']);
+		const grown = getRejectedCandidates();
+		if (grown.size !== 3) throw new Error(`expected 3 accumulated handles, got ${grown.size}`);
+		if (!grown.has('alice@example.social')) throw new Error('accumulating must not drop earlier entries');
+
+		// No TTL: it must survive an owner round-trip, same as the groups registry.
+		signIn(OTHER_ACCOUNT_ID);
+		if (getRejectedCandidates().size !== 0) {
+			throw new Error('the rejected set is per-owner, not shared across accounts');
+		}
+		signIn(ACCOUNT_ID);
+		if (getRejectedCandidates().size !== 3) {
+			throw new Error('the rejected set must survive an owner switch (no TTL)');
+		}
+
+		// A corrupt payload must read as empty, never throw.
+		localStorage.setItem(REJECTED_KEY, '{not json');
+		if (getRejectedCandidates().size !== 0) {
+			throw new Error('a corrupt rejected-set payload must read as empty');
+		}
+
+		// An empty call is a no-op, not a reset.
+		localStorage.setItem(REJECTED_KEY, JSON.stringify(['dana@example.social']));
+		rememberRejectedCandidates([]);
+		if (getRejectedCandidates().size !== 1) {
+			throw new Error('calling with no new handles must not clear the existing set');
+		}
+	} finally {
+		restore();
 	}
 }
