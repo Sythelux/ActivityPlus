@@ -105,13 +105,15 @@
 		text-align: left;
 	}
 
-	/* Floating: 2013 pill just below the top bar, centered over the page. */
+	/* Floating: 2013 pill just below the top bar, centered over the page.
+	 * Above the Topbar (50) and Menubar (40) bars, below popovers (60), so a
+	 * toast like "Settings updated" is never hidden behind the shell. */
 	.floating {
 		position: fixed;
 		top: 64px;
 		left: 50%;
 		transform: translateX(-50%);
-		z-index: 30;
+		z-index: 55;
 		max-width: calc(100vw - 32px);
 		padding: 10px 20px;
 		border-radius: 9999px;

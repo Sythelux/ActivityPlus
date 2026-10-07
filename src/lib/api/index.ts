@@ -407,6 +407,191 @@ export async function getListTimeline(listId: string): Promise<Entity.Status[]> 
 	}
 }
 
+// --- Account settings (server-side preferences) ---
+
+/**
+ * The mutable server-side account settings backed by
+ * `PATCH /api/v1/accounts/update_credentials`. `privacy`/`sensitive` land in
+ * the nested `source` object; the rest are top-level. Kept as a dedicated
+ * shape (rather than leaning on megalodon's `updateCredentials`) because the
+ * Mastodon endpoint also accepts `indexable` / `hide_collections`, which the
+ * megalodon typings do not expose.
+ */
+export interface AccountSettingsPatch {
+	/** Default visibility of new posts (`source.privacy`). */
+	privacy?: Entity.StatusVisibility;
+	/** Mark media sensitive by default (`source.sensitive`). */
+	sensitive?: boolean;
+	/** Manually approve followers (`locked`). */
+	locked?: boolean;
+	/** Show the account in the profile directory and search (`discoverable`). */
+	discoverable?: boolean;
+	/** Allow search engines to index the profile (`indexable`). */
+	indexable?: boolean;
+	/** Hide the followers/following collections from visitors (`hide_collections`). */
+	hideCollections?: boolean;
+}
+
+/**
+ * Update the signed-in user's account settings and return the fresh account.
+ * Uses raw fetch (like `updateProfileImages`) so the nested `source` and the
+ * `indexable` / `hide_collections` fields can be sent as JSON.
+ */
+export async function updateAccountSettings(
+	patch: AccountSettingsPatch
+): Promise<Entity.Account> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri) throw new Error('No server configured. Sign in to continue.');
+	if (!accessToken) throw new Error('You are not signed in. Sign in to continue.');
+
+	const body: Record<string, unknown> = {};
+	if (patch.discoverable !== undefined) body.discoverable = patch.discoverable;
+	if (patch.locked !== undefined) body.locked = patch.locked;
+	if (patch.indexable !== undefined) body.indexable = patch.indexable;
+	if (patch.hideCollections !== undefined) body.hide_collections = patch.hideCollections;
+	const source: Record<string, unknown> = {};
+	if (patch.privacy !== undefined) source.privacy = patch.privacy;
+	if (patch.sensitive !== undefined) source.sensitive = patch.sensitive;
+	if (Object.keys(source).length > 0) body.source = source;
+
+	const res = await fetch(
+		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/update_credentials`,
+		{
+			method: 'PATCH',
+			headers: {
+				Authorization: `Bearer ${accessToken}`,
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify(body)
+		}
+	);
+	if (!res.ok) {
+		throw new Error(`Could not save account settings (${res.status}).`);
+	}
+	return (await res.json()) as Entity.Account;
+}
+
+/**
+ * A credential account also carries the fields Mastodon returns for the
+ * signed-in user but megalodon does not type: `indexable` and
+ * `hide_collections`. The settings page reads them to seed its toggles.
+ */
+export interface CredentialAccount extends Entity.Account {
+	indexable?: boolean;
+	hide_collections?: boolean;
+}
+
+/**
+ * Fetch the signed-in user's own account via `verify_credentials`, keeping
+ * the extra `indexable` / `hide_collections` fields. Uses raw fetch because
+ * megalodon's `verifyAccountCredentials` strips the untyped fields.
+ */
+export async function getCredentialAccount(): Promise<CredentialAccount> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri) throw new Error('No server configured. Sign in to continue.');
+	if (!accessToken) throw new Error('You are not signed in. Sign in to continue.');
+
+	const res = await fetch(
+		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/verify_credentials`,
+		{ headers: { Authorization: `Bearer ${accessToken}` } }
+	);
+	if (!res.ok) {
+		throw new Error(`Could not load your account (${res.status}).`);
+	}
+	return (await res.json()) as CredentialAccount;
+}
+
+/** Fetch the signed-in user's posting/reading preferences. */
+export async function getPreferences(): Promise<Entity.Preferences> {
+	const client = createClient();
+	const res = await client.getPreferences();
+	return res.data;
+}
+
+/**
+ * Update posting/reading preferences. Megalodon has no typed
+ * `updatePreferences`, so this hits the Mastodon endpoint directly with the
+ * same raw-fetch pattern as the other PATCH helpers.
+ */
+export async function updatePreferences(
+	patch: Partial<Entity.Preferences>
+): Promise<Entity.Preferences> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri) throw new Error('No server configured. Sign in to continue.');
+	if (!accessToken) throw new Error('You are not signed in. Sign in to continue.');
+
+	const res = await fetch(
+		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/preferences`,
+		{
+			method: 'PATCH',
+			headers: {
+				Authorization: `Bearer ${accessToken}`,
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify(patch)
+		}
+	);
+	if (!res.ok) {
+		throw new Error(`Could not save preferences (${res.status}).`);
+	}
+	return (await res.json()) as Entity.Preferences;
+}
+
+/**
+ * The server-side push subscription, or `null` when this device has none.
+ * Servers answer 404 when there is no subscription, that is not an error.
+ */
+export async function getPushSubscription(): Promise<Entity.PushSubscription | null> {
+	try {
+		const client = createClient();
+		const res = await client.getPushSubscription();
+		return res.data ?? null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Update the per-type alerts of the existing push subscription. Returns the
+ * updated subscription, or `null` when no subscription exists (nothing to
+ * update on this device).
+ */
+export async function updatePushAlerts(
+	alerts: Entity.Alerts
+): Promise<Entity.PushSubscription | null> {
+	const existing = await getPushSubscription();
+	if (!existing) return null;
+	const client = createClient();
+	const res = await client.updatePushSubscription({ alerts });
+	return res.data ?? null;
+}
+
+/** Remove this device's push subscription so the server stops pushing to it. */
+export async function deletePushSubscription(): Promise<void> {
+	const client = createClient();
+	await client.deletePushSubscription();
+}
+
+/** The hashtags the signed-in user has featured on their profile. */
+export async function getFeaturedTags(): Promise<Entity.FeaturedTag[]> {
+	const client = createClient();
+	const res = await client.getFeaturedTags();
+	return res.data;
+}
+
+/** Feature a hashtag on the profile. Returns the created tag. */
+export async function createFeaturedTag(name: string): Promise<Entity.FeaturedTag> {
+	const client = createClient();
+	const res = await client.createFeaturedTag(name);
+	return res.data;
+}
+
+/** Remove a featured hashtag by id. */
+export async function deleteFeaturedTag(id: string): Promise<void> {
+	const client = createClient();
+	await client.deleteFeaturedTag(id);
+}
+
 // --- Streaming ---
 
 /** The timeline kinds a realtime streaming socket can be opened for. */

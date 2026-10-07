@@ -37,6 +37,14 @@ export interface SettingsState {
 	identityProviders: string[];
 	/** Creator livestream channels (Twitch, Picarto, …) for "Announce livestream". */
 	streamLinks: string[];
+	/** Respect the OS "reduce motion" preference for app animations. */
+	reduceMotion: boolean;
+	/** Master switch for browser (desktop) notifications. */
+	desktopNotifications: boolean;
+	/** Per notification type: show it in the in-app list (default on). */
+	notificationInApp: Record<string, boolean>;
+	/** Per notification type: raise a desktop notification (default on). */
+	notificationDesktop: Record<string, boolean>;
 }
 
 const THEME_STORAGE_KEY = 'activityTheme';
@@ -53,6 +61,12 @@ const GROUP_PROVIDERS_STORAGE_KEY = 'activityGroupProviders';
 const VIDEO_PROVIDERS_STORAGE_KEY = 'activityVideoProviders';
 const IDENTITY_PROVIDERS_STORAGE_KEY = 'activityIdentityProviders';
 const STREAM_LINKS_STORAGE_KEY = 'activityStreamLinks';
+const REDUCE_MOTION_STORAGE_KEY = 'activityReduceMotion';
+const NOTIF_IN_APP_STORAGE_KEY = 'activityNotificationInApp';
+const NOTIF_DESKTOP_STORAGE_KEY = 'activityNotificationDesktop';
+const DESKTOP_NOTIFICATIONS_STORAGE_KEY = 'activityNotificationsEnabled';
+// Earlier builds stored the toggle under this name; copy it over once.
+migrateStorageKey(DESKTOP_NOTIFICATIONS_STORAGE_KEY, ['cuckooNotificationsEnabled']);
 
 const DEFAULT_THEME_NAME: ThemeName = ThemeNames.LIGHT;
 const DEFAULT_MULTI_LINE_MODE = true;
@@ -105,6 +119,23 @@ function readStringArray(key: string): string[] {
 	}
 }
 
+/** Read a persisted `Record<string, boolean>`; invalid entries are dropped. */
+function readBooleanRecord(key: string): Record<string, boolean> {
+	const raw = readString(key);
+	if (raw === null) return {};
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+		const out: Record<string, boolean> = {};
+		for (const [name, value] of Object.entries(parsed)) {
+			if (typeof value === 'boolean') out[name] = value;
+		}
+		return out;
+	} catch {
+		return {};
+	}
+}
+
 /** Add/remove an id in a list, keeping it deduplicated. */
 function toggleInList(list: string[], id: string, add: boolean): string[] {
 	return add
@@ -125,7 +156,11 @@ function createSettingsStore() {
 		groupProviders: readStringArray(GROUP_PROVIDERS_STORAGE_KEY),
 		videoProviders: readStringArray(VIDEO_PROVIDERS_STORAGE_KEY),
 		identityProviders: readStringArray(IDENTITY_PROVIDERS_STORAGE_KEY),
-		streamLinks: readStringArray(STREAM_LINKS_STORAGE_KEY)
+		streamLinks: readStringArray(STREAM_LINKS_STORAGE_KEY),
+		reduceMotion: readBoolean(REDUCE_MOTION_STORAGE_KEY, false),
+		desktopNotifications: readBoolean(DESKTOP_NOTIFICATIONS_STORAGE_KEY, false),
+		notificationInApp: readBooleanRecord(NOTIF_IN_APP_STORAGE_KEY),
+		notificationDesktop: readBooleanRecord(NOTIF_DESKTOP_STORAGE_KEY)
 	});
 
 	const { subscribe, update } = store;
@@ -250,8 +285,44 @@ function createSettingsStore() {
 			const next = toggleInList(get(store).mutedStatusIds, statusId, false);
 			persist(MUTED_STATUSES_STORAGE_KEY, JSON.stringify(next));
 			update((state) => ({ ...state, mutedStatusIds: next }));
+		},
+
+		setReduceMotion: (reduceMotion: boolean) => {
+			persist(REDUCE_MOTION_STORAGE_KEY, JSON.stringify(reduceMotion));
+			update((state) => ({ ...state, reduceMotion }));
+		},
+
+		setNotificationInApp: (type: string, enabled: boolean) => {
+			const next = { ...get(store).notificationInApp, [type]: enabled };
+			persist(NOTIF_IN_APP_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, notificationInApp: next }));
+		},
+
+		setNotificationDesktop: (type: string, enabled: boolean) => {
+			const next = { ...get(store).notificationDesktop, [type]: enabled };
+			persist(NOTIF_DESKTOP_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, notificationDesktop: next }));
+		},
+
+		setDesktopNotifications: (desktopNotifications: boolean) => {
+			persist(DESKTOP_NOTIFICATIONS_STORAGE_KEY, desktopNotifications ? '1' : '');
+			update((state) => ({ ...state, desktopNotifications }));
 		}
 	};
+}
+
+/**
+ * Whether an in-app notification of `type` should be shown. Types are on by
+ * default; only an explicit `false` hides them, so new server types keep
+ * appearing after a client update.
+ */
+export function isNotificationInAppEnabled(state: SettingsState, type: string): boolean {
+	return state.notificationInApp[type] !== false;
+}
+
+/** Whether a desktop notification of `type` should be raised. Default on. */
+export function isNotificationDesktopEnabled(state: SettingsState, type: string): boolean {
+	return state.notificationDesktop[type] !== false;
 }
 
 export const settings = createSettingsStore();

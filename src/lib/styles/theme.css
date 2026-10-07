@@ -59,6 +59,18 @@ body {
 	line-height: 1.5;
 }
 
+/* Accessibility: the "Reduce motion" setting toggles `.reduce-motion` on
+ * <html> (see +layout.svelte). Disable animations/transitions app-wide, the
+ * same effect the OS `prefers-reduced-motion` media query asks for. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+	animation-duration: 0.001ms !important;
+	animation-iteration-count: 1 !important;
+	transition-duration: 0.001ms !important;
+	scroll-behavior: auto !important;
+}
+
 a {
 	color: var(--secondary);
 	text-decoration: none;

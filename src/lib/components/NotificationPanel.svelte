@@ -1,8 +1,12 @@
 <script lang="ts">
-	import { migrateStorageKey } from '$lib/storage';
 	import { browser } from '$app/environment';
 	import type { Entity, WebSocketInterface } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
+	import {
+		settings,
+		isNotificationInAppEnabled,
+		isNotificationDesktopEnabled
+	} from '$lib/stores/settings';
 	import { getNotifications, openStream } from '$lib/api';
 	import { emitBrowserNotification, requestNotificationPermission } from '$lib/notifications';
 	import NotificationCard from '$lib/components/NotificationCard.svelte';
@@ -19,28 +23,32 @@
 	 *
 	 * - Clicking the bell opens a 2013-style panel anchored under it with
 	 *   the latest ~20 notifications (fetched fresh on open).
-	 * - The "Desktop notifications" toggle lazily requests permission and
+	 * - The "Desktop notifications" toggle (owned by the settings store, so
+	 *   the Settings page stays in sync) lazily requests permission and
 	 *   enables polling: while the app is open, signed in and the toggle is
 	 *   on, notifications are re-fetched every 60s and anything new fires a
 	 *   Web Notification (actor name, snippet, avatar). The first poll only
 	 *   seeds the seen-set so existing notifications are not re-broadcast.
+	 *   Per-type toggles from Settings filter both the list and the alerts.
 	 * - Escape or clicking outside closes the panel (same pattern as
 	 *   ThemePicker).
 	 */
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
-	const NOTIF_ENABLED_KEY = 'activityNotificationsEnabled';
-	migrateStorageKey(NOTIF_ENABLED_KEY, ['cuckooNotificationsEnabled']);
-
 	let open = $state(false);
 	let notifications: Entity.Notification[] = $state([]);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
-	let notifEnabled = $state(readEnabled());
 	let permissionDenied = $state(false);
 	let seenIds = $state(new Set<string>());
 	let firstPoll = $state(true);
+
+	/** Keep only the types enabled in Settings (default on). */
+	function inAppVisible(list: Entity.Notification[]): Entity.Notification[] {
+		const state = $settings;
+		return list.filter((n) => isNotificationInAppEnabled(state, n.type));
+	}
 
 	// Cross-close with WaffleMenu via shared store
 	$effect(() => {
@@ -57,28 +65,13 @@
 		}
 	});
 
-	function readEnabled(): boolean {
-		if (typeof localStorage === 'undefined') return false;
-		return localStorage.getItem(NOTIF_ENABLED_KEY) === '1';
-	}
-
-	// Persist the toggle; always keep it in sync with the stored value.
-	$effect(() => {
-		if (typeof localStorage === 'undefined') return;
-		if (notifEnabled) {
-			localStorage.setItem(NOTIF_ENABLED_KEY, '1');
-		} else {
-			localStorage.removeItem(NOTIF_ENABLED_KEY);
-		}
-	});
-
 	async function refresh(): Promise<void> {
 		if (!browser || !isAuthenticated) return;
 		loading = true;
 		error = null;
 		try {
 			const list = await getNotifications();
-			notifications = list.slice(0, 20);
+			notifications = inAppVisible(list).slice(0, 20);
 		} catch (err) {
 			error = err instanceof Error ? err.message : 'Failed to load your notifications.';
 		} finally {
@@ -92,12 +85,12 @@
 	});
 
 	/**
-	 * Poll for new notifications while signed in and the toggle is on.
-	 * New ids fire a browser notification; the initial poll only seeds the
+	 * Poll for new notifications while signed in and the desktop toggle is
+	 * on. New ids fire a browser notification; the initial poll only seeds the
 	 * seen-set so the app does not blast the user with everything on load.
 	 */
 	$effect(() => {
-		if (!browser || !isAuthenticated || !notifEnabled) return;
+		if (!browser || !isAuthenticated || !$settings.desktopNotifications) return;
 		if (typeof window === 'undefined') return;
 
 		let cancelled = false;
@@ -106,12 +99,14 @@
 			try {
 				const list = await getNotifications();
 				if (cancelled) return;
-				const fresh = list.slice(0, 20);
+				const fresh = inAppVisible(list).slice(0, 20);
 
 				if (!firstPoll) {
 					// Newest-first, so walk backwards to keep chronological order.
 					for (const n of fresh.slice().reverse()) {
-						if (!seenIds.has(n.id)) emitBrowserNotification(n);
+						if (!seenIds.has(n.id) && isNotificationDesktopEnabled($settings, n.type)) {
+							emitBrowserNotification(n);
+						}
 					}
 				}
 				firstPoll = false;
@@ -119,8 +114,7 @@
 				for (const n of fresh) seenIds.add(n.id);
 				// Cap the seen-set so it cannot grow without bound.
 				if (seenIds.size > 500) {
-					const kept = fresh.map((n) => n.id);
-					seenIds = new Set(kept);
+					seenIds = new Set(fresh.map((n) => n.id));
 				}
 			} catch {
 				// Polling is best-effort; transient errors are ignored.
@@ -137,14 +131,14 @@
 	});
 
 	async function toggleEnabled(): Promise<void> {
-		if (notifEnabled) {
-			notifEnabled = false;
+		if ($settings.desktopNotifications) {
+			settings.setDesktopNotifications(false);
 			return;
 		}
 		// Lazily request permission on first enable (requires the user gesture).
 		const granted = await requestNotificationPermission();
 		if (granted) {
-			notifEnabled = true;
+			settings.setDesktopNotifications(true);
 			permissionDenied = false;
 		} else {
 			permissionDenied = true;
@@ -154,23 +148,23 @@
 	/**
 	 * Realtime notifications via the user stream ('notification' events).
 	 * Live items are pushed into the panel list (deduped, capped at 20) and
-	 * fire a browser notification when the desktop toggle is on. The socket
-	 * is opened while signed in AND the panel is open or desktop
-	 * notifications are enabled, there is no point keeping it alive
-	 * otherwise, and stopped on unmount / when the conditions drop out.
-	 * Best-effort: the fetch-on-open and the 60s poll remain as fallbacks.
+	 * fire a browser notification when the desktop toggle is on.
 	 */
 	function onStreamNotification(n: Entity.Notification): void {
 		if (notifications.some((existing) => existing.id === n.id)) return;
-		notifications = [n, ...notifications].slice(0, 20);
+		if (isNotificationInAppEnabled($settings, n.type)) {
+			notifications = [n, ...notifications].slice(0, 20);
+		}
 		// Mark as seen so the polling fallback does not re-broadcast it.
 		seenIds.add(n.id);
-		if (notifEnabled) emitBrowserNotification(n);
+		if ($settings.desktopNotifications && isNotificationDesktopEnabled($settings, n.type)) {
+			emitBrowserNotification(n);
+		}
 	}
 
 	$effect(() => {
 		if (!browser || !isAuthenticated) return;
-		if (!open && !notifEnabled) return;
+		if (!open && !$settings.desktopNotifications) return;
 
 		let socket: WebSocketInterface | null = null;
 		let cancelled = false;
@@ -229,7 +223,20 @@
 			</div>
 
 			<footer class="panel-footer">
-				<a class="settings-link" href="/settings">Settings</a>
+				<div class="footer-row">
+					<label class="desktop-toggle">
+						<input
+							type="checkbox"
+							checked={$settings.desktopNotifications}
+							onchange={toggleEnabled}
+						/>
+						<span>{$t(I18nTags.notifications.desktop_notifications)}</span>
+					</label>
+					<a class="settings-link" href="/settings">Settings</a>
+				</div>
+				{#if permissionDenied}
+					<span class="blocked-hint">{$t(I18nTags.notifications.blocked_hint)}</span>
+				{/if}
 			</footer>
 		</Popover>
 	</PopupButton>
@@ -301,6 +308,30 @@
 	.panel-footer {
 		border-top: 1px solid #e5e5e5;
 		padding: 10px 12px;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+	.footer-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	.desktop-toggle {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 12px;
+		color: #202124;
+		cursor: pointer;
+	}
+	.desktop-toggle input {
+		accent-color: #1a73e8;
+	}
+	.blocked-hint {
+		font-size: 11px;
+		color: #db4437;
 	}
 
 	.settings-link {
