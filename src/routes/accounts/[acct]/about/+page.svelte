@@ -18,6 +18,8 @@
 	const profile = getProfileState();
 
 	const account = $derived(profile.account);
+	const followingHref = $derived(`/accounts/${encodeURIComponent(account?.acct ?? '')}/following`);
+	const followersHref = $derived(`/accounts/${encodeURIComponent(account?.acct ?? '')}/followers`);
 	const note = $derived(account ? sanitizeHtml(account.note) : '');
 	const fields = $derived(account?.fields ?? []);
 
@@ -49,13 +51,13 @@
 					title={$t(I18nTags.profile.following)}
 					accounts={profile.following}
 					count={account?.following_count ?? 0}
-					max={8}
+					href={followingHref}
 				/>
 				<ProfilePeopleGrid
 					title={$t(I18nTags.profile.followers)}
 					accounts={profile.followers}
 					count={account?.followers_count ?? 0}
-					max={8}
+					href={followersHref}
 				/>
 			</div>
 		</ProfileAboutCard>

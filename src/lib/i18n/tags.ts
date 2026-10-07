@@ -674,6 +674,11 @@ export const I18nTags = {
 		complete_step_links: 'profile_complete_step_links',
 		complete_step_links_sub: 'profile_complete_step_links_sub',
 
+		// Following/followers subpages (issue #70 facepile "View all" target).
+		people_explainer_title: 'profile_people_explainer_title',
+		people_explainer_body: 'profile_people_explainer_body',
+		people_empty: 'profile_people_empty',
+
 		// Photo picker (avatar / cover).
 		picker_select_avatar: 'photo_picker_select_avatar',
 		picker_select_cover: 'photo_picker_select_cover',

@@ -507,7 +507,7 @@ export interface FollowingPageResult {
 	 * account id as `max_id` here filters against the wrong column: a followed
 	 * account's id is a huge snowflake, far larger than any relationship id, so
 	 * "relationship id < that" matches every row and the server just returns
-	 * page 1 again, the walk looks "stuck" forever. `undefined` when the
+	 * page 1 again: the walk looks "stuck" forever. `undefined` when the
 	 * header is missing or unparsable; the walk then falls back to the last
 	 * account's id (wrong for this endpoint, but better than not advancing at
 	 * all when a caller's test double does not model a Link header).
@@ -538,7 +538,7 @@ export function linkHasNext(link: unknown): boolean {
 /**
  * Extract the `max_id` query param from the `rel="next"` entry of a
  * Mastodon-style `Link` header. This is the only correct next-page cursor for
- * `following`/`followers` (see `FollowingPageResult.nextMaxId`), `undefined`
+ * `following`/`followers` (see `FollowingPageResult.nextMaxId`); `undefined`
  * when there is no `rel="next"` entry, its URL has no `max_id`, or the URL
  * does not parse.
  */

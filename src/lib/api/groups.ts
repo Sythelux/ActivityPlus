@@ -119,7 +119,7 @@ export function selectWebFingerSelfLink(links: WebFingerLink[] | undefined): Web
 	);
 }
 
-/** A fetch that reached the server but got a non-2xx back, `status` lets `noteDiscoveryError` classify it. */
+/** A fetch that reached the server but got a non-2xx back; `status` lets `noteDiscoveryError` classify it. */
 class HttpStatusError extends Error {
 	status: number;
 	constructor(status: number) {
@@ -191,7 +191,7 @@ export async function resolveGroupViaWebFinger(
 	let self: WebFingerLink | null = null;
 	for (const base of candidates) {
 		const attempt = await fetchWebFinger(base, resource, signal);
-		// Only the HOME server's own health belongs on the discovery breaker, a
+		// Only the HOME server's own health belongs on the discovery breaker: a
 		// 404 there is the documented, expected "does not proxy remote WebFinger"
 		// case (see point 1 above) and `noteDiscoveryError` already discounts
 		// plain 4xx; a 5xx/network failure is a real signal the home server's
@@ -200,7 +200,7 @@ export async function resolveGroupViaWebFinger(
 		// not trip a breaker that would then block every other candidate too.
 		// No explicit server arg: `noteDiscoveryError` defaults to the active
 		// `mastodonServerUri`, the exact key `isDiscoveryPaused()` reads
-		// elsewhere, the bare host here is not that key.
+		// elsewhere; the bare host here is not that key.
 		if (base === homeBase && attempt.error) noteDiscoveryError(attempt.error);
 		self = selectWebFingerSelfLink(attempt.jrd?.links);
 		if (self?.href) break;
@@ -234,7 +234,7 @@ export async function resolveGroupViaWebFinger(
  * declares a non-Group `type`, the one conclusive "no" `resolveGroupViaWebFinger`
  * can give. Every other failure (home server WebFinger down, target domain
  * unreachable, actor fetch 401/503/network error) means "could not tell this
- * time", not "not a group", `probeGroupCandidates` relies on this distinction
+ * time", not "not a group": `probeGroupCandidates` relies on this distinction
  * so a flaky relay or an authorized-fetch-only server does not get a handle
  * permanently blacklisted from Re-check.
  */
@@ -362,7 +362,7 @@ export interface ProviderResult {
 	error: string | null;
 	/**
 	 * Whether a further `discoverGroups(providers, page + 1, …)` call could
-	 * still return more from this provider, a full page, by page size. A
+	 * still return more from this provider: a full page, by page size. A
 	 * short (or empty) page is the end of this provider's list.
 	 */
 	hasMore: boolean;
@@ -370,7 +370,7 @@ export interface ProviderResult {
 	 * Which listing API answered for this domain, once known (`null` for a
 	 * plain handle provider, or a domain nothing could be listed from). Pass
 	 * back via `knownKinds` on the next page so a domain already identified as
-	 * Lemmy is not re-probed as a Mastodon directory on every page, mixing
+	 * Lemmy is not re-probed as a Mastodon directory on every page; mixing
 	 * sources mid-pagination would also produce a nonsensical, possibly
 	 * duplicated list.
 	 */
@@ -467,12 +467,12 @@ async function fetchLemmyPage(domain: string, page: number, limit: number): Prom
 
 /**
  * One page of groups hosted on a server. `knownKind`, once a page has
- * answered, pins which listing API this domain actually is, without it,
+ * answered, pins which listing API this domain actually is; without it,
  * every page would re-run the "try Mastodon, fall back to Lemmy" probe below,
  * which is wasteful AND unsafe mid-pagination: an ambiguous domain could
  * answer from a different API on page 2 than it did on page 1, producing a
  * garbled, possibly-duplicated list. Only page 1, with no known kind yet, is
- * allowed to make that call, a NON-empty page 1 result is what settles it;
+ * allowed to make that call. A NON-empty page 1 result is what settles it:
  * an empty page 1 directory response is not proof the domain isn't
  * Mastodon-compatible (a server with zero local groups looks identical to a
  * server with no directory at all), so Lemmy is still tried as the fallback
@@ -770,7 +770,7 @@ export interface RecheckCandidates {
  * the store does not already hold. A group already in the store is already a
  * confirmed Group, so probing it would be a wasted request. `rejected` is the
  * durable record of handles a PAST run already probed and got a "no" from
- * (`$lib/stores/groups.ts`'s `getRejectedCandidates`), without it, the cap
+ * (`$lib/stores/groups.ts`'s `getRejectedCandidates`); without it, the cap
  * fills from the front of the follow list on every single run, so a follow
  * list with more than `cap` non-group accounts near the front means Re-check
  * can click forever and never reach anything past them.
@@ -802,13 +802,13 @@ export interface RecheckResult {
 	found: Entity.Account[];
 	/**
 	 * Handles whose actor document was actually fetched and is conclusively
-	 * NOT a Group, safe to remember and skip on every future Re-check
+	 * NOT a Group: safe to remember and skip on every future Re-check
 	 * (`rememberRejectedCandidates`).
 	 */
 	confirmedNotGroup: string[];
 	/**
 	 * Count of handles that failed for any other reason (WebFinger down,
-	 * unreachable, 401/503, aborted), "could not tell this time", not a
+	 * unreachable, 401/503, aborted): "could not tell this time", not a
 	 * conclusive no. These must NOT be remembered as rejected: a flaky home
 	 * server relay or a target server requiring authorized fetch would
 	 * otherwise permanently blacklist a handle that was never actually ruled

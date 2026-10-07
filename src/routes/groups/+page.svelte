@@ -133,7 +133,7 @@
 			}
 			const result = await probeGroupCandidates(candidates.accts, abort.signal);
 			for (const account of result.found) rememberGroup(account);
-			// Only a conclusive "not a Group" is safe to skip forever, a handle
+			// Only a conclusive "not a Group" is safe to skip forever: a handle
 			// that merely failed to resolve this run (flaky relay, 401 on an
 			// authorized-fetch server) must stay eligible for the next Re-check.
 			rememberRejectedCandidates(result.confirmedNotGroup);

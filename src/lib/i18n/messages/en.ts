@@ -524,6 +524,10 @@ const profileNew: Record<string, string> = {
 	profile_complete_step_story_sub: 'Write a short bio in your profile.',
 	profile_complete_step_links: 'Add your links',
 	profile_complete_step_links_sub: 'Link your other profiles and websites.',
+	profile_people_explainer_title: 'Why this list might be short',
+	profile_people_explainer_body:
+		'The fediverse only shares an account’s full following/followers list with its own home server, everyone else only gets the count. What you see below is limited to the accounts already known here, so it can be partial, or empty, even when the count above says otherwise.',
+	profile_people_empty: 'No accounts to show yet.',
 	photo_picker_select_avatar: 'Select profile photo',
 	photo_picker_select_cover: 'Select cover photo',
 	photo_picker_source_upload: 'Upload',

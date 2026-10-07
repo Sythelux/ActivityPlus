@@ -8,14 +8,14 @@ import { getFollowing, getFollowers } from '$lib/api';
  *
  * Several independent features each asked for the same plain `getFollowing(id)`
  * / `getFollowers(id)` page on their own mount (the list editor's "people you
- * follow", Explore's "people you might know" exclusion set), one request per
+ * follow", Explore's "people you might know" exclusion set): one request per
  * feature, every time it mounted, for data that barely changes minute to
  * minute. This is one TTL-cached, per-owner store instead, warmed during
  * browser idle time (`scheduleIdleConnectionsWarmup`, wired from the root
  * layout) so a feature that needs it on mount usually finds it already there.
  *
  * Deliberately NOT the Groups feature's bounded `{ all: true }` walk
- * (`$lib/stores/groups.ts`), that one tracks `complete` for a prune gate and
+ * (`$lib/stores/groups.ts`): that one tracks `complete` for a prune gate and
  * needs the WHOLE list, with its own TTL and a durable registry on top. This
  * is the plain first page (~80 accounts): good enough for "roughly who do I
  * follow / who follows me", not a source of truth for anything that prunes.
@@ -31,7 +31,7 @@ export interface ConnectionCache {
 	subscribe: ReturnType<typeof writable<Entity.Account[]>>['subscribe'];
 	/**
 	 * Cached-if-fresh for the current owner, otherwise fetches and caches page
-	 * 1. Rejects like a plain `getFollowing`/`getFollowers` call on failure, a
+	 * 1. Rejects like a plain `getFollowing`/`getFollowers` call on failure: a
 	 * fire-and-forget caller (the idle warmup) is the one that should swallow
 	 * it, not this shared cache on every caller's behalf.
 	 */
@@ -59,7 +59,7 @@ export function createConnectionCache(
 		}
 	}
 
-	// Self-reset on logout / server / account switch, never leak one
+	// Self-reset on logout / server / account switch: never leak one
 	// account's connections into another's view of this store.
 	let lastSeenOwner: string | null = null;
 	try {

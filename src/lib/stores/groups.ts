@@ -155,7 +155,7 @@ export function forgetGroup(accountId: string): void {
  * cross-origin request each) always fills from the front of the follow list,
  * and a follow list of any real size has far more than 20 non-group accounts
  * near the front. A click that makes no progress reads as "Re-check is
- * broken" even though the walk and the probe are both working correctly, the
+ * broken" even though the walk and the probe are both working correctly; the
  * fix is remembering what was already asked, so the next click reaches the
  * NEXT 20 instead of the same 20. NO TTL, same reasoning as the registry: a
  * regular account does not spontaneously become a Group actor.
@@ -199,7 +199,7 @@ export function rememberRejectedCandidates(accts: readonly string[]): void {
 	try {
 		localStorage.setItem(key, JSON.stringify([...merged]));
 	} catch {
-		// best-effort, a lost write just means those candidates get probed once more
+		// best-effort: a lost write just means those candidates get probed once more
 	}
 }
 

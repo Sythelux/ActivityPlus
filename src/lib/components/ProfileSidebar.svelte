@@ -21,6 +21,9 @@
 		profile.ensurePeople();
 	});
 
+	const followingHref = $derived(`/accounts/${encodeURIComponent(profile.account?.acct ?? '')}/following`);
+	const followersHref = $derived(`/accounts/${encodeURIComponent(profile.account?.acct ?? '')}/followers`);
+
 	// "Following together" = people the viewer follows who also follow this
 	// profile, straight from Mastodon's familiar_followers endpoint (one small
 	// request, correct overlap, not an intersection of two capped lists).
@@ -108,13 +111,14 @@
 
 <aside class="profile-sidebar">
 	<!-- Facepile lives in the cover banner (+layout.svelte); these grids are the
-	     fallback list view. Both should lead to /accounts/{acct}/following and
-	     /accounts/{acct}/followers once those routes exist. -->
+	     fallback list view. Both lead to /accounts/{acct}/following and
+	     /accounts/{acct}/followers (the facepile's own "View all" target). -->
 	<section class="side-card dialog-theme-bg-color">
 		<ProfilePeopleGrid
 			title={$t(I18nTags.profile.following)}
 			accounts={profile.following}
 			count={profile.account?.following_count ?? 0}
+			href={followingHref}
 		/>
 	</section>
 
@@ -123,6 +127,7 @@
 			title={$t(I18nTags.profile.followers)}
 			accounts={profile.followers}
 			count={profile.account?.followers_count ?? 0}
+			href={followersHref}
 		/>
 	</section>
 
@@ -132,7 +137,6 @@
 				title={$t(I18nTags.profile.following_together)}
 				accounts={familiar}
 				count={familiar.length}
-				max={8}
 			/>
 		</section>
 	{/if}

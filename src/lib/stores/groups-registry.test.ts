@@ -295,7 +295,7 @@ export async function testRecheckRejectedCandidatesPersist(): Promise<void> {
 			throw new Error('both rejected handles must read back');
 		}
 
-		// A second call accumulates, not replaces, each Re-check run adds to the
+		// A second call accumulates, not replaces: each Re-check run adds to the
 		// same durable set so the window keeps moving forward.
 		rememberRejectedCandidates(['carol@example.social']);
 		const grown = getRejectedCandidates();

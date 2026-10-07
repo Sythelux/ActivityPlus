@@ -211,7 +211,7 @@ export async function testCollectFollowingUsesRelationshipCursor(): Promise<void
 	// relationship's own row id (small, sequential, e.g. `max_id=13234`), NOT
 	// by the followed account's id (a large snowflake). A walk that falls back
 	// to the last account's id sends a `max_id` far larger than any real
-	// relationship id, which matches every row, the server returns page 1
+	// relationship id, which matches every row: the server returns page 1
 	// again, forever, and the walk never advances past its first page in
 	// practice even though `last.id !== maxId` lets the stall guard miss it.
 	const cursors: Array<string | undefined> = [];
@@ -241,7 +241,7 @@ export async function testCollectFollowingUsesRelationshipCursor(): Promise<void
 
 	// Without a `nextMaxId` at all (a test double, or a server that drops the
 	// cursor from the Link header), the walk still falls back to the last
-	// account's id, worse than the real cursor, but better than never
+	// account's id, worse than the real cursor but better than never
 	// advancing when nothing else is available.
 	const fallbackCursors: Array<string | undefined> = [];
 	await collectFollowing(async (maxId) => {

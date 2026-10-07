@@ -301,9 +301,6 @@
 						<span class="cover-handle">@{account.acct}</span>
 						{#if account.bot}<span class="badge">bot</span>{/if}
 					</div>
-					<!-- FACEpile here, that leads to accounts following and followers
-					     (overlapping gradient discs; click opens /accounts/{acct}/following
-					     and /accounts/{acct}/followers, routes not built yet). -->
 					<span class="cover-stats">{statsLabel}</span>
 				</div>
 

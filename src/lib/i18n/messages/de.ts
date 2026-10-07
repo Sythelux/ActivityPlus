@@ -455,6 +455,10 @@ const profileNewDe: Record<string, string> = {
 	profile_complete_step_story_sub: 'Schreibe eine kurze Biografie in dein Profil.',
 	profile_complete_step_links: 'Füge deine Links hinzu',
 	profile_complete_step_links_sub: 'Verlinke deine anderen Profile und Websites.',
+	profile_people_explainer_title: 'Warum diese Liste kurz sein kann',
+	profile_people_explainer_body:
+		'Das Fediverse teilt die vollständige Folge-/Follower-Liste eines Kontos nur mit dessen eigenem Heimserver - alle anderen bekommen nur die Zahl. Was du unten siehst, beschränkt sich auf die Konten, die hier bereits bekannt sind, und kann deshalb unvollständig oder leer sein, selbst wenn die Zahl oben etwas anderes sagt.',
+	profile_people_empty: 'Noch keine Konten zum Anzeigen.',
 	photo_picker_select_avatar: 'Profilfoto auswählen',
 	photo_picker_select_cover: 'Titelbild auswählen',
 	photo_picker_source_upload: 'Hochladen',

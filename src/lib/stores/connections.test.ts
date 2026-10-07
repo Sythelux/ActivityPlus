@@ -3,8 +3,8 @@
 //
 // Covers the shared "my following/followers" cache: TTL reuse, the durable
 // cache surviving a reload (localStorage, no network), per-owner isolation,
-// in-flight de-dup, and, the thing this module changed on top of a plain
-// `getFollowing` call, that a real failure still REJECTS instead of being
+// in-flight de-dup, and the thing this module changed on top of a plain
+// `getFollowing` call: that a real failure still REJECTS instead of being
 // swallowed, so a caller like the list editor can still show its own error.
 // `get(store)` reads are via `svelte/store`'s `get`, matching the module itself.
 import { get } from 'svelte/store';
@@ -77,7 +77,7 @@ export async function testConnectionCacheTtlAndPersistence(): Promise<void> {
 		const stored = JSON.parse(raw) as { at: number; accounts: Entity.Account[] };
 		if (stored.accounts.length !== 2) throw new Error('the persisted page must match the fetch');
 
-		// A second load within the TTL is served from cache, no second request.
+		// A second load within the TTL is served from cache: no second request.
 		await cache.load();
 		const callsAfterCachedLoad = calls.count;
 		if (callsAfterCachedLoad !== 1) {
@@ -110,7 +110,7 @@ export async function testConnectionCacheHydratesFromStorage(): Promise<void> {
 		});
 
 		// A fresh module instance must paint from the durable cache before
-		// deciding whether a fetch is even needed, a reload inside the TTL
+		// deciding whether a fetch is even needed: a reload inside the TTL
 		// window must not pay for a request it already has the answer to.
 		await cache.load();
 		if (calls !== 0) throw new Error(`a fresh, unexpired cache entry must not be re-fetched, made ${calls} calls`);
@@ -135,7 +135,7 @@ export async function testConnectionCacheOwnerIsolation(): Promise<void> {
 		}
 
 		// Switching back and loading again reads that owner's own durable
-		// entry, not a shared one, the owner switch clears the live store, but
+		// entry, not a shared one; the owner switch clears the live store, but
 		// the underlying localStorage write from its earlier `load()` is still
 		// there to hydrate from.
 		signIn(ACCOUNT_ID);
@@ -177,7 +177,7 @@ export async function testConnectionCacheRejectsOnFailure(): Promise<void> {
 	const restore = installStorage();
 	try {
 		signIn(ACCOUNT_ID);
-		// Unlike `loadGroups`, this cache must NOT swallow a failure, a caller
+		// Unlike `loadGroups`, this cache must NOT swallow a failure: a caller
 		// such as the list editor still needs to show its own error, same as a
 		// plain `getFollowing` call would have let it.
 		const cache = createConnectionCache(PREFIX, async () => {
