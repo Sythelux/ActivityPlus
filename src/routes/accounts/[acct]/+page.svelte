@@ -13,6 +13,7 @@
 		unfollowAccount
 	} from '$lib/api';
 	import { sanitizeHtml } from '$lib/sanitize';
+	import { forgetGroup } from '$lib/stores/groups';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import ListPicker from '$lib/components/ListPicker.svelte';
 	import { t, translateCurrent } from '$lib/i18n';
@@ -93,9 +94,13 @@
 		followBusy = true;
 		followError = null;
 		try {
-			relationship = relationship?.following
+			const next = relationship?.following
 				? await unfollowAccount(account.id)
 				: await followAccount(account.id);
+			relationship = next;
+			// Leaving a Group actor must also drop it from My groups (and its
+			// persisted registry), otherwise the tab comes back on reload.
+			if (!next.following) forgetGroup(account.id);
 		} catch (err: unknown) {
 			followError = err instanceof Error ? err.message : translateCurrent(I18nTags.profile.could_not_update_follow);
 		} finally {

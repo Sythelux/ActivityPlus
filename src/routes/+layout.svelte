@@ -13,6 +13,7 @@
 	import Menubar from '$lib/components/Menubar.svelte';
 	import { getDetectedSNS } from '$lib/api';
 	import { discoveryTabSupport } from '$lib/api/discovery';
+	import { groupServersOf, homeServerHost, planGroupServerTabs } from '$lib/api/groups';
 
 	let { children } = $props();
 
@@ -58,8 +59,21 @@
 	/** How many list tabs fit before they collapse into the "More" tab. */
 	const LIST_TAB_CAP = 3;
 
-	/** How many group tabs fit before they collapse into the "More" tab. */
+	/**
+	 * How many per-server group tabs fit before they collapse into "More".
+	 * Domain, not group: one Pleroma instance hosts many groups (issue #61).
+	 */
 	const GROUP_TAB_CAP = 3;
+
+	/**
+	 * Where the groups "More" overflow goes. MUST be unique across every tab in
+	 * `groupsTabs`, `Menubar.svelte` keys its `{#each}` on `tab.href`, so a
+	 * duplicate takes the whole shell down.
+	 */
+	const GROUPS_MORE_HREF = '/groups/servers';
+
+	/** A `/groups/server/<domain>` page, used to hand the active tab to `More`. */
+	const GROUPS_SERVER_PATH = /^\/groups\/server\/[^/]+\/?$/;
 
 	const listTabs = $derived<TabItem[]>(
 		isAuthenticated
@@ -109,31 +123,51 @@
 		{ label: 'Links', href: '/explore/links', title: 'Trending links', disabled: !exploreSupport.links },
 	]);
 
-	// On `/groups` the menubar filters into the groups the user is subscribed
-	// to (following a Group actor = membership), capped, then "More" → the
-	// Discover Groups page (`/groups`).
-	const groupTabs = $derived<TabItem[]>(
-		isAuthenticated
-			? $groups.slice(0, GROUP_TAB_CAP).map((group) => {
-					const name = group.display_name || group.username;
-					return {
-						label: name,
-						href: `/groups/${encodeURIComponent(group.id)}`,
-						title: $t(I18nTags.groups.menubar_group_title, { name })
-					};
-				})
+	// On `/groups*` the menubar is: My groups · Suggested · one tab per server
+	// the user has groups on (following a Group actor = membership), capped, then
+	// "More" → the full server index. `More` MUST NOT point at `/groups`: "My
+	// groups" already owns that href, and `Menubar.svelte` keys its `{#each}` on
+	// `tab.href`, so a duplicate is a hard `each_key_duplicate` crash.
+	// `/groups/servers` is the only href in the tree that stays unique as the
+	// tab set grows.
+	//
+	// The home server's host files *local* accounts under a domain, a local
+	// `acct` carries no `@domain` of its own.
+	const groupHomeHost = $derived(homeServerHost($auth.mastodonServerUri));
+
+	const groupServerBuckets = $derived(
+		isAuthenticated ? groupServersOf($groups, groupHomeHost) : []
+	);
+	const groupServerPlan = $derived(planGroupServerTabs(groupServerBuckets, GROUP_TAB_CAP));
+
+	const groupsServerTabs = $derived<TabItem[]>(
+		groupServerPlan.shown.map((domain) => ({
+			label: domain,
+			href: `/groups/server/${encodeURIComponent(domain)}`,
+			title: $t(I18nTags.groups.menubar_server_title, { domain })
+		}))
+	);
+
+	const groupsMoreTab = $derived<TabItem[]>(
+		groupServerPlan.overflowed
+			? [{ label: $t(I18nTags.groups.menubar_more), href: GROUPS_MORE_HREF }]
 			: []
 	);
 
-	const groupsMoreTab = $derived<TabItem[]>([
+	const groupsTabs = $derived<TabItem[]>([
 		{
-			label: $t(I18nTags.groups.menubar_more),
+			label: $t(I18nTags.groups.menubar_mine),
 			href: '/groups',
-			title: $t(I18nTags.groups.menubar_more_title)
-		}
+			title: $t(I18nTags.groups.menubar_mine_title)
+		},
+		{
+			label: $t(I18nTags.groups.menubar_suggested),
+			href: '/groups/suggested',
+			title: $t(I18nTags.groups.menubar_suggested_title)
+		},
+		...groupsServerTabs,
+		...groupsMoreTab
 	]);
-
-	const groupsTabs = $derived<TabItem[]>([...groupTabs, ...groupsMoreTab]);
 
 	const isHome = $derived(path === '/' || path.startsWith('/lists') || path.startsWith('/local') || path.startsWith('/public'));
 	const isExplore = $derived(path.startsWith('/explore'));
@@ -156,7 +190,16 @@
 		return best;
 	}
 
-	const menubarActive = $derived(activeHrefFor(menubarTabs, path));
+	const menubarActive = $derived.by(() => {
+		const match = activeHrefFor(menubarTabs, path);
+		// A server page whose domain fell past the cap has no tab of its own
+		// `/groups` still prefix-matches it, so without this the bar would sit
+		// on "My groups" while you are on a group server. Hand it to `More`.
+		if (match === '/groups' && GROUPS_SERVER_PATH.test(path) && groupsMoreTab.length > 0) {
+			return GROUPS_MORE_HREF;
+		}
+		return match;
+	});
 </script>
 
 <svelte:head>

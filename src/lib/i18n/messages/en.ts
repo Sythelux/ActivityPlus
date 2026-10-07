@@ -445,7 +445,37 @@ const communitiesNew: Record<string, string> = {
 	groups_no_matches: 'No groups match “{term}”.',
 	groups_menubar_more: 'More',
 	groups_menubar_more_title: 'Discover groups',
-	groups_menubar_group_title: 'Group: {name}'
+	groups_menubar_group_title: 'Group: {name}',
+	groups_search_community: 'Search community',
+	groups_search_community_aria: 'Filter posts in this group',
+	groups_see_all: 'See all',
+	groups_show_less: 'Show less',
+	groups_join_to_post: 'Join this community to post or comment',
+	groups_mine_title: 'My groups',
+	groups_mine_head: 'Groups · My groups',
+	groups_mine_hint:
+		'Every group you have joined. Joining a group follows its group actor, so it shows up here wherever the group is hosted.',
+	groups_mine_loading: 'Loading your groups…',
+	groups_mine_filter_placeholder: 'Filter by name or handle',
+	groups_mine_filter_aria: 'Filter your groups by name or handle',
+	groups_mine_empty: 'You have not joined any groups yet.',
+	groups_mine_empty_hint:
+		'A group is an account you follow, so it appears here whether it lives on this server or another one. Join one and it will be here, and it will still be here the next time you sign in.',
+	groups_mine_browse_suggested: 'Browse suggested groups',
+	groups_suggested_head: 'Groups · Suggested',
+	groups_servers_title: 'Servers',
+	groups_servers_head: 'Groups · Servers',
+	groups_server_title: 'Groups on {domain}',
+	groups_server_empty: 'You have not joined any group on {domain}.',
+	groups_menubar_mine: 'My groups',
+	groups_menubar_mine_title: 'The groups you have joined',
+	groups_menubar_suggested: 'Suggested',
+	groups_menubar_suggested_title: 'Find and join new groups',
+	groups_menubar_server_title: 'Your groups on {domain}',
+	groups_recheck: 'Re-check',
+	groups_recheck_title: 'Ask the group server whether this is still a group',
+	groups_recheck_running: 'Re-checking…',
+	groups_recheck_none: 'Nothing to re-check.'
 };
 
 const adminNew: Record<string, string> = {

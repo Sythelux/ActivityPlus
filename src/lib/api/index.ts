@@ -456,13 +456,169 @@ export async function getAccountLists(accountId: string): Promise<Entity.List[]>
 	}
 }
 
-/** Accounts the given account follows (first page, up to 80). */
-export async function getFollowing(accountId: string): Promise<Entity.Account[]> {
+/** Page size of a follow-list walk, the same bound the single page used. */
+const FOLLOWING_PAGE_SIZE = 80;
+/** Hard cap on pages walked by `getFollowing(id, { all: true })`: 3 x 80 = 240 accounts. */
+const FOLLOWING_MAX_PAGES = 3;
+/**
+ * Pause between walk pages. A 3-page walk is 3 back-to-back requests against
+ * the user's own home server, which is exactly the burst this walk exists to
+ * avoid; the whole walk costs ~0.5s of waiting, once.
+ */
+const FOLLOWING_PAGE_DELAY_MS = 250;
+
+export interface FollowingPage {
+	accounts: Entity.Account[];
+	/**
+	 * False when the walk stopped early, the page cap was hit, the cursor
+	 * stopped moving, or a page request failed. A consumer that derives a set
+	 * from this must not treat an incomplete walk as authoritative.
+	 */
+	complete: boolean;
+}
+
+/** One follow-list page: the accounts, and what the `Link` header said. */
+export interface FollowingPageResult {
+	accounts: Entity.Account[];
+	/**
+	 * Whether the server advertised a further page, `Link: <…>; rel="next"`.
+	 * `undefined` when the response carried no `Link` header at all, in which
+	 * case the walk falls back to page length, and trusts a short page only
+	 * after a full page has proved the server can fill one.
+	 */
+	hasNext?: boolean;
+}
+
+/** One follow-list page request: the oldest id already held, or undefined. */
+export type FollowingFetcher = (maxId: string | undefined) => Promise<FollowingPageResult>;
+
+/**
+ * Does a Mastodon-style `Link` header advertise another page?
+ *
+ * `rel="next"` is the only authoritative "there is more" signal: a *short* page
+ * only proves exhaustion if the server honoured `limit: 80`, and an instance
+ * with a lower `limits.max_limit` (or a proxy, or an adapter with its own cap)
+ * answers with 40 of 120 and would silently end the walk after one request.
+ * megalodon hands the raw header through on the response
+ * (`Response<T>.headers`, see `node_modules/megalodon/lib/esm/response.d.ts`,
+ * read by `urlToAccounts` in `mastodon.js`), so this is a string test, not a
+ * re-walk of the URL.
+ */
+export function linkHasNext(link: unknown): boolean {
+	if (typeof link !== 'string' || !link) return false;
+	return /;\s*rel\s*=\s*"?next"?/i.test(link);
+}
+
+/**
+ * Walk the follow list backwards with `max_id`, at most `FOLLOWING_MAX_PAGES`
+ * pages, deduping by id and pausing `FOLLOWING_PAGE_DELAY_MS` between pages.
+ *
+ * megalodon's own `get_all` is deliberately NOT used: the Pleroma adapter's
+ * `getAccountFollowing` ignores it (it has no `urlToAccounts` helper, see
+ * `node_modules/megalodon/lib/esm/pleroma.js`), so `get_all` is a silent
+ * single-page no-op on exactly the servers most likely to host groups, while
+ * the TS interface still declares the flag, so nothing fails to compile. It is
+ * also unbounded. An explicit `max_id` walk behaves identically on every
+ * adapter and stays inside the cold-request budget.
+ *
+ * `complete` is decided by `Link: rel="next"`, NOT by a short page. A short
+ * page is only the end of the list when the server honoured the requested
+ * `limit`; anything clamping below it turns the short page into a silent
+ * truncation *and* arms the caller's prune gate against a partial view.
+ *
+ * A response with no `Link` header at all (an adapter that drops it) leaves
+ * page length as the only signal, and on the FIRST page that signal is
+ * ambiguous: "fewer than 80" reads the same for an account that follows 3
+ * people and for an instance that clamps to 40 of 120. The two errors are not
+ * symmetric, which is what decides the fallback. A false `complete: true` arms
+ * the prune gate against a partial view and deletes a group the user still
+ * follows, silent, and not self-healing. A false `complete: false` costs at
+ * most one request the walk would not otherwise have made, and the cost is a
+ * registry entry left behind by an out-of-app leave, which every in-app leave
+ * already clears through `forgetGroup`. So the short page is trusted only once
+ * a FULL page earlier in the same walk has proved this server can fill one;
+ * before that, the walk stops and reports `complete: false`.
+ *
+ * A failing page ends the walk and reports `complete: false` rather than
+ * throwing: the pages already read are still worth keeping.
+ */
+export async function collectFollowing(fetchPage: FollowingFetcher): Promise<FollowingPage> {
+	const accounts: Entity.Account[] = [];
+	const seen = new Set<string>();
+	let maxId: string | undefined;
+	let sawFullPage = false;
+	for (let page = 0; page < FOLLOWING_MAX_PAGES; page += 1) {
+		let result: FollowingPageResult;
+		try {
+			result = await fetchPage(maxId);
+		} catch {
+			return { accounts, complete: false };
+		}
+		const batch = Array.isArray(result?.accounts) ? result.accounts : [];
+		for (const account of batch) {
+			if (!account?.id || seen.has(account.id)) continue;
+			seen.add(account.id);
+			accounts.push(account);
+		}
+		if (batch.length >= FOLLOWING_PAGE_SIZE) sawFullPage = true;
+		if (result?.hasNext === false) return { accounts, complete: true };
+		if (result?.hasNext === undefined && batch.length < FOLLOWING_PAGE_SIZE) {
+			// An empty page is unambiguous, the walk starts at the newest
+			// follow, so nothing at all means there is nothing to walk back to.
+			// Everything else needs the full-page proof above.
+			if (batch.length === 0) return { accounts, complete: true };
+			return { accounts, complete: sawFullPage };
+		}
+		const last = batch[batch.length - 1];
+		if (!last?.id || last.id === maxId) return { accounts, complete: false };
+		maxId = last.id;
+		if (page < FOLLOWING_MAX_PAGES - 1) {
+			await new Promise((resolve) => setTimeout(resolve, FOLLOWING_PAGE_DELAY_MS));
+		}
+	}
+	return { accounts, complete: false };
+}
+
+export interface GetFollowingOptions {
+	/**
+	 * Walk the whole follow list (bounded to 3 x 80 accounts) instead of one
+	 * page. Off by default: the rank context and the list editor must stay a
+	 * single request. With `all: true` the result is a `FollowingPage` so the
+	 * caller knows whether the walk saw everything.
+	 */
+	all?: boolean;
+}
+
+export async function getFollowing(accountId: string): Promise<Entity.Account[]>;
+export async function getFollowing(accountId: string, options: { all: true }): Promise<FollowingPage>;
+export async function getFollowing(
+	accountId: string,
+	options: GetFollowingOptions
+): Promise<Entity.Account[] | FollowingPage>;
+export async function getFollowing(
+	accountId: string,
+	options: GetFollowingOptions = {}
+): Promise<Entity.Account[] | FollowingPage> {
 	guardAppCall();
 	try {
 		const client = createClient();
-		const res = await client.getAccountFollowing(accountId, { limit: 80 });
-		return res.data;
+		if (!options.all) {
+			const res = await client.getAccountFollowing(accountId, { limit: FOLLOWING_PAGE_SIZE });
+			return res.data;
+		}
+		return await collectFollowing(async (maxId) => {
+			const res = await client.getAccountFollowing(accountId, {
+				limit: FOLLOWING_PAGE_SIZE,
+				max_id: maxId
+			});
+			// No `Link` header at all → `hasNext` stays undefined and the walk
+			// falls back to page length, without a full-page proof.
+			const link = (res.headers as { link?: unknown } | undefined)?.link;
+			return {
+				accounts: Array.isArray(res.data) ? res.data : [],
+				hasNext: typeof link === 'string' ? linkHasNext(link) : undefined
+			};
+		});
 	} catch (e) {
 		noteAppError(e);
 		throw e;

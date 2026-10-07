@@ -15,7 +15,8 @@
 		postToGroup
 	} from '$lib/api/groups';
 	import { sanitizeHtml } from '$lib/sanitize';
-	import { rememberGroup, forgetGroup } from '$lib/stores/groups';
+	import { groupCoverGradient } from '$lib/colors';
+	import { groups, rememberGroup, forgetGroup } from '$lib/stores/groups';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -40,13 +41,96 @@
 	let posting = $state(false);
 	let postError = $state<string | null>(null);
 
+	// left-rail affordances: community filter + in-place members expand
+	// (`See all` has no members-list route to go to, see the Build comment).
+	let communityQuery = $state('');
+	let membersExpanded = $state(false);
+
 	const isJoined = $derived(Boolean(membership?.following));
 	const displayName = $derived(account ? sanitizeHtml(account.display_name || account.username) : '');
-	const memberLabel = $derived(
-		account && account.followers_count === 1
-			? $t(I18nTags.groups.member_one, { count: account.followers_count })
-			: $t(I18nTags.groups.member_many, { count: account?.followers_count ?? 0 })
+	const seedName = $derived(account ? account.display_name || account.username || account.acct : '');
+
+	/**
+	 * Where "back" goes. `/groups` is no longer Discover, so this cannot be a
+	 * constant any more: a group you have joined is listed in My groups, and one
+	 * you are only reading was found through Suggested. Sending an unjoined
+	 * group back to the user's (possibly empty) own list would be a dead end.
+	 *
+	 * The id is captured into a `const` first: `account` is a `let … | null`
+	 * binding, so narrowing it with `account &&` does not survive into the
+	 * arrow closure and svelte-check reports `account` as possibly `null`.
+	 */
+	const accountId = $derived(account?.id ?? '');
+	const isKnownGroup = $derived(
+		Boolean(accountId) && $groups.some((group) => group.id === accountId)
 	);
+	const backHref = $derived(isKnownGroup ? '/groups' : '/groups/suggested');
+
+	/** First genuinely-known (> 0) count; `0`/undefined mean "unknown". */
+	function firstPositive(...values: Array<number | undefined>): number | null {
+		for (const value of values) {
+			if (typeof value === 'number' && value > 0) return value;
+		}
+		return null;
+	}
+
+	const memberCount = $derived(firstPositive(account?.followers_count));
+	const memberLabel = $derived(
+		memberCount !== null
+			? $t(
+					memberCount === 1 ? I18nTags.groups.member_one : I18nTags.groups.member_many,
+					{ count: memberCount }
+				)
+			: null
+	);
+
+	const coverUrl = $derived(account?.header || account?.header_static || '');
+	const coverStyle = $derived(
+		coverUrl
+			? `background-image:url(${JSON.stringify(coverUrl)});`
+			: `background-image:${groupCoverGradient(seedName || groupId)};`
+	);
+
+	const noteHtml = $derived(account ? sanitizeHtml(account.note || '') : '');
+	const hasNote = $derived(account ? account.note.replace(/<[^>]*>/g, '').trim().length > 0 : false);
+
+	/** Strip tags for the client-side text filter, never rendered as HTML. */
+	function plainText(html: string): string {
+		return html
+			.replace(/<br\s*\/?>/gi, ' ')
+			.replace(/<\/p>/gi, ' ')
+			.replace(/<[^>]*>/g, '')
+			.replace(/&amp;/g, '&')
+			.replace(/&lt;/g, '<')
+			.replace(/&gt;/g, '>')
+			.replace(/&quot;/g, '"')
+			.replace(/&#39;/g, "'")
+			.toLowerCase();
+	}
+
+	const communityFilter = $derived(communityQuery.trim().toLowerCase());
+
+	// Honest client-side filter over the already-loaded outbox (same
+	// derived-filter pattern as `/groups`): name, handle, text, spoiler,
+	// hashtags. No server query, the Fediverse has no group search endpoint.
+	const visibleStatuses = $derived(
+		communityFilter
+			? statuses.filter((status) => {
+					const haystack = [
+						status.account.display_name,
+						status.account.acct,
+						status.account.username,
+						plainText(status.content),
+						plainText(status.spoiler_text || ''),
+						...status.tags.map((tag) => tag.name.toLowerCase())
+					].join(' ');
+					return haystack.toLowerCase().includes(communityFilter);
+				})
+			: statuses
+	);
+
+	const membersHeadingCount = $derived(firstPositive(account?.followers_count, members.length));
+	const visibleMembers = $derived(membersExpanded ? members : members.slice(0, 12));
 
 	$effect(() => {
 		if (!browser || !isAuthenticated || !groupId) return;
@@ -58,6 +142,8 @@
 		statuses = [];
 		members = [];
 		membership = null;
+		communityQuery = '';
+		membersExpanded = false;
 
 		(async () => {
 			try {
@@ -87,7 +173,6 @@
 				if (!cancelled) loading = false;
 			}
 		})();
-
 		return () => {
 			cancelled = true;
 		};
@@ -154,174 +239,401 @@
 	{:else if error && !account}
 		<p class="status-hint error">{error}</p>
 	{:else if account}
-		<header class="group-header dialog-theme-bg-color">
-			<a
-				class="back-link secondary-read-text-color"
-				href="/groups"
-				title={$t(I18nTags.groups.back_to_groups)}
-			>
-				<span class="material-icons">arrow_back</span>
-			</a>
-			<img class="group-avatar" src={account.avatar} alt={account.username} />
-			<div class="group-heading">
-				<h1 class="group-title">{@html displayName}</h1>
-				<span class="group-acct secondary-read-text-color">@{account.acct}</span>
-				<span class="group-count secondary-read-text-color">{memberLabel}</span>
-			</div>
-			<span class="group-actions">
-				<button
-					class="join-btn primary-theme-bg-color"
-					type="button"
-					disabled={toggling}
-					onclick={() => void toggleJoin()}
-				>
-					{toggling
-						? $t(I18nTags.groups.searching)
-						: isJoined
-							? $t(I18nTags.groups.leave_btn)
-							: $t(I18nTags.groups.join_btn)}
-				</button>
-			</span>
-		</header>
-
-		{#if error}
-			<p class="status-hint error">{error}</p>
-		{/if}
-		{#if actionError}
-			<p class="status-hint error action-error">{actionError}</p>
-		{/if}
-
-		<section class="compose-section dialog-theme-bg-color">
-			<h2 class="section-title">{$t(I18nTags.groups.post_by_mentioning, { acct: account.acct })}</h2>
-			<form
-				class="compose-row"
-				onsubmit={(e) => {
-					e.preventDefault();
-					void submitPost();
-				}}
-			>
-				<textarea
-					class="compose-input"
-					placeholder={$t(I18nTags.groups.post_placeholder)}
-					aria-label={$t(I18nTags.groups.post_placeholder)}
-					bind:value={draft}
-				></textarea>
-				<button class="post-btn primary-theme-bg-color" type="submit" disabled={posting || !draft.trim()}>
-					{posting ? $t(I18nTags.groups.searching) : $t(I18nTags.statusCard.submit_post)}
-				</button>
-			</form>
-			{#if postError}
-				<p class="status-hint error post-error">{postError}</p>
-			{/if}
-		</section>
-
-		{#if members.length > 0}
-			<section class="members-section dialog-theme-bg-color">
-				<h2 class="section-title">{$t(I18nTags.groups.members_section)}</h2>
-				<div class="members-grid">
-					{#each members as member (member.id)}
-						<button class="member-item" type="button" onclick={() => openMember(member)}>
-							<img class="member-avatar" src={member.avatar} alt="" />
-							<span class="member-name primary-read-text-color">
-								{sanitizeHtml(member.display_name || member.username)}
-							</span>
-							<span class="member-acct secondary-read-text-color">@{member.acct}</span>
+		<div class="group-layout">
+			<aside class="group-rail">
+				<section class="rail-card dialog-theme-bg-color">
+					<div class="rail-topbar">
+						<a
+							class="back-link secondary-read-text-color"
+							href={backHref}
+							title={$t(I18nTags.groups.back_to_groups)}
+						>
+							<span class="material-icons">arrow_back</span>
+						</a>
+					</div>
+					<div class="rail-cover" style={coverStyle}>
+						<span class="cover-overlay">
+							<span class="material-icons cover-globe" aria-hidden="true">public</span>
+							{$t(I18nTags.groups.public_label)}
+							{#if memberLabel}
+								<span class="cover-dot" aria-hidden="true">·</span>
+								{memberLabel}
+							{/if}
+						</span>
+					</div>
+					<div class="rail-identity">
+						<img class="rail-avatar" src={account.avatar} alt="" />
+						<h1 class="rail-title">{@html displayName}</h1>
+						<span class="rail-acct secondary-read-text-color">@{account.acct}</span>
+						{#if hasNote}
+							<p class="rail-note secondary-read-text-color">{@html noteHtml}</p>
+						{/if}
+						<button
+							class="primary-action primary-theme-bg-color"
+							type="button"
+							disabled={toggling}
+							onclick={() => void toggleJoin()}
+						>
+							{toggling
+								? $t(I18nTags.groups.searching)
+								: isJoined
+									? $t(I18nTags.groups.leave_btn)
+									: $t(I18nTags.groups.join_btn)}
 						</button>
-					{/each}
-				</div>
-			</section>
-		{/if}
+					</div>
+				</section>
 
-		<section class="timeline-section">
-			<h2 class="section-title">{$t(I18nTags.groups.posts_section)}</h2>
-			{#if statuses.length === 0}
-				<p class="status-hint">{$t(I18nTags.groups.empty_timeline)}</p>
-			{:else}
-				<div class="timeline">
-					{#each statuses as status (status.id)}
-						<StatusCard {status} />
-					{/each}
-				</div>
-			{/if}
-		</section>
+				<section class="rail-card dialog-theme-bg-color">
+					<div class="filter-row">
+						<span class="material-icons secondary-read-text-color" aria-hidden="true">search</span>
+						<input
+							class="filter-input"
+							type="text"
+							placeholder={$t(I18nTags.groups.search_community)}
+							aria-label={$t(I18nTags.groups.search_community_aria)}
+							bind:value={communityQuery}
+						/>
+					</div>
+				</section>
+
+				{#if members.length > 0}
+					<section class="rail-card dialog-theme-bg-color">
+						<div class="members-head">
+							<h2 class="section-title">
+								{$t(I18nTags.groups.members_section)}{#if membersHeadingCount !== null}
+									<span class="members-count secondary-read-text-color">({membersHeadingCount})</span>
+								{/if}
+							</h2>
+							{#if members.length > 12}
+								<button
+									class="see-all"
+									type="button"
+									aria-expanded={membersExpanded}
+									onclick={() => (membersExpanded = !membersExpanded)}
+								>
+									{membersExpanded
+										? $t(I18nTags.groups.show_less)
+										: $t(I18nTags.groups.see_all)}
+								</button>
+							{/if}
+						</div>
+						<div class="members-grid">
+							{#each visibleMembers as member (member.id)}
+								<button class="member-item" type="button" onclick={() => openMember(member)}>
+									<img class="member-avatar" src={member.avatar} alt="" loading="lazy" />
+									<span class="member-name primary-read-text-color">
+										{sanitizeHtml(member.display_name || member.username)}
+									</span>
+									<span class="member-acct secondary-read-text-color">@{member.acct}</span>
+								</button>
+							{/each}
+						</div>
+					</section>
+				{/if}
+			</aside>
+
+			<div class="group-feed">
+				{#if error}
+					<p class="status-hint error">{error}</p>
+				{/if}
+				{#if actionError}
+					<p class="status-hint error action-error">{actionError}</p>
+				{/if}
+
+				{#if !isJoined}
+					<section class="join-prompt dialog-theme-bg-color">
+						<span class="material-icons join-prompt-icon" aria-hidden="true">group_add</span>
+						<p class="join-prompt-text">{$t(I18nTags.groups.join_to_post)}</p>
+						<button
+							class="primary-action primary-theme-bg-color"
+							type="button"
+							disabled={toggling}
+							onclick={() => void toggleJoin()}
+						>
+							{toggling ? $t(I18nTags.groups.searching) : $t(I18nTags.groups.join_btn)}
+						</button>
+					</section>
+				{/if}
+
+				<section class="compose-section dialog-theme-bg-color">
+					<h2 class="section-title">{$t(I18nTags.groups.post_by_mentioning, { acct: account.acct })}</h2>
+					<form
+						class="compose-row"
+						onsubmit={(e) => {
+							e.preventDefault();
+							void submitPost();
+						}}
+					>
+						<textarea
+							class="compose-input"
+							placeholder={$t(I18nTags.groups.post_placeholder)}
+							aria-label={$t(I18nTags.groups.post_placeholder)}
+							bind:value={draft}
+						></textarea>
+						<button class="primary-action primary-theme-bg-color" type="submit" disabled={posting || !draft.trim()}>
+							{posting ? $t(I18nTags.groups.searching) : $t(I18nTags.statusCard.submit_post)}
+						</button>
+					</form>
+					{#if postError}
+						<p class="status-hint error post-error">{postError}</p>
+					{/if}
+				</section>
+
+				<section class="timeline-section">
+					<h2 class="section-title">{$t(I18nTags.groups.posts_section)}</h2>
+					{#if statuses.length === 0}
+						<p class="status-hint">{$t(I18nTags.groups.empty_timeline)}</p>
+					{:else if visibleStatuses.length === 0}
+						<p class="status-hint">{$t(I18nTags.groups.no_matches, { term: communityQuery.trim() })}</p>
+					{:else}
+						<div class="timeline">
+							{#each visibleStatuses as status (status.id)}
+								<StatusCard {status} />
+							{/each}
+						</div>
+					{/if}
+				</section>
+			</div>
+		</div>
 	{/if}
 </main>
 
 <style>
 	.group-page {
-		max-width: 720px;
+		max-width: 1100px;
 		margin: 0 auto;
 		padding: 20px;
 	}
 
-	.group-header {
+	.group-layout {
+		display: grid;
+		grid-template-columns: 320px minmax(0, 1fr);
+		gap: 20px;
+		align-items: start;
+	}
+	@media (max-width: 900px) {
+		.group-layout {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.group-rail {
 		display: flex;
-		align-items: center;
-		gap: 12px;
-		padding: 16px;
+		flex-direction: column;
+		gap: 16px;
+		min-width: 0;
+	}
+	.group-feed {
+		display: flex;
+		flex-direction: column;
+		/* one number owns the column rhythm: TIMELINE_WATER_FALL_GUTTER
+		   (src/lib/constants.ts), no per-child margin-bottoms below */
+		gap: 24px;
+		min-width: 0;
+	}
+
+	.rail-card {
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
 		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
-		margin-bottom: 16px;
+		overflow: hidden;
 	}
-	.back-link {
+
+	.rail-topbar {
 		display: flex;
+		align-items: center;
+		padding: 8px 8px 0;
+	}
+
+	.back-link {
+		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		width: 36px;
 		height: 36px;
 		border-radius: 50%;
 		flex-shrink: 0;
+		align-self: center;
 	}
 	.back-link:hover {
 		background: rgba(0, 0, 0, 0.05);
 		text-decoration: none;
 	}
-	.group-avatar {
+
+	.rail-cover {
+		position: relative;
+		height: 140px;
+		background-size: cover;
+		background-position: center;
+	}
+	.cover-overlay {
+		position: absolute;
+		left: 12px;
+		right: 12px;
+		bottom: 10px;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 4px 10px;
+		border-radius: 2px;
+		background: rgba(0, 0, 0, 0.55);
+		color: #fff;
+		font-size: 13px;
+		font-weight: 600;
+		max-width: calc(100% - 24px);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		z-index: 1;
+	}
+	.cover-globe {
+		font-size: 16px;
+	}
+	.cover-dot {
+		opacity: 0.8;
+	}
+
+	.rail-identity {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 4px;
+		padding: 16px;
+	}
+	.rail-avatar {
 		width: 56px;
 		height: 56px;
 		border-radius: 50%;
 		object-fit: cover;
-		flex-shrink: 0;
+		margin-top: -28px;
+		border: 3px solid var(--dialog-bg);
+		background: var(--dialog-bg);
+		position: relative;
+		z-index: 2;
 	}
-	.group-heading {
-		flex: 1;
-		min-width: 0;
-	}
-	.group-title {
-		margin: 0;
+	.rail-title {
+		margin: 8px 0 0;
 		font-size: 22px;
 		font-weight: 600;
+		line-height: 1.25;
 		color: var(--text);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
+		overflow-wrap: anywhere;
 	}
-	.group-acct {
+	.rail-acct {
 		font-size: 13px;
 	}
-	.group-count {
-		font-size: 13px;
+	.rail-note {
+		margin: 8px 0 0;
+		font-size: 14px;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
 	}
-	.group-actions {
+	.rail-note :global(a) {
+		color: var(--secondary);
+	}
+	.rail-identity .primary-action {
+		margin-top: 12px;
+	}
+
+	.filter-row {
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: 8px;
+		padding: 10px 12px;
+	}
+	.filter-row .material-icons {
+		font-size: 18px;
 		flex-shrink: 0;
 	}
-	.join-btn {
+	.filter-input {
+		flex: 1;
+		min-width: 0;
 		border: none;
-		border-radius: 4px;
-		padding: 8px 20px;
-		color: var(--alternate-text);
+		outline: none;
+		background: none;
 		font-family: var(--font-family);
 		font-size: 14px;
+		color: var(--text);
+	}
+
+	.members-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 16px 16px 0;
+		margin-bottom: 12px;
+	}
+	.members-head .section-title {
+		margin: 0;
+	}
+	.members-count {
+		font-weight: 400;
+	}
+	.see-all {
+		border: none;
+		background: none;
+		padding: 0;
+		color: var(--secondary);
+		font-family: var(--font-family);
+		font-size: 13px;
 		font-weight: 600;
 		cursor: pointer;
+		flex-shrink: 0;
 	}
-	.join-btn:disabled {
-		opacity: 0.6;
-		cursor: default;
+	.see-all:hover {
+		text-decoration: underline;
+	}
+	.members-grid {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: 8px;
+		padding: 0 16px 16px;
+	}
+	@media (max-width: 900px) {
+		.members-grid {
+			grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+		}
+	}
+	.member-item {
+		border: none;
+		border-radius: 2px;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 4px;
+		background: none;
+		cursor: pointer;
+		font-family: var(--font-family);
+		min-width: 0;
+	}
+	.member-item:hover .member-name {
+		text-decoration: underline;
+	}
+	.member-avatar {
+		width: 100%;
+		aspect-ratio: 1 / 1;
+		border-radius: 2px;
+		object-fit: cover;
+		background: var(--track);
+	}
+	.member-name {
+		font-size: 11px;
+		font-weight: 600;
+		text-align: center;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.member-acct {
+		font-size: 10px;
+		text-align: center;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.section-title {
@@ -331,16 +643,37 @@
 		color: var(--text);
 	}
 
+	.join-prompt {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
+		padding: 14px 16px;
+	}
+	.join-prompt-icon {
+		flex-shrink: 0;
+		font-size: 24px;
+		color: var(--secondary);
+	}
+	.join-prompt-text {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		font-size: 14px;
+		color: var(--text);
+	}
+
 	.compose-section {
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
 		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		padding: 16px;
-		margin-bottom: 24px;
 	}
 	.compose-row {
 		display: flex;
-		align-items: flex-end;
+		align-items: center;
 		gap: 10px;
 	}
 	.compose-input {
@@ -360,87 +693,19 @@
 	.compose-input:focus {
 		border-color: var(--secondary);
 	}
-	.post-btn {
-		border: none;
-		border-radius: 4px;
-		padding: 10px 20px;
-		color: var(--alternate-text);
-		font-family: var(--font-family);
-		font-size: 14px;
-		font-weight: 600;
-		cursor: pointer;
-		flex-shrink: 0;
-	}
-	.post-btn:disabled {
-		opacity: 0.6;
-		cursor: default;
-	}
 	.post-error {
 		margin: 8px 0 0;
-	}
-
-	.members-section {
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
-		padding: 16px;
-		margin-bottom: 24px;
-	}
-	.members-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-		gap: 12px;
-	}
-	.member-item {
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		padding: 12px 8px 8px;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 6px;
-		background: var(--background);
-		cursor: pointer;
-		font-family: var(--font-family);
-	}
-	.member-item:hover {
-		background: color-mix(in srgb, var(--text) 6%, transparent);
-	}
-	.member-item:hover .member-name {
-		text-decoration: underline;
-	}
-	.member-avatar {
-		width: 56px;
-		height: 56px;
-		border-radius: 50%;
-		object-fit: cover;
-	}
-	.member-name {
-		font-size: 13px;
-		font-weight: 600;
-		text-align: center;
-		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.member-acct {
-		font-size: 11px;
-		text-align: center;
-		max-width: 100%;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.timeline-section .section-title {
 		margin-bottom: 0;
 	}
+	/* tiles stack at the column width, no width cap, so they share the
+	   composer + join-card edges, with the shared tile gutter between them */
 	.timeline {
-		max-width: 640px;
-	}
-	.timeline-section :global(.timeline) {
-		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
 	}
 
 	.status-hint {
@@ -450,7 +715,6 @@
 		color: var(--error);
 	}
 	.action-error {
-		margin-top: -8px;
-		margin-bottom: 16px;
+		margin: 0;
 	}
 </style>

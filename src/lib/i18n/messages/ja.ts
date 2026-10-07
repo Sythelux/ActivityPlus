@@ -163,7 +163,37 @@ const communities: Record<string, string> = {
 	groups_no_matches: '「{term}」に一致するグループはありません。',
 	groups_menubar_more: 'もっと見る',
 	groups_menubar_more_title: 'グループを見つける',
-	groups_menubar_group_title: 'グループ: {name}'
+	groups_menubar_group_title: 'グループ: {name}',
+	groups_search_community: 'コミュニティを検索',
+	groups_search_community_aria: 'このグループの投稿を絞り込む',
+	groups_see_all: 'すべて見る',
+	groups_show_less: '表示を減らす',
+	groups_join_to_post: '投稿やコメントにはこのコミュニティへの参加が必要です',
+	groups_mine_title: 'マイグループ',
+	groups_mine_head: 'グループ · マイグループ',
+	groups_mine_hint:
+		'参加中のグループ一覧です。グループへの参加はそのグループアクターをフォローすることなので、グループのホスト先に関係なくここに表示されます。',
+	groups_mine_loading: 'グループを読み込んでいます…',
+	groups_mine_filter_placeholder: '名前またはハンドルで絞り込む',
+	groups_mine_filter_aria: '名前またはハンドルでグループを絞り込む',
+	groups_mine_empty: 'まだどのグループにも参加していません。',
+	groups_mine_empty_hint:
+		'グループはフォローしているアカウントなので、このサーバーでも別のサーバーでもここに表示されます。参加すればここに並び、次のサインイン時にも残っています。',
+	groups_mine_browse_suggested: 'おすすめのグループを見る',
+	groups_suggested_head: 'グループ · おすすめ',
+	groups_servers_title: 'サーバー',
+	groups_servers_head: 'グループ · サーバー',
+	groups_server_title: '{domain} のグループ',
+	groups_server_empty: '{domain} のグループにはまだ参加していません。',
+	groups_menubar_mine: 'マイグループ',
+	groups_menubar_mine_title: '参加中のグループ',
+	groups_menubar_suggested: 'おすすめ',
+	groups_menubar_suggested_title: '新しいグループを探して参加する',
+	groups_menubar_server_title: '{domain} のあなたのグループ',
+	groups_recheck: '再確認',
+	groups_recheck_title: 'まだグループかどうかを確認します',
+	groups_recheck_running: '再確認しています…',
+	groups_recheck_none: '再確認するものはありません。'
 };
 
 // Admin panel, English fallback until translated.

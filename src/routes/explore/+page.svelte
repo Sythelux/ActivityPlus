@@ -356,7 +356,7 @@
 				<div class="explore-item widget dialog-theme-bg-color" style="width:{cardWidth}px;">
 					<div class="widget-head">
 						<h2 class="widget-title">{$t(I18nTags.explore.groups_title)}</h2>
-						<a class="widget-more" href="/groups">{$t(I18nTags.explore.see_all)}</a>
+						<a class="widget-more" href="/groups/suggested">{$t(I18nTags.explore.see_all)}</a>
 					</div>
 					<p class="widget-sub secondary-read-text-color">{$t(I18nTags.explore.groups_sub)}</p>
 					<div class="chips">

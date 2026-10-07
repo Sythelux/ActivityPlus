@@ -151,7 +151,36 @@ const communities: Record<string, string> = {
 	groups_no_matches: '冇群組符合「{term}」。',
 	groups_menubar_more: '更多',
 	groups_menubar_more_title: '發掘群組',
-	groups_menubar_group_title: '群組：{name}'
+	groups_menubar_group_title: '群組：{name}',
+	groups_search_community: '搜尋社群',
+	groups_search_community_aria: '篩選該社群的帖子',
+	groups_see_all: '睇晒全部',
+	groups_show_less: '收起',
+	groups_join_to_post: '加入該社群後即可發帖或留言',
+	groups_mine_title: '我的群組',
+	groups_mine_head: '群組 · 我的群組',
+	groups_mine_hint: '你參與過的所有群組。加入群組就係追蹤該群組演員，所以無論群組託管喺邊部伺服器，都會出現喺呢度。',
+	groups_mine_loading: '載入緊你嘅群組…',
+	groups_mine_filter_placeholder: '按名稱或者用戶名篩選',
+	groups_mine_filter_aria: '按名稱或者用戶名篩選你嘅群組',
+	groups_mine_empty: '你仲未參與過任何群組。',
+	groups_mine_empty_hint:
+		'群組就係你追蹤嘅帳號，所以無論佢喺呢部伺服器定係另一部，都會出現喺呢度。加入一個，佢就會留喺呢度, , 下次登入都仲喺度。',
+	groups_mine_browse_suggested: '睇下推薦嘅群組',
+	groups_suggested_head: '群組 · 推薦',
+	groups_servers_title: '伺服器',
+	groups_servers_head: '群組 · 伺服器',
+	groups_server_title: '{domain} 上嘅群組',
+	groups_server_empty: '你仲未參與過 {domain} 上嘅任何群組。',
+	groups_menubar_mine: '我的群組',
+	groups_menubar_mine_title: '你參與過嘅群組',
+	groups_menubar_suggested: '推薦',
+	groups_menubar_suggested_title: '搵同加入新嘅群組',
+	groups_menubar_server_title: '你喺 {domain} 上嘅群組',
+	groups_recheck: '重新檢查',
+	groups_recheck_title: '問吓群組伺服器仲係咪群組',
+	groups_recheck_running: '重新檢查緊…',
+	groups_recheck_none: '冇嘢需要重新檢查。'
 };
 
 // Admin panel, English fallback until translated.

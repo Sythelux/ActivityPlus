@@ -418,7 +418,41 @@ export const I18nTags = {
 		// New keys: /groups menubar tabs (subscribed groups + Discover "More").
 		menubar_more: 'groups_menubar_more',
 		menubar_more_title: 'groups_menubar_more_title',
-		menubar_group_title: 'groups_menubar_group_title'
+		menubar_group_title: 'groups_menubar_group_title',
+
+		// New keys: the single-group page's community search / members expand /
+		// join prompt copy (issue #61).
+		search_community: 'groups_search_community',
+		search_community_aria: 'groups_search_community_aria',
+		see_all: 'groups_see_all',
+		show_less: 'groups_show_less',
+		join_to_post: 'groups_join_to_post',
+
+		// New keys: "My groups" + the /groups tab set (issue #61).
+		mine_title: 'groups_mine_title',
+		mine_head: 'groups_mine_head',
+		mine_hint: 'groups_mine_hint',
+		mine_loading: 'groups_mine_loading',
+		mine_filter_placeholder: 'groups_mine_filter_placeholder',
+		mine_filter_aria: 'groups_mine_filter_aria',
+		mine_empty: 'groups_mine_empty',
+		mine_empty_hint: 'groups_mine_empty_hint',
+		mine_browse_suggested: 'groups_mine_browse_suggested',
+		suggested_head: 'groups_suggested_head',
+		servers_title: 'groups_servers_title',
+		servers_head: 'groups_servers_head',
+		server_title: 'groups_server_title',
+		server_empty: 'groups_server_empty',
+		menubar_mine: 'groups_menubar_mine',
+		menubar_mine_title: 'groups_menubar_mine_title',
+		menubar_suggested: 'groups_menubar_suggested',
+		menubar_suggested_title: 'groups_menubar_suggested_title',
+		menubar_server_title: 'groups_menubar_server_title',
+		// Tier 3 is manual only, these label the affordance slice 3 wires.
+		recheck: 'groups_recheck',
+		recheck_title: 'groups_recheck_title',
+		recheck_running: 'groups_recheck_running',
+		recheck_none: 'groups_recheck_none'
 	},
 
 	explore: {

@@ -36,12 +36,20 @@
 	let {
 		suggestion,
 		account = null,
+		joined: joinedProp = undefined,
 		prefetchMembership = false,
 		onview
 	}: {
 		suggestion: GroupSuggestion;
 		/** A pre-resolved account (the search result); skips the lazy resolve. */
 		account?: Entity.Account | null;
+		/**
+		 * Known join state from the parent (e.g. "My groups", where membership
+		 * is the definition of the list). When set, the tile never issues its
+		 * own `getRelationship` request, a grid of N groups would otherwise
+		 * cost N requests. Absent = fetch it, as the Discover grid does.
+		 */
+		joined?: boolean;
 		/** Fetch join state on hydrate (the searched result, not suggestions). */
 		prefetchMembership?: boolean;
 		onview: (account: Entity.Account) => void;
@@ -50,7 +58,9 @@
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
 	let resolved = $state<Entity.Account | null>(null);
-	let joined = $state(false);
+	let joinedState = $state<boolean | null>(null);
+	/** Locally known state wins; the prop covers what the tile never fetched. */
+	const joined = $derived(joinedState ?? joinedProp ?? false);
 	let resolving = $state(false);
 	let toggling = $state(false);
 	let actionError = $state<string | null>(null);
@@ -104,9 +114,10 @@
 	/** Fetch join state once (the searched result, not the plain suggestions). */
 	async function fetchMembership(accountId: string): Promise<void> {
 		if (!prefetchMembership || !isAuthenticated || !accountId || membershipChecked) return;
+		if (typeof joinedProp === 'boolean') return; // caller already knows
 		membershipChecked = true;
 		try {
-			joined = (await getMembership(accountId)).following;
+			joinedState = (await getMembership(accountId)).following;
 		} catch {
 			membershipChecked = false; // unknown, the button can still try
 		}
@@ -163,7 +174,7 @@
 		actionError = null;
 		try {
 			const relationship = joined ? await leaveGroup(target.id) : await joinGroup(target.id);
-			joined = relationship.following;
+			joinedState = relationship.following;
 			// Keep the `/groups` menubar tabs in sync (a locked group that
 			// answers `requested` is not a membership yet, so it is not shown).
 			if (relationship.following) rememberGroup(target);

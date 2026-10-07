@@ -157,7 +157,36 @@ const communities: Record<string, string> = {
 	groups_no_matches: '没有与“{term}”匹配的群组。',
 	groups_menubar_more: '更多',
 	groups_menubar_more_title: '发现群组',
-	groups_menubar_group_title: '群组：{name}'
+	groups_menubar_group_title: '群组：{name}',
+	groups_search_community: '搜索社区',
+	groups_search_community_aria: '筛选该社区的帖子',
+	groups_see_all: '查看全部',
+	groups_show_less: '收起',
+	groups_join_to_post: '加入该社区后即可发帖或评论',
+	groups_mine_title: '我的群组',
+	groups_mine_head: '群组 · 我的群组',
+	groups_mine_hint: '你加入的所有群组。加入群组就是关注该群组演员，所以无论群组托管在哪台服务器上，都会出现在这里。',
+	groups_mine_loading: '正在加载你的群组…',
+	groups_mine_filter_placeholder: '按名称或用户名筛选',
+	groups_mine_filter_aria: '按名称或用户名筛选你的群组',
+	groups_mine_empty: '你还没有加入任何群组。',
+	groups_mine_empty_hint:
+		'群组就是你关注的账号，所以无论它在这台服务器上还是别的服务器上，都会出现在这里。加入一个，它就会留在这里, , 下次登录也还在。',
+	groups_mine_browse_suggested: '浏览推荐的群组',
+	groups_suggested_head: '群组 · 推荐',
+	groups_servers_title: '服务器',
+	groups_servers_head: '群组 · 服务器',
+	groups_server_title: '{domain} 上的群组',
+	groups_server_empty: '你还没有加入 {domain} 上的任何群组。',
+	groups_menubar_mine: '我的群组',
+	groups_menubar_mine_title: '你加入的群组',
+	groups_menubar_suggested: '推荐',
+	groups_menubar_suggested_title: '寻找并加入新的群组',
+	groups_menubar_server_title: '你在 {domain} 上的群组',
+	groups_recheck: '重新检查',
+	groups_recheck_title: '向群组服务器确认这是否仍是群组',
+	groups_recheck_running: '正在重新检查…',
+	groups_recheck_none: '没有需要重新检查的内容。'
 };
 
 // Admin panel, English fallback until translated.

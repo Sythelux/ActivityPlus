@@ -55,6 +55,25 @@ export function parseAcct(acct: string): ParsedAcct {
 }
 
 /**
+ * One canonical spelling of a handle, for comparing two accounts that may have
+ * come from different places: `gameDev@Pawb.Social`, `@gamedev@pawb.social` and
+ * `gamedev@ pawb.social` are the same account.
+ *
+ * A domain-less handle (how Mastodon reports a LOCAL account) is qualified with
+ * `homeHost`, because the WebFinger path in `actorToAccount` always builds a
+ * fully-qualified `name@domain`, a local group resolved through the app and the
+ * same group read back off the follow list are otherwise two different keys.
+ *
+ * `''` when there is no usable name: an unusable key must never be equal to
+ * another unusable key, or two junk accounts would "match" each other.
+ */
+export function groupAcctKey(acct: string | null | undefined, homeHost: string | null): string {
+	const { name, domain } = parseAcct(acct ?? '');
+	if (!name) return '';
+	return `${name.toLowerCase()}@${(domain ?? homeHost ?? '').toLowerCase()}`;
+}
+
+/**
  * Resolve a group by handle. Primary path is the home server's account
  * search (the existing `getAccountByAcct`); when that misses, fall back to a
  * raw RFC 7033 WebFinger lookup on the home server domain for a Group actor.
@@ -110,10 +129,14 @@ async function fetchJson(url: string, accept: string, signal?: AbortSignal): Pro
  * `null` when the endpoint 404s or is unreachable, so the caller can try the
  * next candidate host instead of aborting on the first miss.
  */
-async function fetchWebFinger(base: string, resource: string): Promise<WebFingerJrd | null> {
+async function fetchWebFinger(
+	base: string,
+	resource: string,
+	signal?: AbortSignal
+): Promise<WebFingerJrd | null> {
 	const url = `${base}/.well-known/webfinger?resource=${encodeURIComponent(resource)}`;
 	try {
-		return (await fetchJson(url, 'application/jrd+json')) as WebFingerJrd;
+		return (await fetchJson(url, 'application/jrd+json', signal)) as WebFingerJrd;
 	} catch {
 		return null;
 	}
@@ -135,7 +158,10 @@ async function fetchWebFinger(base: string, resource: string): Promise<WebFinger
  *    actually resolves remote Group actors; the previous code only ever
  *    queried the home server, which is why remote handle searches 404'd.
  */
-export async function resolveGroupViaWebFinger(acct: string): Promise<Entity.Account> {
+export async function resolveGroupViaWebFinger(
+	acct: string,
+	signal?: AbortSignal
+): Promise<Entity.Account> {
 	const { mastodonServerUri } = get(auth);
 	if (!mastodonServerUri) {
 		throw new Error('No server configured. Sign in to continue.');
@@ -152,7 +178,7 @@ export async function resolveGroupViaWebFinger(acct: string): Promise<Entity.Acc
 
 	let self: WebFingerLink | null = null;
 	for (const base of candidates) {
-		const jrd = await fetchWebFinger(base, resource);
+		const jrd = await fetchWebFinger(base, resource, signal);
 		self = selectWebFingerSelfLink(jrd?.links);
 		if (self?.href) break;
 	}
@@ -162,7 +188,11 @@ export async function resolveGroupViaWebFinger(acct: string): Promise<Entity.Acc
 
 	let actor: Record<string, unknown>;
 	try {
-		actor = (await fetchJson(self.href, 'application/activity+json')) as Record<string, unknown>;
+		actor = (await fetchJson(
+			self.href,
+			'application/activity+json',
+			signal
+		)) as Record<string, unknown>;
 	} catch {
 		throw new Error(`@${acct} was not found.`);
 	}
@@ -417,3 +447,253 @@ export function uniqueSuggestions(suggestions: readonly GroupSuggestion[]): Grou
 		return true;
 	});
 }
+
+// --- Local filtering ("My groups" + the provider grid, issue #61) ---
+
+/** Normalise a filter box value once: trimmed + lowercased. */
+export function groupFilterTerm(raw: string): string {
+	return raw.trim().toLowerCase();
+}
+
+/**
+ * Case-insensitive match on a group's display name and/or handle (`acct`).
+ * Shared by the Suggested grid and "My groups" so both filter identically
+ * rather than keeping a private copy of the same ten lines.
+ *
+ * The term is normalised here rather than trusted from the caller: this is an
+ * exported helper whose documented contract is a case-insensitive match, and
+ * both current call sites happen to pre-normalise through `groupFilterTerm`.
+ * That made the missing `.toLowerCase()` invisible, the next caller who
+ * forgets it would silently get a case-sensitive filter. Normalising is
+ * idempotent, so the two call sites are unaffected.
+ */
+export function matchesGroupFilter(group: { name: string; acct: string }, term: string): boolean {
+	const needle = groupFilterTerm(term);
+	if (!needle) return true;
+	return (
+		group.name.toLowerCase().includes(needle) || group.acct.toLowerCase().includes(needle)
+	);
+}
+
+/**
+ * Map a followed `Entity.Account` to the tile shape. "My groups" already holds
+ * resolved accounts, so the tile never needs its lazy resolve.
+ */
+export function accountToGroupSuggestion(account: Entity.Account): GroupSuggestion {
+	return {
+		acct: account.acct,
+		name: account.display_name || account.username,
+		avatar: account.avatar,
+		header: account.header,
+		followers_count: account.followers_count,
+		statuses_count: account.statuses_count
+	};
+}
+
+/**
+ * What "My groups" shows right now. The store starts empty and is only filled
+ * client-side, so an empty list is "still loading" until a fetch has settled
+ * and only `empty` once it has. Derived as a pure function so the honest
+ * empty state is testable without a component.
+ */
+export type MyGroupsState = 'loading' | 'empty' | 'no-matches' | 'list';
+
+export interface MyGroupsStateInput {
+	/** A follow-list fetch is in flight. */
+	loading: boolean;
+	/** Groups held before filtering. */
+	total: number;
+	/** Groups left after filtering. */
+	visible: number;
+	/** The normalised filter term (see `groupFilterTerm`). */
+	term: string;
+}
+
+export function deriveMyGroupsState({
+	loading,
+	total,
+	visible,
+	term
+}: MyGroupsStateInput): MyGroupsState {
+	// Only a *cold* store is "loading", groups already painted stay on screen
+	// while a background revalidate runs.
+	if (loading && total === 0) return 'loading';
+	if (total === 0) return 'empty';
+	// A filter that removed everything is not the same as having no groups.
+	if (term.length > 0 && visible === 0) return 'no-matches';
+	return 'list';
+}
+
+// --- Per-server grouping + the /groups tab set (issue #61, slice 3) ---
+//
+// A Pleroma instance hosts many groups at `/c/<name>`, so the tab granularity
+// is the **domain**, not the individual group. Following `@gamedev@pawb.social`
+// yields a `[ pawb.social ]` tab; `gamedev` is listed inside My groups.
+
+/** The home server's host, or `null`. `new URL` throws on junk, fail closed. */
+export function homeServerHost(uri: string | null | undefined): string | null {
+	if (!uri) return null;
+	try {
+		return new URL(uri).host;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * The host an account is hosted on. A local account's `acct` carries no
+ * `@domain`, so the home server is the fallback, the same idiom
+ * `resolveGroupViaWebFinger` uses. `''` when neither is known, which callers
+ * treat as "no server to file this under".
+ */
+export function groupServerDomain(acct: string, homeHost: string | null): string {
+	return parseAcct(acct).domain ?? homeHost ?? '';
+}
+
+export interface GroupServerBucket {
+	/** Host the groups are hosted on. */
+	domain: string;
+	accounts: Entity.Account[];
+}
+
+/**
+ * Bucket followed groups by host. Most-groups-first so the server you actually
+ * use takes the first slot under the tab cap, then domain ascending as a
+ * locale-independent tie-break (a `localeCompare` order would shift with the
+ * user's language and make the tab set unstable).
+ */
+export function groupServersOf(
+	accounts: readonly Entity.Account[],
+	homeHost: string | null
+): GroupServerBucket[] {
+	const byDomain = new Map<string, Entity.Account[]>();
+	for (const account of accounts) {
+		const domain = groupServerDomain(account.acct ?? '', homeHost);
+		if (!domain) continue;
+		const bucket = byDomain.get(domain);
+		if (bucket) bucket.push(account);
+		else byDomain.set(domain, [account]);
+	}
+	return [...byDomain.entries()]
+		.map(([domain, bucketAccounts]) => ({ domain, accounts: bucketAccounts }))
+		.sort((a, b) => {
+			if (b.accounts.length !== a.accounts.length) return b.accounts.length - a.accounts.length;
+			const left = a.domain.toLowerCase();
+			const right = b.domain.toLowerCase();
+			if (left === right) return 0;
+			return left < right ? -1 : 1;
+		});
+}
+
+/** The followed group actors hosted on `domain`, in follow-list order. */
+export function groupsOnServer(
+	accounts: readonly Entity.Account[],
+	domain: string,
+	homeHost: string | null
+): Entity.Account[] {
+	const wanted = domain.trim().toLowerCase();
+	if (!wanted) return [];
+	return accounts.filter(
+		(account) =>
+			groupServerDomain(account.acct ?? '', homeHost).toLowerCase() === wanted
+	);
+}
+
+export interface GroupServerTabPlan {
+	/** Domains that get a tab, in order. */
+	shown: string[];
+	/** Domains that fell past the cap, what the `More` overflow covers. */
+	overflow: string[];
+	/** Whether `More` is worth rendering at all. */
+	overflowed: boolean;
+}
+
+/**
+ * Cap the per-server tabs and say what overflowed. `More` exists only when the
+ * cap actually bit, so the common single-server case reads
+ * `My groups · Suggested · pawb.social` with no dead tab.
+ */
+export function planGroupServerTabs(
+	buckets: readonly GroupServerBucket[],
+	cap: number
+): GroupServerTabPlan {
+	const shown: string[] = [];
+	const overflow: string[] = [];
+	buckets.forEach((bucket, index) => {
+		(index < cap ? shown : overflow).push(bucket.domain);
+	});
+	return { shown, overflow, overflowed: overflow.length > 0 };
+}
+
+// --- Tier 3: the manual "Re-check" escape hatch (issue #61) ---
+//
+// The only way to find a Group actor the home server does not flag is to ask
+// the group's own server. That is one cross-origin request per candidate
+// account, so it is **manual only**, a blanket sweep on page load would be
+// 1-2 requests per followed account against third-party domains, every load.
+
+/** Hard cap on probes per manual re-check. Each probe is a cross-origin request. */
+export const RECHECK_PROBE_CAP = 20;
+
+export interface RecheckCandidates {
+	/** Handles worth a WebFinger probe, in follow-list order. */
+	accts: string[];
+	/** Candidates left unprobed because the cap cut the run short. */
+	remaining: number;
+}
+
+/**
+ * The followed accounts worth probing: everything the follow list returns that
+ * the store does not already hold. A group already in the store is already a
+ * confirmed Group, so probing it would be a wasted request.
+ */
+export function recheckCandidates(
+	followed: readonly Entity.Account[],
+	known: readonly Entity.Account[],
+	cap: number = RECHECK_PROBE_CAP
+): RecheckCandidates {
+	const knownIds = new Set(known.map((account) => account.id));
+	const accts: string[] = [];
+	let remaining = 0;
+	for (const account of followed) {
+		if (!account?.id || knownIds.has(account.id)) continue;
+		const acct = (account.acct ?? '').trim();
+		if (!acct) continue;
+		if (accts.length >= cap) {
+			remaining += 1;
+			continue;
+		}
+		accts.push(acct);
+	}
+	return { accts, remaining };
+}
+
+export interface RecheckResult {
+	/** Accounts that answered and declared themselves a `Group`. */
+	found: Entity.Account[];
+	/** Candidates that were not groups, or were unreachable. */
+	rejected: number;
+}
+
+/**
+ * Tier 3, on demand. Probes each handle over WebFinger (`rel=self` →
+ * `type === "Group"`, fail-closed) and returns the confirmed Group actors.
+ * Sequential on purpose, a burst of cross-origin requests is what this whole
+ * tier is avoiding.
+ */
+export async function probeGroupCandidates(
+	accts: readonly string[],
+	signal?: AbortSignal
+): Promise<RecheckResult> {
+	const found: Entity.Account[] = [];
+	let rejected = 0;
+	for (const acct of accts) {
+		try {
+			found.push(await resolveGroupViaWebFinger(acct, signal));
+		} catch {
+			rejected += 1;
+		}
+	}
+	return { found, rejected };
+}
+
