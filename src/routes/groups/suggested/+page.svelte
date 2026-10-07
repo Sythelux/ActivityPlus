@@ -14,6 +14,7 @@
 		discoverGroups,
 		groupFilterTerm,
 		matchesGroupFilter,
+		uniqueSuggestions,
 		type GroupSuggestion,
 		type ProviderResult,
 		type ProviderKind
@@ -114,7 +115,15 @@
 			providerResults = providerResults.map((existing) => {
 				const next = byProvider.get(existing.provider);
 				if (!next) return existing;
-				return { ...next, suggestions: [...existing.suggestions, ...next.suggestions] };
+				return {
+					...next,
+					// Lemmy's `sort=Active` (and Mastodon's `order=active`) is not a
+					// stable sort across requests, a community's activity can bump
+					// it across the page boundary between one fetch and the next, so
+					// the same acct can come back on two different pages. First
+					// occurrence wins: the earlier page already rendered it.
+					suggestions: uniqueSuggestions([...existing.suggestions, ...next.suggestions])
+				};
 			});
 		} catch {
 			if (request === suggestionsLoad) loadMoreError = $t(I18nTags.groups.load_more_failed);
