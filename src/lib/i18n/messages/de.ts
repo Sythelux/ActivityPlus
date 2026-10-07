@@ -263,7 +263,8 @@ const explore: Record<string, string> = {
 	explore_people_source_suggestions: 'Vorschläge von diesem Server.',
 	explore_people_source_directory:
 		'Vorschläge sind hier nicht verfügbar, stattdessen das Profil-Verzeichnis.',
-	explore_people_you_know: '{count} Person, die du kennst | {count} Personen, die du kennst',
+	explore_people_you_might_know: '{count} Person, die du kennen könntest | {count} Personen, die du kennen könntest',
+	explore_people_server_title: 'Vorschläge deines Servers',
 	explore_groups_title: 'Vorgeschlagene Gruppen',
 	explore_groups_sub: 'Gruppen von deinen Anbietern, mach bei den Gesprächen mit.',
 	explore_groups_empty:

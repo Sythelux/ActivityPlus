@@ -230,7 +230,8 @@ const explore: Record<string, string> = {
 	explore_people_source_suggestions: 'このサーバーからのおすすめ。',
 	explore_people_source_directory:
 		'おすすめは利用できません, 代わりにプロフィール一覧を表示しています。',
-	explore_people_you_know: '{count} 人を知っています | {count} 人を知っています',
+	explore_people_you_might_know: '知り合いかも：{count} 人 | 知り合いかも：{count} 人',
+	explore_people_server_title: 'サーバーからのおすすめ',
 	explore_groups_title: 'おすすめグループ',
 	explore_groups_sub: 'プロバイダー経由のグループ, 会話に参加しましょう。',
 	explore_groups_empty: 'グループのおすすめはまだありません。設定でグループプロバイダーを追加してください。',

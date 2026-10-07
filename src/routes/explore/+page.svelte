@@ -9,6 +9,7 @@
 	import {
 		getTrendingTags,
 		getHotStream,
+		getPeopleYouMightKnow,
 		isDiscoveryPaused,
 		type DiscoverySource
 	} from '$lib/api/discovery';
@@ -27,7 +28,7 @@
 	 * Discover (/explore), issue #49's landing surface.
 	 *
 	 * A 2013-style mix in one masonry: three onboarding hint tiles, a
-	 * Trending-tags widget, an "N people you know" widget, suggested groups
+	 * Trending-tags widget, an "N people you might know" widget, suggested groups
 	 * (via the Settings group providers), and ~9 hot StatusCards ranked by
 	 * the transparent client-side algorithm in `$lib/discovery/rank`.
 	 */
@@ -49,7 +50,7 @@
 	// --- Trending tags widget ---
 	let trendingTags = $state<Entity.Tag[]>([]);
 
-	// --- People-you-know widget (first page of following) ---
+	// --- People-you-might-know widget (friends of friends, by interaction) ---
 	let knownPeople = $state<Entity.Account[]>([]);
 
 	// --- Suggested groups widget ---
@@ -190,8 +191,9 @@
 				}
 			}
 
-			// Stage 2, People you know: first page of following, fetched ONCE and
-			// shared with the hot rank context (no second getFollowing per load).
+			// Stage 2, People you might know: first page of following, fetched
+			// ONCE and shared with the hot rank context (no second getFollowing
+			// per load), then expanded to friends of friends ranked by interaction.
 			// Aborts remaining stages when the breaker trips mid-load.
 			let following: Entity.Account[] = [];
 			if (!cancelled && !isDiscoveryPaused(server)) {
@@ -199,7 +201,8 @@
 				if (me) {
 					try {
 						following = await getFollowing(me.id);
-						if (!cancelled) knownPeople = following.slice(0, 6);
+						const suggestions = await getPeopleYouMightKnow(6, following);
+						if (!cancelled) knownPeople = suggestions.map((s) => s.account);
 					} catch (err: unknown) {
 						noteDiscoveryError(err);
 						// widget degrades to hidden; affinity degrades with it
@@ -334,12 +337,12 @@
 				{/if}
 			</div>
 
-			<!-- People you know -->
+			<!-- People you might know -->
 			{#if knownPeople.length > 0}
 				<div class="explore-item widget dialog-theme-bg-color" style="width:{cardWidth}px;">
 					<div class="widget-head">
 						<h2 class="widget-title">
-							{$t(I18nTags.explore.people_you_know, { count: knownPeople.length })}
+							{$t(I18nTags.explore.people_you_might_know, { count: knownPeople.length })}
 						</h2>
 						<a class="widget-more" href="/explore/suggestions">{$t(I18nTags.explore.see_all)}</a>
 					</div>

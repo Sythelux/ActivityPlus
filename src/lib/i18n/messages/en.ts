@@ -464,7 +464,8 @@ const exploreNew: Record<string, string> = {
 	explore_people_source_suggestions: 'Suggestions from this server.',
 	explore_people_source_directory:
 		'Suggestions are unavailable here, showing the profile directory instead.',
-	explore_people_you_know: '{count} person you know | {count} people you know',
+	explore_people_you_might_know: '{count} person you might know | {count} people you might know',
+	explore_people_server_title: 'Suggested by your server',
 	explore_groups_title: 'Suggested groups',
 	explore_groups_sub: 'Groups from your providers, join the conversation.',
 	explore_groups_empty: 'No group suggestions yet. Add group providers in Settings.',

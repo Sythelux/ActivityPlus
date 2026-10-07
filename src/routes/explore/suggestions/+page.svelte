@@ -4,17 +4,22 @@
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
-	import { getSuggestedPeople, isDiscoveryPaused } from '$lib/api/discovery';
+	import { getPeopleYouMightKnow, getSuggestedPeople, isDiscoveryPaused } from '$lib/api/discovery';
 	import { discoverGroups, resolveGroupAcct, uniqueSuggestions, type GroupSuggestion } from '$lib/api/groups';
 	import AccountTile from '$lib/components/AccountTile.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
+	import type { Entity } from 'megalodon';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
 	 * People + suggested groups (/explore/suggestions), issue #49.
 	 *
-	 * People come from `GET /api/v1/suggestions`, falling back to the profile
+	 * A "people you might know" row on top (friends of friends ranked by past
+ * interaction, the same cached lookup as Discover's widget, so opening this
+ * page right after Discover costs no extra requests).
+ *
+ * People come from `GET /api/v1/suggestions`, falling back to the profile
 	 * directory when the endpoint is missing (GTS: suggestions 404 →
 	 * directory). The source hint discloses which path was used. Groups come
 	 * from the Settings group providers (same `discoverGroups` as /groups).
@@ -30,6 +35,8 @@
 	let peopleLoading = $state(true);
 	let peopleError = $state<string | null>(null);
 	let rateLimited = $state(false);
+
+	let mightKnow = $state<Entity.Account[]>([]);
 
 	let groupSuggestions = $state<GroupSuggestion[]>([]);
 	let groupsLoading = $state(false);
@@ -48,6 +55,16 @@
 		rateLimited = false;
 
 		void (async () => {
+			// Cache-first; a miss runs the bounded lookup shared with Discover.
+			// Not awaited, so server suggestions don't wait behind it.
+			void getPeopleYouMightKnow(24)
+				.then((people) => {
+					if (!cancelled) mightKnow = people.map((p) => p.account);
+				})
+				.catch(() => {
+					// row stays hidden
+				});
+
 			peopleLoading = true;
 			peopleError = null;
 			try {
@@ -113,13 +130,6 @@
 			<span class="page-eyebrow primary-text-color">{$t(I18nTags.explore.title)}</span>
 			<h1 class="page-title">{$t(I18nTags.explore.people_title)}</h1>
 			<p class="page-sub secondary-read-text-color">{$t(I18nTags.explore.people_sub)}</p>
-			{#if peopleSource}
-				<p class="source-hint secondary-read-text-color">
-					{peopleSource === 'suggestions'
-						? $t(I18nTags.explore.people_source_suggestions)
-						: $t(I18nTags.explore.people_source_directory)}
-				</p>
-			{/if}
 		</header>
 
 		{#if rateLimited}
@@ -128,14 +138,41 @@
 			</div>
 		{/if}
 
-		<section class="section" aria-label={$t(I18nTags.explore.people_title)}>
+		<!-- People you might know (friends of friends, cached lookup) -->
+		{#if mightKnow.length > 0}
+			<section class="section">
+				<div class="widget-head">
+					<h2 class="widget-title">
+						{$t(I18nTags.explore.people_you_might_know, { count: mightKnow.length })}
+					</h2>
+				</div>
+				<div class="people-grid">
+					{#each mightKnow as account (account.id)}
+						<AccountTile {account} />
+					{/each}
+				</div>
+			</section>
+		{/if}
+
+		<!-- Server suggestions / directory fallback -->
+		<section class="section">
+			<div class="widget-head">
+				<h2 class="widget-title">{$t(I18nTags.explore.people_server_title)}</h2>
+			</div>
+			{#if peopleSource}
+				<p class="widget-sub secondary-read-text-color">
+					{peopleSource === 'suggestions'
+						? $t(I18nTags.explore.people_source_suggestions)
+						: $t(I18nTags.explore.people_source_directory)}
+				</p>
+			{/if}
 			{#if peopleLoading}
-				<p class="status-hint">{$t(I18nTags.explore.people_loading)}</p>
+				<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.people_loading)}</p>
 			{:else if peopleError && !rateLimited}
-				<p class="status-hint error">{peopleError}</p>
+				<p class="widget-empty error">{peopleError}</p>
 			{:else if accounts.length === 0}
 				{#if !rateLimited}
-					<p class="status-hint">{$t(I18nTags.explore.people_empty)}</p>
+					<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.people_empty)}</p>
 				{/if}
 			{:else}
 				<div class="people-grid">
@@ -146,26 +183,48 @@
 			{/if}
 		</section>
 
-		<section class="section groups-section" aria-label={$t(I18nTags.explore.groups_title)}>
-			<h2 class="section-title">{$t(I18nTags.explore.groups_title)}</h2>
-			<p class="section-sub secondary-read-text-color">{$t(I18nTags.explore.groups_sub)}</p>
+		<!-- Suggested groups: Discover's mid-size hint-tile shape -->
+		<section class="section" aria-label={$t(I18nTags.explore.groups_title)}>
+			<div class="widget-head">
+				<h2 class="widget-title">{$t(I18nTags.explore.groups_title)}</h2>
+				<a class="widget-more" href="/groups">{$t(I18nTags.explore.see_all)}</a>
+			</div>
+			<p class="widget-sub secondary-read-text-color">{$t(I18nTags.explore.groups_sub)}</p>
 			{#if $settings.groupProviders.length === 0}
-				<p class="section-sub secondary-read-text-color">
+				<p class="widget-empty secondary-read-text-color">
 					{$t(I18nTags.explore.groups_empty)}
 					<a href="/settings">{$t(I18nTags.explore.groups_open_settings)}</a>
 				</p>
 			{:else if groupsLoading}
-				<p class="section-sub secondary-read-text-color">{$t(I18nTags.explore.loading)}</p>
+				<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.loading)}</p>
 			{:else if groupSuggestions.length === 0}
-				<p class="section-sub secondary-read-text-color">{$t(I18nTags.explore.groups_empty)}</p>
+				<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.groups_empty)}</p>
 			{:else}
-				<div class="chips">
+				<div class="tile-grid">
 					{#each groupSuggestions as suggestion (suggestion.acct)}
-						<button class="chip" type="button" onclick={() => void openGroup(suggestion)}>
+						<button
+							class="group-tile dialog-theme-bg-color"
+							type="button"
+							onclick={() => void openGroup(suggestion)}
+						>
 							{#if suggestion.avatar}
-								<img class="chip-avatar" src={suggestion.avatar} alt="" loading="lazy" />
+								<img class="group-avatar" src={suggestion.avatar} alt="" loading="lazy" />
+							{:else}
+								<span class="material-symbols-outlined group-avatar group-avatar-fallback primary-text-color">groups</span>
 							{/if}
-							{suggestion.name || `@${suggestion.acct}`}
+							<span class="group-body">
+								<span class="group-name primary-read-text-color">{suggestion.name || `@${suggestion.acct}`}</span>
+								<span class="group-sub secondary-read-text-color">
+									@{suggestion.acct}{#if suggestion.followers_count != null}
+										· {$t(
+											suggestion.followers_count === 1
+												? I18nTags.groups.member_one
+												: I18nTags.groups.member_many,
+											{ count: suggestion.followers_count }
+										)}{/if}
+								</span>
+							</span>
+							<span class="material-symbols-outlined group-chevron secondary-read-text-color">chevron_right</span>
 						</button>
 					{/each}
 				</div>
@@ -175,14 +234,14 @@
 </main>
 
 <style>
+	/* Same width, header and card tokens as Discover (/explore). */
 	.people-page {
-		max-width: 960px;
-		margin: 0 auto;
 		padding-top: 8px;
 	}
 
 	.page-header {
 		margin-bottom: 16px;
+		max-width: 720px;
 	}
 	.page-eyebrow {
 		display: block;
@@ -202,66 +261,124 @@
 		margin: 4px 0 0;
 		font-size: 14px;
 	}
-	.source-hint {
-		margin: 8px 0 0;
-		font-size: 12px;
-	}
 	.notice-row {
-		margin-bottom: 16px;
+		margin-bottom: 20px;
 	}
 
 	.status-hint {
 		color: var(--secondary-text);
 	}
-	.status-hint.error {
+	.error {
 		color: var(--error);
 	}
 
+	/* Sections sit on the page; only the tiles inside are cards. */
 	.section {
 		margin-bottom: 28px;
 	}
-	.section-title {
-		margin: 0 0 4px;
-		font-size: 15px;
-		font-weight: 600;
+	.widget-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 8px;
+		margin-bottom: 8px;
+	}
+	.widget-title {
+		margin: 0;
+		font-size: 14px;
+		font-weight: 700;
 		color: var(--text);
 	}
-	.section-sub {
-		margin: 0 0 12px;
+	.widget-more {
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--link, #1a73e8);
+		text-decoration: none;
+		flex-shrink: 0;
+	}
+	.widget-more:hover {
+		text-decoration: underline;
+	}
+	.widget-sub {
+		margin: 0 0 8px;
+		font-size: 12px;
+	}
+	.widget-empty {
+		margin: 0;
 		font-size: 13px;
 	}
 
+	/* Same columns as the group tiles so every section lines up. */
 	.people-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-		gap: 10px;
+		grid-template-columns: repeat(auto-fill, minmax(min(356px, 100%), 1fr));
+		gap: 10px 24px;
 	}
 
-	.chips {
+	/* Groups, Discover's hint-tile shape, one column per status-card width. */
+	.tile-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(356px, 100%), 1fr));
+		gap: 20px 24px;
+	}
+	.group-tile {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-	}
-	.chip {
+		align-items: center;
+		gap: 12px;
+		padding: 14px 16px;
 		border: 1px solid var(--border-color, #e5e5e5);
-		border-radius: 9999px;
-		background: none;
-		padding: 6px 14px;
+		border-radius: 2px;
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+		transition: box-shadow 0.2s;
 		font-family: var(--font-family);
-		font-size: 13px;
-		font-weight: 600;
-		color: var(--text);
+		text-align: left;
+		color: inherit;
 		cursor: pointer;
+		min-width: 0;
 	}
-	.chip:hover {
-		background: color-mix(in srgb, var(--text) 6%, transparent);
+	.group-tile:hover {
+		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
 	}
-	.chip-avatar {
-		width: 18px;
-		height: 18px;
+	.group-avatar {
+		width: 36px;
+		height: 36px;
 		border-radius: 50%;
 		object-fit: cover;
-		margin-right: 6px;
-		vertical-align: middle;
+		flex-shrink: 0;
+	}
+	.group-avatar-fallback {
+		display: grid;
+		place-items: center;
+		font-size: 24px;
+	}
+	.group-body {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		flex: 1;
+	}
+	.group-name {
+		font-size: 14px;
+		font-weight: 700;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.group-sub {
+		font-size: 12px;
+		margin-top: 2px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.group-chevron {
+		font-size: 20px;
+		flex-shrink: 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.group-tile {
+			transition: none;
+		}
 	}
 </style>

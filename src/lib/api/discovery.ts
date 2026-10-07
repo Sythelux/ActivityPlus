@@ -36,6 +36,12 @@ import { createClient, getPublicTimeline, getLocalTimeline, getFollowing } from 
 import type { SNSType } from './detect';
 import { rankHot, readHotCache, writeHotCache, type RankContext } from '$lib/discovery/rank';
 import {
+	interactionScores,
+	pickSeeds,
+	rankPeopleYouMightKnow,
+	type PersonSuggestion
+} from '$lib/discovery/peopleYouMightKnow';
+import {
 	isDiscoveryPaused,
 	noteDiscoveryError,
 	noteDiscoveryOk,
@@ -417,6 +423,128 @@ export async function getSuggestedPeople(
 	}
 	const accounts = (await getDirectoryAccounts(limit)).filter(notMe);
 	return { accounts, source: 'directory', rateLimited: isDiscoveryPaused() };
+}
+
+/** How many seeds' following lists "people you might know" fetches per lookup. */
+const PEOPLE_SEED_COUNT = 5;
+/** How many ranked people one lookup keeps (Discover shows 6, the People page all). */
+const PEOPLE_CACHE_SIZE = 24;
+/** Ranked people cache TTL, the lookup is ~9 requests, so keep it a while. */
+export const PEOPLE_CACHE_TTL_MS = 30 * 60 * 1000;
+
+interface PeopleCacheEntry {
+	ts: number;
+	people: PersonSuggestion[];
+}
+
+function peopleCacheKey(server: string, meId: string): string {
+	return `activityplus.discovery.people.${server}.${meId}`;
+}
+
+function readPeopleCache(server: string, meId: string): PersonSuggestion[] | null {
+	if (typeof localStorage === 'undefined' || !server) return null;
+	try {
+		const raw = localStorage.getItem(peopleCacheKey(server, meId));
+		if (!raw) return null;
+		const entry = JSON.parse(raw) as PeopleCacheEntry;
+		if (Date.now() - entry.ts > PEOPLE_CACHE_TTL_MS) return null;
+		return entry.people;
+	} catch {
+		return null;
+	}
+}
+
+function writePeopleCache(server: string, meId: string, people: PersonSuggestion[]): void {
+	if (typeof localStorage === 'undefined' || !server) return;
+	try {
+		const entry: PeopleCacheEntry = { ts: Date.now(), people };
+		localStorage.setItem(peopleCacheKey(server, meId), JSON.stringify(entry));
+	} catch {
+		// quota / blocked storage, next load just looks up again
+	}
+}
+
+let peopleInFlight: Promise<PersonSuggestion[]> | null = null;
+
+/**
+ * People you might know: friends of friends + followers not followed back,
+ * ranked by the viewer's past interactions (see `$lib/discovery/peopleYouMightKnow`).
+ *
+ * Cache-first: the ranked list lives in localStorage for PEOPLE_CACHE_TTL_MS
+ * per server + account, and concurrent callers share one in-flight lookup, so
+ * Discover and the People page cost one lookup per TTL between them.
+ * A lookup is bounded to 4 + PEOPLE_SEED_COUNT requests (+1 when `following`
+ * isn't passed in); each fails soft and the seed stage stops as soon as the
+ * circuit breaker opens. Empty results aren't cached.
+ */
+export async function getPeopleYouMightKnow(
+	limit = 6,
+	following?: Entity.Account[]
+): Promise<PersonSuggestion[]> {
+	const { mastodonServerUri: server, currentUserAccount: me } = get(auth);
+	if (!me) return [];
+	const cached = readPeopleCache(server, me.id);
+	if (cached) return cached.slice(0, limit);
+	if (isDiscoveryPaused()) return [];
+
+	peopleInFlight ??= lookupPeople(me.id, following).finally(() => {
+		peopleInFlight = null;
+	});
+	const people = await peopleInFlight;
+	if (people.length > 0) writePeopleCache(server, me.id, people);
+	return people.slice(0, limit);
+}
+
+async function lookupPeople(
+	meId: string,
+	knownFollowing?: Entity.Account[]
+): Promise<PersonSuggestion[]> {
+	const client = createClient();
+	const soft = async <T>(load: () => Promise<{ data: T }>, empty: T): Promise<T> => {
+		if (isDiscoveryPaused()) return empty;
+		try {
+			const res = await load();
+			noteDiscoveryOk();
+			return res.data ?? empty;
+		} catch (err: unknown) {
+			noteDiscoveryError(err);
+			return empty;
+		}
+	};
+
+	const [following, followers, myStatuses, favourites] = await Promise.all([
+		knownFollowing ?? safeFollowing(meId),
+		soft(() => client.getAccountFollowers(meId, { limit: 80 }), [] as Entity.Account[]),
+		soft(() => client.getAccountStatuses(meId, { exclude_replies: false, limit: 40 }), [] as Entity.Status[]),
+		soft(() => client.getFavourites({ limit: 40 }), [] as Entity.Status[])
+	]);
+
+	const scores = interactionScores(myStatuses, favourites, meId);
+	const seedFollowing = new Map<string, Entity.Account[]>();
+	for (const seed of pickSeeds(following, followers, scores, PEOPLE_SEED_COUNT)) {
+		if (isDiscoveryPaused()) break;
+		seedFollowing.set(
+			seed.id,
+			await soft(() => client.getAccountFollowing(seed.id, { limit: 80 }), [] as Entity.Account[])
+		);
+	}
+
+	// `following` is only the first page (80), so people past it would rank as
+	// strangers. Over-fetch, then confirm with one relationships call and drop
+	// anyone already followed or requested.
+	const ranked = rankPeopleYouMightKnow(
+		{ meId, following, followers, myStatuses, favourites, seedFollowing },
+		PEOPLE_CACHE_SIZE * 2
+	);
+	if (ranked.length === 0) return ranked;
+	const relationships = await soft(
+		() => client.getRelationships(ranked.map((s) => s.account.id)),
+		[] as Entity.Relationship[]
+	);
+	const known = new Set(
+		relationships.filter((r) => r.following || r.requested).map((r) => r.id)
+	);
+	return ranked.filter((s) => !known.has(s.account.id)).slice(0, PEOPLE_CACHE_SIZE);
 }
 
 /** Hashtags the viewer follows (`GET /api/v1/followed_tags`); empty when the adapter rejects it. */
