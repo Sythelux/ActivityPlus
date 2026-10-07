@@ -43,6 +43,8 @@ export interface ThemeColors {
 	border: string;
 	/** The "+" of the Activity+ logo, never used as a general accent. */
 	brandMark: string;
+	/** Decorative purple accent for the About "Links" card border. */
+	accentPurple: string;
 }
 
 /** Light, the default, the 2013 look from the verified mocks. */
@@ -61,7 +63,8 @@ export const LIGHT_COLORS: ThemeColors = {
 	background: '#f5f5f5',
 	dialogBackground: '#ffffff',
 	border: '#e5e5e5',
-	brandMark: '#db4437'
+	brandMark: '#db4437',
+	accentPurple: '#9c27b0'
 };
 
 /** Dark, the same layout on near-black surfaces. */
@@ -81,5 +84,6 @@ export const DARK_COLORS: ThemeColors = {
 	background: '#161718',
 	dialogBackground: '#212224',
 	border: '#34363a',
-	brandMark: '#f28b82'
+	brandMark: '#f28b82',
+	accentPurple: '#d7a1e8'
 };

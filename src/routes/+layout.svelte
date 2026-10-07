@@ -139,7 +139,36 @@
 	const isExplore = $derived(path.startsWith('/explore'));
 	const isGroups = $derived(path.startsWith('/groups'));
 
-	const menubarTabs = $derived(isExplore ? exploreTabs : isGroups ? groupsTabs : homeTabs);
+	// On a profile the sub bar shows the profile's own tabs, not stream filters
+	// (docs/research/reference-2013-2013-profile.md §1). Posts is the default tab
+	// and lives at the base `/accounts/<acct>` path.
+	const isProfile = $derived(path.startsWith('/accounts/'));
+	const profileBase = $derived.by(() => {
+		const segment = path.slice('/accounts/'.length).split('/')[0];
+		return `/accounts/${segment}`;
+	});
+	const profileTabs = $derived<TabItem[]>([
+		{
+			label: $t(I18nTags.profile.posts),
+			href: profileBase,
+			title: 'Profile posts (GET /api/v1/accounts/:id/statuses)'
+		},
+		{ label: $t(I18nTags.profile.about), href: `${profileBase}/about`, title: 'About this profile' },
+		{
+			label: $t(I18nTags.profile.photos),
+			href: `${profileBase}/photos`,
+			title: 'Photos (GET /api/v1/accounts/:id/statuses?only_media=true)'
+		},
+		{
+			label: $t(I18nTags.profile.videos),
+			href: `${profileBase}/videos`,
+			title: 'Videos (media statuses filtered to video)'
+		}
+	]);
+
+	const menubarTabs = $derived(
+		isProfile ? profileTabs : isExplore ? exploreTabs : isGroups ? groupsTabs : homeTabs
+	);
 
 	/** Longest tab href the current path matches (exact or as a subpath). */
 	function activeHrefFor(tabs: TabItem[], pathname: string): string {

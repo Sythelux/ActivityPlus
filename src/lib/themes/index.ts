@@ -77,7 +77,8 @@ export function resolveThemeVariables(name: ThemeName): Record<string, string> {
 		// same way for the fallback block).
 		'--card-bg': colors.dialogBackground,
 		'--border-color': colors.border,
-		'--brand-mark': colors.brandMark
+		'--brand-mark': colors.brandMark,
+		'--accent-purple': colors.accentPurple
 	};
 }
 

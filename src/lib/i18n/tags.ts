@@ -264,7 +264,7 @@ export const I18nTags = {
 		friends: 'lists_friends',
 		family: 'lists_family',
 
-		// New keys: current circles page wording.
+		// New keys: current lists page wording.
 		sign_in: 'lists_sign_in',
 		page_sub: 'lists_page_sub',
 		new_list_placeholder: 'lists_new_list_placeholder',
@@ -284,7 +284,7 @@ export const I18nTags = {
 		could_not_rename: 'lists_could_not_rename',
 		could_not_delete: 'lists_could_not_delete',
 
-		// New keys: circle detail page.
+		// New keys: list detail page.
 		back_to_lists: 'lists_back_to_lists',
 		members_section: 'lists_members_section',
 		add_by_handle_placeholder: 'lists_add_by_handle_placeholder',
@@ -453,7 +453,70 @@ export const I18nTags = {
 		mute: 'profile_mute',
 		unmute: 'profile_unmute',
 		no_posts: 'profile_no_posts',
-		could_not_update_follow: 'profile_could_not_update_follow'
+		could_not_update_follow: 'profile_could_not_update_follow',
+
+		// New keys: 2013 profile layout (tabs, cover, about cards, media).
+		photos: 'profile_photos',
+		videos: 'profile_videos',
+		followers: 'profile_followers',
+		following_together: 'profile_following_together',
+		view_all: 'profile_view_all',
+		change_cover: 'profile_change_cover',
+		change_profile_photo: 'profile_change_profile_photo',
+		hide_from_feeds: 'profile_hide_from_feeds',
+		unhide_from_feeds: 'profile_unhide_from_feeds',
+		complete_profile: 'profile_complete_profile',
+		complete_profile_sub: 'profile_complete_profile_sub',
+		no_photos: 'profile_no_photos',
+		no_videos: 'profile_no_videos',
+		about_story: 'profile_about_story',
+		about_basic_information: 'profile_about_basic_information',
+		about_links: 'profile_about_links',
+		about_people: 'profile_about_people',
+		about_account_type: 'profile_about_account_type',
+		about_locked: 'profile_about_locked',
+		account_type_bot: 'profile_account_type_bot',
+		account_type_person: 'profile_account_type_person',
+		loading_photos: 'profile_loading_photos',
+		loading_videos: 'profile_loading_videos',
+		failed_to_load_posts: 'profile_failed_to_load_posts',
+		load_more: 'profile_load_more',
+		profile_saved: 'profile_saved',
+		profile_save_failed: 'profile_save_failed',
+
+		// Complete-profile stepper (owner only).
+		complete_percent: 'profile_complete_percent',
+		complete_prev: 'profile_complete_prev',
+		complete_next: 'profile_complete_next',
+		complete_upload_photo: 'profile_complete_upload_photo',
+		complete_go_about: 'profile_complete_go_about',
+		complete_step_avatar: 'profile_complete_step_avatar',
+		complete_step_avatar_sub: 'profile_complete_step_avatar_sub',
+		complete_step_cover: 'profile_complete_step_cover',
+		complete_step_cover_sub: 'profile_complete_step_cover_sub',
+		complete_step_story: 'profile_complete_step_story',
+		complete_step_story_sub: 'profile_complete_step_story_sub',
+		complete_step_links: 'profile_complete_step_links',
+		complete_step_links_sub: 'profile_complete_step_links_sub',
+
+		// Photo picker (avatar / cover).
+		picker_select_avatar: 'photo_picker_select_avatar',
+		picker_select_cover: 'photo_picker_select_cover',
+		picker_source_upload: 'photo_picker_source_upload',
+		picker_source_your_photos: 'photo_picker_source_your_photos',
+		picker_drop: 'photo_picker_drop',
+		picker_or: 'photo_picker_or',
+		picker_choose: 'photo_picker_choose',
+		picker_uploading: 'photo_picker_uploading',
+		picker_crop_hint_avatar: 'photo_picker_crop_hint_avatar',
+		picker_crop_hint_cover: 'photo_picker_crop_hint_cover',
+		picker_rotate_left: 'photo_picker_rotate_left',
+		picker_rotate_right: 'photo_picker_rotate_right',
+		picker_set_avatar: 'photo_picker_set_avatar',
+		picker_save: 'photo_picker_save',
+		picker_close: 'photo_picker_close',
+		picker_error: 'photo_picker_error',
+		picker_no_photos: 'photo_picker_no_photos'
 	},
 
 	admin: {

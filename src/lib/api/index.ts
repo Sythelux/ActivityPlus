@@ -100,10 +100,22 @@ export async function getAccountByAcct(acct: string): Promise<Entity.Account> {
 	}
 }
 
-/** Fetch an account's own statuses (its posts), newest first. */
-export async function getAccountStatuses(accountId: string): Promise<Entity.Status[]> {
+/**
+ * Fetch an account's own statuses (its posts), newest first.
+ * `onlyMedia` backs the profile Photos/Videos tabs (`only_media=true`);
+ * `maxId` pages older results (Load more).
+ */
+export async function getAccountStatuses(
+	accountId: string,
+	options: { onlyMedia?: boolean; maxId?: string; limit?: number } = {}
+): Promise<Entity.Status[]> {
 	const client = createClient();
-	const res = await client.getAccountStatuses(accountId, { exclude_replies: false, limit: 40 });
+	const res = await client.getAccountStatuses(accountId, {
+		exclude_replies: false,
+		limit: options.limit ?? 40,
+		only_media: Boolean(options.onlyMedia),
+		max_id: options.maxId
+	});
 	return res.data;
 }
 
@@ -204,13 +216,13 @@ export async function unfollowAccount(accountId: string): Promise<Entity.Relatio
 	return res.data;
 }
 
-// --- Lists (circles) ---
+// --- Lists ---
 
 function isNotImplemented(e: unknown): boolean {
 	return e instanceof Error && /does not support|NotImplemented/i.test(e.message);
 }
 
-/** Fetch all of the authenticated user's lists (circles). */
+/** Fetch all of the authenticated user's lists. */
 export async function getLists(): Promise<Entity.List[]> {
 	const sns = getDetectedSNS();
 	if (sns === 'pixelfed') return [];
@@ -224,48 +236,48 @@ export async function getLists(): Promise<Entity.List[]> {
 	}
 }
 
-/** Fetch a single list (circle) by id. */
+/** Fetch a single list by id. */
 export async function getList(id: string): Promise<Entity.List> {
 	const client = createClient();
 	const res = await client.getList(id);
 	return res.data;
 }
 
-/** Create a new list (circle) with the given title. Returns the created list. */
+/** Create a new list with the given title. Returns the created list. */
 export async function createList(title: string): Promise<Entity.List> {
 	const client = createClient();
 	const res = await client.createList(title);
 	return res.data;
 }
 
-/** Rename a list (circle). Returns the updated list. */
+/** Rename a list. Returns the updated list. */
 export async function updateList(id: string, title: string): Promise<Entity.List> {
 	const client = createClient();
 	const res = await client.updateList(id, title);
 	return res.data;
 }
 
-/** Delete a list (circle) by id. */
+/** Delete a list by id. */
 export async function deleteList(id: string): Promise<void> {
 	const client = createClient();
 	await client.deleteList(id);
 }
 
-/** Fetch the accounts (members) in a list (circle). */
+/** Fetch the accounts (members) in a list. */
 export async function getAccountsInList(id: string): Promise<Entity.Account[]> {
 	const client = createClient();
 	const res = await client.getAccountsInList(id, { limit: 200 });
 	return res.data;
 }
 
-/** Add an account to a list (circle) by id. */
+/** Add an account to a list by id. */
 export async function addAccountToList(listId: string, accountId: string): Promise<void> {
 	const client = createClient();
 	await client.addAccountsToList(listId, [accountId]);
 }
 
 /**
- * Add several accounts to a list (circle) in one request, the circle editor's
+ * Add several accounts to a list in one request, the list editor's
  * drag-and-drop drops a whole selection at once. Mastodon only accepts
  * accounts the user already follows.
  */
@@ -275,13 +287,13 @@ export async function addAccountsToList(listId: string, accountIds: string[]): P
 	await client.addAccountsToList(listId, accountIds);
 }
 
-/** Remove an account from a list (circle) by id. */
+/** Remove an account from a list by id. */
 export async function removeAccountFromList(listId: string, accountId: string): Promise<void> {
 	const client = createClient();
 	await client.deleteAccountsFromList(listId, [accountId]);
 }
 
-/** The lists (circles) of the signed-in user that contain the given account. */
+/** The lists of the signed-in user that contain the given account. */
 export async function getAccountLists(accountId: string): Promise<Entity.List[]> {
 	const sns = getDetectedSNS();
 	if (sns === 'pixelfed') return [];
@@ -295,11 +307,79 @@ export async function getAccountLists(accountId: string): Promise<Entity.List[]>
 	}
 }
 
-/** Accounts the given account follows (first page, up to 80). */
-export async function getFollowing(accountId: string): Promise<Entity.Account[]> {
+/** Accounts the given account follows (first page). */
+export async function getFollowing(accountId: string, limit = 80): Promise<Entity.Account[]> {
 	const client = createClient();
-	const res = await client.getAccountFollowing(accountId, { limit: 80 });
+	const res = await client.getAccountFollowing(accountId, { limit });
 	return res.data;
+}
+
+/**
+ * Accounts following the given account (first page). Remote servers
+ * frequently hide this list (403), callers treat it as best-effort.
+ */
+export async function getFollowers(accountId: string, limit = 80): Promise<Entity.Account[]> {
+	const client = createClient();
+	const res = await client.getAccountFollowers(accountId, { limit });
+	return res.data;
+}
+
+/**
+ * Accounts the signed-in user follows that also follow the given account
+ * Mastodon's `GET /api/v1/accounts/familiar_followers?id[]=…` ("followed by
+ * people you follow"). One small request, and the correct overlap (unlike
+ * intersecting two capped following lists). Megalodon has no wrapper, so this
+ * uses `fetch`. Best-effort: unsupported/older servers 404 → the caller gets [].
+ */
+export async function getFamiliarFollowers(accountId: string): Promise<Entity.Account[]> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri || !accessToken) return [];
+
+	const url = new URL(
+		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/familiar_followers`
+	);
+	url.searchParams.append('id[]', accountId);
+	const res = await fetch(url, {
+		headers: { Authorization: `Bearer ${accessToken}` }
+	});
+	if (!res.ok) {
+		throw new Error(`Could not load familiar followers (${res.status}).`);
+	}
+	const data = (await res.json()) as Array<{ id: string; accounts: Entity.Account[] }>;
+	const match = data.find((entry) => entry.id === accountId);
+	return match?.accounts ?? [];
+}
+
+/**
+ * Update the signed-in user's avatar and/or cover. Megalodon's
+ * `updateCredentials` sends JSON, but Mastodon wants multipart for image
+ * uploads, so this posts the FormData with `fetch` directly. Returns the
+ * updated account.
+ */
+export async function updateProfileImages(images: {
+	avatar?: Blob;
+	header?: Blob;
+}): Promise<Entity.Account> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri) throw new Error('No server configured. Sign in to continue.');
+	if (!accessToken) throw new Error('You are not signed in. Sign in to continue.');
+
+	const form = new FormData();
+	if (images.avatar) form.append('avatar', images.avatar, 'avatar.jpg');
+	if (images.header) form.append('header', images.header, 'header.jpg');
+
+	const res = await fetch(
+		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/update_credentials`,
+		{
+			method: 'PATCH',
+			headers: { Authorization: `Bearer ${accessToken}` },
+			body: form
+		}
+	);
+	if (!res.ok) {
+		throw new Error(`Could not save the profile image (${res.status}).`);
+	}
+	return (await res.json()) as Entity.Account;
 }
 
 /**
@@ -313,7 +393,7 @@ export async function uploadMedia(file: File): Promise<{ id: string }> {
 	return { id: res.data.id };
 }
 
-/** Fetch a list's (circle's) timeline, newest first. */
+/** Fetch a list's timeline, newest first. */
 export async function getListTimeline(listId: string): Promise<Entity.Status[]> {
 	const sns = getDetectedSNS();
 	if (sns === 'pixelfed') throw new Error('Lists are not supported on Pixelfed.');

@@ -118,7 +118,7 @@ const notifications: Record<string, string> = {
 	notifications_boosted_your_status: 'boosted your status'
 };
 
-const circles: Record<string, string> = {
+const listsLegacy: Record<string, string> = {
 	lists_title: 'Lists',
 	lists_members: 'members',
 	lists_create: 'Create List',
@@ -197,11 +197,11 @@ const timeLinesNew: Record<string, string> = {
 	timeLines_loading_home: 'Loading your home timeline…',
 	timeLines_loading_public: 'Loading the public timeline…',
 	timeLines_loading_local: 'Loading your local timeline…',
-	timeLines_loading_list: 'Loading this circle timeline…',
+	timeLines_loading_list: 'Loading this list timeline…',
 	timeLines_empty_home: 'No posts yet. Follow some people to fill your timeline.',
 	timeLines_empty_public: 'No public posts to show right now.',
 	timeLines_empty_local: 'No local posts to show right now.',
-	timeLines_empty_list: 'No posts in this circle yet.',
+	timeLines_empty_list: 'No posts in this list yet.',
 	timeLines_welcome: 'Sign in with your Fediverse server to get started.',
 	timeLines_sign_in: 'Sign in'
 };
@@ -291,10 +291,10 @@ const notificationsNew: Record<string, string> = {
 	notifications_sign_in_to_view: 'Sign in to view your notifications.'
 };
 
-const circlesNew: Record<string, string> = {
+const listsNew: Record<string, string> = {
 	lists_sign_in: 'Sign in to manage your lists.',
 	lists_page_sub:
-		"Gather the people you follow into lists, each one a small circle of its own, with a timeline of just their posts.",
+		'Gather the people you follow into lists, each with a timeline of just their posts.',
 	lists_new_list_placeholder: 'New list name…',
 	lists_new_list_aria: 'New list name',
 	lists_create_btn: 'Create list',
@@ -349,7 +349,66 @@ const profileNew: Record<string, string> = {
 	profile_mute: 'Mute',
 	profile_unmute: 'Unmute',
 	profile_no_posts: 'No posts yet.',
-	profile_could_not_update_follow: 'Could not update follow status.'
+	profile_could_not_update_follow: 'Could not update follow status.',
+	profile_photos: 'Photos',
+	profile_videos: 'Videos',
+	profile_followers: 'Followers',
+	profile_following_together: 'Following together',
+	profile_view_all: 'View all',
+	profile_change_cover: 'Change cover',
+	profile_change_profile_photo: 'Change profile photo',
+	profile_hide_from_feeds: 'Hide from my feeds',
+	profile_unhide_from_feeds: 'Unhide from my feeds',
+	profile_complete_profile: 'Complete your profile',
+	profile_complete_profile_sub: 'Add a cover photo and fill in your story so people know it is you.',
+	profile_no_photos: 'No photos yet.',
+	profile_no_videos: 'No videos yet.',
+	profile_about_story: 'Story',
+	profile_about_basic_information: 'Basic information',
+	profile_about_links: 'Links',
+	profile_about_people: 'People',
+	profile_about_account_type: 'Account type',
+	profile_about_locked: 'Private account',
+	profile_account_type_bot: 'Automated account',
+	profile_account_type_person: 'Person',
+	profile_loading_photos: 'Loading photos…',
+	profile_loading_videos: 'Loading videos…',
+	profile_failed_to_load_posts: 'Could not load these posts.',
+	profile_load_more: 'Load more',
+	profile_saved: 'Profile saved successfully.',
+	profile_save_failed: 'Could not save the profile.',
+	profile_complete_percent: '{percent}% complete',
+	profile_complete_prev: 'Previous',
+	profile_complete_next: 'Next',
+	profile_complete_upload_photo: 'Upload a photo',
+	profile_complete_go_about: 'Go to About',
+	profile_complete_step_avatar: 'Put a face to your name',
+	profile_complete_step_avatar_sub: 'Help people recognize you across the Fediverse.',
+	profile_complete_step_cover: 'Add a cover photo',
+	profile_complete_step_cover_sub: 'Give your profile a backdrop.',
+	profile_complete_step_story: 'Tell people about yourself',
+	profile_complete_step_story_sub: 'Write a short bio in your profile.',
+	profile_complete_step_links: 'Add your links',
+	profile_complete_step_links_sub: 'Link your other profiles and websites.',
+	photo_picker_select_avatar: 'Select profile photo',
+	photo_picker_select_cover: 'Select cover photo',
+	photo_picker_source_upload: 'Upload',
+	photo_picker_source_your_photos: 'Your photos',
+	photo_picker_drop: 'Drag a photo here',
+	photo_picker_or: 'Or, if you prefer…',
+	photo_picker_choose: 'Select a photo from your computer',
+	photo_picker_uploading: 'Uploading…',
+	photo_picker_crop_hint_avatar:
+		"To crop this image, drag the region below and then click 'Set as profile photo'.",
+	photo_picker_crop_hint_cover:
+		"To crop this image, drag the region below and then click 'Save'.",
+	photo_picker_rotate_left: 'Rotate left',
+	photo_picker_rotate_right: 'Rotate right',
+	photo_picker_set_avatar: 'Set as profile photo',
+	photo_picker_save: 'Save',
+	photo_picker_close: 'Close',
+	photo_picker_error: 'Could not save the image. Try a smaller file.',
+	photo_picker_no_photos: 'No photos of your own to choose from.'
 };
 
 const communitiesNew: Record<string, string> = {
@@ -537,7 +596,7 @@ export default {
 	...settings,
 	...postStatusDialog,
 	...notifications,
-	...circles,
+	...listsLegacy,
 	...profile,
 	...drawerNew,
 	...statusCardNew,
@@ -545,7 +604,7 @@ export default {
 	...settingsNew,
 	...oauthNew,
 	...notificationsNew,
-	...circlesNew,
+	...listsNew,
 	...profileNew,
 	...communitiesNew,
 	...adminNew,

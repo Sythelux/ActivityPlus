@@ -312,6 +312,69 @@ const gatherings: Record<string, string> = {
 	gatherings_sign_in: 'Melde dich an, um deine Treffen zu sehen.'
 };
 
+const profileNewDe: Record<string, string> = {
+	profile_photos: 'Fotos',
+	profile_videos: 'Videos',
+	profile_followers: 'Follower',
+	profile_following_together: 'Gemeinsam gefolgt',
+	profile_view_all: 'Alle anzeigen',
+	profile_change_cover: 'Titelbild ändern',
+	profile_change_profile_photo: 'Profilfoto ändern',
+	profile_hide_from_feeds: 'Aus meinen Feeds ausblenden',
+	profile_unhide_from_feeds: 'In meinen Feeds anzeigen',
+	profile_complete_profile: 'Vervollständige dein Profil',
+	profile_complete_profile_sub:
+		'Füge ein Titelbild hinzu und erzähle deine Geschichte, damit man dich erkennt.',
+	profile_no_photos: 'Noch keine Fotos.',
+	profile_no_videos: 'Noch keine Videos.',
+	profile_about_story: 'Geschichte',
+	profile_about_basic_information: 'Basisinformationen',
+	profile_about_links: 'Links',
+	profile_about_people: 'Personen',
+	profile_about_account_type: 'Kontotyp',
+	profile_about_locked: 'Privates Konto',
+	profile_account_type_bot: 'Automatisiertes Konto',
+	profile_account_type_person: 'Person',
+	profile_loading_photos: 'Fotos werden geladen…',
+	profile_loading_videos: 'Videos werden geladen…',
+	profile_failed_to_load_posts: 'Diese Beiträge konnten nicht geladen werden.',
+	profile_load_more: 'Mehr laden',
+	profile_saved: 'Profil erfolgreich gespeichert.',
+	profile_save_failed: 'Das Profil konnte nicht gespeichert werden.',
+	profile_complete_percent: '{percent}% vollständig',
+	profile_complete_prev: 'Zurück',
+	profile_complete_next: 'Weiter',
+	profile_complete_upload_photo: 'Foto hochladen',
+	profile_complete_go_about: 'Zu „Über"',
+	profile_complete_step_avatar: 'Zeige dein Gesicht',
+	profile_complete_step_avatar_sub: 'Hilf anderen, dich im Fediverse zu erkennen.',
+	profile_complete_step_cover: 'Füge ein Titelbild hinzu',
+	profile_complete_step_cover_sub: 'Gib deinem Profil einen Hintergrund.',
+	profile_complete_step_story: 'Erzähl etwas über dich',
+	profile_complete_step_story_sub: 'Schreibe eine kurze Biografie in dein Profil.',
+	profile_complete_step_links: 'Füge deine Links hinzu',
+	profile_complete_step_links_sub: 'Verlinke deine anderen Profile und Websites.',
+	photo_picker_select_avatar: 'Profilfoto auswählen',
+	photo_picker_select_cover: 'Titelbild auswählen',
+	photo_picker_source_upload: 'Hochladen',
+	photo_picker_source_your_photos: 'Deine Fotos',
+	photo_picker_drop: 'Ziehe ein Foto hierher',
+	photo_picker_or: 'Oder, wenn du möchtest…',
+	photo_picker_choose: 'Foto von deinem Computer auswählen',
+	photo_picker_uploading: 'Wird hochgeladen…',
+	photo_picker_crop_hint_avatar:
+		'Um das Bild zuzuschneiden, ziehe den Bereich unten und klicke dann auf „Als Profilfoto festlegen".',
+	photo_picker_crop_hint_cover:
+		'Um das Bild zuzuschneiden, ziehe den Bereich unten und klicke dann auf „Speichern".',
+	photo_picker_rotate_left: 'Nach links drehen',
+	photo_picker_rotate_right: 'Nach rechts drehen',
+	photo_picker_set_avatar: 'Als Profilfoto festlegen',
+	photo_picker_save: 'Speichern',
+	photo_picker_close: 'Schließen',
+	photo_picker_error: 'Das Bild konnte nicht gespeichert werden. Versuche eine kleinere Datei.',
+	photo_picker_no_photos: 'Keine eigenen Fotos zur Auswahl.'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -326,5 +389,6 @@ export default {
 	...admin,
 	...listsMotion,
 	...explore,
-	...gatherings
+	...gatherings,
+	...profileNewDe
 };
