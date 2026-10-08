@@ -34,10 +34,11 @@
 	import { I18nTags } from '$lib/i18n/tags';
 	import { LOCALE_LABELS, SUPPORTED_LOCALES, type LocaleCode } from '$lib/i18n/locales';
 	import { NotificationTypes } from '$lib/constants';
-	import { matchesQuery, searchHaystack } from '$lib/search/liveFilter';
+	import { matchesQuery, searchHaystack, tokenizeForSearch } from '$lib/search/liveFilter';
 	import {
 		SETTINGS_ROWS,
 		SETTINGS_SECTIONS,
+		SHOW_THEME_PICKER,
 		type SettingsSectionId
 	} from '$lib/search/settingsSearch';
 
@@ -328,7 +329,6 @@
 	}
 
 	// --- Client-only settings (existing store) ------------------------------
-	const SHOW_THEME_PICKER = false;
 	const COLUMN_OPTIONS = [1, 2, 3, 4];
 	const COLUMN_MIN = 1;
 	const COLUMN_MAX = 4;
@@ -450,7 +450,9 @@
 	let searchInput = $state<HTMLInputElement | undefined>(undefined);
 	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
-	const isQueryActive = $derived(query.trim().length > 0);
+	// A query that tokenises to nothing (e.g. "+") is treated as inactive: it
+	// would otherwise match every row while still counting as "searching".
+	const isQueryActive = $derived(tokenizeForSearch(query).length > 0);
 
 	// Built once per locale change (label + help + keywords + section title and
 	// words; notification items also carry their group's title and words, so a
@@ -660,15 +662,17 @@
 							type="button"
 							class="search-clear"
 							onclick={clearSearch}
-							aria-label={$t(I18nTags.common.cancel)}
+							aria-label={$t(I18nTags.settings.search_clear)}
 						>
 							<span class="material-symbols-outlined" aria-hidden="true">close</span>
 						</button>
 					{/if}
 				</div>
-				<p class="sr-only" aria-live="polite">
-					{$t(I18nTags.settings.search_count, { count: visibleCount })}
-				</p>
+				{#if isQueryActive}
+					<p class="sr-only" aria-live="polite">
+						{$t(I18nTags.settings.search_count, { count: visibleCount })}
+					</p>
+				{/if}
 			</div>
 
 			{#if isQueryActive && visibleCount === 0}

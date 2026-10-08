@@ -395,6 +395,7 @@ const settingsNew: Record<string, string> = {
 	// search words. Keywords are comma-separated synonyms, translated per locale.
 	settings_search_placeholder: 'Search settings',
 	settings_search_aria: 'Search settings',
+	settings_search_clear: 'Clear search',
 	settings_search_no_matches: "No settings match '{query}'.",
 	settings_search_count: '1 setting shown | {count} settings shown',
 	settings_search_section_interact: 'interactions, comments, replies, followers, audience, privacy, visibility',

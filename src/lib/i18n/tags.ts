@@ -331,6 +331,7 @@ export const I18nTags = {
 		// Issue #69: live search field + per-row / per-section search words.
 		search_placeholder: 'settings_search_placeholder',
 		search_aria: 'settings_search_aria',
+		search_clear: 'settings_search_clear',
 		search_no_matches: 'settings_search_no_matches',
 		search_count: 'settings_search_count',
 		search_section_interact: 'settings_search_section_interact',

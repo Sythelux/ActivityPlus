@@ -46,6 +46,13 @@ export interface SettingsRowDef {
 	keywordsTag?: string;
 }
 
+/**
+ * Whether the Settings page renders the theme picker. It lives here, next to
+ * the row metadata, so the search index and the template can never disagree:
+ * a row that cannot render is not indexed, and vice versa (issue #69).
+ */
+export const SHOW_THEME_PICKER = false;
+
 export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 	{
 		id: 'interact',
@@ -186,12 +193,20 @@ export const SETTINGS_ROWS: readonly SettingsRowDef[] = [
 		helpTag: I18nTags.settings.reduce_motion_hint,
 		keywordsTag: I18nTags.settings.search_kw_motion
 	},
-	{
-		id: 'appearance.theme',
-		section: 'appearance',
-		labelTag: I18nTags.settings.theme_label,
-		keywordsTag: I18nTags.settings.search_kw_theme
-	},
+	// Only indexed while the theme picker actually renders, so a query that
+	// matches only its keyword cannot surface an empty Appearance section
+	// (issue #69). `search_section_appearance` still contains "theme", so
+	// searching "theme" keeps the section via the language row.
+	...(SHOW_THEME_PICKER
+		? [
+				{
+					id: 'appearance.theme',
+					section: 'appearance',
+					labelTag: I18nTags.settings.theme_label,
+					keywordsTag: I18nTags.settings.search_kw_theme
+				} satisfies SettingsRowDef
+			]
+		: []),
 	{
 		id: 'appearance.language',
 		section: 'appearance',

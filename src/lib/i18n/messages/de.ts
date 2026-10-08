@@ -287,6 +287,7 @@ const communities: Record<string, string> = {
 	// Issue #69: Live-Suche in den Einstellungen, Feldtexte und Suchwörter.
 	settings_search_placeholder: 'Einstellungen durchsuchen',
 	settings_search_aria: 'Einstellungen durchsuchen',
+	settings_search_clear: 'Suche löschen',
 	settings_search_no_matches: "Keine Einstellung passt zu '{query}'.",
 	settings_search_count: '1 Einstellung angezeigt | {count} Einstellungen angezeigt',
 	settings_search_section_interact: 'Interaktionen, Kommentare, Antworten, Folgende, Zielgruppe, Privatsphäre, Sichtbarkeit',
