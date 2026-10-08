@@ -40,6 +40,7 @@ import {
 } from './index';
 import { gateFetch } from './http';
 import { noteDiscoveryError } from './rateLimit';
+import { matchesQuery, normalizeForSearch, searchHaystack } from '$lib/search/liveFilter';
 
 export interface ParsedAcct {
 	name: string;
@@ -573,29 +574,31 @@ export function uniqueSuggestions(suggestions: readonly GroupSuggestion[]): Grou
 
 // --- Local filtering ("My groups" + the provider grid, issue #61) ---
 
-/** Normalise a filter box value once: trimmed + lowercased. */
+/**
+ * Normalise a filter box value once: trimmed and search-folded (lowercased,
+ * accents stripped) through the shared helper. Direct callers can pass the raw
+ * box value to `matchesGroupFilter` too: normalising is idempotent.
+ */
 export function groupFilterTerm(raw: string): string {
-	return raw.trim().toLowerCase();
+	return normalizeForSearch(raw).trim();
 }
 
 /**
- * Case-insensitive match on a group's display name and/or handle (`acct`).
- * Shared by the Suggested grid and "My groups" so both filter identically
- * rather than keeping a private copy of the same ten lines.
+ * Case- and accent-insensitive match on a group's display name and/or handle
+ * (`acct`). Shared by the Suggested grid and "My groups" so both filter
+ * identically rather than keeping a private copy of the same ten lines.
  *
- * The term is normalised here rather than trusted from the caller: this is an
- * exported helper whose documented contract is a case-insensitive match, and
- * both current call sites happen to pre-normalise through `groupFilterTerm`.
- * That made the missing `.toLowerCase()` invisible: the next caller who
- * forgets it would silently get a case-sensitive filter. Normalising is
- * idempotent, so the two call sites are unaffected.
+ * Issue #69 moved the rule set into `$lib/search/liveFilter` so Settings uses
+ * the exact same one: every whitespace-separated query token must prefix-match
+ * a word in the haystack (`@`/`.` split handles into words). This is stricter
+ * than the old `includes()` rule: a mid-word substring no longer matches,
+ * which is the documented one-rule-set behaviour. An empty term matches
+ * everything.
  */
 export function matchesGroupFilter(group: { name: string; acct: string }, term: string): boolean {
 	const needle = groupFilterTerm(term);
 	if (!needle) return true;
-	return (
-		group.name.toLowerCase().includes(needle) || group.acct.toLowerCase().includes(needle)
-	);
+	return matchesQuery(searchHaystack(group.name, group.acct), needle);
 }
 
 /**

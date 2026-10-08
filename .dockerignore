@@ -1,0 +1,14 @@
+node_modules
+build
+.svelte-kit
+.tmp
+Ref
+Scripts
+docs
+.vscode
+.git
+.gitignore
+.gitattributes
+.env
+.env.*
+!.env.example

@@ -7,12 +7,16 @@
 	import type Masonry from 'masonry-layout';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
+	import { adminConfig } from '$lib/stores/adminConfig';
+	import { effectiveVideoProviders } from '$lib/config';
 	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline, openStream } from '$lib/api';
 	import { composerTrigger } from '$lib/stores/composerTrigger';
 	import { upsertStatuses, upsertStatus } from '$lib/data/entities';
 	import { composerDraft } from '$lib/stores/composerDraft';
 	import { activeStreamLink, activeVideoProvider, callRoute } from '$lib/api/gatherings';
 	import StatusCard from '$lib/components/StatusCard.svelte';
+	import EventCard from '$lib/components/EventCard.svelte';
+	import { detectEventStatus, dedupeEventStatuses } from '$lib/api/events';
 	import ComposerCard from '$lib/components/ComposerCard.svelte';
 	import NewPostsNotice from '$lib/components/NewPostsNotice.svelte';
 	import { COMPOSER_MORPH_MS } from '$lib/motion';
@@ -85,6 +89,13 @@
 	let statuses: Entity.Status[] = $state([]);
 	let loading: boolean = $state(false);
 	let error: string | null = $state(null);
+
+	// Issue #63: a group boosting its own event duplicates it in the feed
+	// (the status + the group's reblog of it). Dedupe for RENDERING only
+	// `statuses` itself stays untouched so pagination cursors and the
+	// mutation sites below (new-post prepend, delete, etc.) don't need to
+	// special-case events.
+	const renderStatuses = $derived(dedupeEventStatuses(statuses));
 
 	// --- Pagination (issue #55) ---
 	// `loading` is reserved for the FIRST page: it swaps the whole grid for the
@@ -586,7 +597,9 @@
 	// Like the old network, it starts a call (new tab) and drafts a post inviting people.
 	// Creators with a livestream channel get "Announce livestream" instead; with
 	// both set, both buttons show. With neither, the Gathering button is greyed.
-	const videoProvider = $derived(activeVideoProvider($settings.videoProviders));
+	const videoProvider = $derived(
+		activeVideoProvider(effectiveVideoProviders($settings.videoProviders, $adminConfig.videoProviders))
+	);
 	const streamLink = $derived(activeStreamLink($settings.streamLinks));
 
 	function announceStream(event: MouseEvent): void {
@@ -698,10 +711,14 @@
 				</div>
 			</div>
 
-			{#each statuses as status (status.id)}
+			{#each renderStatuses as status (status.id)}
 				<div class="status-card-container {spanClass(status)}" style={cardStyle} use:trackResize>
 					<div class:post-enter={status.id === justPostedId}>
-						<StatusCard {status} />
+						{#if detectEventStatus(status.reblog ?? status)}
+							<EventCard {status} />
+						{:else}
+							<StatusCard {status} />
+						{/if}
 					</div>
 				</div>
 			{/each}

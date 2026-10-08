@@ -12,7 +12,14 @@ import { auth } from '$lib/stores/auth';
  * Any authenticated-only route redirects to /login when the user is signed
  * out. The /login route itself is exempt so the OAuth flow (which returns to
  * `/login?code=...` before a token exists) is never bounced back on itself.
+ *
+ * SSR is off: every store reads `localStorage`, which only exists in the
+ * browser. The Node adapter still serves the shell, the static assets and the
+ * stateless `/config.json` deployment-config endpoint: it renders no pages and
+ * stores no user data.
  */
+export const ssr = false;
+
 export const load: Load = ({ url }) => {
 	if (typeof window === 'undefined') return;
 

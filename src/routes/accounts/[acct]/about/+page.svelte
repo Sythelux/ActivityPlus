@@ -2,6 +2,8 @@
 	import { sanitizeHtml } from '$lib/sanitize';
 	import { keyoxideProfileUrl } from '$lib/api/identity';
 	import { settings } from '$lib/stores/settings';
+	import { adminConfig } from '$lib/stores/adminConfig';
+	import { effectiveIdentityProviders } from '$lib/config';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { getProfileState } from '$lib/profile/context';
@@ -30,7 +32,12 @@
 	});
 	const hasStory = $derived(Boolean(account?.note?.trim()));
 	const keyoxideUrl = $derived(
-		account ? keyoxideProfileUrl($settings.identityProviders, account.fields) : null
+		account
+			? keyoxideProfileUrl(
+					effectiveIdentityProviders($settings.identityProviders, $adminConfig.identityProviders),
+					account.fields
+				)
+			: null
 	);
 	const accountType = $derived(
 		account?.bot ? $t(I18nTags.profile.account_type_bot) : $t(I18nTags.profile.account_type_person)

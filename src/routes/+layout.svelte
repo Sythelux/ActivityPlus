@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
+	import { loadAdminConfig } from '$lib/stores/adminConfig';
 	import { lists, loadLists } from '$lib/stores/lists';
 	import { groups, loadGroups } from '$lib/stores/groups';
 	import { scheduleIdleConnectionsWarmup } from '$lib/stores/connections';
@@ -35,6 +36,12 @@
 
 	$effect(() => {
 		applyTheme($settings.themeName);
+	});
+
+	// Deployment-level config (admin-set groups / Jitsi / Keyoxide providers).
+	// Fetched once; the store stays empty if the endpoint is unavailable.
+	$effect(() => {
+		void loadAdminConfig();
 	});
 
 	// The Accessibility setting mirrors the OS-level `prefers-reduced-motion`
@@ -189,6 +196,15 @@
 	const isExplore = $derived(path.startsWith('/explore'));
 	const isGroups = $derived(path.startsWith('/groups'));
 
+	// Issue #63: Upcoming · Your events · Groups' events · Past.
+	const isEvents = $derived(path.startsWith('/events'));
+	const eventsTabs = $derived<TabItem[]>([
+		{ label: $t(I18nTags.events.tab_upcoming), href: '/events' },
+		{ label: $t(I18nTags.events.tab_your_events), href: '/events/your-events' },
+		{ label: $t(I18nTags.events.tab_groups_events), href: '/events/groups' },
+		{ label: $t(I18nTags.events.tab_past), href: '/events/past' }
+	]);
+
 	// On Settings the sub bar shows a single "⚙ Settings" label, not stream
 	// filters (docs/research/reference-2013-2013-settings.md §1). This mirrors
 	// the profile's per-route sub bar.
@@ -238,7 +254,9 @@
 					? exploreTabs
 					: isGroups
 						? groupsTabs
-						: homeTabs
+						: isEvents
+							? eventsTabs
+							: homeTabs
 	);
 
 	/** Longest tab href the current path matches (exact or as a subpath). */

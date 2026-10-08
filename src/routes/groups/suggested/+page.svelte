@@ -8,6 +8,8 @@
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
+	import { adminConfig } from '$lib/stores/adminConfig';
+	import { effectiveGroupProviders } from '$lib/config';
 	import {
 		parseAcct,
 		resolveGroupAcct,
@@ -43,7 +45,7 @@
 
 	// Suggestions come from the group providers in Settings. Each provider's
 	// suggestions render as Group tiles in a masonry grid.
-	const providers = $derived($settings.groupProviders);
+	const providers = $derived(effectiveGroupProviders($settings.groupProviders, $adminConfig.groupProviders));
 	let providerResults = $state<ProviderResult[]>([]);
 	let loadingSuggestions = $state(false);
 	// Monotonic token so a slow earlier load can never overwrite a newer one

@@ -6,6 +6,8 @@
 	import { APP_NAME, STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
+	import { adminConfig } from '$lib/stores/adminConfig';
+	import { effectiveGroupProviders } from '$lib/config';
 	import {
 		getTrendingTags,
 		getHotStream,
@@ -150,7 +152,7 @@
 	// --- data loading (browser-only: auth token lives in localStorage) ---
 	$effect(() => {
 		if (!browser || !isAuthenticated) return;
-		const providers = $settings.groupProviders;
+		const providers = effectiveGroupProviders($settings.groupProviders, $adminConfig.groupProviders);
 		const server = $auth.mastodonServerUri;
 		let cancelled = false;
 
