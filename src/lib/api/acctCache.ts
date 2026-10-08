@@ -1,7 +1,7 @@
 /**
  * getAccountByAcct cache (request-budget Fix 8).
  *
- * Leaf module, no imports, so `stores/auth.ts` can clear it on logout
+ * Leaf module: no imports: so `stores/auth.ts` can clear it on logout
  * without a circular import (`api/index.ts` already imports the store).
  * Keys are `server:acct` (lowercased); failures are never cached.
  */

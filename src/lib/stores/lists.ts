@@ -34,7 +34,7 @@ export function setLists(next: Entity.List[]): void {
  *
  * Stale-while-revalidate (Fix 6): the last good value is persisted per
  * server (5 min TTL), painted instantly on boot, and revalidated in the
- * background only when the breaker allows it, reloads and Vite HMR
+ * background only when the breaker allows it: reloads and Vite HMR
  * full-reloads then cost nothing instead of repeating the boot.
  */
 const LISTS_CACHE_TTL_MS = 5 * 60_000;

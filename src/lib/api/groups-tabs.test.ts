@@ -1,7 +1,7 @@
-// Manual harness (vitest not yet wired per AGENTS.md). Exported for a future
+// Manual harness (vitest not yet wired). Exported for a future
 // runner; naming matches the other api/*.test.ts files in this folder.
 //
-// Covers the slice-3 half of issue #61 (per-server grouping + the `/groups*`
+// Covers the per-server half of the Groups work (per-server grouping + the `/groups*`
 // tab set). The My-groups filter and empty-state derivation live in
 // `./my-groups.test.ts`; the store tiers in `../stores/groups-registry.test.ts`.
 import type { Entity } from 'megalodon';

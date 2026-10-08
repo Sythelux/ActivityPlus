@@ -11,7 +11,7 @@
 	import { BIRTH, CIRCLE_GROW_SCALE, DROP, EASE_OUT, prefersReducedMotion } from '$lib/motion';
 
 	/**
-	 * ListEditor, the circle editor from the "About circles" reference video
+	 * ListEditor: the circle editor from the "About circles" reference video
 	 * 00:08-00:22 (docs/Animations.md → "Circle editor").
 	 *
 	 * - Click a person to toggle selection (blue name panel).

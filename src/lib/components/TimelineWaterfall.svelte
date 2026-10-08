@@ -37,7 +37,7 @@
 	const maxColumns = $derived($settings.maximumNumberOfColumnsInMultiLineMode);
 
 	/**
-	 * Masonry span helper, determines how many columns a card spans.
+	 * Masonry span helper: determines how many columns a card spans.
 	 * span-3: >= 3000 chars plain text OR any image >= 3:1 aspect ratio
 	 * span-2: >= 500 chars plain text OR (>= 2 images AND any >= 2:1 aspect ratio)
 	 * span-1: everything else
@@ -88,13 +88,13 @@
 
 	// --- Pagination (issue #55) ---
 	// `loading` is reserved for the FIRST page: it swaps the whole grid for the
-	// skeleton/hint. Paging older posts appends, so it needs its own flag
+	// skeleton/hint. Paging older posts appends, so it needs its own flag,
 	// reusing `loading` would throw the rendered timeline away on every page.
 	let loadingMore: boolean = $state(false);
 	// Latched once the server hands us a page with nothing new in it. Both an
 	// empty page and an all-duplicate page mean "no older posts": Pleroma and
 	// Firefish cap `limit` well below 40, so a SHORT page does NOT mean the end.
-	// An all-duplicate page also covers servers that quietly ignore `max_id`
+	// An all-duplicate page also covers servers that quietly ignore `max_id`,
 	// without it we would refetch the same first page forever.
 	let atEndOfFeed: boolean = $state(false);
 	// Whether the end-of-list sentinel is currently in view. The observer only
@@ -103,7 +103,7 @@
 	let sentinelVisible: boolean = $state(false);
 	// A failed page, surfaced as a `status-hint` with a retry button (issue #55).
 	// Paging never touches the initial `error` state, so without this a failed
-	// page would be invisible, STYLE_GUIDE.md: "UI shows status-hint, not
+	// page would be invisible. STYLE_GUIDE.md: "UI shows status-hint, not
 	// exceptions". Cleared when the next page attempt starts.
 	let loadMoreError: string | null = $state(null);
 	// Scope token for the feed currently being paged. `/lists/[id]` reuses THIS
@@ -113,7 +113,7 @@
 	// compares its snapshot after the await. Plain int, never read by a
 	// template, so it does not need to be reactive.
 	let feedRun = 0;
-	// Auto-page budget (Fix 5): at most 2 pages without a real user scroll
+	// Auto-page budget (Fix 5): at most 2 pages without a real user scroll,
 	// a tall viewport / short cards must not pull N pages (each with its own
 	// context + tag fan-out) on one visit. Reset on any scroll gesture.
 	// `$state` so the sentinel effect re-subscribes when a scroll resets it.
@@ -161,14 +161,14 @@
 	/**
 	 * Watch one masonry item's size and re-layout when it changes (issue #53):
 	 * expanding comments and the flip grow a status card's height, but masonry
-	 * items are `position:absolute` and are never told again, the taller tile
+	 * items are `position:absolute` and are never told again: the taller tile
 	 * would overlap the one below (LEARNINGS.md "masonry-layout items are
 	 * position:absolute"). Debounced via rAF; resizes only (masonry's layout
 	 * moves existing items, it never changes their size, so no feedback loop).
 	 */
 	function trackResize(node: HTMLElement): { destroy: () => void } {
 		let raf = 0;
-		// ResizeObserver always fires once on observe() with the initial size
+		// ResizeObserver always fires once on observe() with the initial size,
 		// skip it (layout already ran); only react to actual size changes.
 		let first = true;
 		const observer = new ResizeObserver(() => {
@@ -378,14 +378,14 @@
 
 	/**
 	 * Append the next page of older statuses (issue #55). The cursor is the
-	 * oldest status we already hold, matching the old Vue store, which walked
+	 * oldest status we already hold: matching the old Vue store, which walked
 	 * `list[list.length - 1]`. Stops (latching `atEndOfFeed`) on a page that
 	 * adds nothing new.
 	 *
 	 * Array order is a safe cursor (rather than a min-by-id) because every writer
 	 * keeps it sorted newest→oldest: pages append strictly older statuses, while
 	 * the stream handlers only ever prepend (`onStreamUpdate`) or *remove*
-	 * (`onStreamDelete`, which moves the tail forward and so overlaps, dedupe
+	 * (`onStreamDelete`, which moves the tail forward and so overlaps: dedupe
 	 * absorbs the repeat, it cannot skip a status).
 	 */
 	async function loadMore(): Promise<void> {
@@ -438,7 +438,7 @@
 
 	/**
 	 * Watch the end-of-list sentinel. Unlike `lazyHydrate` in GroupTile this
-	 * does NOT disconnect after the first hit, the same node has to keep
+	 * does NOT disconnect after the first hit: the same node has to keep
 	 * firing as the user scrolls on through page after page. The default root
 	 * (the viewport) is correct: timeline routes scroll the window.
 	 */
@@ -730,7 +730,7 @@
 
 <style>
 	/*
-	 * Timeline waterfall, mock tokens from Ref/mocks/stream.
+	 * Timeline waterfall: mock tokens from Ref/mocks/stream.
 	 * bg #f5f5f5, gutter 20px, cards #fff 1px #e5e5e5.
 	 */
 	.timeline {

@@ -3,7 +3,7 @@
 	import { sanitizeHtml } from '$lib/sanitize';
 
 	/**
-	 * AccountTile, compact avatar + name + handle card used by the Explore
+	 * AccountTile: compact avatar + name + handle card used by the Explore
 	 * discovery surfaces ("N people you might know" widget on Discover and the
 	 * People grid on /explore/suggestions). Whole tile links to the profile.
 	 */

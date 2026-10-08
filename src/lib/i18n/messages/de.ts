@@ -1,5 +1,5 @@
 /**
- * German message catalog, ported 1:1 from `src.bak/i18n/de.ts`. Missing
+ * German message catalog: ported 1:1 from `src.bak/i18n/de.ts`. Missing
  * keys (lists/profile/new UI strings) fall back to English at lookup time.
  */
 const oauth: Record<string, string> = {
@@ -114,7 +114,7 @@ const notificationsNew: Record<string, string> = {
 	notifications_plussed_your_status: 'gefällt deinen Status',
 };
 
-// Groups, Fediverse group actors.
+// Groups. Fediverse group actors.
 const communities: Record<string, string> = {
 	groups_title: 'Gruppen',
 	groups_sign_in: 'Melde dich an, um Gruppen zu durchsuchen.',
@@ -283,7 +283,7 @@ const communities: Record<string, string> = {
 	settings_learn_more: 'Mehr erfahren'
 };
 
-// Admin panel, English fallback until translated (lookup falls back to en, but explicit keys keep catalogs complete).
+// Admin panel. English fallback until translated (lookup falls back to en, but explicit keys keep catalogs complete).
 const admin: Record<string, string> = {
 	admin_title: 'Admin Panel',
 	admin_forbidden: 'Access denied, admin only.',
@@ -342,7 +342,7 @@ const explore: Record<string, string> = {
 	explore_empty: 'Hier gibt es noch nichts zu sehen.',
 	explore_hot_title: 'Was gerade heiß ist',
 	explore_hot_sub:
-		'Beliebte Beiträge, direkt auf deinem Gerät gerankt, Interaktion, Unterhaltung, Aktualität und ein Diversitätsschritt, damit nicht immer dieselben Stimmen oben stehen.',
+		'Beliebte Beiträge, direkt auf deinem Gerät gerankt. Interaktion, Unterhaltung, Aktualität und ein Diversitätsschritt, damit nicht immer dieselben Stimmen oben stehen.',
 	explore_hot_loading: 'Wir suchen gerade nach Hit-Beiträgen…',
 	explore_hot_empty: 'Zurzeit keine heißen Beiträge.',
 	explore_hot_source_server: 'Gerankt aus den Trending-Posts dieses Servers.',
@@ -377,7 +377,7 @@ const explore: Record<string, string> = {
 	explore_links_empty: 'Zurzeit keine Trending-Links.',
 	explore_links_source_server: 'Aus den Trending-Links dieses Servers.',
 	explore_links_source_synth:
-		'Dieser Server hat keinen Trending-Links-Endpunkt, Links wurden aus öffentlichen Beiträgen zusammengefasst.',
+		'Dieser Server hat keinen Trending-Links-Endpunkt. Links wurden aus öffentlichen Beiträgen zusammengefasst.',
 	explore_links_shares: '{count} Mal geteilt',
 	explore_trending: 'Im Trend',
 	explore_see_all: 'Alle ansehen',

@@ -7,7 +7,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * AccountMenu, avatar button in the topbar that opens the account popover
+	 * AccountMenu: avatar button in the topbar that opens the account popover
 	 * (view profile / settings / log out), ported from the old Vue drawer's
 	 * logout entry (`src.bak` drawer, i18n keys `drawer_logout` /
 	 * `drawer_do_logout_message_*` predate this port and were unused until now).

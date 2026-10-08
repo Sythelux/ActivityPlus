@@ -1,14 +1,14 @@
 /**
- * Discovery facade, the Explore surfaces of issue #49: trends
+ * Discovery facade: the Explore surfaces of issue #49: trends
  * (tags / statuses / links), suggestions, directory, tag detail + timeline.
  *
  * Missing-API policy (locked decision #1): PROBE FIRST, SYNTHESIZE SECOND.
- * megalodon 10.3.0 exposes trending TAGS only, there is no `getTrends()` for
+ * megalodon 10.3.0 exposes trending TAGS only: there is no `getTrends()` for
  * statuses or links. For those we first probe the raw endpoint
  * (`GET {server}/api/v1/trends/statuses` / `/api/v1/trends/links`); if it
  * responds we use it, if it 404s / is disabled / returns an empty stub we
  * synthesize client-side (rank hot posts from public+local timelines /
- * aggregate link cards, Phanpy's Top-Links style). We do NOT contribute
+ * aggregate link cards: Phanpy's Top-Links style). We do NOT contribute
  * upstream. Every workaround site carries a `WORKAROUND:` comment.
  *
  * Rate-limit policy (issue #49 user report): a 429 is NOT "endpoint missing".
@@ -18,14 +18,14 @@
  * `$lib/api/rateLimit` pauses discovery network calls for a cooldown
  * (honouring `Retry-After`, default 60s, persisted in localStorage).
  * During cooldown every function here serves cache/empty results and sets
- * `rateLimited: true`, callers (Explore pages) show what they already have
+ * `rateLimited: true`: callers (Explore pages) show what they already have
  * with a non-blocking notice instead of hammering the server.
  *
  * GTS realities this file fails soft against (see the #49 research comment):
  * `GET /api/v1/trends` alias 404s, megalodon's GTS adapter rejects
  * `getInstanceTrends/getTag/getSuggestions/getDirectory/getFollowedTags`,
  * `/api/v1/suggestions` 404s → directory fallback, trends endpoints answer
- * `200 []` stubs. Nothing here ever throws for "unsupported", callers get
+ * `200 []` stubs. Nothing here ever throws for "unsupported": callers get
  * empty arrays / nulls and render empty states (never errors).
  */
 import { get } from 'svelte/store';
@@ -67,7 +67,7 @@ export interface TrendingLink {
 }
 
 /**
- * Outcome of a raw endpoint probe, the 404-vs-429 distinction the user
+ * Outcome of a raw endpoint probe: the 404-vs-429 distinction the user
  * report asked for. `missing` means "safe to synthesize"; `limited` means
  * "bail out now, do not fire anything else".
  */
@@ -127,7 +127,7 @@ async function probeJson<T>(path: string): Promise<ProbeOutcome<T>> {
 /**
  * Merge the public + local timelines into a candidate pool for synthesis:
  * newest first, direct messages excluded, deduplicated by id. This is the
- * "server has no trends" path, the ranking itself lives in
+ * "server has no trends" path: the ranking itself lives in
  * `$lib/discovery/rank`. Aborts up front (and mid-merge) when the circuit
  * breaker is open so a rate-limited server gets zero extra timeline calls.
  */
@@ -158,7 +158,7 @@ export async function synthesizeHotCandidates(limit = 40): Promise<Entity.Status
  * server has no such endpoint (404), trends disabled, or returns an empty
  * stub (GTS `200 []`), synthesize a pool from the public + local timelines.
  * On 429 / open breaker: return empty + `rateLimited: true` WITHOUT
- * synthesizing (that was the death spiral, a 429 used to fall through and
+ * synthesizing (that was the death spiral: a 429 used to fall through and
  * fire *more* timeline requests).
  */
 export async function getTrendingStatuses(
@@ -316,7 +316,7 @@ export async function getTrendingLinks(
  * Trending tags via megalodon's `getInstanceTrends()` (`GET /api/v1/trends`).
  * When the adapter rejects it (GTS/Pixelfed) or the alias 404s, fall back to
  * a raw probe of the explicit `/api/v1/trends/tags` path (GTS answers
- * `200 []` there), else empty, never throws. Rate-limited → empty, no probe.
+ * `200 []` there), else empty: never throws. Rate-limited → empty, no probe.
  */
 export async function getTrendingTags(limit = 20): Promise<Entity.Tag[]> {
 	if (isDiscoveryPaused()) return [];
@@ -397,7 +397,7 @@ export async function getDirectoryAccounts(limit = 20): Promise<Entity.Account[]
 /**
  * Suggested people: `GET /api/v1/suggestions` first (auth); on 404 /
  * NotImplementedError / empty, fall back to the profile directory
- * (`GET /api/v1/directory`), the People tab must degrade, never error
+ * (`GET /api/v1/directory`): the People tab must degrade, never error
  * (GTS: suggestions 404 → directory). The signed-in user is always filtered
  * out (the directory has no such filter). Rate-limited → empty, no directory
  * fallback (that would be one more request against a throttled server).
@@ -565,7 +565,7 @@ export async function getFollowedTags(): Promise<Entity.Tag[]> {
 }
 
 /**
- * Gather the affinity inputs for `$lib/discovery/rank`, followed authors
+ * Gather the affinity inputs for `$lib/discovery/rank`: followed authors
  * (first page of the viewer's following), followed tags, and the UI language.
  * Every input is best-effort: a failure narrows affinity, never blocks Hot.
  * When the circuit breaker is open, returns an empty context without network
@@ -636,7 +636,7 @@ let hotInflight: { key: string; promise: Promise<HotStreamResult> } | null = nul
  * 1. **Warm cache** → return it immediately, skip network entirely until the
  *    rank TTL expires or the entry falls below `HOT_MIN_CACHE_LENGTH`
  *    (`readHotCache` only yields warm entries unless `allowStale` is set
- *    below for the rate-limited path, expired and pathologically small
+ *    below for the rate-limited path: expired and pathologically small
  *    entries revalidate instead of pinning themselves for the TTL).
  * 2. **Circuit open** → serve stale cache if any (else empty),
  *    `rateLimited: true`, zero network.
@@ -737,7 +737,7 @@ export interface DiscoveryTabSupport {
  *   them probe-then-synthesize, so they always have a path (empty state at
  *   worst). Discover is always available.
  *
- * Grey-not-hide: unsupported tabs stay visible, disabled (`opacity-40`)
+ * Grey-not-hide: unsupported tabs stay visible, disabled (`opacity-40`),
  * `Menubar` renders `disabled` tabs exactly that way.
  */
 export function discoveryTabSupport(sns: SNSType): DiscoveryTabSupport {

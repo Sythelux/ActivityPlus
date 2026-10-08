@@ -83,7 +83,7 @@
 
 	/**
 	 * Where the groups "More" overflow goes. MUST be unique across every tab in
-	 * `groupsTabs`, `Menubar.svelte` keys its `{#each}` on `tab.href`, so a
+	 * `groupsTabs`: `Menubar.svelte` keys its `{#each}` on `tab.href`, so a
 	 * duplicate takes the whole shell down.
 	 */
 	const GROUPS_MORE_HREF = '/groups/servers';
@@ -258,7 +258,7 @@
 
 	const menubarActive = $derived.by(() => {
 		const match = activeHrefFor(menubarTabs, path);
-		// A server page whose domain fell past the cap has no tab of its own
+		// A server page whose domain fell past the cap has no tab of its own,
 		// `/groups` still prefix-matches it, so without this the bar would sit
 		// on "My groups" while you are on a group server. Hand it to `More`.
 		if (match === '/groups' && GROUPS_SERVER_PATH.test(path) && groupsMoreTab.length > 0) {
@@ -288,7 +288,7 @@
 	/*
 	 * Main content area. When shell is visible, content sits below the
 	 * 64px Topbar + 48px Menubar (112px total offset).
-	 * Max-width 1240px, centered, 20px padding, matching Ref/mocks/stream
+	 * Max-width 1240px, centered, 20px padding: matching Ref/mocks/stream
 	 * `max-w-[1240px] mx-auto px-5 py-5`.
 	 */
 	.content {

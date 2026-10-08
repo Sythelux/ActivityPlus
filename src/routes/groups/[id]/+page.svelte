@@ -227,7 +227,7 @@
 
 <svelte:head>
 	<title>
-		{account ? `${account.display_name || account.username}, ${APP_NAME}` : `${$t(I18nTags.groups.title)}, ${APP_NAME}`}
+		{account ? `${account.display_name || account.username} - ${APP_NAME}` : `${$t(I18nTags.groups.title)} - ${APP_NAME}`}
 	</title>
 </svelte:head>
 

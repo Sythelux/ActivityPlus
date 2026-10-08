@@ -8,14 +8,14 @@
 	import AccountTile from '$lib/components/AccountTile.svelte';
 
 	/**
-	 * `/accounts/<acct>/following` and `/accounts/<acct>/followers`, the
+	 * `/accounts/<acct>/following` and `/accounts/<acct>/followers`: the
 	 * facepile's "View all" target (docs/research/reference-2013-2013-profile.md
 	 * §8). Both routes render this with a different `kind`; a small toggle at
 	 * the top moves between them, matching the research doc's "no profile tab
 	 * active, small toggle instead" recommendation.
 	 *
 	 * The explainer banner (same shape as Suggested's "How groups work") only
-	 * shows for someone else's profile, for your own account this app talks
+	 * shows for someone else's profile: for your own account this app talks
 	 * to your own home server, which really does have the full list; the
 	 * federation limit only applies to a REMOTE account's connections.
 	 */

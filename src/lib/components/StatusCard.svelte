@@ -97,7 +97,7 @@
 	/**
 	 * The full status card (issue #53 rework). Per the research:
 	 *
-	 * - The flip belongs to the hashtag bandage ONLY, clicking the image now
+	 * - The flip belongs to the hashtag bandage ONLY: clicking the image now
 	 *   opens the MediaViewer slideshow; the thread lives on /statuses/[id]
 	 *   (card body/time navigate there).
 	 * - The card shows 1-3 recent comments inline (from `context.descendants`,
@@ -163,7 +163,7 @@
 	const mediaOverflow = $derived(allMedia.length - mediaList.length);
 
 	/**
-	 * Link previews only render for `link` cards, Mastodon `photo`/`video`/
+	 * Link previews only render for `link` cards: Mastodon `photo`/`video`/
 	 * `rich` cards duplicate what the media panel already shows, so they are
 	 * intentionally skipped (issue #53 decision; documented, not a bug).
 	 */
@@ -422,7 +422,7 @@
 	 * both faces are absolutely stacked, so without this a taller back face
 	 * overflows the tile. While flipped the inner height is pinned to the back
 	 * face; otherwise it is cleared so the front face (in-flow, relative)
-	 * sizes the tile naturally, lazy front images then grow the card instead
+	 * sizes the tile naturally: lazy front images then grow the card instead
 	 * of spilling out of a stale fixed height.
 	 */
 	async function syncFlipHeight(): Promise<void> {
@@ -529,7 +529,7 @@
 
 	/**
 	 * Pager dots, windowed like the reference (a small set of dots + arrow
-	 * keys, not one dot per post, visual-review #4). Returns up to DOT_MAX
+	 * keys, not one dot per post: visual-review #4). Returns up to DOT_MAX
 	 * entries: the first, the current (with a neighbour on each side), the
 	 * last, and `null` markers where a gap is elided with "…".
 	 */
@@ -612,13 +612,13 @@
 	}
 
 	/** Most recent first for the preview: the last 3 comments, newest at the top
-	 *  (visual-review #14, previously listed oldest→newest). */
+	 *  (visual-review #14: previously listed oldest→newest). */
 	const recentComments = $derived(descendants.slice(-3).reverse());
 	/** Trust the fetched thread over the server's count (0-but-replies fallback). */
 	const replyCount = $derived(Math.max(target.replies_count, descendants.length));
 	/** Up to 5 distinct commenter avatars, most recent commenters first.
 	 *  Reverse the (oldest→newest) list, then keep the FIRST occurrence per
-	 *  account, i.e. that account's most recent comment, so dedupe keeps the
+	 *  account: i.e. that account's most recent comment: so dedupe keeps the
 	 *  newest appearance and recency order is meaningful, not approximate. */
 	const facepile = $derived(
 		[...new Map([...descendants].reverse().map((d) => [d.account.id, d.account])).values()].slice(0, 5)
@@ -1999,7 +1999,7 @@
 	}
 
 	/* Invisible full-cell button overlaying the image: gives the slideshow a
-	   real focusable activation target (the alternative, onclick on the img
+	   real focusable activation target (the alternative, onclick on the img,
 	   tripped svelte-check a11y warnings and was unreachable by keyboard).
 	   The alt badge / hover caption (z-index 2) sit above it and stay clickable. */
 	.media-open-btn {

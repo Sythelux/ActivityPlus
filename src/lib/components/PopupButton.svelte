@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	/**
-	 * PopupButton, shared shell for topbar icon-buttons that open a popup
+	 * PopupButton: shared shell for topbar icon-buttons that open a popup
 	 * (waffle, notifications, etc.). Handles the 40px circle button, active
 	 * state, optional badge, and popup show/hide.
 	 *

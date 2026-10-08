@@ -5,11 +5,11 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * MediaViewer, full-screen slideshow for image attachments (issue #53).
+	 * MediaViewer: full-screen slideshow for image attachments (issue #53).
 	 *
 	 * Built on the native `<dialog>` + `showModal()` + `::backdrop` (the
 	 * research picked native dialog over a hand-rolled overlay: free focus
-	 * trap, Esc handling and focus restore). Images only, gifv/video/audio
+	 * trap, Esc handling and focus restore). Images only: gifv/video/audio
 	 * keep their native inline controls and never open this.
 	 *
 	 * The parent passes its image attachments; this component filters and

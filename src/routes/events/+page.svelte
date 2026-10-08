@@ -7,7 +7,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Events shell, grey-not-hide counterpart to the Topbar Events link.
+	 * Events shell: grey-not-hide counterpart to the Topbar Events link.
 	 * The Topbar only links here when the home server is a Mobilizon instance
 	 * (see `$lib/api/events`); the full Mobilizon GraphQL browse/create flow is
 	 * a follow-up, so this page currently shows an honest empty or unsupported

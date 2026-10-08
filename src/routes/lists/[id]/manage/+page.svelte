@@ -153,7 +153,7 @@
 </script>
 
 <svelte:head>
-	<title>{circle ? `${circle.title}, ${APP_NAME}` : `${$t(I18nTags.lists.title)}, ${APP_NAME}`}</title>
+	<title>{circle ? `${circle.title} - ${APP_NAME}` : `${$t(I18nTags.lists.title)} - ${APP_NAME}`}</title>
 </svelte:head>
 
 <main class="circle-page">

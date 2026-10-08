@@ -12,10 +12,10 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * /tags/[tag], the hashtag page the bandage and every hashtag pill link
+	 * /tags/[tag]: the hashtag page the bandage and every hashtag pill link
 	 * to (issue #53: they 404'd because only /explore/tags existed). One tag:
 	 * detail (7-day history → uses count), its timeline, and the "Also
-	 * related" co-occurrence list. All calls fail soft (GTS answers stubs
+	 * related" co-occurrence list. All calls fail soft (GTS answers stubs,
 	 * see LEARNINGS.md); rate-limited loads serve empty with the shared
 	 * notice and fire nothing further.
 	 */

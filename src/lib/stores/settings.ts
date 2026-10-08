@@ -8,7 +8,7 @@ import { normalizeStreamLink } from '$lib/api/gatherings';
 /**
  * Client-side settings. Like the auth store, everything is persisted to
  * localStorage, so it is only
- * meaningful in the browser, never read during SSR (all readers guard on
+ * meaningful in the browser: never read during SSR (all readers guard on
  * `typeof localStorage`).
  *
  * Muting is currently LOCAL ONLY: entries land in `mutedUserIds` /

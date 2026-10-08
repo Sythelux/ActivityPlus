@@ -258,8 +258,8 @@
 <svelte:head>
 	<title
 		>{account
-			? `${account.display_name || account.username}, ${APP_NAME}`
-			: `${$t(I18nTags.drawer.profile)}, ${APP_NAME}`}</title
+			? `${account.display_name || account.username} - ${APP_NAME}`
+			: `${$t(I18nTags.drawer.profile)} - ${APP_NAME}`}</title
 	>
 </svelte:head>
 

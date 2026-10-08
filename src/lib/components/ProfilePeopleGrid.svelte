@@ -7,23 +7,23 @@
 
 	/**
 	 * The profile's "Following" / "Followers" (or "Following together") subset
-	 * (2013 layout), as a facepile rather than a plain count, design settled
+	 * (2013 layout), as a facepile rather than a plain count: design settled
 	 * in chat, not research/reference-2013-2013-profile.md's own frames.
 	 *
 	 * Below `FACE_CAP` known (really resolved) accounts: each gets its own
 	 * named, spaced tile, and any gap between what we know and the server's
-	 * own `count` becomes an overlapping gradient cluster tacked on the end
+	 * own `count` becomes an overlapping gradient cluster tacked on the end,
 	 * same disc size as a real avatar, color is the only thing that marks it
 	 * as "unknown", and hovering it fans the discs apart. Once `count` is
 	 * large and the server has handed us `FACE_CAP` or more real accounts, the
 	 * named row would get cluttered, so everything (real avatars included)
-	 * collapses into ONE unnamed pile, real faces first, gradient filling
+	 * collapses into ONE unnamed pile: real faces first, gradient filling
 	 * whatever is left up to `PILE_CAP`, and still fans out on hover.
 	 *
 	 * `href`, when given, is the facepile's "View all" target
 	 * (`/accounts/<acct>/following` or `/followers`).
 	 *
-	 * Terminology (STYLE_GUIDE): use followers, following or mutuals here
+	 * Terminology (STYLE_GUIDE): use followers, following or mutuals here,
 	 * never the retired metaphor.
 	 */
 	let {
@@ -38,7 +38,7 @@
 		href?: string;
 	} = $props();
 
-	/** Named tiles stop growing here, past it, everything piles instead. */
+	/** Named tiles stop growing here; past it, everything piles instead. */
 	const FACE_CAP = 5;
 	/** Total discs shown once piled (real first, gradient filling the rest). */
 	const PILE_CAP = 6;

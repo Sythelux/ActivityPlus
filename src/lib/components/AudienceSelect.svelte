@@ -4,7 +4,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * AudienceSelect, the one reuseable "Who can …" dropdown from the 2013
+	 * AudienceSelect: the one reuseable "Who can …" dropdown from the 2013
 	 * settings page (docs/research/reference-2013-2013-settings.md §1). Every
 	 * privacy question used the same control: a value on the right that opens
 	 * a menu of audiences with an icon each (globe / lock / circles).

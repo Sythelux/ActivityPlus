@@ -1,5 +1,5 @@
 /**
- * Internationalization core, a Svelte-idiomatic replacement for the old
+ * Internationalization core: a Svelte-idiomatic replacement for the old
  * Vue app's `vue-i18n` setup (`src.bak/i18n/index.ts`), with NO vue-i18n
  * dependency.
  *
@@ -9,14 +9,14 @@
  *   Components read it with the `$locale` subscription syntax, so they
  *   re-render whenever the language changes.
  * - `t` is a store whose value is a translate function: `$t(key, params)`.
- *   Being store-backed, `$t` re-resolves on locale change, the standard
+ *   Being store-backed, `$t` re-resolves on locale change: the standard
  *   svelte-i18n pattern. In plain TS modules (no `$` sugar) use
  *   `get(t)(key, params)`.
  * - Lookup: the active catalog first, then English (the fallback locale,
  *   same as the old app), then the key itself.
  * - Interpolation: `{name}` placeholders are replaced from `params`.
  * - Pluralization: a `' | '`-separated message (vue-i18n style) picks the
- *   first form for `count === 1` and the second otherwise, matching the
+ *   first form for `count === 1` and the second otherwise: matching the
  *   old catalogs' singular/plural usage.
  * - `setLocale(next)` persists the choice through the settings store.
  */

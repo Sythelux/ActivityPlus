@@ -20,7 +20,7 @@ admin pages work against a real server; details per feature live in the docs.
 
 | Path | What it is |
 |------|------------|
-| `src/lib/` | Shared code (`$lib` alias), API facade over `megalodon` (`api/`), stores, i18n, themes, motion tokens, components |
+| `src/lib/` | Shared code (`$lib` alias): API facade over `megalodon` (`api/`), stores, i18n, themes, motion tokens, components |
 | `src/routes/` | File-based pages, timelines, profile, notifications, settings, lists, groups, admin, login |
 | `static/` | Fonts, app icons (placeholder mark), PWA manifest, robots |
 | `Scripts/` | Python harness: reference videos → frames → spec packs → parity scoring, plus a mocked-API recorder (not shipped) |
@@ -48,11 +48,11 @@ server, run the mocked-API recorder: `Scripts/.venv/bin/python Scripts/mock_reco
 
 ## Documentation
 
-- [`docs/`](./docs/), feature docs and reference pages (Forgejo wiki clone)
-- [`Scripts/README.md`](./Scripts/README.md), the video → spec → parity harness
-- [`STYLE_GUIDE.md`](./STYLE_GUIDE.md), authoritative code and design conventions
-- [`LEARNINGS.md`](./LEARNINGS.md), hard-won, non-obvious gotchas
-- [`AGENTS.md`](./AGENTS.md), agent entrypoint / repo map
+- [`docs/`](./docs/): feature docs and reference pages (Forgejo wiki clone)
+- [`Scripts/README.md`](./Scripts/README.md): the video → spec → parity harness
+- [`STYLE_GUIDE.md`](./STYLE_GUIDE.md): authoritative code and design conventions
+- [`LEARNINGS.md`](./LEARNINGS.md): hard-won, non-obvious gotchas
+- [`AGENTS.md`](./AGENTS.md): agent entrypoint / repo map
 
 ## License
 

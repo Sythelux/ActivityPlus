@@ -1,5 +1,5 @@
 /**
- * Hashtag bar logic, ported from Mastodon official web UI.
+ * Hashtag bar logic: ported from Mastodon official web UI.
  * Source: app/javascript/mastodon/components/hashtag_bar.tsx
  * PR: https://github.com/mastodon/mastodon/pull/26499
  *

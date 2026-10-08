@@ -1,8 +1,8 @@
-// Manual harness (vitest not yet wired per AGENTS.md). Exported for a future
+// Manual harness (vitest not yet wired). Exported for a future
 // runner; naming matches the other api/*.test.ts files in this folder.
 //
 // Covers the bounded `max_id` walk behind `getFollowing(id, { all: true })`
-// (issue #61). megalodon's `get_all` is deliberately not used, the Pleroma
+// megalodon's `get_all` is deliberately not used, the Pleroma
 // adapter ignores it (`node_modules/megalodon/lib/esm/pleroma.js`,
 // `getAccountFollowing` has no `urlToAccounts` hop) while the TS interface
 // still declares the flag, so it is a silent single-page no-op on exactly the

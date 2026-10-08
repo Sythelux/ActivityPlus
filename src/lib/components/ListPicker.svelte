@@ -16,7 +16,7 @@
 	import { DROPDOWN_FADE_MS, HOVER_INTENT_MS } from '$lib/motion';
 
 	/**
-	 * ListPicker, the "Add" button from the "Find people you know" reference video
+	 * ListPicker: the "Add" button from the "Find people you know" reference video
 	 * 00:09-00:16 (docs/Animations.md → "Circle picker").
 	 *
 	 * - Resting on the button opens the circle list after a short hover intent
@@ -28,7 +28,7 @@
 	 *   transition); leaving the menu fades it out.
 	 *
 	 * Mastodon only lets you add accounts you follow to a list, so ticking a
-	 * circle follows first, the same "add = follow + circle" the video shows.
+	 * circle follows first: the same "add = follow + circle" the video shows.
 	 */
 
 	let {

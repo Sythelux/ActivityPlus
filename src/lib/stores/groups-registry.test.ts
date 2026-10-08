@@ -1,7 +1,7 @@
-// Manual harness (vitest not yet wired per AGENTS.md). Exported for a future
+// Manual harness (vitest not yet wired). Exported for a future
 // runner; naming matches the other `*.test.ts` files in this repo.
 //
-// Covers the durable known-groups registry of issue #61 slice 1: the
+// Covers the durable known-groups registry (slice 1): the
 // `activityplus.groups.registry.v1:` key, that a remembered group survives
 // being read back (no TTL), that `forgetGroup` removes it, that a corrupt
 // payload reads as empty instead of throwing, and that the prune gate only
@@ -33,7 +33,7 @@ function account(id: string, acct = `group-${id}@pawb.social`): Entity.Account {
 }
 
 /**
- * Minimal localStorage over a Map, enough for the registry read/write path.
+ * Minimal localStorage over a Map: enough for the registry read/write path.
  * `defineProperty` (not assignment) because some runtimes expose
  * `localStorage` as a getter-only global.
  */
@@ -180,7 +180,7 @@ export async function testRegistryPruneGate(): Promise<void> {
  *
  * `rememberGroup` takes whatever the caller resolved. A WebFinger-resolved
  * group (tier 2, and everything tier 3's "Re-check" finds) carries the
- * ActivityPub **actor URI** as its `id`, `https://pawb.social/c/gamedev`
+ * ActivityPub **actor URI** as its `id`: `https://pawb.social/c/gamedev`,
  * while `/api/v1/accounts/:id/following` only ever answers with the server's
  * numeric id. An `id`-only match therefore erased every such group on the next
  * `loadGroups()`, from the store AND from the persisted registry: the ACs
@@ -198,7 +198,7 @@ export async function testRegistryPruneKeepsWebfingerAccounts(): Promise<void> {
 	const kept = reconcileRegistry([webfinger], numeric, true);
 	if (kept.length !== 1) {
 		throw new Error(
-			`a WebFinger-resolved group must survive a complete prune, kept ${kept.length}, its actor URI never appears in the follow list`
+			`a WebFinger-resolved group must survive a complete prune, kept ${kept.length}: its actor URI never appears in the follow list`
 		);
 	}
 	if (kept[0].id !== webfinger.id) throw new Error('the wrong entry survived the prune');
@@ -226,7 +226,7 @@ export async function testRegistryPruneKeepsWebfingerAccounts(): Promise<void> {
 	// is dropped rather than silently matched against nothing.
 	//
 	// The fixture here must be the DOMAIN-LESS half of that sentence. A
-	// fully-qualified `me@mastodon.example` needs no home host to be matched
+	// fully-qualified `me@mastodon.example` needs no home host to be matched,
 	// it is already the same handle the follow list reported, so keeping it is
 	// correct, and asserting otherwise would re-introduce the data loss this
 	// whole test exists to prevent. `key('@gamedev', null) === 'gamedev@'`

@@ -1,7 +1,7 @@
 /**
  * Pure formatting helpers ported from the old Vue app's `moment` usage
  * (`src.bak/components/StatusCard/CardHeader.vue` used
- * `moment(createdAt).fromNow(true)`). No Vue, no moment, plain functions so
+ * `moment(createdAt).fromNow(true)`). No Vue, no moment: plain functions so
  * the Svelte components stay framework-agnostic.
  */
 
@@ -50,7 +50,7 @@ export function formatFullDate(iso: string): string {
 /**
  * Full Fediverse handle for copy-to-clipboard: `acct` when it already carries
  * a host (`user@instance`), else `user@host` derived from the account's
- * profile `url`. Local accounts (bare `acct`) have no remote host, the url
+ * profile `url`. Local accounts (bare `acct`) have no remote host: the url
  * still carries the instance domain, so this is the "full handle" people
  * paste elsewhere.
  */

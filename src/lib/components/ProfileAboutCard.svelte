@@ -4,7 +4,7 @@
 	/**
 	 * A single About-tab card (2013 profile): coloured top border, a title, and
 	 * an optional "Edit" affordance for the owner. Contents are supplied by the
-	 * page (Story, Basic information, Links, People, see
+	 * page (Story, Basic information, Links, People: see
 	 * docs/research/reference-2013-2013-profile.md §4).
 	 */
 	let {

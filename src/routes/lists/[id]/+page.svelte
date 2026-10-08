@@ -15,7 +15,7 @@
 
 <svelte:head>
 	<title>
-		{listTitle ? `${listTitle}, ${APP_NAME}` : `${$t(I18nTags.lists.title)}, ${APP_NAME}`}
+		{listTitle ? `${listTitle} - ${APP_NAME}` : `${$t(I18nTags.lists.title)} - ${APP_NAME}`}
 	</title>
 </svelte:head>
 

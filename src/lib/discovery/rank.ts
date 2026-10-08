@@ -1,25 +1,24 @@
 /**
- * What's Hot ranking, issue #49 (transparent, client-side, NOT user-tunable).
+ * What's Hot ranking (transparent, client-side, NOT user-tunable).
  *
- * The hot stream weighs dynamic interest, presence of good conversations, share
- * spread, and an explicit anti-echo-chamber balance between the top of the
- * top and mid-tier buzz further down the popularity chain. This file maps
- * each of those goals to one readable term, there is deliberately NO
- * settings UI; the ranking is transparent (readable, commented source)
- * rather than configurable (locked decision #2).
+ * The hot stream weighs dynamic interest, presence of good conversations,
+ * share spread, and an explicit anti-echo-chamber balance between the top of
+ * the top and mid-tier buzz further down the popularity chain. This file maps
+ * each of those goals to one readable term. There is deliberately no
+ * settings UI: the ranking is transparent (readable, commented source)
+ * rather than configurable.
  *
- * Algorithm v1 (ticket terms; the MMR coefficients and the hard cap below
- * were strengthened in the #49 B1 rework, owner signed off on the constant
- * change, the ticket quoted the old 0.5/0.3/0.4 values verbatim):
+ * Algorithm v1 (the MMR coefficients and the hard cap below were raised from
+ * the original 0.5/0.3/0.4 values after tuning):
  *
  * ```ts
- * // engagement, spread (boosts) weighs more than a like, matching the old network Ripples
+ * // engagement: spread (boosts) weighs more than a like, like the 2013 reference
  * const engagement = 1 + favourites + 2*reblogs + 1.5*replies;
- * // conversation, reward posts that actually have threads ("good conversations")
+ * // conversation: reward posts that actually have threads ("good conversations")
  * const conversation = 1 + Math.log1p(replies);
- * // freshness, half-life ~8h
+ * // freshness: half-life ~8h
  * const freshness = Math.pow(0.5, ageHours / 8);
- * // affinity, "dynamic notion of people's interest" (followed author / followed tag / language)
+ * // affinity: "dynamic notion of people's interest" (followed author / followed tag / language)
  * const affinity = (followedAuthor ? 1.25 : 1) * (followedTag ? 1.2 : 1) * (langMatch ? 1.1 : 1);
  * // log-compress so mid-tier buzz can compete with famous accounts
  * const base = Math.pow(engagement, 0.6) * conversation * freshness * affinity;
@@ -34,7 +33,7 @@
  * ```
  *
  * The `penalty` term is the whole trick: a cheap maximal-marginal-relevance
- * re-rank that directly implements the anti-echo-chamber goal, limit famous
+ * re-rank that directly implements the anti-echo-chamber goal: limit famous
  * repeat posters, surface mid-tier buzz. `seenAuthor` / `seenTag` /
  * `seenDomain` count how many ALREADY-PICKED posts share this post's author /
  * at least one hashtag / source domain (0 on first pick, so the top slot is
@@ -48,7 +47,7 @@
  * above is the robust guarantee that no longer depends on the score gap.
  *
  * The ranked result is cached in `localStorage` with a ~10 min TTL (same as
- * Phanpy's trends cache) and recomputed on refresh, see
+ * Phanpy's trends cache) and recomputed on refresh: see
  * `readHotCache` / `writeHotCache` below.
  *
  * Affinity inputs (followed authors / followed tags / language) are gathered
@@ -73,7 +72,7 @@ export interface RankContext {
 export const HOT_HALF_LIFE_HOURS = 8;
 
 /**
- * MMR coefficients (issue #49, B1). The diversity penalty is
+ * MMR coefficients. The diversity penalty is
  * `1 / (1 + A·seenAuthor + T·seenTag + D·seenDomain)`, so a larger number
  * makes a repeat by the same author / hashtag / source domain cost more.
  * Owner-approved change: the ticket body quoted the original 0.5 / 0.3 / 0.4.
@@ -83,7 +82,7 @@ export const HOT_PENALTY_PER_TAG = 0.8;
 export const HOT_PENALTY_PER_DOMAIN = 1;
 
 /**
- * Hard diversity cap (issue #49, B1), the robust guarantee on top of the
+ * Hard diversity cap: the robust guarantee on top of the
  * soft penalty. Within the leading `HOT_DIVERSITY_WINDOW` picks, no author
  * may appear more than `HOT_MAX_PER_AUTHOR` times and no hashtag may appear
  * more than `HOT_MAX_PER_TAG` times. Documented, deterministic, and degrades
@@ -99,11 +98,11 @@ export const HOT_MAX_PER_TAG = 2;
 /** Ranked-result cache TTL (~10 min, same as Phanpy's trends cache). */
 export const HOT_CACHE_TTL_MS = 10 * 60 * 1000;
 /**
- * Minimum cached stream length that still counts as warm (issue #49: a
+ * Minimum cached stream length that still counts as warm (a
  * session showed only 2 tiles because a pathologically small first write
  * satisfied the cache-first policy for the whole TTL). Below this the
  * entry is a degraded sample: it still serves `allowStale` readers (the
- * rate-limit bail-out must "show what we got") but never the warm path
+ * rate-limit bail-out must "show what we got") but never the warm path,
  * the loader revalidates instead of pinning the small result. Half of
  * Discover's 9-card widget; well under the ~10 a healthy server-trends
  * fetch returns.
@@ -119,14 +118,14 @@ interface HotCacheEntry {
 
 /**
  * Score ONE status on the base terms (everything except the MMR penalty).
- * Reblogs are scored on the ORIGINAL post's counters, a boost spreads an
+ * Reblogs are scored on the ORIGINAL post's counters: a boost spreads an
  * existing conversation, it is not a new one.
  */
 export function hotBaseScore(status: Entity.Status, ctx: RankContext): number {
 	const target = status.reblog ?? status;
 	const now = ctx.now ?? Date.now();
 
-	// engagement, spread (boosts) weighs more than a like, matching the old network Ripples
+	// engagement, spread (boosts) weighs more than a like, like the 2013 reference
 	const engagement =
 		1 + target.favourites_count + 2 * target.reblogs_count + 1.5 * target.replies_count;
 	// conversation, reward posts that actually have threads ("good conversations")
@@ -172,7 +171,7 @@ export function accountDomain(account: Entity.Account): string {
  * MMR-style diversity re-rank penalising repeats by author / hashtag /
  * source domain (the anti-echo-chamber step), plus a windowed hard diversity
  * cap (see `HOT_MAX_PER_AUTHOR` / `HOT_MAX_PER_TAG`). Deduplicates by status
- * id. O(n²), pools are ≤ ~80 posts, so greedy max-scan is fine.
+ * id. O(n²): pools are ≤ ~80 posts, so greedy max-scan is fine.
  */
 export function rankHot(statuses: Entity.Status[], ctx: RankContext): Entity.Status[] {
 	const seenIds = new Set<string>();
@@ -277,18 +276,18 @@ function cacheKey(server: string): string {
  * else null. Non-stale reads have two gates (both bypassed by
  * `allowStale`):
  *
- * - **Age**, older than `HOT_CACHE_TTL_MS` → miss. The entry is KEPT on
+ * - **Age**: older than `HOT_CACHE_TTL_MS` → miss. The entry is KEPT on
  *   disk so `allowStale` readers can still find it. It used to be deleted
  *   here, and every call site reads non-stale *before* `allowStale`, so
  *   the stale bail-out ("show what we got") never actually saw an expired
- *   entry, empty revalidation wiped the cache instead of falling back.
- * - **Size**, fewer than `HOT_MIN_CACHE_LENGTH` statuses → miss. A
+ *   entry: empty revalidation wiped the cache instead of falling back.
+ * - **Size**: fewer than `HOT_MIN_CACHE_LENGTH` statuses → miss. A
  *   degraded first write (tiny synthesize pool, sparse server-trends
  *   table) must not pin itself as warm for the full TTL; callers
  *   revalidate so "only 2 tiles" recovers as soon as more are available.
  *
- * `allowStale` returns whatever entry exists, fresh or expired, large or
- * small, for the rate-limit bail-out path (issue #49: "show what we got"
+ * `allowStale` returns whatever entry exists: fresh or expired, large or
+ * small: for the rate-limit bail-out path ("show what we got"
  * rather than an empty state).
  */
 export function readHotCache(

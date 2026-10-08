@@ -25,7 +25,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Discover (/explore), issue #49's landing surface.
+	 * Discover (/explore): issue #49's landing surface.
 	 *
 	 * A 2013-style mix in one masonry: three onboarding hint tiles, a
 	 * Trending-tags widget, an "N people you might know" widget, suggested groups
@@ -59,7 +59,7 @@
 	// --- Hot statuses widget (~9 cards) ---
 	let hotStatuses = $state<Entity.Status[]>([]);
 	let hotSource = $state<DiscoverySource | null>(null);
-	// Starts true so the very first paint is warm cards or the loading hint
+	// Starts true so the very first paint is warm cards or the loading hint,
 	// never the "No hot posts" empty state before a load has even begun.
 	let loadingHot = $state(true);
 	// Bail-out signal: server rate-limited us / circuit breaker is open.
@@ -180,7 +180,7 @@
 		const skipHotPipeline = Boolean(cached && cached.length > 0);
 
 		void (async () => {
-			// Stage 1, Trending tags (empty on unsupported servers, never throws).
+			// Stage 1: Trending tags (empty on unsupported servers, never throws).
 			if (!cancelled && !isDiscoveryPaused(server)) {
 				try {
 					const tags = await getTrendingTags(10);
@@ -191,7 +191,7 @@
 				}
 			}
 
-			// Stage 2, People you might know: first page of following, from the
+			// Stage 2, people you might know: first page of following, from the
 			// shared "my connections" cache (`$lib/stores/connections.ts`) rather
 			// than a page-local `getFollowing` call, idle-warmed from the root
 			// layout, so this is usually already cached instead of a fresh
@@ -213,7 +213,7 @@
 				}
 			}
 
-			// Stage 3, Suggested groups (Settings providers). Skip when we
+			// Stage 3: Suggested groups (Settings providers). Skip when we
 			// already know the mastodon server is throttling us.
 			if (!cancelled && providers.length > 0 && !isDiscoveryPaused(server)) {
 				try {

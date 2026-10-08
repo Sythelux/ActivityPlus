@@ -13,7 +13,7 @@ export const TIMELINE_WATER_FALL_GUTTER = 24;
  * Desktop width of the left menu bar, aligned to the reference layout's 256px
  * sidebar (`Ref/stitch_duplicate_of_fedi/post_composer/code.html`, `w-64`).
  * The layout CSS mirrors this value (see `src/routes/+layout.svelte`); the
- * timeline waterfall no longer reads it, it measures its own container.
+ * timeline waterfall no longer reads it: it measures its own container.
  */
 export const MENU_BAR_DESKTOP_WIDTH = 256;
 
@@ -27,7 +27,7 @@ export const TIMELINE_MAX_COLUMNS = 3;
 export { ThemeNames, type ThemeName } from './themes';
 
 /**
- * Notification type constants, the `type` field values of a Mastodon
+ * Notification type constants: the `type` field values of a Mastodon
  * `Entity.Notification`, ported from the old Vue
  * `src.bak/constant/index.ts` `NotificationTypes`. Used by the
  * notification card/panel and the browser-notification emitter.

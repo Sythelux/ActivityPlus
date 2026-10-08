@@ -21,7 +21,7 @@
 	 * at `/c/<name>`, so the domain is the useful granularity and the individual
 	 * groups are all listed here.
 	 *
-	 * A local grouping over the same store My groups reads, this route fires no
+	 * A local grouping over the same store My groups reads: this route fires no
 	 * request of its own, and `loadGroups()` dedupes against the layout's call.
 	 */
 	const isAuthenticated = $derived(Boolean($auth.accessToken));

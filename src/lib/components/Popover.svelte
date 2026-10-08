@@ -3,13 +3,13 @@
 	import { anchored } from '$lib/anchored';
 
 	/**
-	 * Popover, reusable 320px popup anchored to a trigger button.
+	 * Popover: reusable 320px popup anchored to a trigger button.
 	 * Tokens from Ref/mocks/stream: bg #fff, 1px #c2c6d5, 2px, 0 8px 24px shadow.
 	 * role=dialog, clickOutside to close, Escape to close.
 	 *
 	 * Pass `anchor` when the caller cannot rely on the popover staying inside a
 	 * stacking context of its own (a status card is one, thanks to the flip
-	 * transform), the popover is then portalled to `document.body` and pinned
+	 * transform): the popover is then portalled to `document.body` and pinned
 	 * to the trigger, so it can never be covered by a neighbouring tile.
 	 */
 	let {
@@ -49,7 +49,7 @@
 			// Use composedPath() rather than popoverEl.contains(event.target):
 			// a click handler inside the popover may swap its own clicked element
 			// out of the DOM synchronously (e.g. a button replaced by confirm UI),
-			// which disconnects event.target before this bubbles to document
+			// which disconnects event.target before this bubbles to document,
 			// contains() then wrongly reports "outside". composedPath() is fixed
 			// at dispatch time and stays correct regardless of later DOM mutation.
 			if (popoverEl && !event.composedPath().includes(popoverEl)) {

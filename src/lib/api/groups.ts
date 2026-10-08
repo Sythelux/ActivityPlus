@@ -1,10 +1,10 @@
 /**
  * Groups facade.
  *
- * megalodon has NO groups API (verified against v10.3.0, see the research
+ * megalodon has NO groups API (verified against v10.3.0: see the research
  * comment on issue #2). A group is an ActivityPub actor of type `Group`, so
  * the whole feature is built on the Account + Follow primitives plus one tiny
- * raw fetch (WebFinger). Groups work on ANY server, there is no
+ * raw fetch (WebFinger). Groups work on ANY server: there is no
  * `/api/v1/groups` nav gate (that endpoint 404s on Mastodon/Akkoma). The
  * enablement signal is successful Group actor resolution, fail-closed:
  *
@@ -15,7 +15,7 @@
  *                on the target domain itself (the authoritative source for
  *                remote groups), which must end at an actor whose `type` is
  *                `Group`.
- * - timeline:    getAccountStatuses(groupId), the actor's outbox IS the
+ * - timeline:    getAccountStatuses(groupId): the actor's outbox IS the
  *                group history.
  * - join/leave:  followAccount / unfollowAccount (most group servers accept
  *                follows automatically; locked groups answer with `requested`).
@@ -24,7 +24,7 @@
  * - post:        postStatus mentioning @group@domain in a public post; the
  *                group then boosts it to its members.
  * - discover:    `discoverGroups()` turns the user's group providers
- *                (Settings) into suggestions, see below.
+ *                (Settings) into suggestions: see below.
  */
 import { get } from 'svelte/store';
 import type { Entity } from 'megalodon';
@@ -62,7 +62,7 @@ export function parseAcct(acct: string): ParsedAcct {
  *
  * A domain-less handle (how Mastodon reports a LOCAL account) is qualified with
  * `homeHost`, because the WebFinger path in `actorToAccount` always builds a
- * fully-qualified `name@domain`, a local group resolved through the app and the
+ * fully-qualified `name@domain`: a local group resolved through the app and the
  * same group read back off the follow list are otherwise two different keys.
  *
  * `''` when there is no usable name: an unusable key must never be equal to
@@ -159,12 +159,12 @@ async function fetchWebFinger(
  * `rel="self"` ActivityPub link, and require the actor to be a Group.
  *
  * Two candidate hosts are tried, in order:
- * 1. **The home server** (`mastodonServerUri`), same-origin, no CORS, and it
+ * 1. **The home server** (`mastodonServerUri`): same-origin, no CORS, and it
  *    answers for accounts it already knows. This is *not enough* for remote
  *    groups: Mastodon does not proxy WebFinger for them. Verified live:
  *    `mastodon.social/.well-known/webfinger?resource=acct:x@lemmy.world`
  *    returns **404**.
- * 2. **The target domain itself**, the authoritative source. The same query
+ * 2. **The target domain itself**: the authoritative source. The same query
  *    on the community's own host (e.g. `lemmy.world`) returns **200** with
  *    `rel="self"` → `application/activity+json`. This is the path that
  *    actually resolves remote Group actors; the previous code only ever
@@ -248,7 +248,7 @@ export class NotAGroupError extends Error {
 /**
  * Map an ActivityPub actor document to the subset of `Entity.Account` the
  * groups UI needs (avatar, name, handle, counts). Follower/status
- * counts are unknown from a bare actor document, they read as 0.
+ * counts are unknown from a bare actor document: they read as 0.
  */
 export function actorToAccount(
 	actor: Record<string, unknown>,
@@ -340,7 +340,7 @@ export async function postToGroup(
  * A group to suggest. Listing data (cover, counts) is free and shown at once;
  * the full account is resolved through the home server lazily when the tile
  * becomes visible. Optional fields are omitted when the provider listing does
- * not carry them, the UI shows a neutral cover / omits the count rather than
+ * not carry them: the UI shows a neutral cover / omits the count rather than
  * inventing a value.
  */
 export interface GroupSuggestion {
@@ -586,7 +586,7 @@ export function groupFilterTerm(raw: string): string {
  * The term is normalised here rather than trusted from the caller: this is an
  * exported helper whose documented contract is a case-insensitive match, and
  * both current call sites happen to pre-normalise through `groupFilterTerm`.
- * That made the missing `.toLowerCase()` invisible, the next caller who
+ * That made the missing `.toLowerCase()` invisible: the next caller who
  * forgets it would silently get a case-sensitive filter. Normalising is
  * idempotent, so the two call sites are unaffected.
  */
@@ -615,7 +615,7 @@ export function accountToGroupSuggestion(account: Entity.Account): GroupSuggesti
 
 /**
  * What "My groups" shows right now. The store starts empty and is only filled
- * client-side, so an empty list is "still loading" until a fetch has settled
+ * client-side, so an empty list is "still loading" until a fetch has settled,
  * and only `empty` once it has. Derived as a pure function so the honest
  * empty state is testable without a component.
  */
@@ -665,7 +665,7 @@ export function homeServerHost(uri: string | null | undefined): string | null {
 
 /**
  * The host an account is hosted on. A local account's `acct` carries no
- * `@domain`, so the home server is the fallback, the same idiom
+ * `@domain`, so the home server is the fallback: the same idiom
  * `resolveGroupViaWebFinger` uses. `''` when neither is known, which callers
  * treat as "no server to file this under".
  */
@@ -752,7 +752,7 @@ export function planGroupServerTabs(
 //
 // The only way to find a Group actor the home server does not flag is to ask
 // the group's own server. That is one cross-origin request per candidate
-// account, so it is **manual only**, a blanket sweep on page load would be
+// account, so it is **manual only**: a blanket sweep on page load would be
 // 1-2 requests per followed account against third-party domains, every load.
 
 /** Hard cap on probes per manual re-check. Each probe is a cross-origin request. */
@@ -820,7 +820,7 @@ export interface RecheckResult {
 /**
  * Tier 3, on demand. Probes each handle over WebFinger (`rel=self` →
  * `type === "Group"`, fail-closed) and returns the confirmed Group actors.
- * Sequential on purpose, a burst of cross-origin requests is what this whole
+ * Sequential on purpose: a burst of cross-origin requests is what this whole
  * tier is avoiding.
  */
 export async function probeGroupCandidates(

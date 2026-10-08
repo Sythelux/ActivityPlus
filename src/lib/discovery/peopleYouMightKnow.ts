@@ -1,7 +1,7 @@
 import type { Entity } from 'megalodon';
 
 /**
- * "People you might know", pure ranking for Discover's people widget.
+ * "People you might know": pure ranking for Discover's people widget.
  *
  * Candidates are accounts the viewer does NOT follow yet, drawn from:
  *   - friends of friends: who the viewer's seeds (mutuals first) follow
@@ -9,7 +9,7 @@ import type { Entity } from 'megalodon';
  *
  * Order: past interactions first (the viewer replied to / boosted / faved
  * their posts or mentioned them), then how many of the viewer's seeds follow
- * them, then "follows you". No network here, the loader in
+ * them, then "follows you". No network here: the loader in
  * `$lib/api/discovery` gathers the inputs.
  */
 

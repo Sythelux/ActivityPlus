@@ -1,5 +1,5 @@
 /**
- * Message key registry, ported from the old Vue app's
+ * Message key registry: ported from the old Vue app's
  * `src.bak/constant/i18n.ts` (`I18nTags`). Each entry maps a descriptive
  * name to the FLAT catalog key (e.g. `I18nTags.drawer.home` → `'drawer_home'`).
  * The catalog key names are kept identical to the old app so the six message

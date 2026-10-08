@@ -53,7 +53,7 @@ export function isThemeName(name: string): name is ThemeName {
 }
 
 /**
- * Resolve a preset to the CSS custom properties the components read, the
+ * Resolve a preset to the CSS custom properties the components read: the
  * exact variable names defined in `src/lib/styles/theme.css` (`--primary`,
  * `--background`, …). This is the port of the old stylepattern color mapping.
  */

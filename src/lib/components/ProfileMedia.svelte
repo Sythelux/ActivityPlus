@@ -13,7 +13,7 @@
 	 * docs/research/reference-2013-2013-profile.md §5). "Load more" pages older
 	 * media with `max_id`.
 	 *
-	 * Videos render as a poster with a play overlay linking to the post, a
+	 * Videos render as a poster with a play overlay linking to the post: a
 	 * `<video controls>` cannot sit inside an `<a>` (invalid HTML, and play
 	 * would navigate).
 	 */

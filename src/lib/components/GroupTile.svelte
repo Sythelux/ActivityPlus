@@ -20,14 +20,14 @@
 	 * structure (see the discovery screenshots + `Ref/mocks/groups`):
 	 *
 	 *   [ rounded cover image ]
-	 *   name            (dark text in the body, never overlaid on the image)
+	 *   name            (dark text in the body: never overlaid on the image)
 	 *   N members   N posts
 	 *   [avatar]                  View | Join
 	 *
 	 * Data is honest and best-effort:
 	 * - Listing data (cover, counts, avatar) renders immediately.
 	 * - The account is resolved through the home server lazily when the tile
-	 *   scrolls into view, the account id is what View/Join need.
+	 *   scrolls into view: the account id is what View/Join need.
 	 * - Counts that are unknown (or the `0` that `actorToAccount` sets on the
 	 *   WebFinger path) are omitted rather than shown as a misleading `0`.
 	 * - When the account cannot be resolved the tile degrades quietly: it
@@ -46,7 +46,7 @@
 		/**
 		 * Known join state from the parent (e.g. "My groups", where membership
 		 * is the definition of the list). When set, the tile never issues its
-		 * own `getRelationship` request, a grid of N groups would otherwise
+		 * own `getRelationship` request: a grid of N groups would otherwise
 		 * cost N requests. Absent = fetch it, as the Discover grid does.
 		 */
 		joined?: boolean;
@@ -89,7 +89,7 @@
 	/**
 	 * Cover: a real header/banner when the account has one, otherwise a
 	 * deterministic gradient derived from the group name (see `$lib/colors`).
-	 * The seed is the suggestion name, stable across SSR/hydration, so the
+	 * The seed is the suggestion name: stable across SSR/hydration: so the
 	 * gradient never changes when the lazily-resolved account arrives.
 	 */
 	const coverStyle = $derived(

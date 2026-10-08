@@ -10,7 +10,7 @@
 	import { t } from '$lib/i18n';
 
 	/**
-	 * WaffleMenu, "More from Activity+" apps grid.
+	 * WaffleMenu: "More from Activity+" apps grid.
 	 * Uses PopupButton for the shared shell, Popover for the popup.
 	 * Cross-closes with NotificationPanel via topbarPopup store.
 	 *

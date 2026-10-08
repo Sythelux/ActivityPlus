@@ -7,7 +7,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Mastodon character limit (same hardcoded 500 the old Vue dialog used
+	 * Mastodon character limit (same hardcoded 500 the old Vue dialog used,
 	 * megalodon's `postStatus` has no per-instance limit helper here).
 	 */
 	const STATUS_MAX_LENGTH = 500;

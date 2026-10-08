@@ -155,8 +155,8 @@ function createAuthStore() {
 		 * Register this app against the configured server and store the returned
 		 * client credentials. Returns the authorization URL to open in a browser.
 		 *
-		 * - `user` (default): base scopes only, first login never asks for admin.
-		 * - `admin`: base + admin, second step from the waffle Admin entry after
+		 * - `user` (default): base scopes only: first login never asks for admin.
+		 * - `admin`: base + admin: second step from the waffle Admin entry after
 		 *   `account.role` is known to be admin/mod.
 		 *
 		 * Discovers `scopes_supported` (RFC 8414) first; scope-422 throws

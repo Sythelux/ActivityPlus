@@ -14,7 +14,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Trending links (/explore/links), issue #49.
+	 * Trending links (/explore/links): issue #49.
 	 *
 	 * PROBE FIRST, SYNTHESIZE SECOND: `GET /api/v1/trends/links` when the
 	 * server has it, else link cards aggregated from the public + local

@@ -39,8 +39,8 @@
 
 	const title = $derived(
 		status
-			? `${sanitizeHtml(status.account.display_name || status.account.username)}, ${APP_NAME}`
-			: `Status, ${APP_NAME}`
+			? `${sanitizeHtml(status.account.display_name || status.account.username)} - ${APP_NAME}`
+			: `Status - ${APP_NAME}`
 	);
 
 	$effect(() => {

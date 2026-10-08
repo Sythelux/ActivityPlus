@@ -9,7 +9,7 @@
 	import Notice from '$lib/components/Notice.svelte';
 
 	/**
-	 * PhotoPickerDialog, the shared "Select photo" dialog from the 2013
+	 * PhotoPickerDialog: the shared "Select photo" dialog from the 2013
 	 * profile flow (docs/research/reference-2013-2013-profile.md §7). One picker
 	 * for both the profile photo and the cover; only the title, crop aspect and
 	 * confirm label change (`mode`). Upload from disk or pick one of your own

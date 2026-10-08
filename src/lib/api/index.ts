@@ -297,7 +297,7 @@ export async function blockAccount(id: string): Promise<Entity.Relationship> {
 
 /**
  * Publish a new status (toot) as the signed-in user.
- * Ported from the old `postStatus` Vuex action (src.bak/store/actions.ts)
+ * Ported from the old `postStatus` Vuex action (src.bak/store/actions.ts),
  * the compose dialog calls this with the drafted text + visibility.
  */
 export async function postStatus(params: {
@@ -330,7 +330,7 @@ export async function getRelationship(accountId: string): Promise<Entity.Relatio
  * Batch per-item relationship lookups (architecture §4): one
  * `GET /api/v1/accounts/relationships?id[]=…` instead of N `getRelationship`
  * calls for account pages, group tiles and popovers. Order follows `ids`
- * (unknown ids yield `null`); empty in, empty out, never throws for empty.
+ * (unknown ids yield `null`); empty in, empty out: never throws for empty.
  */
 export async function getRelationships(ids: string[]): Promise<(Entity.Relationship | null)[]> {
 	const clean = [...new Set(ids.filter(Boolean))];
@@ -436,7 +436,7 @@ export async function addAccountToList(listId: string, accountId: string): Promi
 }
 
 /**
- * Add several accounts to a list in one request, the list editor's
+ * Add several accounts to a list in one request: the list editor's
  * drag-and-drop drops a whole selection at once. Mastodon only accepts
  * accounts the user already follows.
  */
@@ -482,7 +482,7 @@ const FOLLOWING_PAGE_DELAY_MS = 250;
 export interface FollowingPage {
 	accounts: Entity.Account[];
 	/**
-	 * False when the walk stopped early, the page cap was hit, the cursor
+	 * False when the walk stopped early: the page cap was hit, the cursor
 	 * stopped moving, or a page request failed. A consumer that derives a set
 	 * from this must not treat an incomplete walk as authoritative.
 	 */
@@ -493,7 +493,7 @@ export interface FollowingPage {
 export interface FollowingPageResult {
 	accounts: Entity.Account[];
 	/**
-	 * Whether the server advertised a further page, `Link: <…>; rel="next"`.
+	 * Whether the server advertised a further page: `Link: <…>; rel="next"`.
 	 * `undefined` when the response carried no `Link` header at all, in which
 	 * case the walk falls back to page length, and trusts a short page only
 	 * after a full page has proved the server can fill one.
@@ -564,7 +564,7 @@ export function parseNextMaxId(link: unknown): string | undefined {
  * megalodon's own `get_all` is deliberately NOT used: the Pleroma adapter's
  * `getAccountFollowing` ignores it (it has no `urlToAccounts` helper, see
  * `node_modules/megalodon/lib/esm/pleroma.js`), so `get_all` is a silent
- * single-page no-op on exactly the servers most likely to host groups, while
+ * single-page no-op on exactly the servers most likely to host groups: while
  * the TS interface still declares the flag, so nothing fails to compile. It is
  * also unbounded. An explicit `max_id` walk behaves identically on every
  * adapter and stays inside the cold-request budget.
@@ -580,7 +580,7 @@ export function parseNextMaxId(link: unknown): string | undefined {
  * people and for an instance that clamps to 40 of 120. The two errors are not
  * symmetric, which is what decides the fallback. A false `complete: true` arms
  * the prune gate against a partial view and deletes a group the user still
- * follows, silent, and not self-healing. A false `complete: false` costs at
+ * follows: silent, and not self-healing. A false `complete: false` costs at
  * most one request the walk would not otherwise have made, and the cost is a
  * registry entry left behind by an out-of-app leave, which every in-app leave
  * already clears through `forgetGroup`. So the short page is trusted only once
@@ -686,7 +686,7 @@ export async function getFollowing(
 
 /**
  * Accounts following the given account (first page). Remote servers
- * frequently hide this list (403), callers treat it as best-effort.
+ * frequently hide this list (403): callers treat it as best-effort.
  */
 export async function getFollowers(accountId: string, limit = 80): Promise<Entity.Account[]> {
 	const client = createClient();
@@ -695,7 +695,7 @@ export async function getFollowers(accountId: string, limit = 80): Promise<Entit
 }
 
 /**
- * Accounts the signed-in user follows that also follow the given account
+ * Accounts the signed-in user follows that also follow the given account,
  * Mastodon's `GET /api/v1/accounts/familiar_followers?id[]=…` ("followed by
  * people you follow"). One small request, and the correct overlap (unlike
  * intersecting two capped following lists). Megalodon has no wrapper, so this
@@ -755,7 +755,7 @@ export async function updateProfileImages(images: {
 /**
  * Upload a photo/video for a new status. Returns the attachment whose `id`
  * goes into `postStatus({ media_ids })`. Large files may come back as an
- * AsyncAttachment (still processing), its id is already valid for posting.
+ * AsyncAttachment (still processing): its id is already valid for posting.
  */
 export async function uploadMedia(file: File): Promise<{ id: string }> {
 	const client = createClient();
@@ -917,7 +917,7 @@ export async function updatePreferences(
 
 /**
  * The server-side push subscription, or `null` when this device has none.
- * Servers answer 404 when there is no subscription, that is not an error.
+ * Servers answer 404 when there is no subscription: that is not an error.
  */
 export async function getPushSubscription(): Promise<Entity.PushSubscription | null> {
 	try {
@@ -987,7 +987,7 @@ export type TimelineStreamKind = 'home' | 'public' | 'local' | 'list';
  * (`update` → `Entity.Status`, `delete` → status id string, `notification`
  * → `Entity.Notification`) and then call `start()`. Call `stop()` when the
  * socket is no longer needed. The promise rejects on failure (not signed
- * in, network…), callers treat streaming as best-effort on top of the
+ * in, network…): callers treat streaming as best-effort on top of the
  * regular REST fetch.
  */
 export function openStream(kind: TimelineStreamKind, listId?: string): Promise<WebSocketInterface> {

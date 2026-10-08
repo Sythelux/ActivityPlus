@@ -10,18 +10,18 @@
  *   per server and exposed as `requestBudget` for UI/dev visibility.
  * - A 429 trips the shared breaker (same storage as `rateLimit`, so
  *   `discoveryCooldown` stays a view of it) until `Reset`/`Retry-After`.
- * - While open, requests fail fast with `RateLimitedError`, no network.
+ * - While open, requests fail fast with `RateLimitedError`: no network.
  * - At most 4 requests are in flight per server (FIFO queue); identical
  *   in-flight GETs share one promise (dedupe).
  * - `background` work is dropped when the budget runs below its reserve;
  *   `user` actions always go through while budget lasts.
  *
  * No new dependencies: native `fetch` only. This layer knows nothing about
- * statuses, only requests and the budget.
+ * statuses: only requests and the budget.
  *
  * Known residual: megalodon traffic (timelines, context, relationships) gets
- * breaker-guard + 429-tripping only (`guardAppCall` / `noteAppError`), no
- * queue, no dedupe, no shed, until an axios instance is injected into
+ * breaker-guard + 429-tripping only (`guardAppCall` / `noteAppError`): no
+ * queue, no dedupe, no shed: until an axios instance is injected into
  * megalodon's `generator()`. Fix 1 (no per-card mount fan-out) shrinks the
  * count; the burst itself is still unbounded.
  */

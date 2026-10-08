@@ -1,5 +1,5 @@
 /**
- * English message catalog, ported 1:1 from `src.bak/i18n/en.ts` (keys are
+ * English message catalog: ported 1:1 from `src.bak/i18n/en.ts` (keys are
  * the FLAT `I18nTags` values, so catalogs map 1:1). Appended at the bottom:
  * new keys for UI strings the rewrite introduced (same per-namespace flat
  * naming). Locales without a key fall back to English at lookup time.
@@ -155,7 +155,7 @@ const profile: Record<string, string> = {
 };
 
 /* ------------------------------------------------------------------ */
-/* New keys, UI strings the rewrite introduced (English only for now; */
+/* New keys: UI strings the rewrite introduced (English only for now; */
 /* the other catalogs fall back to English until translated).          */
 /* ------------------------------------------------------------------ */
 

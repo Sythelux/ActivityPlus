@@ -7,14 +7,14 @@
 	import { TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
 
 	/**
-	 * Reusable newspaper packer, `masonry-layout 4.2.2`, the same library the
+	 * Reusable newspaper packer: `masonry-layout 4.2.2`, the same library the
 	 * stream uses (see STYLE_GUIDE "Newspaper packer required": CSS
 	 * `column-count` cannot pack wide tiles). Children must be `.masonry-item`
 	 * elements; this wrapper measures its own width, derives the column count
 	 * and width, and keeps masonry-layout in sync on resize.
 	 *
 	 * `itemCount` must change when the item set changes so masonry reloads its
-	 * items. During SSR (and before hydration) items simply stack vertically
+	 * items. During SSR (and before hydration) items simply stack vertically,
 	 * masonry only takes over in the browser.
 	 */
 	let {

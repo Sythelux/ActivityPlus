@@ -14,14 +14,14 @@
 	import { COMPOSER_MORPH_MS, DROPDOWN_FADE_MS, EASE_OUT, prefersReducedMotion } from '$lib/motion';
 
 	/**
-	 * ComposerCard, the expanded sharebox, reproducing the "About circles" reference video
+	 * ComposerCard: the expanded sharebox, reproducing the "About circles" reference video
 	 * 00:32-00:51 (see docs/Animations.md → "Sharebox morph").
 	 *
 	 * What the video shows, and what this component does:
 	 * - The collapsed feed card and the expanded sharebox are ONE surface. On
 	 *   click the card already shows the expanded content, then glides from its
 	 *   masonry slot to the centered row above the feed while growing (FLIP on
-	 *   top/left/width, width is animated, not scaled, so text reflows instead
+	 *   top/left/width: width is animated, not scaled, so text reflows instead
 	 *   of stretching, exactly like the video).
 	 * - The collapsed slot leaves the masonry at the same moment, so every feed
 	 *   card re-flows under the sharebox and glides there (masonry transition).

@@ -78,7 +78,7 @@
 	const MAX_AUTO_PAGES = 2;
 
 	/**
-	 * Fetch page 1 of the provider surface, a full reset, not a continuation.
+	 * Fetch page 1 of the provider surface: a full reset, not a continuation.
 	 * Used both by the providers effect and by Enter-to-search for a plain
 	 * term (a real re-query, not a re-filter).
 	 */
@@ -118,7 +118,7 @@
 				return {
 					...next,
 					// Lemmy's `sort=Active` (and Mastodon's `order=active`) is not a
-					// stable sort across requests, a community's activity can bump
+					// stable sort across requests: a community's activity can bump
 					// it across the page boundary between one fetch and the next, so
 					// the same acct can come back on two different pages. First
 					// occurrence wins: the earlier page already rendered it.
@@ -164,7 +164,7 @@
 		void loadMore();
 	});
 
-	// A real user gesture resets the auto-page budget, `scroll` also fires
+	// A real user gesture resets the auto-page budget: `scroll` also fires
 	// after each appended page's relayout, which would otherwise unwind the
 	// cap into unbounded auto-paging.
 	$effect(() => {
@@ -200,7 +200,7 @@
 
 	/**
 	 * Live filter over the already-rendered suggestion tiles. Derived straight
-	 * from the input, so every keystroke narrows the grid locally, no request
+	 * from the input, so every keystroke narrows the grid locally: no request
 	 * is ever fired for typing. The matcher is shared with "My groups"
 	 * (`matchesGroupFilter` in `$lib/api/groups`).
 	 */
@@ -236,7 +236,7 @@
 	 * and the live filter still applies afterwards.
 	 *
 	 * Handle vs plain term is decided by `parseAcct`: a value is a **handle**
-	 * when it has a domain part (`parseAcct(value).domain` is truthy), i.e. an
+	 * when it has a domain part (`parseAcct(value).domain` is truthy): i.e. an
 	 * `@` after the optional leading `@`, so both `eevee@lemmy.world` and
 	 * `@eevee@lemmy.world` qualify. Anything else is a **plain term**.
 	 *

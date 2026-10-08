@@ -9,22 +9,22 @@ import { isDiscoveryPaused } from '$lib/api/rateLimit';
  * Shared "my groups" store.
  *
  * The always-mounted shell (`+layout.svelte`) builds the `/groups` menubar
- * from the signed-in user's subscribed groups, a group is "subscribed" when
+ * from the signed-in user's subscribed groups: a group is "subscribed" when
  * the user follows its Group actor (`joinGroup`/`getMembership` in
  * `$lib/api/groups.ts`; membership === `following`). There is no "my groups"
- * endpoint: megalodon has no groups API at all, so, like the lists store
+ * endpoint: megalodon has no groups API at all, so: like the lists store,
  * this derives the set from the accounts the user follows.
  *
  * Two tiers, merged:
  * - Tier 1: accounts the follow list flags `group: true` (Pleroma/Akkoma/
- *   GoToSocial set it; Mastodon often leaves it null/absent, which is why
+ *   GoToSocial set it; Mastodon often leaves it null/absent: which is why
  *   `groups.ts` treats `group` as a hint, not a gate). Read with
  *   `getFollowing(id, { all: true })`, a bounded `max_id` walk, so the old
  *   silent "first 80 follows only" drop is gone.
  * - Tier 2: a persisted registry of group actors the app has resolved
  *   (`rememberGroup`, called when the user joins one). A Mastodon home server
  *   never flags a remote Pleroma group, so this is the only way such a group
- *   survives. Stored per server + account with NO TTL, surviving reloads and
+ *   survives. Stored per server + account with NO TTL: surviving reloads and
  *   later sessions is the whole point of the tier.
  *
  * The registry is pruned only when the follow-list walk was `complete`. Pruning
@@ -40,9 +40,9 @@ let inflight: Promise<Entity.Account[]> | null = null;
 
 /**
  * Group actors known this session that the follow list may not flag. Mirror
- * of the persisted registry (`GROUPS_REGISTRY_PREFIX`), the Map is the hot
+ * of the persisted registry (`GROUPS_REGISTRY_PREFIX`): the Map is the hot
  * copy, localStorage is the durable one, so a join survives reload and later
- * sessions (tier 2 of #61).
+ * sessions (tier 2).
  */
 const knownGroups = new Map<string, Entity.Account>();
 
@@ -213,7 +213,7 @@ export function setGroups(next: Entity.Account[]): void {
  * request; pass `force` to start a fresh fetch. Fails safe: on error the store
  * keeps its previous value (empty at startup) and the promise resolves to it.
  *
- * Stale-while-revalidate (Fix 6): like lists, persist the derived group set
+ * Stale-while-revalidate (Fix 6): like lists: persist the derived group set
  * per server + account (5 min), paint instantly, revalidate only with budget.
  */
 const GROUPS_CACHE_TTL_MS = 5 * 60_000;
@@ -241,17 +241,17 @@ export interface FollowedIdentities {
 }
 
 /**
- * Drop registry entries the follow list no longer contains, a group the user
+ * Drop registry entries the follow list no longer contains: a group the user
  * has left. ONLY safe when the walk was `complete`: against a capped walk the
  * loop simply never reached those ids, so pruning would delete groups the user
  * still follows. An incomplete walk keeps the registry untouched.
  *
  * Matching is on **either** identity, not on `id` alone. The registry is fed
- * by `rememberGroup`, which takes whatever the caller resolved, a Mastodon
+ * by `rememberGroup`, which takes whatever the caller resolved: a Mastodon
  * account (numeric id) or a bare ActivityPub actor document, whose `id` is the
  * actor URI (`https://pawb.social/c/gamedev`). The follow list only ever
  * answers with the server's numeric id, so an `id`-only match erased every
- * WebFinger-resolved group (tier 2 and tier 3) on the very next load, from the
+ * WebFinger-resolved group (tier 2 and tier 3) on the very next load: from the
  * store AND from the persisted registry. The handle is the one spelling both
  * sources agree on.
  *

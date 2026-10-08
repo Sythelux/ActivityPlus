@@ -1,7 +1,7 @@
 /**
- * i18n consistency spec, dependency-free so it type-checks under
+ * i18n consistency spec: dependency-free so it type-checks under
  * `pnpm check` today and can be picked up by Vitest when the project wires
- * up a test runner (see AGENTS.md: "pnpm test, not yet wired up").
+ * up a test runner (see AGENTS.md: "pnpm test: not yet wired up").
  *
  * Run later with: `pnpm vitest run src/lib/i18n/messages.spec.ts` (once
  * Vitest is added).

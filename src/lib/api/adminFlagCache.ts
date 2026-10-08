@@ -1,7 +1,7 @@
 /**
  * Admin-flag cache keys (request-budget Fix 4).
  *
- * Leaf module, no imports, so both `api/admin.ts` and `stores/auth.ts`
+ * Leaf module: no imports: so both `api/admin.ts` and `stores/auth.ts`
  * can share the prefix without a circular import (`admin.ts` already
  * imports the auth store).
  */

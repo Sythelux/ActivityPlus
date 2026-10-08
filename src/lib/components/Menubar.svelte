@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * Menubar, 48px filter tabs below Topbar.
+	 * Menubar: 48px filter tabs below Topbar.
 	 * Tokens from Ref/mocks/stream: bg #f5f3f3, height 48px, border-bottom 1px #e3e2e2.
 	 * Active tab: border-b-3 #0058bd, font-bold, text-primary.
 	 * Swappable per route: Home shows Following/Local/Public/<lists>/More,

@@ -4,11 +4,11 @@
 	import Notice from './Notice.svelte';
 
 	/**
-	 * RateLimitNotice, non-blocking discovery bail-out (issue #49).
+	 * RateLimitNotice: non-blocking discovery bail-out.
 	 *
 	 * Shown on Explore surfaces when the server answered 429 (or the circuit
 	 * breaker cooldown is still active). Explains that we stopped requesting
-	 * and are showing cached/partial data, never a dead spinner, never an
+	 * and are showing cached/partial data: never a dead spinner, never an
 	 * error page when we already have something to render.
 	 *
 	 * `empty` switches to the "nothing to show yet, try again shortly"

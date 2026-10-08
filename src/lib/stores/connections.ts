@@ -74,14 +74,14 @@ export function createConnectionCache(
 			}
 		});
 	} catch {
-		// store unavailable (SSR / test), skip
+		// store unavailable (SSR / test): skip
 	}
 
 	function load(force = false): Promise<Entity.Account[]> {
 		if (!force && inflight) return inflight;
 		const key = cacheKey();
 
-		// Paint from the durable cache before deciding whether to fetch, a
+		// Paint from the durable cache before deciding whether to fetch: a
 		// reload should not show empty while an otherwise-fresh page is sitting
 		// in localStorage from a few seconds ago.
 		if (!force && key && lastHydrated !== key && typeof localStorage !== 'undefined') {
@@ -96,7 +96,7 @@ export function createConnectionCache(
 					}
 				}
 			} catch {
-				// corrupt cache, fetch fresh below
+				// corrupt cache: fetch fresh below
 			}
 		}
 
@@ -121,7 +121,7 @@ export function createConnectionCache(
 					try {
 						localStorage.setItem(requestKey, JSON.stringify({ at, accounts } satisfies StoredPage));
 					} catch {
-						// best-effort, the in-memory store still has it this session
+						// best-effort: the in-memory store still has it this session
 					}
 				}
 			}
@@ -131,7 +131,7 @@ export function createConnectionCache(
 		void request.finally(() => {
 			if (inflight === request) inflight = null;
 		}).catch(() => {
-			// bookkeeping only, the real rejection still propagates to callers
+			// bookkeeping only; the real rejection still propagates to callers
 			// awaiting `request`/`inflight` directly.
 		});
 		return request;
@@ -163,7 +163,7 @@ export function scheduleIdleConnectionsWarmup(): void {
 			: (cb) => setTimeout(cb, 1000);
 	schedule(() => {
 		// Fire-and-forget: `load()` rejects like a plain fetch would (see
-		// above) so a real caller can surface the failure, this one has none
+		// above) so a real caller can surface the failure; this one has none
 		// to surface it to.
 		void loadMyFollowing().catch(() => {});
 		void loadMyFollowers().catch(() => {});

@@ -12,7 +12,7 @@
 	/**
 	 * Profile → Posts tab (the default). Two columns: the person's posts on the
 	 * left (with a composer for the owner), and the followers/following sidebar on the right
-	 * - matching docs/research/reference-2013-2013-profile.md.
+	 *: matching docs/research/reference-2013-2013-profile.md.
 	 */
 	const profile = getProfileState();
 

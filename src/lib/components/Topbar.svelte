@@ -11,7 +11,7 @@
 	import AccountMenu from '$lib/components/AccountMenu.svelte';
 
 	/**
-	 * Topbar, 64px global nav bar.
+	 * Topbar: 64px global nav bar.
 	 * Tokens from Ref/mocks/stream: bg #fbf9f9, border #c2c6d5, height 64px.
 	 * Icons only when active (Home icon visible only on /, Explore icon on /explore).
 	 * Owns brand, nav, search, share, avatar. Waffle and notifications

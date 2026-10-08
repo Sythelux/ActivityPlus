@@ -18,7 +18,7 @@ export const COMPOSER_MORPH_MS = 420;
  * Hashtag-bandage flip (status card → hashtag view): the 620ms turn measured
  * from frames 01257→01298 of the reference (`Ref/mocks/stream/thread.html`
  * ports it verbatim as `transition: transform 620ms cubic-bezier(0.2,0,0,1)`).
- * `FLIP_EASE` is the repo's EASE_OUT, same curve, named by use.
+ * `FLIP_EASE` is the repo's EASE_OUT: same curve, named by use.
  */
 export const FLIP_MS = 620;
 export const FLIP_EASE = EASE_OUT;

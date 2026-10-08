@@ -4,10 +4,10 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * HistorySparkline, 7-day usage sparkline for a trending tag
+	 * HistorySparkline: 7-day usage sparkline for a trending tag
 	 * (`Entity.History[]`, `day`/`uses`/`accounts`). Mastodon returns the
 	 * history newest-first, so it is sorted ascending here before drawing.
-	 * Fewer than 2 points (GTS returns `history: []`) renders a quiet dash
+	 * Fewer than 2 points (GTS returns `history: []`) renders a quiet dash,
 	 * degrade gracefully, never error.
 	 */
 	let { history = [] }: { history?: Entity.History[] } = $props();

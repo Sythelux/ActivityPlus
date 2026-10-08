@@ -74,7 +74,7 @@ export function notificationTargetHref(n: Entity.Notification): string | null {
 
 /**
  * Strip HTML down to plain, single-spaced text. Used for the Web
- * Notification body, browser notifications cannot render HTML.
+ * Notification body: browser notifications cannot render HTML.
  */
 export function htmlToText(html: string): string {
 	if (typeof document === 'undefined') {
@@ -104,7 +104,7 @@ export function actorDisplayName(actor: Entity.Account): string {
 /**
  * Lazily ask the user for permission to show browser notifications.
  * Returns `true` when notifications are allowed afterwards. Must be called
- * from a user gesture (the panel's enable toggle), browsers ignore
+ * from a user gesture (the panel's enable toggle): browsers ignore
  * permission prompts that are not user-initiated.
  */
 export async function requestNotificationPermission(): Promise<boolean> {

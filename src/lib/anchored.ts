@@ -1,7 +1,7 @@
 import type { Action } from 'svelte/action';
 
 /**
- * Anchored overlays, portal an overlay (popover / dropdown) to `document.body`
+ * Anchored overlays: portal an overlay (popover / dropdown) to `document.body`
  * and pin it to its trigger with `position: fixed`.
  *
  * Why: a status card's `.flip-inner` uses `transform-style: preserve-3d` and

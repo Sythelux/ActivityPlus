@@ -6,11 +6,11 @@
  * no `getStatus` when opened (detail page fetches context only).
  *
  * Additive by design: writers call `upsert*` alongside their existing local
- * state, nothing reads reactively yet except the detail page's instant
+ * state: nothing reads reactively yet except the detail page's instant
  * paint. Mutation write-back (favourite/boost/edit patching every card) is
  * the follow-up once subscribers exist.
  *
- * Contract: entries are SHARED references, never mutate a stored object in
+ * Contract: entries are SHARED references: never mutate a stored object in
  * place; replace it via `upsert*`. Maps are capped (insertion-order eviction)
  * so long sessions cannot grow without bound.
  */

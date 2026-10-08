@@ -13,10 +13,10 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * People + suggested groups (/explore/suggestions), issue #49.
+	 * People + suggested groups (/explore/suggestions): issue #49.
 	 *
 	 * A "people you might know" row on top (friends of friends ranked by past
- * interaction, the same cached lookup as Discover's widget, so opening this
+ * interaction: the same cached lookup as Discover's widget, so opening this
  * page right after Discover costs no extra requests).
  *
  * People come from `GET /api/v1/suggestions`, falling back to the profile
@@ -315,7 +315,7 @@
 		gap: 10px 24px;
 	}
 
-	/* Groups, Discover's hint-tile shape, one column per status-card width. */
+	/* Groups: Discover's hint-tile shape, one column per status-card width. */
 	.tile-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(356px, 100%), 1fr));

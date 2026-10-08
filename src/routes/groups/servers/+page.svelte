@@ -7,7 +7,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Every server the user has groups on, the overflow target of the `/groups*`
+	 * Every server the user has groups on: the overflow target of the `/groups*`
 	 * tabbar (issue #61). The bar caps the per-server tabs so the row never runs
 	 * off the screen; this page is the uncapped list behind **More**. It exists
 	 * partly so that `More` has a href of its own: "My groups" already owns

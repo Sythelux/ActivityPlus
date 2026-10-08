@@ -32,7 +32,7 @@
 	import { NotificationTypes } from '$lib/constants';
 
 	/**
-	 * Settings page, rebuilt on the 2013 the old network settings page
+	 * Settings page: rebuilt on the 2013 the old network settings page
 	 * (docs/research/reference-2013-2013-settings.md).
 	 *
 	 * One scrolling card of bold sections with thin dividers. Privacy
@@ -476,7 +476,7 @@
 												type="checkbox"
 												checked={isNotificationInAppEnabled($settings, item.type)}
 												onchange={() => toggleInApp(item.type)}
-												aria-label={`${$t(item.tag)}, ${$t(I18nTags.settings.notif_in_app)}`}
+												aria-label={`${$t(item.tag)}: ${$t(I18nTags.settings.notif_in_app)}`}
 											/>
 										</span>
 										<span
@@ -491,7 +491,7 @@
 												checked={isNotificationDesktopEnabled($settings, item.type)}
 												disabled={!$settings.desktopNotifications}
 												onchange={() => toggleDesktopType(item.type)}
-												aria-label={`${$t(item.tag)}, ${$t(I18nTags.settings.notif_desktop)}`}
+												aria-label={`${$t(item.tag)}: ${$t(I18nTags.settings.notif_desktop)}`}
 											/>
 										</span>
 									</div>

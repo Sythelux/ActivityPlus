@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	/**
-	 * Notice, shared base for every status notice so they can't drift apart.
+	 * Notice: shared base for every status notice so they can't drift apart.
 	 *
 	 * Grown out of the 2013-style floating "N new posts" pill (NewPostsNotice)
 	 * and the inline yellow rate-limit tile (RateLimitNotice). Two axes:

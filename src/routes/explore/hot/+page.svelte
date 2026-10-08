@@ -13,7 +13,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * What's Hot (/explore/hot), issue #49.
+	 * What's Hot (/explore/hot): issue #49.
 	 *
 	 * Pipeline (cache-first): localStorage cache read → if fresh, paint and
 	 * skip the network entirely until the rank TTL expires; if the discovery

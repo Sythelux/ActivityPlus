@@ -2,7 +2,7 @@
  * Events (Mobilizon) helpers.
  *
  * Mobilizon is not a Mastodon-API server, so it is deliberately kept OUT of
- * `detect.ts`, the `SNSType` union and megalodon's `generator()`, that path
+ * `detect.ts`, the `SNSType` union and megalodon's `generator()`: that path
  * throws `Unknown SNS` for anything outside its known list. Instead the
  * instance's software is probed directly and cached per origin, like
  * `detectedSNS` in `detect.ts`.
@@ -123,8 +123,8 @@ export async function isMobilizon(serverUri: string): Promise<boolean> {
 
 /**
  * Whether the Events feature should be offered: the home server is a Mobilizon
- * instance. The second path, Events cached from the home timeline of a
- * non-Mobilizon server, is a future addition, at which point this becomes
+ * instance. The second path: Events cached from the home timeline of a
+ * non-Mobilizon server: is a future addition, at which point this becomes
  * `isMobilizon(serverUri) || cachedEvents.length > 0`.
  */
 export async function eventsAvailable(serverUri: string): Promise<boolean> {

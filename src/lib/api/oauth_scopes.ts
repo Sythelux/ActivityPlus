@@ -3,10 +3,10 @@
  *
  * Two-step consent (role-based), not admin-on-first-login:
  *
- * 1. **User login**, discover `scopes_supported` (RFC 8414), request
+ * 1. **User login**: discover `scopes_supported` (RFC 8414), request
  *    `BASE_SCOPES ∩ supported` so a known-bad set never hits `POST /api/v1/apps`.
  *    Remaining 422 → `ScopeRejectedError` (login UI lists declined scopes).
- * 2. **Admin grant**, after login, if `account.role` is admin/mod and the
+ * 2. **Admin grant**: after login, if `account.role` is admin/mod and the
  *    token lacks admin scope, the waffle Admin entry starts a second
  *    registration/authorize with `FULL_SCOPES` (base + admin), then continues
  *    to `/admin`. Scope-422 → same error type with the attempted list.
@@ -75,11 +75,11 @@ export function isScopeRejectionError(e: unknown): boolean {
 }
 
 /**
- * Scopes for one registration attempt, always the intersection with what the
+ * Scopes for one registration attempt: always the intersection with what the
  * server advertised (RFC 8414) when discovery succeeded, to avoid a 422.
  *
  * - `user` → base only; if discovery lists none of base, still send base
- *   (server MAY under-advertise, better one honest 422 than an empty set).
+ *   (server MAY under-advertise: better one honest 422 than an empty set).
  * - `admin` → base + admin, trimmed to advertised values when any of that
  *   group is listed; if no admin scope is advertised, still send full
  *   (real answer is the 422 body → `ScopeRejectedError`).
@@ -136,7 +136,7 @@ export function clearSupportedScopesCache(): void {
 
 /**
  * Best-effort: ask the server which OAuth scopes it advertises (RFC 8414).
- * Returns `null` when missing/unreadable, callers treat that as “unknown”,
+ * Returns `null` when missing/unreadable: callers treat that as “unknown”,
  * not “no scopes”.
  */
 export async function fetchSupportedScopes(serverUri: string): Promise<string[] | null> {

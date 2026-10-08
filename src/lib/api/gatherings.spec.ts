@@ -1,5 +1,5 @@
 /**
- * Gatherings spec, uses the vitest-compatible shim until a runner lands.
+ * Gatherings spec: uses the vitest-compatible shim until a runner lands.
  */
 import { describe, it, expect } from '$lib/i18n/test-helpers';
 import type { Entity } from 'megalodon';

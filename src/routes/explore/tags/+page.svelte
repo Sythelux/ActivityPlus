@@ -11,12 +11,12 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Trending tags (/explore/tags), issue #49.
+	 * Trending tags (/explore/tags): issue #49.
 	 *
 	 * Two-pane explorer (2013 the old network style): the left rail lists trending
 	 * tags with a 7-day usage sparkline and total uses; picking one loads its
 	 * detail (`GET /api/v1/tags/:id`, `history[]`) and timeline
-	 * (`GET /api/v1/timelines/tag/:tag`) on the right. All calls fail soft
+	 * (`GET /api/v1/timelines/tag/:tag`) on the right. All calls fail soft,
 	 * GTS answers `[]` stubs / NotImplementedError and we render empty states.
 	 * When the discovery circuit breaker is open (429 cooldown), no further
 	 * tag/detail/timeline requests fire and a non-blocking notice explains why.

@@ -1,13 +1,13 @@
 /**
- * Tag insights for the hashtag bandage flip (issue #53), client-side only,
+ * Tag insights for the hashtag bandage flip (issue #53): client-side only,
  * no new endpoints. Two jobs:
  *
- * 1. **Bandage tag choice**, "most trending" among the status's own tags.
+ * 1. **Bandage tag choice**: "most trending" among the status's own tags.
  *    Rank by the server's trending list (`getTrendingTags`) first; when no
  *    tag overlaps, prefer per-tag 7-day usage (`getTagDetail().history`),
  *    then the first tag. GTS trends/history are empty stubs (LEARNINGS.md),
  *    so the first-tag fallback is the floor, never an error.
- * 2. **"Also related" tags + the flip's back-face carousel**, related tags
+ * 2. **"Also related" tags + the flip's back-face carousel**: related tags
  *    have no Fediverse endpoint (research comment 15473 §3), so derive them
  *    by co-occurrence: fetch the first page of `getTagTimeline(tag)`, count
  *    the tags seen on those posts, rank, cache. Reuses the discovery circuit
@@ -18,7 +18,7 @@
  * implementation for a hosted service behind this same interface.
  *
  * Caching is module-level, single-flight (the same promise is shared until
- * the TTL lapses), a flip is a peek, not a feed, so a handful of cards
+ * the TTL lapses): a flip is a peek, not a feed, so a handful of cards
  * flipping over the same tag must not fire N parallel timeline fetches.
  */
 import type { Entity } from 'megalodon';
@@ -35,7 +35,7 @@ import { isDiscoveryPaused } from './rateLimit';
 /**
  * The bandage tag: among `tags`, the one ranking highest in `trending`
  * (index order = most-trending first); `tags[0]` when nothing overlaps.
- * Case-insensitive, servers disagree on hashtag casing.
+ * Case-insensitive: servers disagree on hashtag casing.
  */
 export function pickBandageTag(tags: string[], trending: string[]): string | null {
 	if (tags.length === 0) return null;
@@ -219,7 +219,7 @@ function writePersistedTrending(names: string[]): void {
 }
 
 /**
- * Tag detail for the bandage history fallback, cached 30 min per tag, many
+ * Tag detail for the bandage history fallback, cached 30 min per tag: many
  * cards share the same tags, and this runs for every tagged card. A `null`
  * (no such tag / no history) is cached too; a `null` caused by the breaker
  * tripping is not, so the tag is retried once the cooldown lapses.
@@ -238,7 +238,7 @@ function getCachedTagDetail(name: string): Promise<Entity.Tag | null> {
  * history usage → first tag. Never rejects (discovery calls fail soft).
  *
  * The history fallback is skipped when it cannot change the answer (a single
- * tag) or cannot work (GoToSocial stubs tag history as `[]`, LEARNINGS.md),
+ * tag) or cannot work (GoToSocial stubs tag history as `[]`: LEARNINGS.md),
  * since it costs one request per tag per card.
  */
 export async function pickTrendingBandageTag(tags: string[]): Promise<string | null> {
@@ -273,7 +273,7 @@ export async function pickTrendingBandageTag(tags: string[]): Promise<string | n
 
 /**
  * "Also related" tags for `tag`: client co-occurrence from the first page of
- * the tag timeline, cached 10 min. Empty array on failure/rate limit, the
+ * the tag timeline, cached 10 min. Empty array on failure/rate limit: the
  * flip back face just omits the row.
  */
 export function getRelatedTags(tag: string): Promise<string[]> {
@@ -287,7 +287,7 @@ export function getRelatedTags(tag: string): Promise<string[]> {
 
 /**
  * Posts for the flip's back-face carousel (`GET /api/v1/timelines/tag/:tag`,
- * newest first), cached 3 min, a flip is a peek, not a feed.
+ * newest first), cached 3 min: a flip is a peek, not a feed.
  */
 export function getTagCarousel(tag: string): Promise<Entity.Status[]> {
 	if (isDiscoveryPaused()) return Promise.resolve([]);

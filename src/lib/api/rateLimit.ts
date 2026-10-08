@@ -1,5 +1,5 @@
 /**
- * Discovery circuit breaker, issue #49 rate-limit bail-out.
+ * Discovery circuit breaker: rate-limit bail-out.
  *
  * Explore/Hot used to treat every non-OK probe as "endpoint missing" and fall
  * through to synthesis (public + local timelines + rank context + …), so a
@@ -8,7 +8,7 @@
  * `Retry-After` when present) or a run of unexpected failures, and exposes a
  * store the Explore UI can use to show a partial/cached bail-out notice.
  *
- * During cooldown callers must serve cache only, never probe, never
+ * During cooldown callers must serve cache only: never probe, never
  * synthesize, never fire timeline/trends requests from Explore. Persistence
  * is per-server in `localStorage` so a pause survives reloads and does not
  * leak across accounts on other hosts.
@@ -36,7 +36,7 @@ export const discoveryCooldown = writable<number | null>(null);
 /**
  * Server the in-memory `discoveryCooldown` slot belongs to (`''` when the
  * slot is null). Persistence is per-server in `localStorage`, but the store
- * is a single slot mirroring one server's pause, so `isDiscoveryPaused`
+ * is a single slot mirroring one server's pause: so `isDiscoveryPaused`
  * must only honour/clear it for that server, never for another host.
  */
 let memoryServer = '';
@@ -286,7 +286,7 @@ function isExpectedClientError(err: unknown): boolean {
 
 /**
  * Feed an error from a discovery network call into the circuit breaker.
- * Returns `true` when the error means "rate limited, stop now" (a 429, or
+ * Returns `true` when the error means "rate limited: stop now" (a 429, or
  * the breaker already open); callers must bail without further requests.
  */
 export function noteDiscoveryError(err: unknown, server?: string): boolean {

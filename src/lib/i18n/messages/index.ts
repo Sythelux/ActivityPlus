@@ -1,5 +1,5 @@
 /**
- * Message catalog registry, one entry per shipped locale. Catalog keys are
+ * Message catalog registry: one entry per shipped locale. Catalog keys are
  * the flat `I18nTags` values, identical to the old Vue app so the six
  * catalogs map 1:1.
  */

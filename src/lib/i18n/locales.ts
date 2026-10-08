@@ -1,5 +1,5 @@
 /**
- * Locale registry, ported from the old Vue app's `src.bak/constant/i18n.ts`
+ * Locale registry: ported from the old Vue app's `src.bak/constant/i18n.ts`
  * (`I18nLocales`) and `src.bak/i18n/index.ts` (locale list + fallback).
  *
  * Kept dependency-free so the settings store can validate a stored locale

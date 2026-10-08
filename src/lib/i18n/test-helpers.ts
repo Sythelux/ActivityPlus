@@ -1,6 +1,6 @@
 /**
  * Minimal vitest-compatible shim so specs type-check under `pnpm check`
- * before Vitest lands (see AGENTS.md, the test runner is a later porting
+ * before Vitest lands (see AGENTS.md: the test runner is a later porting
  * pass). When Vitest is added, switch the spec imports to `vitest` and
  * delete this file. Implementations are deliberately small but real.
  */
