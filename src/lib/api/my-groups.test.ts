@@ -36,6 +36,7 @@ export function testGroupFilterTerm(): void {
 	assert(groupFilterTerm('  Pawb  ') === 'pawb', 'the term must be trimmed and lowercased');
 	assert(groupFilterTerm('') === '', 'an empty box is an empty term');
 	assert(groupFilterTerm('   ') === '', 'whitespace only is still an empty term');
+	assert(groupFilterTerm('Café') === 'cafe', 'the term is accent-folded (issue #69)');
 }
 
 export function testMatchesGroupFilter(): void {
@@ -44,17 +45,26 @@ export function testMatchesGroupFilter(): void {
 	// No term matches everything, an untouched box must never hide a tile.
 	assert(matchesGroupFilter(gamedev, ''), 'an empty term matches every group');
 
-	// Name, case-insensitively.
-	assert(matchesGroupFilter(gamedev, 'game'), 'name substring matches');
+	// Name, case-insensitively, by word prefix (issue #69).
+	assert(matchesGroupFilter(gamedev, 'game'), 'name word prefix matches');
 	assert(matchesGroupFilter(gamedev, 'DEV'), 'name match is case-insensitive');
+	assert(!matchesGroupFilter(gamedev, 'ame'), 'a mid-word substring no longer matches');
 
 	// Handle, including the domain part and the leading `@` in the box.
-	assert(matchesGroupFilter(gamedev, 'pawb'), 'domain substring of the handle matches');
+	assert(matchesGroupFilter(gamedev, 'pawb'), 'domain word prefix of the handle matches');
 	assert(matchesGroupFilter(gamedev, '@pawb.social'), 'the typed @ prefix does not block a match');
+
+	// Every query word must match (AND), in any order (issue #69).
+	assert(matchesGroupFilter(gamedev, 'dev game'), 'all words match, order-free');
+	assert(!matchesGroupFilter(gamedev, 'game books'), 'one missing word fails the AND');
 
 	// A miss stays a miss, no fuzzy matching, no reordering.
 	assert(!matchesGroupFilter(gamedev, 'books'), 'an unrelated term must not match');
 	assert(!matchesGroupFilter(gamedev, 'gamedev@lemmy.world'), 'a full foreign handle must not match');
+
+	// Accent folding on both the haystack and the query.
+	const cafe = { name: 'Café Society', acct: 'cafe@example.org' };
+	assert(matchesGroupFilter(cafe, 'cafe'), 'an accented name matches its folded query');
 }
 
 export function testAccountToGroupSuggestion(): void {
