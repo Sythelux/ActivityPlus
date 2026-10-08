@@ -4,6 +4,8 @@
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
+	import { adminConfig } from '$lib/stores/adminConfig';
+	import { effectiveGroupProviders } from '$lib/config';
 	import { getPeopleYouMightKnow, getSuggestedPeople, isDiscoveryPaused } from '$lib/api/discovery';
 	import { discoverGroups, resolveGroupAcct, uniqueSuggestions, type GroupSuggestion } from '$lib/api/groups';
 	import AccountTile from '$lib/components/AccountTile.svelte';
@@ -26,6 +28,10 @@
 	 * Rate-limited → bail out with a notice (no directory fallback either).
 	 */
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
+	// Group providers cascade: admin-set ones (locked) plus the user's own.
+	const groupProviders = $derived(
+		effectiveGroupProviders($settings.groupProviders, $adminConfig.groupProviders)
+	);
 
 	type PeopleResult = Awaited<ReturnType<typeof getSuggestedPeople>>;
 
@@ -43,7 +49,7 @@
 
 	$effect(() => {
 		if (!browser || !isAuthenticated) return;
-		const providers = $settings.groupProviders;
+		const providers = groupProviders;
 		let cancelled = false;
 
 		if (isDiscoveryPaused()) {
@@ -190,7 +196,7 @@
 				<a class="widget-more" href="/groups">{$t(I18nTags.explore.see_all)}</a>
 			</div>
 			<p class="widget-sub secondary-read-text-color">{$t(I18nTags.explore.groups_sub)}</p>
-			{#if $settings.groupProviders.length === 0}
+			{#if groupProviders.length === 0}
 				<p class="widget-empty secondary-read-text-color">
 					{$t(I18nTags.explore.groups_empty)}
 					<a href="/settings">{$t(I18nTags.explore.groups_open_settings)}</a>

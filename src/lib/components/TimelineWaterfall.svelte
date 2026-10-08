@@ -7,6 +7,8 @@
 	import type Masonry from 'masonry-layout';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
+	import { adminConfig } from '$lib/stores/adminConfig';
+	import { effectiveVideoProviders } from '$lib/config';
 	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline, openStream } from '$lib/api';
 	import { composerTrigger } from '$lib/stores/composerTrigger';
 	import { upsertStatuses, upsertStatus } from '$lib/data/entities';
@@ -586,7 +588,9 @@
 	// Like the old network, it starts a call (new tab) and drafts a post inviting people.
 	// Creators with a livestream channel get "Announce livestream" instead; with
 	// both set, both buttons show. With neither, the Gathering button is greyed.
-	const videoProvider = $derived(activeVideoProvider($settings.videoProviders));
+	const videoProvider = $derived(
+		activeVideoProvider(effectiveVideoProviders($settings.videoProviders, $adminConfig.videoProviders))
+	);
 	const streamLink = $derived(activeStreamLink($settings.streamLinks));
 
 	function announceStream(event: MouseEvent): void {

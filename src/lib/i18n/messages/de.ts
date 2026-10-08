@@ -208,6 +208,8 @@ const communities: Record<string, string> = {
 	settings_no_identity_providers: 'Noch keine Identitätsprüfung eingerichtet.',
 	settings_gathering_providers: 'Treffen-Anbieter',
 	settings_gathering_providers_sub: 'Videoanrufe für Freunde und Gruppen, Livestreams für Creator. Der Button im Teilen-Feld wird aktiv, sobald einer eingerichtet ist.',
+	settings_admin_providers: 'Von deinem Server-Admin festgelegt',
+	settings_admin_providers_hint: 'Für alle auf diesem Server konfiguriert und nicht änderbar. Unten kannst du eigene hinzufügen.',
 	settings_stream_links: 'Livestreams',
 	settings_stream_links_sub: 'Dein Owncast-Server (selbst gehostet und Teil des Fediverse) oder dein Kanal auf Twitch oder Picarto. Fügt dem Teilen-Feld einen „Livestream ankündigen“-Button hinzu.',
 	settings_stream_link_placeholder: 'Owncast-Server oder Kanal-Link, z. B. live.example.org oder twitch.tv/deinname',

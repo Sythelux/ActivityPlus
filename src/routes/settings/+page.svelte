@@ -8,6 +8,8 @@
 		isNotificationInAppEnabled,
 		isNotificationDesktopEnabled
 	} from '$lib/stores/settings';
+	import { adminConfig } from '$lib/stores/adminConfig';
+	import { ownEntries } from '$lib/config';
 	import { get } from 'svelte/store';
 	import {
 		getAccount,
@@ -276,10 +278,18 @@
 	const maxColumns = $derived($settings.maximumNumberOfColumnsInMultiLineMode);
 	const mutedUserIds = $derived($settings.mutedUserIds);
 	const mutedStatusIds = $derived($settings.mutedStatusIds);
-	const groupProviders = $derived($settings.groupProviders);
-	const videoProviders = $derived($settings.videoProviders);
-	const identityProviders = $derived($settings.identityProviders);
 	const streamLinks = $derived($settings.streamLinks);
+
+	// Deployment-level (admin) entries, shown read-only.
+	const adminGroupProviders = $derived($adminConfig.groupProviders);
+	const adminVideoProviders = $derived($adminConfig.videoProviders);
+	const adminIdentityProviders = $derived($adminConfig.identityProviders);
+	// What the user can actually edit: their own entries, minus admin duplicates.
+	const ownGroupProviders = $derived(ownEntries($settings.groupProviders, $adminConfig.groupProviders));
+	const ownVideoProviders = $derived(ownEntries($settings.videoProviders, $adminConfig.videoProviders));
+	const ownIdentityProviders = $derived(
+		ownEntries($settings.identityProviders, $adminConfig.identityProviders)
+	);
 
 	let newProvider = $state('');
 	let newVideoProvider = $state('');
@@ -287,7 +297,11 @@
 	let newIdentityProvider = $state('');
 
 	const initial = get(settings);
-	const gatheringsConfigured = initial.videoProviders.length > 0 || initial.streamLinks.length > 0;
+	const gatheringsConfigured = $derived(
+		initial.videoProviders.length > 0 ||
+			initial.streamLinks.length > 0 ||
+			$adminConfig.videoProviders.length > 0
+	);
 
 	function addProvider(): void {
 		settings.addGroupProvider(newProvider);
@@ -362,6 +376,27 @@
 <svelte:head>
 	<title>{$t(I18nTags.drawer.settings)}, {APP_NAME}</title>
 </svelte:head>
+
+{#snippet adminProviders(items: string[])}
+	{#if items.length > 0}
+		<div class="admin-block">
+			<p class="admin-lead">
+				<span class="material-symbols-outlined admin-lock" aria-hidden="true">lock</span>
+				{$t(I18nTags.settings.admin_providers)}
+			</p>
+			<ul class="muted-list" aria-label={$t(I18nTags.settings.admin_providers)}>
+				{#each items as entry (entry)}
+					<li class="muted-row">
+						<span class="muted-id">{entry}</span>
+					</li>
+				{/each}
+			</ul>
+			<p class="setting-footnote secondary-read-text-color">
+				{$t(I18nTags.settings.admin_providers_hint)}
+			</p>
+		</div>
+	{/if}
+{/snippet}
 
 <main class="settings">
 	{#if !isAuthenticated}
@@ -781,6 +816,7 @@
 					<p class="section-sub secondary-read-text-color">
 						{$t(I18nTags.settings.group_providers_sub)}
 					</p>
+					{@render adminProviders(adminGroupProviders)}
 					<form
 						class="provider-form"
 						onsubmit={(e) => {
@@ -799,13 +835,13 @@
 							{$t(I18nTags.settings.group_provider_add)}
 						</button>
 					</form>
-					{#if groupProviders.length === 0}
+					{#if ownGroupProviders.length === 0 && adminGroupProviders.length === 0}
 						<p class="setting-footnote secondary-read-text-color">
 							{$t(I18nTags.settings.no_group_providers)}
 						</p>
 					{:else}
 						<ul class="muted-list">
-							{#each groupProviders as provider (provider)}
+							{#each ownGroupProviders as provider (provider)}
 								<li class="muted-row">
 									<span class="muted-id">{provider}</span>
 									<button
@@ -824,6 +860,7 @@
 					<p class="section-sub secondary-read-text-color">
 						{$t(I18nTags.settings.video_providers_sub)}
 					</p>
+					{@render adminProviders(adminVideoProviders)}
 					<form
 						class="provider-form"
 						onsubmit={(e) => {
@@ -842,13 +879,13 @@
 							{$t(I18nTags.settings.group_provider_add)}
 						</button>
 					</form>
-					{#if videoProviders.length === 0}
+					{#if ownVideoProviders.length === 0 && adminVideoProviders.length === 0}
 						<p class="setting-footnote secondary-read-text-color">
 							{$t(I18nTags.settings.no_video_providers)}
 						</p>
 					{:else}
 						<ul class="muted-list">
-							{#each videoProviders as provider (provider)}
+							{#each ownVideoProviders as provider (provider)}
 								<li class="muted-row">
 									<span class="muted-id">{provider}</span>
 									<button
@@ -911,6 +948,7 @@
 					<p class="section-sub secondary-read-text-color">
 						{$t(I18nTags.settings.identity_providers_sub)}
 					</p>
+					{@render adminProviders(adminIdentityProviders)}
 					<form
 						class="provider-form"
 						onsubmit={(e) => {
@@ -929,13 +967,13 @@
 							{$t(I18nTags.settings.group_provider_add)}
 						</button>
 					</form>
-					{#if identityProviders.length === 0}
+					{#if ownIdentityProviders.length === 0 && adminIdentityProviders.length === 0}
 						<p class="setting-footnote secondary-read-text-color">
 							{$t(I18nTags.settings.no_identity_providers)}
 						</p>
 					{:else}
 						<ul class="muted-list">
-							{#each identityProviders as provider (provider)}
+							{#each ownIdentityProviders as provider (provider)}
 								<li class="muted-row">
 									<span class="muted-id">{provider}</span>
 									<button
@@ -1367,6 +1405,33 @@
 		font-size: 15px;
 		font-weight: 600;
 		color: var(--text);
+	}
+
+	/* Read-only deployment-level ("server admin") provider block. */
+	.admin-block {
+		margin: 8px 0 12px;
+		padding: 8px 10px;
+		border: 1px dashed var(--border-color);
+		border-radius: 2px;
+		background: color-mix(in srgb, var(--text) 3%, transparent);
+	}
+	.admin-lead {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin: 0 0 4px;
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--secondary-text);
+	}
+	.admin-lock {
+		font-size: 16px;
+	}
+	.admin-block .muted-row {
+		border-top: none;
+	}
+	.admin-block .muted-id {
+		color: var(--secondary-text);
 	}
 
 	/* Muted lists / provider entries. */

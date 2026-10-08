@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
+	import { loadAdminConfig } from '$lib/stores/adminConfig';
 	import { lists, loadLists } from '$lib/stores/lists';
 	import { groups, loadGroups } from '$lib/stores/groups';
 	import { scheduleIdleConnectionsWarmup } from '$lib/stores/connections';
@@ -35,6 +36,12 @@
 
 	$effect(() => {
 		applyTheme($settings.themeName);
+	});
+
+	// Deployment-level config (admin-set groups / Jitsi / Keyoxide providers).
+	// Fetched once; the store stays empty if the endpoint is unavailable.
+	$effect(() => {
+		void loadAdminConfig();
 	});
 
 	// The Accessibility setting mirrors the OS-level `prefers-reduced-motion`

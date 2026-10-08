@@ -316,6 +316,8 @@ const settingsNew: Record<string, string> = {
 	settings_no_identity_providers: 'No identity verification set up yet.',
 	settings_gathering_providers: 'Gathering providers',
 	settings_gathering_providers_sub: 'Video calls for friends and groups, livestreams for creators. The share box button turns on once one is set.',
+	settings_admin_providers: 'Set by your server admin',
+	settings_admin_providers_hint: 'Configured for everyone on this server and not editable. You can add your own below.',
 	settings_stream_links: 'Livestreams',
 	settings_stream_links_sub: 'Your Owncast server (self-hosted and part of the fediverse), or your channel on Twitch or Picarto. Adds an "Announce livestream" button to the share box.',
 	settings_stream_link_placeholder: 'Owncast server or channel link, e.g. live.example.org or twitch.tv/yourname',

@@ -46,6 +46,36 @@ gitignored). There is no test runner wired up yet. To click through the app with
 server, run the mocked-API recorder: `Scripts/.venv/bin/python Scripts/mock_record.py --headed`
 (with `bun run dev --port 5199` running).
 
+## Deployment (container)
+
+Build and run with Docker or Podman (the same `Containerfile` works for both):
+
+```sh
+podman build -f Containerfile -t activityplus .
+podman run --rm -p 3000:3000 \
+  -e PUBLIC_ACTIVITYPLUS_GROUP_PROVIDERS=groups.example.org,@art@gallery.example \
+  -e PUBLIC_ACTIVITYPLUS_VIDEO_PROVIDERS=meet.example.org \
+  -e PUBLIC_ACTIVITYPLUS_IDENTITY_PROVIDERS=keyoxide.example.org \
+  activityplus
+```
+
+The image runs a **stateless** Node server: it serves the client app and a
+`/config.json` endpoint that exposes the admin-set values above. All user data
+lives in the browser's `localStorage`; the server stores nothing and sets no
+cookies, so no consent banner is needed.
+
+(Build the image with `--format docker` so the `HEALTHCHECK` is kept, Podman
+adds it only for the docker image format; plain `podman build` and `docker build`
+work either way.)
+
+The env vars are comma-separated and read at container start, change them and
+restart, no rebuild required. In Settings they show up read-only under
+"Set by your server admin", and users can still add their own entries on top:
+
+- **Group providers**, admin entries come first and are locked; user additions follow.
+- **Video (Jitsi) and identity (Keyoxide) providers**, the user's own pick wins;
+  the admin's is the fallback when the user set nothing.
+
 ## Documentation
 
 - [`docs/`](./docs/), feature docs and reference pages (Forgejo wiki clone)

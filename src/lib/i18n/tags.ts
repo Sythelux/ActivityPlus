@@ -253,6 +253,8 @@ export const I18nTags = {
 		no_identity_providers: 'settings_no_identity_providers',
 		gathering_providers: 'settings_gathering_providers',
 		gathering_providers_sub: 'settings_gathering_providers_sub',
+		admin_providers: 'settings_admin_providers',
+		admin_providers_hint: 'settings_admin_providers_hint',
 		stream_links: 'settings_stream_links',
 		stream_links_sub: 'settings_stream_links_sub',
 		stream_link_placeholder: 'settings_stream_link_placeholder',

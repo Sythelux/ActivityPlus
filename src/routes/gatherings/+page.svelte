@@ -4,6 +4,8 @@
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
+	import { adminConfig } from '$lib/stores/adminConfig';
+	import { effectiveVideoProviders } from '$lib/config';
 	import {
 		getConversations,
 		groupByParticipants,
@@ -23,7 +25,9 @@
 	 */
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 	const myId = $derived($auth.currentUserAccount?.id ?? null);
-	const videoProvider = $derived(activeVideoProvider($settings.videoProviders));
+	const videoProvider = $derived(
+		activeVideoProvider(effectiveVideoProviders($settings.videoProviders, $adminConfig.videoProviders))
+	);
 
 	let chats = $state<ChatGroup[]>([]);
 	let loading = $state(false);
