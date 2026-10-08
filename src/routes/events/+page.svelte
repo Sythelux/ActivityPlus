@@ -2,42 +2,42 @@
 	import { browser } from '$app/environment';
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
-	import { isMobilizon, isMobilizonCached } from '$lib/api/events';
+	import { compareUpcoming, eventHasEnded } from '$lib/api/events';
+	import { scanHomeTimelineForEvents, type EnrichedEvent } from '$lib/api/eventsFeed';
+	import EventCard from '$lib/components/EventCard.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Events shell: grey-not-hide counterpart to the Topbar Events link.
-	 * The Topbar only links here when the home server is a Mobilizon instance
-	 * (see `$lib/api/events`); the full Mobilizon GraphQL browse/create flow is
-	 * a follow-up, so this page currently shows an honest empty or unsupported
-	 * state.
+	 * `/events`, Upcoming (issue #63): events render for every user now,
+	 * detected from the home timeline rather than gated on a Mobilizon home
+	 * server. Drops any already ended (those live under Past) and sorts by
+	 * `startTime` (undated events trail, by post date).
 	 */
-	let mobilizon = $state<boolean | null>(null);
+	let loading = $state(true);
+	let error: string | null = $state(null);
+	let upcoming = $state<EnrichedEvent[]>([]);
+
+	async function load(): Promise<void> {
+		loading = true;
+		error = null;
+		try {
+			const withEvents = await scanHomeTimelineForEvents();
+			upcoming = withEvents.filter((e) => !eventHasEnded(e.event)).sort(compareUpcoming);
+		} catch (e) {
+			error = e instanceof Error ? e.message : 'Could not load events.';
+		} finally {
+			loading = false;
+		}
+	}
 
 	$effect(() => {
 		if (!browser) return;
-		const uri = $auth.mastodonServerUri;
-		if (!uri) {
-			mobilizon = false;
+		if (!$auth.accessToken) {
+			loading = false;
 			return;
 		}
-		const cached = isMobilizonCached(uri);
-		if (cached !== null) {
-			mobilizon = cached;
-			return;
-		}
-		let cancelled = false;
-		isMobilizon(uri)
-			.then((value) => {
-				if (!cancelled) mobilizon = value;
-			})
-			.catch(() => {
-				if (!cancelled) mobilizon = false;
-			});
-		return () => {
-			cancelled = true;
-		};
+		void load();
 	});
 </script>
 
@@ -51,19 +51,21 @@
 		<p class="page-sub secondary-read-text-color">{$t(I18nTags.events.page_sub)}</p>
 	</header>
 
-	{#if mobilizon === null}
+	{#if loading}
 		<p class="status-hint">{$t(I18nTags.events.loading)}</p>
-	{:else if mobilizon}
+	{:else if error}
+		<p class="status-hint">{error}</p>
+	{:else if upcoming.length === 0}
 		<div class="empty-state">
 			<span class="material-icons empty-icon">calendar_month</span>
 			<p class="empty-text primary-read-text-color">{$t(I18nTags.events.empty_title)}</p>
 			<p class="empty-sub secondary-read-text-color">{$t(I18nTags.events.empty_sub)}</p>
 		</div>
 	{:else}
-		<div class="empty-state">
-			<span class="material-icons empty-icon">calendar_month</span>
-			<p class="empty-text primary-read-text-color">{$t(I18nTags.events.unsupported_title)}</p>
-			<p class="empty-sub secondary-read-text-color">{$t(I18nTags.events.unsupported_sub)}</p>
+		<div class="events-grid">
+			{#each upcoming as item (item.status.id)}
+				<EventCard status={item.status} />
+			{/each}
 		</div>
 	{/if}
 </main>
@@ -86,6 +88,11 @@
 	.page-sub {
 		margin: 4px 0 0;
 		font-size: 14px;
+	}
+	.events-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+		gap: 16px;
 	}
 	.empty-state {
 		display: flex;

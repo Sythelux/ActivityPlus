@@ -3,7 +3,6 @@
 	import { auth } from '$lib/stores/auth';
 	import { goto } from '$app/navigation';
 	import { composerTrigger } from '$lib/stores/composerTrigger';
-	import { isMobilizon, isMobilizonCached } from '$lib/api/events';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import WaffleMenu from '$lib/components/WaffleMenu.svelte';
@@ -28,39 +27,6 @@
 
 	// The user's own profile, matching the AccountMenu link.
 	const profileHref = $derived(currentUser ? `/accounts/${encodeURIComponent(currentUser.acct)}` : '');
-
-	// Events is only truthful on a Mobilizon instance; until the probe answers
-	// (and on every Mastodon-family server) the link stays greyed. Mobilizon is
-	// kept out of megalodon's detector, so this is a separate probe.
-	let mobilizonProbe = $state(false);
-	$effect(() => {
-		if (!isAuthenticated) {
-			mobilizonProbe = false;
-			return;
-		}
-		const uri = $auth.mastodonServerUri;
-		if (!uri) {
-			mobilizonProbe = false;
-			return;
-		}
-		const cached = isMobilizonCached(uri);
-		if (cached !== null) {
-			mobilizonProbe = cached;
-			return;
-		}
-		let cancelled = false;
-		isMobilizon(uri)
-			.then((value) => {
-				if (!cancelled) mobilizonProbe = value;
-			})
-			.catch(() => {
-				if (!cancelled) mobilizonProbe = false;
-			});
-		return () => {
-			cancelled = true;
-		};
-	});
-	const eventsAvailable = $derived(mobilizonProbe);
 
 	// Placeholder search stub
 	let searchValue = $state('');
@@ -117,28 +83,19 @@
 					<span>Explore</span>
 				</a>
 
-				<!-- Events: live on Mobilizon, greyed elsewhere (grey-not-hide) -->
-				{#if eventsAvailable}
-					<a
-						class="nav-link"
-						class:active={isActive('/events')}
-						class:has-icon={isActive('/events')}
-						href="/events"
-					>
-						{#if isActive('/events')}
-							<span class="material-symbols-outlined nav-icon">calendar_month</span>
-						{/if}
-						<span>Events</span>
-					</a>
-				{:else}
-					<span
-						class="nav-link disabled"
-						title={$t(I18nTags.events.unsupported_hint)}
-						aria-disabled="true"
-					>
-						<span>Events</span>
-					</span>
-				{/if}
+				<!-- Events: always shown now (issue #63, events are detected from the
+				     status itself, not gated on the home server being Mobilizon). -->
+				<a
+					class="nav-link"
+					class:active={isActive('/events')}
+					class:has-icon={isActive('/events')}
+					href="/events"
+				>
+					{#if isActive('/events')}
+						<span class="material-symbols-outlined nav-icon">calendar_month</span>
+					{/if}
+					<span>Events</span>
+				</a>
 
 				<a
 					class="nav-link"

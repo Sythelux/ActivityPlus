@@ -226,6 +226,26 @@ export async function getStatusContext(id: string): Promise<Entity.Context> {
 	}
 }
 
+/**
+ * Resolve a remote status by its public URL/URI through the home server's
+ * search (`resolve: true` fetches and caches a local copy if it doesn't have
+ * one yet). Used by the event detail page (issue #63) to find the home
+ * server's copy of an event status from the `uri` in its own route param, a
+ * page reload has no in-memory `Entity.Status` to read from the timeline.
+ * `null` when nothing resolves (private, deleted, or an unreachable origin).
+ */
+export async function resolveStatusByUrl(url: string): Promise<Entity.Status | null> {
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.search(url, { type: 'statuses', resolve: true, limit: 1 });
+		return res.data.statuses[0] ?? null;
+	} catch (e) {
+		noteAppError(e);
+		return null;
+	}
+}
+
 /** Boost (reblog) a status. Returns the updated status. */
 export async function reblogStatus(id: string): Promise<Entity.Status> {
 	const client = createClient();

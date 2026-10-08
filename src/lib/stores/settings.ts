@@ -37,6 +37,8 @@ export interface SettingsState {
 	identityProviders: string[];
 	/** Creator livestream channels (Twitch, Picarto, …) for "Announce livestream". */
 	streamLinks: string[];
+	/** Event-server domains (Mobilizon for now) that feed the "Groups' events" tab. */
+	eventProviders: string[];
 	/** Respect the OS "reduce motion" preference for app animations. */
 	reduceMotion: boolean;
 	/** Master switch for browser (desktop) notifications. */
@@ -61,6 +63,7 @@ const GROUP_PROVIDERS_STORAGE_KEY = 'activityGroupProviders';
 const VIDEO_PROVIDERS_STORAGE_KEY = 'activityVideoProviders';
 const IDENTITY_PROVIDERS_STORAGE_KEY = 'activityIdentityProviders';
 const STREAM_LINKS_STORAGE_KEY = 'activityStreamLinks';
+const EVENT_PROVIDERS_STORAGE_KEY = 'activityEventProviders';
 const REDUCE_MOTION_STORAGE_KEY = 'activityReduceMotion';
 const NOTIF_IN_APP_STORAGE_KEY = 'activityNotificationInApp';
 const NOTIF_DESKTOP_STORAGE_KEY = 'activityNotificationDesktop';
@@ -157,6 +160,7 @@ function createSettingsStore() {
 		videoProviders: readStringArray(VIDEO_PROVIDERS_STORAGE_KEY),
 		identityProviders: readStringArray(IDENTITY_PROVIDERS_STORAGE_KEY),
 		streamLinks: readStringArray(STREAM_LINKS_STORAGE_KEY),
+		eventProviders: readStringArray(EVENT_PROVIDERS_STORAGE_KEY),
 		reduceMotion: readBoolean(REDUCE_MOTION_STORAGE_KEY, false),
 		desktopNotifications: readBoolean(DESKTOP_NOTIFICATIONS_STORAGE_KEY, false),
 		notificationInApp: readBooleanRecord(NOTIF_IN_APP_STORAGE_KEY),
@@ -279,6 +283,25 @@ function createSettingsStore() {
 			const next = toggleInList(get(store).streamLinks, entry, false);
 			persist(STREAM_LINKS_STORAGE_KEY, JSON.stringify(next));
 			update((state) => ({ ...state, streamLinks: next }));
+		},
+
+		/** Stores a bare domain (scheme/path stripped), same normalization as video/identity providers. */
+		addEventProvider: (entry: string) => {
+			const value = entry
+				.trim()
+				.replace(/^https?:\/\//i, '')
+				.replace(/\/.*$/, '')
+				.toLowerCase();
+			if (!value) return;
+			const next = toggleInList(get(store).eventProviders, value, true);
+			persist(EVENT_PROVIDERS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, eventProviders: next }));
+		},
+
+		removeEventProvider: (entry: string) => {
+			const next = toggleInList(get(store).eventProviders, entry, false);
+			persist(EVENT_PROVIDERS_STORAGE_KEY, JSON.stringify(next));
+			update((state) => ({ ...state, eventProviders: next }));
 		},
 
 		unmuteStatus: (statusId: string) => {
