@@ -160,6 +160,35 @@ export async function getAccountByAcct(acct: string): Promise<Entity.Account> {
 }
 
 /**
+ * Live account suggestions for the composer's "To:" field (issue #72, the old network's
+ * "+Name or email" audience picker). Deliberately NOT `resolve: true` by
+ * default: that does a WebFinger round-trip for unknown remote handles,
+ * too slow to fire on every keystroke (same "no network burst per
+ * keystroke" rule as the Nominatim place search). Pass `resolve: true` only
+ * for an explicit action (e.g. the user pressing Enter on a full handle the
+ * local search didn't find), never from a live-typing callback.
+ */
+export async function searchAccounts(
+	query: string,
+	options: { limit?: number; resolve?: boolean } = {}
+): Promise<Entity.Account[]> {
+	const normalized = query.replace(/^[+@]/, '').trim();
+	if (!normalized) return [];
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.searchAccount(normalized, {
+			resolve: Boolean(options.resolve),
+			limit: options.limit ?? 6
+		});
+		return res.data;
+	} catch (e) {
+		noteAppError(e);
+		return [];
+	}
+}
+
+/**
  * Fetch an account's own statuses (its posts), newest first.
  * `onlyMedia` backs the profile Photos/Videos tabs (`only_media=true`);
  * `maxId` pages older results (Load more).

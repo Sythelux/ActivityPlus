@@ -5,7 +5,8 @@
 	import { cubicOut } from 'svelte/easing';
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
-	import { getLists, postStatus, uploadMedia } from '$lib/api';
+	import { getLists, postStatus, uploadMedia, searchAccounts, getRelationships } from '$lib/api';
+	import { rankAccountMatches } from '$lib/search/accountSearch';
 	import { composerTrigger } from '$lib/stores/composerTrigger';
 	import { composerDraft } from '$lib/stores/composerDraft';
 	import { get } from 'svelte/store';
@@ -140,6 +141,85 @@
 	function pickAudience(v: Entity.StatusVisibility) {
 		visibility = v;
 		audienceOpen = false;
+	}
+
+	// --- Recipients (issue #72: the old network's "To:" field also let you type a
+	// specific person's name directly into it, "+Name or email", rather
+	// than only picking a circle). Independent of `visibility` by design
+	// (confirmed): adding a recipient does not force Direct, the mention
+	// still delivers/notifies under whatever audience is already picked.
+	//
+	// Matches the real the old network interaction, not a bolted-on extra box: typing
+	// directly into the SAME "To:" field, right after the existing pills,
+	// replaces the audience menu's contents with live account matches
+	// there is no separate nested search field. Trigger is `@` only (not
+	// `+`): "allow both" meant both *places* you can mention someone (this
+	// field, or typed straight into the post body), not two prefix
+	// characters doing the same thing in one field.
+	let recipients = $state<Entity.Account[]>([]);
+	/** The "To:" field's live input value; typing `@…` here swaps the dropdown into search mode. */
+	let toInput = $state('');
+	let toInputEl = $state<HTMLInputElement | null>(null);
+	let recipientResults = $state<Entity.Account[]>([]);
+	let recipientSearching = $state(false);
+	let recipientSearchToken = 0;
+
+	/** Search mode is active once the field has a real `@query` in it (not just a bare `@`). */
+	const searchingRecipients = $derived(/^@.+/.test(toInput.trim()));
+
+	async function onToInput(): Promise<void> {
+		if (!searchingRecipients) {
+			recipientResults = [];
+			recipientSearching = false;
+			return;
+		}
+		const query = toInput;
+		const token = ++recipientSearchToken;
+		recipientSearching = true;
+		let notAlreadyAdded: Entity.Account[] = [];
+		try {
+			const results = await searchAccounts(query);
+			if (token !== recipientSearchToken) return; // a newer keystroke superseded this search
+			notAlreadyAdded = results.filter((a) => !recipients.some((r) => r.id === a.id));
+			// Text-only order first, instantly, then upgrade to relationship tier
+			// + text (mutual > following > follower > everyone else, stacked with
+			// the same Levenshtein scoring within each tier) once the batched
+			// relationship lookup resolves, in place.
+			recipientResults = rankAccountMatches(notAlreadyAdded, query);
+		} catch {
+			if (token === recipientSearchToken) recipientResults = [];
+			return;
+		} finally {
+			if (token === recipientSearchToken) recipientSearching = false;
+		}
+		await tick();
+		try {
+			const rels = await getRelationships(notAlreadyAdded.map((a) => a.id));
+			if (token !== recipientSearchToken) return;
+			const relationships = new Map(rels.flatMap((r, i) => (r ? [[notAlreadyAdded[i]!.id, r] as const] : [])));
+			recipientResults = rankAccountMatches(notAlreadyAdded, query, { relationships });
+			await tick();
+		} catch {
+			// Relationship lookup is an enhancement; the text-only order above already stands.
+		}
+	}
+
+	function addRecipient(account: Entity.Account): void {
+		if (!recipients.some((r) => r.id === account.id)) recipients = [...recipients, account];
+		toInput = '';
+		recipientResults = [];
+		toInputEl?.focus(); // stay in the field so adding several people is one continuous flow
+	}
+
+	function removeRecipient(account: Entity.Account): void {
+		recipients = recipients.filter((r) => r.id !== account.id);
+	}
+
+	/** `@acct` for each recipient not already mentioned in the body, to prepend on submit. */
+	function pendingRecipientMentions(): string {
+		const existing = new Set((statusText.match(/@[\w.-]+(?:@[\w.-]+)?/g) ?? []).map((m) => m.toLowerCase()));
+		const toAdd = recipients.map((r) => `@${r.acct}`).filter((m) => !existing.has(m.toLowerCase()));
+		return toAdd.length ? toAdd.join(' ') + ' ' : '';
 	}
 
 	// --- Uploads (real, via POST /api/v2/media) ---
@@ -328,6 +408,9 @@
 		statusText = '';
 		error = null;
 		visibility = null;
+		recipients = [];
+		toInput = '';
+		recipientResults = [];
 		for (const u of uploads) URL.revokeObjectURL(u.preview);
 		uploads = [];
 	}
@@ -339,7 +422,11 @@
 		posting = true;
 		error = null;
 		try {
-			const status = await postStatus({ status: statusText, visibility, media_ids: mediaIds });
+			const status = await postStatus({
+				status: pendingRecipientMentions() + statusText,
+				visibility,
+				media_ids: mediaIds
+			});
 			onPosted?.(status);
 			await close();
 		} catch (err) {
@@ -573,20 +660,9 @@
 					<div class="expanded-to">
 						<span class="to-label">To:</span>
 						<div class="to-anchor">
-							<div
-								class="to-field"
-								role="button"
-								tabindex="0"
-								aria-haspopup="listbox"
-								aria-expanded={audienceOpen}
-								onclick={() => void openAudience()}
-								onkeydown={(e) => {
-									if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
-										e.preventDefault();
-										void openAudience();
-									}
-								}}
-							>
+							<!-- svelte-ignore a11y_no_static_element_interactions -->
+							<!-- svelte-ignore a11y_click_events_have_key_events -->
+							<div class="to-field" onclick={() => toInputEl?.focus()}>
 								{#if audience}
 									<span class="to-pill" title={audience.desc}>
 										<span class="material-symbols-outlined">{audience.icon}</span>
@@ -604,9 +680,45 @@
 											<span class="material-symbols-outlined">cancel</span>
 										</button>
 									</span>
-								{:else}
-									<span class="to-add">+ Choose who can see this</span>
 								{/if}
+								{#each recipients as recipient (recipient.id)}
+									<span class="to-pill to-pill-person" title={recipient.acct}>
+										<img class="to-pill-avatar" src={recipient.avatar} alt="" loading="lazy" />
+										{recipient.display_name || recipient.username}
+										<button
+											class="to-pill-x"
+											type="button"
+											aria-label="Remove {recipient.acct}"
+											onclick={(e) => {
+												e.stopPropagation();
+												removeRecipient(recipient);
+											}}
+										>
+											<span class="material-symbols-outlined">cancel</span>
+										</button>
+									</span>
+								{/each}
+								<input
+									bind:this={toInputEl}
+									class="to-input"
+									type="text"
+									bind:value={toInput}
+									oninput={onToInput}
+									onfocus={() => void openAudience()}
+									placeholder={audience || recipients.length > 0 ? '' : '+ Choose who can see this'}
+									aria-label="Audience, or type @ to add a person"
+									onkeydown={(e) => {
+										if (e.key === 'Escape') {
+											e.preventDefault();
+											e.stopPropagation();
+											audienceOpen = false;
+											toInputEl?.blur();
+										} else if (e.key === 'Enter' && searchingRecipients && recipientResults[0]) {
+											e.preventDefault();
+											addRecipient(recipientResults[0]);
+										}
+									}}
+								/>
 								<span class="material-symbols-outlined to-caret">arrow_drop_down</span>
 							</div>
 							{#if audienceOpen}
@@ -616,34 +728,54 @@
 									aria-label="Audience"
 									style:--fade="{DROPDOWN_FADE_MS}ms"
 								>
-									{#each audiences.filter((a) => a.visibility !== visibility) as a (a.visibility)}
-										<li>
-											<button class="audience-item" type="button" role="option" aria-selected="false" onclick={() => pickAudience(a.visibility)}>
-												<span class="material-symbols-outlined">{a.icon}</span>
-												<span class="audience-label">{a.label}</span>
-												<span class="audience-desc">{a.desc}</span>
-											</button>
-										</li>
-									{/each}
-									{#if circles && circles.length > 0}
-										<li class="audience-divider" role="separator"></li>
-										{#each circles as circle (circle.id)}
-											<!-- Grey, not hidden: Mastodon has no post-to-list audience -->
+									{#if searchingRecipients}
+										{#each recipientResults as result (result.id)}
 											<li>
 												<button
 													class="audience-item"
 													type="button"
 													role="option"
 													aria-selected="false"
-													aria-disabled="true"
-													disabled
-													title="Your server can't limit a post to one list"
+													onclick={() => addRecipient(result)}
 												>
-													<span class="material-symbols-outlined">radio_button_unchecked</span>
-													<span class="audience-label">{circle.title}</span>
+													<img class="audience-avatar" src={result.avatar} alt="" loading="lazy" />
+													<span class="audience-label">{result.display_name || result.username}</span>
+													<span class="audience-desc">@{result.acct}</span>
+												</button>
+											</li>
+										{:else}
+											<li class="audience-empty-hint">{recipientSearching ? 'Searching…' : 'No matching accounts'}</li>
+										{/each}
+									{:else}
+										{#each audiences.filter((a) => a.visibility !== visibility) as a (a.visibility)}
+											<li>
+												<button class="audience-item" type="button" role="option" aria-selected="false" onclick={() => pickAudience(a.visibility)}>
+													<span class="material-symbols-outlined">{a.icon}</span>
+													<span class="audience-label">{a.label}</span>
+													<span class="audience-desc">{a.desc}</span>
 												</button>
 											</li>
 										{/each}
+										{#if circles && circles.length > 0}
+											<li class="audience-divider" role="separator"></li>
+											{#each circles as circle (circle.id)}
+												<!-- Grey, not hidden: Mastodon has no post-to-list audience -->
+												<li>
+													<button
+														class="audience-item"
+														type="button"
+														role="option"
+														aria-selected="false"
+														aria-disabled="true"
+														disabled
+														title="Your server can't limit a post to one list"
+													>
+														<span class="material-symbols-outlined">radio_button_unchecked</span>
+														<span class="audience-label">{circle.title}</span>
+													</button>
+												</li>
+											{/each}
+										{/if}
 									{/if}
 								</ul>
 							{/if}
@@ -995,8 +1127,17 @@
 	.to-pill-x:hover {
 		opacity: 1;
 	}
-	.to-add {
-		font-size: 12px;
+	.to-input {
+		flex: 1;
+		min-width: 60px;
+		border: none;
+		outline: none;
+		background: none;
+		font-family: inherit;
+		font-size: 13px;
+		color: #1b1c1c;
+	}
+	.to-input::placeholder {
 		color: #727785;
 	}
 	.to-caret {
@@ -1051,6 +1192,13 @@
 		font-size: 18px;
 		color: #727785;
 	}
+	.audience-avatar {
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		object-fit: cover;
+		flex-shrink: 0;
+	}
 	.audience-desc {
 		margin-left: auto;
 		font-size: 11px;
@@ -1060,6 +1208,21 @@
 		height: 1px;
 		background: #e3e2e2;
 		margin: 4px 0;
+	}
+	.to-pill-person {
+		background: #5f6368;
+	}
+	.to-pill-avatar {
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		object-fit: cover;
+		flex-shrink: 0;
+	}
+	.audience-empty-hint {
+		padding: 8px 12px;
+		font-size: 12px;
+		color: #727785;
 	}
 
 	/* --- Footer bar --- */
