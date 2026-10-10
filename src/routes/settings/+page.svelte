@@ -340,6 +340,19 @@
 	const streamLinks = $derived($settings.streamLinks);
 	const eventProviders = $derived($settings.eventProviders);
 
+	// Scalar (not a list), so local state mirrors the store and persists on
+	// blur rather than via the add/remove pattern the other providers use.
+	let mapsSearchProvider = $state($settings.mapsSearchProvider);
+	let mapsTileTemplate = $state($settings.mapsTileTemplate);
+	function saveMapsSearchProvider(): void {
+		settings.setMapsSearchProvider(mapsSearchProvider);
+		mapsSearchProvider = get(settings).mapsSearchProvider;
+	}
+	function saveMapsTileTemplate(): void {
+		settings.setMapsTileTemplate(mapsTileTemplate);
+		mapsTileTemplate = get(settings).mapsTileTemplate;
+	}
+
 	// Deployment-level (admin) entries, shown read-only.
 	const adminGroupProviders = $derived($adminConfig.groupProviders);
 	const adminVideoProviders = $derived($adminConfig.videoProviders);
@@ -1324,6 +1337,47 @@
 							</ul>
 						{/if}
 						</div>
+					{/if}
+
+					{#if isRowVisible('providers.maps')}
+						<div class="muted-block">
+							<h3 class="muted-heading">{$t(I18nTags.settings.maps_search_provider)}</h3>
+					<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.maps_search_provider_sub)}</p>
+					<form
+						class="provider-form"
+						onsubmit={(e) => {
+							e.preventDefault();
+							saveMapsSearchProvider();
+						}}
+					>
+						<input
+							class="provider-input"
+							type="text"
+							bind:value={mapsSearchProvider}
+							onblur={saveMapsSearchProvider}
+							placeholder={$t(I18nTags.settings.maps_search_provider_placeholder)}
+							aria-label={$t(I18nTags.settings.maps_search_provider_placeholder)}
+						/>
+					</form>
+					<h3 class="muted-heading">{$t(I18nTags.settings.maps_tile_template)}</h3>
+					<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.maps_tile_template_sub)}</p>
+					<form
+						class="provider-form"
+						onsubmit={(e) => {
+							e.preventDefault();
+							saveMapsTileTemplate();
+						}}
+					>
+						<input
+							class="provider-input"
+							type="text"
+							bind:value={mapsTileTemplate}
+							onblur={saveMapsTileTemplate}
+							placeholder={$t(I18nTags.settings.maps_tile_template_placeholder)}
+							aria-label={$t(I18nTags.settings.maps_tile_template_placeholder)}
+						/>
+					</form>
+				</div>
 					{/if}
 
 				{#if isRowVisible('providers.identity')}

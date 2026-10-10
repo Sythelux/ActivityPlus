@@ -263,6 +263,13 @@ export const SETTINGS_ROWS: readonly SettingsRowDef[] = [
 		keywordsTag: I18nTags.settings.search_kw_event_providers
 	},
 	{
+		id: 'providers.maps',
+		section: 'providers',
+		labelTag: I18nTags.settings.maps_search_provider,
+		helpTag: I18nTags.settings.maps_search_provider_sub,
+		keywordsTag: I18nTags.settings.search_kw_maps
+	},
+	{
 		id: 'muted.users',
 		section: 'muted',
 		labelTag: I18nTags.settings.muted_users,

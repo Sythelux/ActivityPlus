@@ -329,6 +329,14 @@ const settingsNew: Record<string, string> = {
 	settings_event_provider_add: 'Add',
 	settings_event_provider_remove: 'Remove',
 	settings_no_event_providers: 'No event servers added yet.',
+	settings_maps_search_provider: 'Place search',
+	settings_maps_search_provider_sub:
+		'A Nominatim instance for place search and lookup. Turns on the Places feature. Follows the 1 req/s usage policy automatically.',
+	settings_maps_search_provider_placeholder: 'Nominatim instance, e.g. nominatim.openstreetmap.org',
+	settings_maps_tile_template: 'Map tiles',
+	settings_maps_tile_template_sub:
+		'A tile server URL template ({z}/{x}/{y}) for the click-to-load map preview. Leave empty for text-only place cards.',
+	settings_maps_tile_template_placeholder: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
 
 	// the old network 2013 settings rebuild.
 	settings_section_interact: 'Who can interact with you and your posts',
@@ -436,6 +444,7 @@ const settingsNew: Record<string, string> = {
 	settings_search_kw_video_providers: 'video, calls, meetings, jitsi, gatherings',
 	settings_search_kw_streams: 'streams, livestreams, live, twitch, owncast, picarto',
 	settings_search_kw_event_providers: 'events, event servers, mobilizon, groups events',
+	settings_search_kw_maps: 'places, maps, nominatim, tiles, openstreetmap, osm, local',
 	settings_search_kw_identity: 'identity, keyoxide, verification, linked accounts',
 	settings_search_kw_muted_users: 'muted, blocked, users, people',
 	settings_search_kw_muted_posts: 'muted, posts, statuses',
@@ -819,6 +828,29 @@ const eventsNew: Record<string, string> = {
 	events_open_original: 'Open on {host} ↗'
 };
 
+const placesNew: Record<string, string> = {
+	places_title: 'Places',
+	places_page_sub: 'Discover and review places on the Fediverse, powered by OpenStreetMap.',
+	places_tab_discover: 'Discover',
+	places_tab_your_circles: 'Your circles',
+	places_tab_your_reviews: 'Your reviews',
+	places_search_placeholder: 'Search for a place…',
+	places_search_button: 'Search',
+	places_no_maps_provider: 'Places needs a map search provider.',
+	places_no_maps_provider_hint: 'Set one up in Settings → Providers → Maps.',
+	places_recent_reviews: 'Recent reviews',
+	places_discover_empty: 'No reviewed places found yet. Try a different search.',
+	places_your_circles_empty: "No places shared by people you follow yet.",
+	places_your_reviews_empty: "You haven't reviewed any places yet.",
+	places_open_osm: 'Open in OSM ↗',
+	places_directions: 'Directions ↗',
+	places_score_out_of_30: '{score}/30',
+	places_few_reviews: 'Few reviews yet',
+	places_no_reviews: 'No reviews yet',
+	places_review_count: '{count} reviews',
+	places_reviewed_by: 'Reviewed by {name}'
+};
+
 const navNew: Record<string, string> = {
 	nav_profile_sign_in: 'Sign in to view your profile',
 	nav_coming_soon: 'Coming soon'
@@ -866,6 +898,7 @@ export default {
 	...adminNew,
 	...exploreNew,
 	...eventsNew,
+	...placesNew,
 	...navNew,
 	...gatheringsNew
 };

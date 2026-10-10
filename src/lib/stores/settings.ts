@@ -39,6 +39,10 @@ export interface SettingsState {
 	streamLinks: string[];
 	/** Event-server domains (Mobilizon for now) that feed the "Groups' events" tab. */
 	eventProviders: string[];
+	/** Nominatim instance for place search/lookup (issue #67). Empty = Places feature off, same "off until configured" rule as every other provider. */
+	mapsSearchProvider: string;
+	/** XYZ tile URL template (`{z}/{x}/{y}`) for the map preview. Empty = text-only place cards, no tile fetches. */
+	mapsTileTemplate: string;
 	/** Respect the OS "reduce motion" preference for app animations. */
 	reduceMotion: boolean;
 	/** Master switch for browser (desktop) notifications. */
@@ -64,6 +68,8 @@ const VIDEO_PROVIDERS_STORAGE_KEY = 'activityVideoProviders';
 const IDENTITY_PROVIDERS_STORAGE_KEY = 'activityIdentityProviders';
 const STREAM_LINKS_STORAGE_KEY = 'activityStreamLinks';
 const EVENT_PROVIDERS_STORAGE_KEY = 'activityEventProviders';
+const MAPS_SEARCH_PROVIDER_STORAGE_KEY = 'activityMapsSearchProvider';
+const MAPS_TILE_TEMPLATE_STORAGE_KEY = 'activityMapsTileTemplate';
 const REDUCE_MOTION_STORAGE_KEY = 'activityReduceMotion';
 const NOTIF_IN_APP_STORAGE_KEY = 'activityNotificationInApp';
 const NOTIF_DESKTOP_STORAGE_KEY = 'activityNotificationDesktop';
@@ -161,6 +167,8 @@ function createSettingsStore() {
 		identityProviders: readStringArray(IDENTITY_PROVIDERS_STORAGE_KEY),
 		streamLinks: readStringArray(STREAM_LINKS_STORAGE_KEY),
 		eventProviders: readStringArray(EVENT_PROVIDERS_STORAGE_KEY),
+		mapsSearchProvider: readString(MAPS_SEARCH_PROVIDER_STORAGE_KEY) ?? '',
+		mapsTileTemplate: readString(MAPS_TILE_TEMPLATE_STORAGE_KEY) ?? '',
 		reduceMotion: readBoolean(REDUCE_MOTION_STORAGE_KEY, false),
 		desktopNotifications: readBoolean(DESKTOP_NOTIFICATIONS_STORAGE_KEY, false),
 		notificationInApp: readBooleanRecord(NOTIF_IN_APP_STORAGE_KEY),
@@ -302,6 +310,24 @@ function createSettingsStore() {
 			const next = toggleInList(get(store).eventProviders, entry, false);
 			persist(EVENT_PROVIDERS_STORAGE_KEY, JSON.stringify(next));
 			update((state) => ({ ...state, eventProviders: next }));
+		},
+
+		/** A bare domain (scheme/path stripped), or '' to turn the Places feature off. */
+		setMapsSearchProvider: (entry: string) => {
+			const value = entry
+				.trim()
+				.replace(/^https?:\/\//i, '')
+				.replace(/\/.*$/, '')
+				.toLowerCase();
+			persist(MAPS_SEARCH_PROVIDER_STORAGE_KEY, value);
+			update((state) => ({ ...state, mapsSearchProvider: value }));
+		},
+
+		/** The raw `{z}/{x}/{y}` template, or '' for text-only place cards. */
+		setMapsTileTemplate: (template: string) => {
+			const value = template.trim();
+			persist(MAPS_TILE_TEMPLATE_STORAGE_KEY, value);
+			update((state) => ({ ...state, mapsTileTemplate: value }));
 		},
 
 		unmuteStatus: (statusId: string) => {

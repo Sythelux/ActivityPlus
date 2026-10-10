@@ -14,6 +14,8 @@
 	import { upsertStatuses, upsertStatus } from '$lib/data/entities';
 	import { composerDraft } from '$lib/stores/composerDraft';
 	import { activeStreamLink, activeVideoProvider, callRoute } from '$lib/api/gatherings';
+	import { buildPlaceShareText, type PlaceSearchResult } from '$lib/api/places';
+	import PlaceSearchDialog from '$lib/components/PlaceSearchDialog.svelte';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import EventCard from '$lib/components/EventCard.svelte';
 	import { detectEventStatus, dedupeEventStatuses } from '$lib/api/events';
@@ -617,6 +619,21 @@
 		composerDraft.set($t(I18nTags.gatherings.post_text, { url: room.url }));
 		composerTrigger.set('collapsed-card');
 	}
+
+	// "📍 Place" (issue #67 §3): only live once a Maps search provider is set,
+	// same "off until configured" rule as Gathering's video providers.
+	const placesAvailable = $derived(Boolean($settings.mapsSearchProvider));
+	let placeDialogOpen = $state(false);
+
+	function openPlaceSearch(event: MouseEvent): void {
+		event.stopPropagation();
+		placeDialogOpen = true;
+	}
+
+	function onPlaceSelected(result: PlaceSearchResult): void {
+		composerDraft.set(buildPlaceShareText(result));
+		composerTrigger.set('collapsed-card');
+	}
 </script>
 
 <main class="timeline" class:composing bind:this={rootEl}>
@@ -707,6 +724,12 @@
 								<span class="action-label">{$t(I18nTags.gatherings.announce_stream)}</span>
 							</button>
 						{/if}
+						{#if placesAvailable}
+							<button class="collapsed-action" type="button" onclick={openPlaceSearch}>
+								<span class="material-symbols-outlined action-icon" style="color:#d23f31">place</span>
+								<span class="action-label">{$t(I18nTags.places.title)}</span>
+							</button>
+						{/if}
 					</div>
 				</div>
 			</div>
@@ -744,6 +767,8 @@
 		</div>
 	{/if}
 </main>
+
+<PlaceSearchDialog bind:open={placeDialogOpen} onSelect={onPlaceSelected} />
 
 <style>
 	/*

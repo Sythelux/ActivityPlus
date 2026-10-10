@@ -88,6 +88,8 @@
 		postStatus
 	} from '$lib/api';
 	import { pickTrendingBandageTag, pickBandageTag, getTrendingTagNames, getRelatedTags, getTagCarousel } from '$lib/api/tagInsights';
+	import { detectPlaceLink } from '$lib/api/geolinks';
+	import PlaceCard from '$lib/components/PlaceCard.svelte';
 	import { FLIP_MS, FLIP_EASE, prefersReducedMotion } from '$lib/motion';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
 	import MediaViewer from '$lib/components/MediaViewer.svelte';
@@ -163,12 +165,22 @@
 	const mediaOverflow = $derived(allMedia.length - mediaList.length);
 
 	/**
+	 * A detected OSM/geo map link (issue #67 §3 "Rendering in Activity+"):
+	 * renders a place card (name/address/click-to-load map) instead of the
+	 * plain link preview. Scans `target.content`, same source the hashtag
+	 * bar already parses.
+	 */
+	const placeLink = $derived(browser ? detectPlaceLink(target.content) : null);
+
+	/**
 	 * Link previews only render for `link` cards: Mastodon `photo`/`video`/
 	 * `rich` cards duplicate what the media panel already shows, so they are
-	 * intentionally skipped (issue #53 decision; documented, not a bug).
+	 * intentionally skipped (issue #53 decision; documented, not a bug). A
+	 * detected place link also skips the generic preview: the richer place
+	 * card below replaces it rather than showing both for the same URL.
 	 */
 	const hasCard = $derived(
-		Boolean(target.card && target.card.type === 'link' && (target.card.image || target.card.title))
+		!placeLink && Boolean(target.card && target.card.type === 'link' && (target.card.image || target.card.title))
 	);
 
 	/** Direct-message statuses cannot be boosted (old SimpleActionBar rule). */
@@ -1048,6 +1060,10 @@
 
 	{#if target.content && showContent}
 		<div class="content">{@html content}</div>
+	{/if}
+
+	{#if placeLink}
+		<PlaceCard link={placeLink} />
 	{/if}
 
 	{#if hasCard}

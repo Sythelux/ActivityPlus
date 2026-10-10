@@ -265,6 +265,12 @@ export const I18nTags = {
 		event_provider_add: 'settings_event_provider_add',
 		event_provider_remove: 'settings_event_provider_remove',
 		no_event_providers: 'settings_no_event_providers',
+		maps_search_provider: 'settings_maps_search_provider',
+		maps_search_provider_sub: 'settings_maps_search_provider_sub',
+		maps_search_provider_placeholder: 'settings_maps_search_provider_placeholder',
+		maps_tile_template: 'settings_maps_tile_template',
+		maps_tile_template_sub: 'settings_maps_tile_template_sub',
+		maps_tile_template_placeholder: 'settings_maps_tile_template_placeholder',
 
 		// New keys: the old network 2013 settings rebuild (docs/research/reference-2013-2013-settings.md).
 		section_interact: 'settings_section_interact',
@@ -371,6 +377,7 @@ export const I18nTags = {
 		search_kw_video_providers: 'settings_search_kw_video_providers',
 		search_kw_streams: 'settings_search_kw_streams',
 		search_kw_event_providers: 'settings_search_kw_event_providers',
+		search_kw_maps: 'settings_search_kw_maps',
 		search_kw_identity: 'settings_search_kw_identity',
 		search_kw_muted_users: 'settings_search_kw_muted_users',
 		search_kw_muted_posts: 'settings_search_kw_muted_posts',
@@ -828,6 +835,29 @@ export const I18nTags = {
 		detail_comments: 'events_detail_comments',
 		detail_open_map: 'events_detail_open_map',
 		open_original: 'events_open_original'
+	},
+
+	places: {
+		title: 'places_title',
+		page_sub: 'places_page_sub',
+		tab_discover: 'places_tab_discover',
+		tab_your_circles: 'places_tab_your_circles',
+		tab_your_reviews: 'places_tab_your_reviews',
+		search_placeholder: 'places_search_placeholder',
+		search_button: 'places_search_button',
+		no_maps_provider: 'places_no_maps_provider',
+		no_maps_provider_hint: 'places_no_maps_provider_hint',
+		recent_reviews: 'places_recent_reviews',
+		discover_empty: 'places_discover_empty',
+		your_circles_empty: 'places_your_circles_empty',
+		your_reviews_empty: 'places_your_reviews_empty',
+		open_osm: 'places_open_osm',
+		directions: 'places_directions',
+		score_out_of_30: 'places_score_out_of_30',
+		few_reviews: 'places_few_reviews',
+		no_reviews: 'places_no_reviews',
+		review_count: 'places_review_count',
+		reviewed_by: 'places_reviewed_by'
 	},
 
 	nav: {

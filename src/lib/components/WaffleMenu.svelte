@@ -6,6 +6,7 @@
 	import { auth, OAUTH_NEXT_KEY, ScopeRejectedError } from '$lib/stores/auth';
 	import { hasAdminRole } from '$lib/api/admin';
 	import { hasAdminOAuthScope } from '$lib/api/oauth_scopes';
+	import { settings } from '$lib/stores/settings';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { t } from '$lib/i18n';
 
@@ -27,6 +28,9 @@
 		$auth.currentUserAccount ? hasAdminRole($auth.currentUserAccount) : false
 	);
 	const adminSelectable = $derived(isAdminRole && !adminBusy);
+	// Places needs a Maps search provider (Settings → Providers → Maps),
+	// same "off until configured" rule as Gatherings' video providers.
+	const placesAvailable = $derived(Boolean($settings.mapsSearchProvider));
 
 	// When our open state changes, update the store
 	$effect(() => {
@@ -95,6 +99,21 @@
 				<span class="material-symbols-outlined waffle-icon waffle-green">videocam</span>
 				<span class="waffle-label">{$t(I18nTags.gatherings.title)}</span>
 			</a>
+			{#if placesAvailable}
+				<a href="/places" class="waffle-item">
+					<span class="material-symbols-outlined waffle-icon waffle-red">place</span>
+					<span class="waffle-label">{$t(I18nTags.places.title)}</span>
+				</a>
+			{:else}
+				<span
+					class="waffle-item disabled"
+					title={$t(I18nTags.places.no_maps_provider_hint)}
+					aria-disabled="true"
+				>
+					<span class="material-symbols-outlined waffle-icon waffle-red">place</span>
+					<span class="waffle-label">{$t(I18nTags.places.title)}</span>
+				</span>
+			{/if}
 			<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
 				<span class="material-symbols-outlined waffle-icon waffle-grey">article</span>
 				<span class="waffle-label">Pages</span>

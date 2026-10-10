@@ -196,6 +196,16 @@
 	const isExplore = $derived(path.startsWith('/explore'));
 	const isGroups = $derived(path.startsWith('/groups'));
 
+	// Issue #67: Discover · Your circles · Your reviews. Marketplace (the
+	// Flohmarkt shelf) is a later phase, not shipped yet, same reasoning as
+	// Events' deferred "Groups' events" tab initially.
+	const isPlaces = $derived(path.startsWith('/places'));
+	const placesTabs = $derived<TabItem[]>([
+		{ label: $t(I18nTags.places.tab_discover), href: '/places' },
+		{ label: $t(I18nTags.places.tab_your_circles), href: '/places/your-circles' },
+		{ label: $t(I18nTags.places.tab_your_reviews), href: '/places/your-reviews' }
+	]);
+
 	// Issue #63: Upcoming · Your events · Groups' events · Past.
 	const isEvents = $derived(path.startsWith('/events'));
 	const eventsTabs = $derived<TabItem[]>([
@@ -256,7 +266,9 @@
 						? groupsTabs
 						: isEvents
 							? eventsTabs
-							: homeTabs
+							: isPlaces
+								? placesTabs
+								: homeTabs
 	);
 
 	/** Longest tab href the current path matches (exact or as a subpath). */
