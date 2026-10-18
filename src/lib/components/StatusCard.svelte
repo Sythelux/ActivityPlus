@@ -90,6 +90,8 @@
 	import { pickTrendingBandageTag, pickBandageTag, getTrendingTagNames, getRelatedTags, getTagCarousel } from '$lib/api/tagInsights';
 	import { detectPlaceLink } from '$lib/api/geolinks';
 	import PlaceCard from '$lib/components/PlaceCard.svelte';
+	import VideoCard from '$lib/components/VideoCard.svelte';
+	import type { PeerTubeVideo } from '$lib/api/peertube';
 	import { FLIP_MS, FLIP_EASE, prefersReducedMotion } from '$lib/motion';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
 	import MediaViewer from '$lib/components/MediaViewer.svelte';
@@ -182,6 +184,32 @@
 	const hasCard = $derived(
 		!placeLink && Boolean(target.card && target.card.type === 'link' && (target.card.image || target.card.title))
 	);
+
+	/**
+	 * A linked-video card (`card.type === 'video'`, issue #73): rendered with
+	 * the same `VideoCard` tile the PeerTube channel grid uses, so a video link
+	 * in a normal timeline gets a thumbnail + inline player instead of a bare
+	 * anchor. `duration`/`views`/`publishedAt` are not in the Mastodon card, so
+	 * they stay empty (`VideoCard` hides them).
+	 */
+	const videoCard = $derived.by((): PeerTubeVideo | null => {
+		const c = target.card;
+		if (!c || c.type !== 'video' || !(c.image || c.embed_url)) return null;
+		// A card alongside uploaded media duplicates the media panel (issue #53
+		// rule); this is only for a *linked* video with no attachments.
+		if (target.media_attachments.length > 0) return null;
+		return {
+			id: c.url,
+			title: c.title || c.provider_name || c.url,
+			thumbnail: c.image ?? '',
+			durationSeconds: 0,
+			views: null,
+			publishedAt: '',
+			url: c.url,
+			embedUrl: c.embed_url ?? c.url,
+			isLive: false
+		};
+	});
 
 	/** Direct-message statuses cannot be boosted (old SimpleActionBar rule). */
 	const canBoost = $derived(target.visibility !== 'direct');
@@ -1088,6 +1116,12 @@
 		</div>
 	{/if}
 
+	{#if videoCard}
+		<div class="video-card-slot">
+			<VideoCard video={videoCard} variant="inline" />
+		</div>
+	{/if}
+
 	{#if mediaList.length > 0}
 		<div
 			class="media media-{mediaCount}"
@@ -1932,6 +1966,9 @@
 	}
 
 	/* ---- link preview ---- */
+	.video-card-slot {
+		margin: 0 16px 16px;
+	}
 	.link-preview {
 		display: flex;
 		align-items: center;

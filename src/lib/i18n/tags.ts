@@ -607,7 +607,22 @@ export const I18nTags = {
 		recheck: 'groups_recheck',
 		recheck_title: 'groups_recheck_title',
 		recheck_running: 'groups_recheck_running',
-		recheck_none: 'groups_recheck_none'
+		recheck_none: 'groups_recheck_none',
+
+		// New keys: PeerTube-channel-backed groups render as a video channel
+		// (issue #73) instead of the generic post feed.
+		channel_label: 'groups_channel_label',
+		channel_videos: 'groups_channel_videos',
+		channel_latest: 'groups_channel_latest',
+		channel_video_one: 'groups_channel_video_one',
+		channel_video_many: 'groups_channel_video_many',
+		channel_loading: 'groups_channel_loading',
+		channel_error: 'groups_channel_error',
+		channel_empty: 'groups_channel_empty',
+		channel_load_more: 'groups_channel_load_more',
+		video_play: 'groups_video_play',
+		video_views: 'groups_video_views',
+		video_open_original: 'groups_video_open_original'
 	},
 
 	explore: {

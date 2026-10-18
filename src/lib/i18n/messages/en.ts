@@ -698,7 +698,20 @@ const communitiesNew: Record<string, string> = {
 	groups_recheck: 'Re-check',
 	groups_recheck_title: 'Ask the group server whether this is still a group',
 	groups_recheck_running: 'Re-checking…',
-	groups_recheck_none: 'Nothing to re-check.'
+	groups_recheck_none: 'Nothing to re-check.',
+	// PeerTube-channel-backed groups render as a video channel (issue #73).
+	groups_channel_label: 'PeerTube channel',
+	groups_channel_videos: 'Videos',
+	groups_channel_latest: 'Latest upload',
+	groups_channel_video_one: '{count} video',
+	groups_channel_video_many: '{count} videos',
+	groups_channel_loading: 'Loading videos…',
+	groups_channel_error: 'Could not load this channel’s videos.',
+	groups_channel_empty: 'No videos found for this channel.',
+	groups_channel_load_more: 'Load more',
+	groups_video_play: 'Play video',
+	groups_video_views: '{count} views',
+	groups_video_open_original: 'Open original'
 };
 
 const adminNew: Record<string, string> = {

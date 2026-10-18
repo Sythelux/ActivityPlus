@@ -12,12 +12,20 @@
 		getMembership,
 		joinGroup,
 		leaveGroup,
-		postToGroup
+		postToGroup,
+		homeServerHost
 	} from '$lib/api/groups';
+	import {
+		resolvePeerTubeChannel,
+		fetchChannelVideos,
+		type PeerTubeChannel,
+		type PeerTubeVideo
+	} from '$lib/api/peertube';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import { groupCoverGradient } from '$lib/colors';
 	import { groups, rememberGroup, forgetGroup } from '$lib/stores/groups';
 	import StatusCard from '$lib/components/StatusCard.svelte';
+	import VideoGrid from '$lib/components/VideoGrid.svelte';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -31,6 +39,16 @@
 	let membership = $state<Entity.Relationship | null>(null);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
+
+	// PeerTube-backed channel state (issue #73). A non-null `channel` switches
+	// the feed column from the generic post feed to a video grid.
+	let channel = $state<PeerTubeChannel | null>(null);
+	let videos = $state<PeerTubeVideo[]>([]);
+	let videosLoading = $state(false);
+	let videosError = $state<string | null>(null);
+	let videosHasMore = $state(false);
+	/** Raw videos consumed from the API, so paging stays aligned to `start`. */
+	let videosFetched = $state(0);
 
 	// join/leave
 	let toggling = $state(false);
@@ -144,6 +162,11 @@
 		membership = null;
 		communityQuery = '';
 		membersExpanded = false;
+		channel = null;
+		videos = [];
+		videosError = null;
+		videosHasMore = false;
+		videosFetched = 0;
 
 		(async () => {
 			try {
@@ -163,6 +186,37 @@
 				statuses = posts;
 				members = memberAccounts;
 				membership = rel;
+
+				// PeerTube channel page (issue #73): classify the group and, when
+				// its home instance is PeerTube, load the first page of videos.
+				// Fail closed: a non-channel group, or an unreachable instance,
+				// keeps the generic post feed.
+				const channelInfo = await resolvePeerTubeChannel(
+					group,
+					homeServerHost($auth.mastodonServerUri)
+				).catch(() => null);
+				if (cancelled) return;
+				if (channelInfo) {
+					channel = channelInfo;
+					videosLoading = true;
+					try {
+						const page = await fetchChannelVideos(channelInfo);
+						if (!cancelled) {
+							videos = page.videos;
+							videosFetched = page.fetched;
+							videosHasMore = page.hasMore;
+						}
+					} catch (err: unknown) {
+						if (!cancelled) {
+							videosError =
+								err instanceof Error
+									? err.message
+									: translateCurrent(I18nTags.groups.channel_error);
+						}
+					} finally {
+						if (!cancelled) videosLoading = false;
+					}
+				}
 			} catch (err: unknown) {
 				if (cancelled) return;
 				error =
@@ -220,6 +274,24 @@
 		}
 	}
 
+	/** Page older videos for a PeerTube channel, appending to the grid. */
+	async function loadMoreVideos(): Promise<void> {
+		if (!channel || videosLoading || !videosHasMore) return;
+		videosLoading = true;
+		videosError = null;
+		try {
+			const page = await fetchChannelVideos(channel, { start: videosFetched });
+			videos = [...videos, ...page.videos];
+			videosFetched += page.fetched;
+			videosHasMore = page.hasMore;
+		} catch (err: unknown) {
+			videosError =
+				err instanceof Error ? err.message : translateCurrent(I18nTags.groups.channel_error);
+		} finally {
+			videosLoading = false;
+		}
+	}
+
 	function openMember(member: Entity.Account): void {
 		void goto(`/accounts/${encodeURIComponent(member.acct)}`);
 	}
@@ -239,8 +311,9 @@
 	{:else if error && !account}
 		<p class="status-hint error">{error}</p>
 	{:else if account}
-		<div class="group-layout">
-			<aside class="group-rail">
+		<div class="group-layout" class:channel-layout={Boolean(channel)}>
+			{#if !channel}
+				<aside class="group-rail">
 				<section class="rail-card dialog-theme-bg-color">
 					<div class="rail-topbar">
 						<a
@@ -330,9 +403,87 @@
 						</div>
 					</section>
 				{/if}
-			</aside>
+				</aside>
+			{/if}
 
 			<div class="group-feed">
+				{#if channel}
+					<section class="channel-header dialog-theme-bg-color">
+						<div class="channel-topbar">
+							<a
+								class="back-link secondary-read-text-color"
+								href={backHref}
+								title={$t(I18nTags.groups.back_to_groups)}
+							>
+								<span class="material-icons">arrow_back</span>
+							</a>
+						</div>
+						<div class="channel-cover" style={coverStyle}>
+							<span class="cover-overlay">
+								<span class="material-icons cover-globe" aria-hidden="true">public</span>
+								{$t(I18nTags.groups.public_label)}
+								{#if memberLabel}
+									<span class="cover-dot" aria-hidden="true">·</span>
+									{memberLabel}
+								{/if}
+							</span>
+						</div>
+						<div class="channel-identity">
+							<img class="channel-avatar" src={account.avatar} alt="" />
+							<div class="channel-meta">
+								<div class="channel-name-row">
+									<h1 class="channel-title">{@html displayName}</h1>
+									<span class="channel-kind" title="NodeInfo software: peertube">
+										<span class="material-icons" aria-hidden="true">movie</span>
+										{$t(I18nTags.groups.channel_label)}
+									</span>
+								</div>
+								<span class="channel-acct secondary-read-text-color">@{account.acct}</span>
+								<div class="channel-stats secondary-read-text-color">
+									<span>
+										{$t(
+											videos.length === 1
+												? I18nTags.groups.channel_video_one
+												: I18nTags.groups.channel_video_many,
+											{ count: videos.length }
+										)}
+									</span>
+									{#if memberLabel}
+										<span class="cover-dot" aria-hidden="true">·</span>
+										<span>{memberLabel}</span>
+									{/if}
+									{#if account.url}
+										<span class="cover-dot" aria-hidden="true">·</span>
+										<a
+											class="channel-open"
+											href={account.url}
+											target="_blank"
+											rel="noopener noreferrer"
+										>{channel.host} ↗</a>
+									{/if}
+								</div>
+								{#if hasNote}
+									<p class="channel-note secondary-read-text-color">{@html noteHtml}</p>
+								{/if}
+							</div>
+							<div class="channel-actions">
+								<button
+									class="primary-action primary-theme-bg-color"
+									type="button"
+									disabled={toggling}
+									onclick={() => void toggleJoin()}
+								>
+									{toggling
+										? $t(I18nTags.groups.searching)
+										: isJoined
+											? $t(I18nTags.groups.leave_btn)
+											: $t(I18nTags.groups.join_btn)}
+								</button>
+							</div>
+						</div>
+					</section>
+				{/if}
+
 				{#if error}
 					<p class="status-hint error">{error}</p>
 				{/if}
@@ -340,7 +491,7 @@
 					<p class="status-hint error action-error">{actionError}</p>
 				{/if}
 
-				{#if !isJoined}
+				{#if !isJoined && !channel}
 					<section class="join-prompt dialog-theme-bg-color">
 						<span class="material-icons join-prompt-icon" aria-hidden="true">group_add</span>
 						<p class="join-prompt-text">{$t(I18nTags.groups.join_to_post)}</p>
@@ -355,30 +506,46 @@
 					</section>
 				{/if}
 
-				<section class="compose-section dialog-theme-bg-color">
-					<h2 class="section-title">{$t(I18nTags.groups.post_by_mentioning, { acct: account.acct })}</h2>
-					<form
-						class="compose-row"
-						onsubmit={(e) => {
-							e.preventDefault();
-							void submitPost();
-						}}
-					>
-						<textarea
-							class="compose-input"
-							placeholder={$t(I18nTags.groups.post_placeholder)}
-							aria-label={$t(I18nTags.groups.post_placeholder)}
-							bind:value={draft}
-						></textarea>
-						<button class="primary-action primary-theme-bg-color" type="submit" disabled={posting || !draft.trim()}>
-							{posting ? $t(I18nTags.groups.searching) : $t(I18nTags.statusCard.submit_post)}
-						</button>
-					</form>
-					{#if postError}
-						<p class="status-hint error post-error">{postError}</p>
-					{/if}
-				</section>
+				{#if channel}
+					<VideoGrid
+						{videos}
+						featured={videos[0] ?? null}
+						loading={videosLoading}
+						error={videosError}
+						hasMore={videosHasMore}
+						onLoadMore={() => void loadMoreVideos()}
+					/>
+				{:else}
+					<section class="compose-section dialog-theme-bg-color">
+						<h2 class="section-title">{$t(I18nTags.groups.post_by_mentioning, { acct: account.acct })}</h2>
+						<form
+							class="compose-row"
+							onsubmit={(e) => {
+								e.preventDefault();
+								void submitPost();
+							}}
+						>
+							<textarea
+								class="compose-input"
+								placeholder={$t(I18nTags.groups.post_placeholder)}
+								aria-label={$t(I18nTags.groups.post_placeholder)}
+								bind:value={draft}
+							></textarea>
+							<button class="primary-action primary-theme-bg-color" type="submit" disabled={posting || !draft.trim()}>
+								{posting ? $t(I18nTags.groups.searching) : $t(I18nTags.statusCard.submit_post)}
+							</button>
+						</form>
+						{#if postError}
+							<p class="status-hint error post-error">{postError}</p>
+						{/if}
+					</section>
+				{/if}
 
+				<!-- The group actor's outbox is the interactive surface: each post is
+				     a full StatusCard (favourite / boost / reply / comment), which a
+				     PeerTube channel needs just as much as a forum group. For a
+				     channel the grid above is the browse view; this feed carries the
+				     actions. -->
 				<section class="timeline-section">
 					<h2 class="section-title">{$t(I18nTags.groups.posts_section)}</h2>
 					{#if statuses.length === 0}
@@ -410,6 +577,11 @@
 		grid-template-columns: 320px minmax(0, 1fr);
 		gap: 20px;
 		align-items: start;
+	}
+	/* A PeerTube channel has no left rail: identity moves into a full-width
+	   channel header above the video grid (see the mock on issue #73). */
+	.group-layout.channel-layout {
+		grid-template-columns: minmax(0, 1fr);
 	}
 	@media (max-width: 900px) {
 		.group-layout {
@@ -716,5 +888,112 @@
 	}
 	.action-error {
 		margin: 0;
+	}
+
+	/* ---- PeerTube channel header (no left rail) ---- */
+	.channel-header {
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
+		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
+		overflow: hidden;
+	}
+	.channel-topbar {
+		display: flex;
+		align-items: center;
+		padding: 8px 8px 0;
+	}
+	.channel-cover {
+		position: relative;
+		height: 180px;
+		background-size: cover;
+		background-position: center;
+	}
+	.channel-identity {
+		display: flex;
+		align-items: flex-start;
+		gap: 16px;
+		padding: 0 16px 16px;
+	}
+	.channel-avatar {
+		width: 80px;
+		height: 80px;
+		border-radius: 50%;
+		object-fit: cover;
+		margin-top: -40px;
+		border: 4px solid var(--dialog-bg);
+		background: var(--dialog-bg);
+		position: relative;
+		z-index: 2;
+		flex-shrink: 0;
+	}
+	.channel-meta {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding-top: 12px;
+		min-width: 0;
+		flex: 1;
+	}
+	.channel-name-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-wrap: wrap;
+	}
+	.channel-title {
+		margin: 0;
+		font-size: 22px;
+		font-weight: 600;
+		line-height: 1.25;
+		color: var(--text);
+		overflow-wrap: anywhere;
+	}
+	.channel-kind {
+		display: inline-flex;
+		align-items: center;
+		gap: 3px;
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--primary);
+		border: 1px solid var(--border-color);
+		background: var(--background);
+		padding: 2px 6px;
+		border-radius: 2px;
+		white-space: nowrap;
+	}
+	.channel-kind .material-icons {
+		font-size: 14px;
+	}
+	.channel-acct {
+		font-size: 13px;
+	}
+	.channel-stats {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		flex-wrap: wrap;
+		font-size: 12px;
+		margin-top: 2px;
+	}
+	.channel-open {
+		color: var(--secondary);
+	}
+	.channel-note {
+		margin: 8px 0 0;
+		font-size: 14px;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+	}
+	.channel-note :global(a) {
+		color: var(--secondary);
+	}
+	.channel-actions {
+		padding-top: 12px;
+		flex-shrink: 0;
+	}
+	@media (max-width: 700px) {
+		.channel-identity {
+			flex-wrap: wrap;
+		}
 	}
 </style>
