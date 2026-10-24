@@ -34,9 +34,35 @@
 	--brand-mark: #db4437;
 	--accent-purple: #9c27b0;
 
-	/* typography */
-	--font-family: 'Open Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-	--font-size-base: 15px;
+	/* typography, Roboto Flex is the canonized family: the 2013 reference
+	 * (measured 13/20 from the canonical mocks, see DESIGN.md Typography).
+	 *
+	 * Sizes are rem, not px, so they follow the reader's browser font-size
+	 * setting. Every step in this system is a whole sixteenth of a rem, so at
+	 * the default root (16px, which nothing here overrides) each value lands on
+	 * the measured pixel exactly, the px→rem conversion is lossless and does
+	 * not disturb the parity harness. */
+	--font-family: 'Roboto Flex', Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-size-base: 0.8125rem; /* 13px */
+	--line-height-base: 1.25rem; /* 20px */
+
+	/* spacing, the six declared steps from DESIGN.md, in rem.
+	 * Not yet consumed: the code still hardcodes these values per component
+	 * (and also uses four undeclared half-steps, 6/10/14/18px, heavily).
+	 * Both are for the px→rem sweep; this block is its target. */
+	--space-xs: 0.25rem; /*  4px */
+	--space-sm: 0.5rem; /*  8px */
+	--space-md: 0.75rem; /* 12px */
+	--space-lg: 1rem; /* 16px */
+	--space-xl: 1.25rem; /* 20px */
+	--space-2xl: 1.5rem; /* 24px */
+
+	/* shape, deliberately px, and the one place px stays. A hairline and the
+	 * 2px corner are about device pixels, not type size: at a reader's 20px
+	 * root a rem hairline would compute to 1.25px and blur or round unevenly.
+	 * The sweep must leave these alone. */
+	--hairline: 1px;
+	--radius-surface: 2px;
 }
 
 *,
@@ -56,7 +82,7 @@ body {
 	color: var(--text);
 	font-family: var(--font-family);
 	font-size: var(--font-size-base);
-	line-height: 1.5;
+	line-height: var(--line-height-base, 1.5);
 }
 
 /* Accessibility: the "Reduce motion" setting toggles `.reduce-motion` on

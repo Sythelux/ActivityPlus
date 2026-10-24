@@ -15,6 +15,8 @@
 	import Menubar from '$lib/components/Menubar.svelte';
 	import { getDetectedSNS } from '$lib/api';
 	import { discoveryTabSupport } from '$lib/api/discovery';
+	import ComposerCard from '$lib/components/ComposerCard.svelte';
+	import Notice from '$lib/components/Notice.svelte';
 	import { groupServersOf, homeServerHost, planGroupServerTabs } from '$lib/api/groups';
 
 	let { children } = $props();
@@ -22,6 +24,16 @@
 	const isLoginRoute = $derived(page.url.pathname === '/login');
 	const showShell = $derived(!isLoginRoute);
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
+
+	// Pages without a timeline have no stream for a new post to appear in, so
+	// the layout's fallback composer confirms a share with a short toast.
+	let sharedToast = $state<{ id: string } | null>(null);
+	let sharedTimer: ReturnType<typeof setTimeout> | undefined;
+	function flashShared(status: { id: string }): void {
+		sharedToast = { id: status.id };
+		clearTimeout(sharedTimer);
+		sharedTimer = setTimeout(() => (sharedToast = null), 5000);
+	}
 	const path = $derived(page.url.pathname);
 
 	let isAdminProbe = $state(false);
@@ -202,7 +214,7 @@
 	const isPlaces = $derived(path.startsWith('/places'));
 	const placesTabs = $derived<TabItem[]>([
 		{ label: $t(I18nTags.places.tab_discover), href: '/places' },
-		{ label: $t(I18nTags.places.tab_your_circles), href: '/places/your-circles' },
+		{ label: $t(I18nTags.places.tab_following), href: '/places/following' },
 		{ label: $t(I18nTags.places.tab_your_reviews), href: '/places/your-reviews' }
 	]);
 
@@ -302,7 +314,7 @@
 	<link rel="stylesheet" href="/fonts/open-sans.css" />
 	<link rel="stylesheet" href="/fonts/material-icons.css" />
 	<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
-	<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,600;8..144,700&display=swap" rel="stylesheet" />
+	<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet" />
 </svelte:head>
 
 {#if showShell}
@@ -311,10 +323,34 @@
 {/if}
 
 <main class="content" class:with-shell={showShell}>
+	{#if showShell && isAuthenticated}
+		<!-- Topbar Share on pages without a timeline (places, events, profiles…). -->
+		<div class="page-composer">
+			<ComposerCard collapsedEl={null} fallback onPosted={flashShared} />
+		</div>
+	{/if}
 	{@render children()}
 </main>
 
+{#if sharedToast}
+	<Notice tone="warning" placement="floating">
+		{$t(I18nTags.statusCard.shared_toast)}
+		{#snippet action()}
+			<a class="toast-link" href={`/statuses/${sharedToast!.id}`}>{$t(I18nTags.statusCard.view_post)}</a>
+		{/snippet}
+	</Notice>
+{/if}
+
 <style>
+	.toast-link {
+		margin-left: 8px;
+		color: inherit;
+		font-weight: 700;
+	}
+	.page-composer {
+		max-width: 530px;
+		margin: 0 auto;
+	}
 	/*
 	 * Main content area. When shell is visible, content sits below the
 	 * 64px Topbar + 48px Menubar (112px total offset).
@@ -322,7 +358,8 @@
 	 * `max-w-[1240px] mx-auto px-5 py-5`.
 	 */
 	.content {
-		min-height: 100vh;
+		min-height: 100vh; /* fallback: no svh support */
+		min-height: 100svh;
 	}
 	.content.with-shell {
 		padding-top: 124px; /* 64px topbar + 48px menubar + 12px breathing room */

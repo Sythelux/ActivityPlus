@@ -7,7 +7,7 @@
 	import { auth } from '$lib/stores/auth';
 	import { getLists, postStatus, uploadMedia, searchAccounts, getRelationships } from '$lib/api';
 	import { rankAccountMatches } from '$lib/search/accountSearch';
-	import { composerTrigger } from '$lib/stores/composerTrigger';
+	import { composerTrigger, composerHosts } from '$lib/stores/composerTrigger';
 	import { composerDraft } from '$lib/stores/composerDraft';
 	import { get } from 'svelte/store';
 	import { t } from '$lib/i18n';
@@ -50,6 +50,7 @@
 		slotRemoved = $bindable(false),
 		slotHidden = $bindable(false),
 		onRelayout,
+		fallback = false,
 		onPosted
 	}: {
 		/** The collapsed composer's masonry item, the morph's origin and landing spot. */
@@ -62,6 +63,11 @@
 		slotHidden?: boolean;
 		/** Re-run the masonry layout after slots changed. */
 		onRelayout?: () => void;
+		/**
+		 * The layout's page-less instance: opens only from the topbar Share,
+		 * and only while no timeline composer is mounted (`composerHosts`).
+		 */
+		fallback?: boolean;
 		/** A status was published, the timeline inserts it. */
 		onPosted?: (status: Entity.Status) => void;
 	} = $props();
@@ -527,15 +533,22 @@
 	// --- Store subscription ---
 
 	$effect(() => {
+		if (fallback) return;
+		composerHosts.update((n) => n + 1);
+		return () => composerHosts.update((n) => n - 1);
+	});
+
+	$effect(() => {
 		if (!browser) return;
 		const unsub = composerTrigger.subscribe((trigger) => {
+			if (fallback && get(composerHosts) > 0) return;
 			const draft = get(composerDraft);
 			if (trigger && draft) {
 				statusText = draft;
 				composerDraft.set(null);
 			}
-			if (trigger === 'topbar-share') void openFromTopbar();
-			else if (trigger === 'collapsed-card') void openFromCollapsed();
+			if (trigger === 'topbar-share' || (fallback && trigger)) void openFromTopbar();
+			else if (trigger === 'collapsed-card' && !fallback) void openFromCollapsed();
 			if (trigger) composerTrigger.set(null);
 		});
 		window.addEventListener('keydown', onKeydown);
@@ -939,7 +952,6 @@
 		padding: 12px 14px;
 		background: transparent;
 		color: #1b1c1c;
-		font-family: 'Roboto Flex', sans-serif;
 		font-size: 14px;
 		line-height: 1.5;
 		resize: none;
@@ -1051,7 +1063,6 @@
 		cursor: pointer;
 		color: #5f6368;
 		font-size: 14px;
-		font-family: 'Roboto Flex', sans-serif;
 		padding: 4px 0;
 	}
 	.attach-btn:hover:not(:disabled) {
@@ -1177,7 +1188,6 @@
 		background: none;
 		text-align: left;
 		cursor: pointer;
-		font-family: 'Roboto Flex', sans-serif;
 		font-size: 13px;
 		color: #1b1c1c;
 	}
@@ -1242,7 +1252,6 @@
 		padding: 6px 24px;
 		font-size: 14px;
 		font-weight: 600;
-		font-family: 'Roboto Flex', sans-serif;
 		cursor: pointer;
 		transition: background 0.16s;
 	}
@@ -1260,7 +1269,6 @@
 		padding: 6px 24px;
 		font-size: 14px;
 		font-weight: 600;
-		font-family: 'Roboto Flex', sans-serif;
 		cursor: pointer;
 		color: #1b1c1c;
 		transition: background 0.16s;

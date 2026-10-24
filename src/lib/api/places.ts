@@ -21,7 +21,8 @@
  * node/way/relation id places.pub uses.
  */
 import { gateFetch, noteBudgetHeaders } from './http';
-import { osmObjectUrl, type OsmObjectRef, type OsmType } from './geolinks';
+import { osmObjectUrl, type DetectedPlaceLink, type OsmObjectRef, type OsmType } from './geolinks';
+import { placePinLine } from './placeReviews';
 
 export interface PlaceSearchResult {
 	osmType: OsmType;
@@ -32,6 +33,8 @@ export interface PlaceSearchResult {
 	longitude: number;
 	category: string | null;
 	type: string | null;
+	/** City / town / village (Nominatim `addressdetails`), for the short `📍 Name, City` line. */
+	locality: string | null;
 }
 
 export interface PlaceDetails {
@@ -44,6 +47,18 @@ export interface PlaceDetails {
 	longitude: number;
 	category: string | null;
 	type: string | null;
+	/** City / town / village. */
+	locality: string | null;
+	/** From Nominatim `extratags` (OSM tags); `null` when the place doesn't have them. */
+	phone: string | null;
+	website: string | null;
+	/** Raw OSM `opening_hours`, parsed by `$lib/places/hours`. */
+	openingHours: string | null;
+	/** `wikimedia_commons` tag (`File:…` / `Category:…`). */
+	commons: string | null;
+	/** Wikidata item id (`Q82425`). */
+	wikidata: string | null;
+	description: string | null;
 }
 
 // --- 1 req/s global pacer ---
@@ -82,6 +97,27 @@ interface NominatimPlace {
 	display_name?: string;
 	category?: string;
 	type?: string;
+	address?: Record<string, string>;
+	extratags?: Record<string, string>;
+}
+
+/** The OSM tags the place page shows (contact, hours, Commons links). */
+function extrasFrom(place: NominatimPlace) {
+	const t = place.extratags ?? {};
+	return {
+		phone: t.phone ?? t['contact:phone'] ?? null,
+		website: t.website ?? t['contact:website'] ?? t.url ?? null,
+		openingHours: t.opening_hours ?? null,
+		commons: t.wikimedia_commons ?? null,
+		wikidata: t.wikidata ?? null,
+		description: t.description ?? null
+	};
+}
+
+/** The settlement a place sits in, most specific first. */
+function localityFrom(place: NominatimPlace): string | null {
+	const a = place.address;
+	return a?.city ?? a?.town ?? a?.village ?? a?.municipality ?? a?.hamlet ?? null;
 }
 
 const OSM_TYPE_PREFIX: Record<OsmType, string> = { node: 'N', way: 'W', relation: 'R' };
@@ -101,12 +137,46 @@ function mapResult(place: NominatimPlace): PlaceSearchResult | null {
 		latitude: lat,
 		longitude: lon,
 		category: place.category ?? null,
-		type: place.type ?? null
+		type: place.type ?? null,
+		locality: localityFrom(place)
 	};
 }
 
-/** Formatted address: `display_name` with the leading name segment stripped, when it's a clean prefix match. */
+/** Countries that write the house number before the street (`303 16th Street Mall`). */
+const NUMBER_FIRST = new Set(['us', 'ca', 'gb', 'ie', 'au', 'nz', 'fr', 'in', 'za', 'ph', 'sg', 'my', 'lu']);
+/** Countries that write the postcode after the town (`Denver, CO 80202`, `London SW1A 1AA`). */
+const POSTCODE_LAST = new Set(['us', 'ca', 'gb', 'ie', 'au', 'nz', 'in', 'za', 'ph', 'sg', 'my']);
+
+/**
+ * A short postal line from Nominatim `addressdetails`, the way the place
+ * page frames show it (`303 16th Street Mall, Denver, CO 80202`;
+ * `Mehringdamm 36, 10961 Berlin` in German order). `null` without a road,
+ * so the caller falls back to `display_name`.
+ */
+export function formatPostalAddress(address: Record<string, string> | undefined): string | null {
+	if (!address) return null;
+	const road = address.road ?? address.pedestrian ?? address.footway ?? address.square ?? address.place;
+	if (!road) return null;
+	const cc = (address.country_code ?? '').toLowerCase();
+	const number = address.house_number;
+	const street = number ? (NUMBER_FIRST.has(cc) ? `${number} ${road}` : `${road} ${number}`) : road;
+	const town = address.city ?? address.town ?? address.village ?? address.municipality ?? address.hamlet;
+	const postcode = address.postcode;
+	let locality: string | undefined;
+	if (POSTCODE_LAST.has(cc)) {
+		const state = cc === 'us' || cc === 'ca' || cc === 'au' ? address['ISO3166-2-lvl4']?.split('-')[1] : undefined;
+		const tail = [state, postcode].filter(Boolean).join(' ');
+		locality = [town, tail].filter(Boolean).join(', ') || undefined;
+	} else {
+		locality = [postcode, town].filter(Boolean).join(' ') || undefined;
+	}
+	return [street, locality].filter(Boolean).join(', ');
+}
+
+/** Formatted address: the short postal line when possible, else `display_name` minus the name. */
 function addressFrom(place: NominatimPlace): string | null {
+	const postal = formatPostalAddress(place.address);
+	if (postal) return postal;
 	if (!place.display_name) return null;
 	const parts = place.display_name.split(', ');
 	if (place.name && parts[0] === place.name) parts.shift();
@@ -129,13 +199,14 @@ export async function searchPlaces(searchProvider: string, query: string, limit 
 	const trimmed = query.trim();
 	if (!trimmed) return [];
 	return paced(async () => {
-		const url = `${nominatimBase(searchProvider)}/search?q=${encodeURIComponent(trimmed)}&format=jsonv2&limit=${limit}`;
+		const url = `${nominatimBase(searchProvider)}/search?q=${encodeURIComponent(trimmed)}&format=jsonv2&addressdetails=1&limit=${limit}`;
 		const data = (await fetchJson(url)) as NominatimPlace[];
 		return data.map(mapResult).filter((r): r is PlaceSearchResult => r !== null);
 	});
 }
 
-const LOOKUP_CACHE_PREFIX = 'place:';
+// v3: + locality / extratags / short postal address (2026-10-23); older entries are simply not read.
+const LOOKUP_CACHE_PREFIX = 'place3:';
 const LOOKUP_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 interface LookupCacheEntry {
@@ -179,7 +250,7 @@ export async function lookupPlace(searchProvider: string, ref: OsmObjectRef): Pr
 
 	return paced(async () => {
 		const osmIds = `${OSM_TYPE_PREFIX[ref.osmType]}${ref.osmId}`;
-		const url = `${nominatimBase(searchProvider)}/lookup?osm_ids=${osmIds}&format=jsonv2`;
+		const url = `${nominatimBase(searchProvider)}/lookup?osm_ids=${osmIds}&format=jsonv2&addressdetails=1&extratags=1`;
 		let data: NominatimPlace[];
 		try {
 			data = (await fetchJson(url)) as NominatimPlace[];
@@ -199,7 +270,9 @@ export async function lookupPlace(searchProvider: string, ref: OsmObjectRef): Pr
 			latitude: lat,
 			longitude: lon,
 			category: place.category ?? null,
-			type: place.type ?? null
+			type: place.type ?? null,
+			locality: localityFrom(place),
+			...extrasFrom(place)
 		};
 		writeLookupCache(ref, details);
 		return details;
@@ -208,15 +281,12 @@ export async function lookupPlace(searchProvider: string, ref: OsmObjectRef): Pr
 
 /**
  * The composer's "📍 Place" plain-text block (issue #67 §3 "Composer:
- * '📍 Place'"): `📍 name, address` + the OSM object URL on its own line, so
- * every fediverse app shows it correctly, not just Activity+.
+ * '📍 Place'"): the short `📍 Name, City` line + the OSM object URL on its
+ * own line, so every fediverse app shows it correctly, not just Activity+.
+ * The full address stays out of the post: the link carries the exact place.
  */
 export function buildPlaceShareText(result: PlaceSearchResult): string {
-	const addressParts = result.displayName.split(', ');
-	if (addressParts[0] === result.name) addressParts.shift();
-	const address = addressParts.join(', ');
-	const line = address ? `📍 ${result.name}, ${address}` : `📍 ${result.name}`;
-	return `${line}\n${osmObjectUrl({ osmType: result.osmType, osmId: result.osmId })}`;
+	return `${placePinLine(result)}\n${osmObjectUrl({ osmType: result.osmType, osmId: result.osmId })}`;
 }
 
 /**
@@ -234,7 +304,7 @@ export async function reverseGeocode(
 	return paced(async () => {
 		const lat = latitude.toFixed(6);
 		const lon = longitude.toFixed(6);
-		const url = `${nominatimBase(searchProvider)}/reverse?lat=${lat}&lon=${lon}&zoom=18&format=jsonv2`;
+		const url = `${nominatimBase(searchProvider)}/reverse?lat=${lat}&lon=${lon}&zoom=18&format=jsonv2&addressdetails=1`;
 		try {
 			const place = (await fetchJson(url)) as NominatimPlace;
 			return mapResult(place);
@@ -242,4 +312,38 @@ export async function reverseGeocode(
 			return null;
 		}
 	});
+}
+
+/** Great-circle distance in metres (haversine), for matching a label search to its coordinates. */
+function distanceMetres(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
+	const rad = Math.PI / 180;
+	const dLat = (b.latitude - a.latitude) * rad;
+	const dLon = (b.longitude - a.longitude) * rad;
+	const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(dLon / 2) ** 2;
+	return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+/** How far a named search hit may sit from the shared coordinates and still be "that place". */
+const LABEL_MATCH_RADIUS_M = 300;
+
+/**
+ * Resolve any detected place signal to one OSM place (shared by `PlaceCard`
+ * and `PlaceTile`): an OSM link is looked up directly; coordinates with a
+ * label (an Organic Maps name, a Telegram name line) try that name first and
+ * keep the hit only if it lies within `LABEL_MATCH_RADIUS_M`, else fall back
+ * to reverse-geocoding the point; a bare 📍 mention is a soft text search.
+ */
+export async function resolvePlaceLink(searchProvider: string, link: DetectedPlaceLink): Promise<PlaceDetails | null> {
+	if (link.kind === 'osm') return lookupPlace(searchProvider, { osmType: link.osmType, osmId: link.osmId });
+	if (link.kind === 'coordinates') {
+		if (link.label) {
+			const hits = await searchPlaces(searchProvider, link.label, 5);
+			const near = hits.find((hit) => distanceMetres(hit, link.coordinates) <= LABEL_MATCH_RADIUS_M);
+			if (near) return lookupPlace(searchProvider, near);
+		}
+		const nearest = await reverseGeocode(searchProvider, link.coordinates.latitude, link.coordinates.longitude);
+		return nearest ? lookupPlace(searchProvider, nearest) : null;
+	}
+	const [top] = await searchPlaces(searchProvider, link.text.replace(/#/g, ''), 1);
+	return top ? lookupPlace(searchProvider, top) : null;
 }

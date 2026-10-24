@@ -6,7 +6,7 @@
  * Run later with: `pnpm vitest run src/lib/i18n/messages.spec.ts` (once
  * Vitest is added).
  */
-import { describe, it, expect } from './test-helpers';
+import { describe, it, expect } from 'vitest';
 import { translate } from './index';
 import { I18nLocales } from './locales';
 import { messages } from './messages';

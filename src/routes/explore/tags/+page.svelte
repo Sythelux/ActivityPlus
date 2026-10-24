@@ -273,7 +273,8 @@
 		padding: 8px 0;
 		position: sticky;
 		top: 124px; /* below Topbar + Menubar */
-		max-height: calc(100vh - 148px);
+		max-height: calc(100vh - 148px); /* fallback: no dvh support */
+		max-height: calc(100dvh - 148px);
 		overflow-y: auto;
 	}
 	.detail-pane {

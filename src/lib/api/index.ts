@@ -75,6 +75,19 @@ export async function getHomeTimeline(page: TimelinePage = {}): Promise<Entity.S
 	}
 }
 
+/** The last status of each recent direct conversation (megalodon `getConversationTimeline`), newest first. */
+export async function getDirectConversationStatuses(limit = 40): Promise<Entity.Status[]> {
+	guardAppCall();
+	try {
+		const client = createClient();
+		const res = await client.getConversationTimeline({ limit });
+		return res.data.map((c) => c.last_status).filter((s): s is Entity.Status => s !== null);
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
+}
+
 /** Convenience: fetch the federated public timeline, newest first. */
 export async function getPublicTimeline(page: TimelinePage = {}): Promise<Entity.Status[]> {
 	guardAppCall();

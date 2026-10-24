@@ -43,6 +43,12 @@ export interface SettingsState {
 	mapsSearchProvider: string;
 	/** XYZ tile URL template (`{z}/{x}/{y}`) for the map preview. Empty = text-only place cards, no tile fetches. */
 	mapsTileTemplate: string;
+	/**
+	 * The area "Recommended places near …" is about (Places landing). Typed
+	 * by the user and geocoded once on save; never from GPS. `null` = no
+	 * area, the landing then ranks without a distance filter.
+	 */
+	mapsHomeArea: MapsHomeArea | null;
 	/** Respect the OS "reduce motion" preference for app animations. */
 	reduceMotion: boolean;
 	/** Master switch for browser (desktop) notifications. */
@@ -70,6 +76,26 @@ const STREAM_LINKS_STORAGE_KEY = 'activityStreamLinks';
 const EVENT_PROVIDERS_STORAGE_KEY = 'activityEventProviders';
 const MAPS_SEARCH_PROVIDER_STORAGE_KEY = 'activityMapsSearchProvider';
 const MAPS_TILE_TEMPLATE_STORAGE_KEY = 'activityMapsTileTemplate';
+const MAPS_HOME_AREA_STORAGE_KEY = 'activityMapsHomeArea';
+
+export interface MapsHomeArea {
+	/** Display name, e.g. "Berlin". */
+	name: string;
+	latitude: number;
+	longitude: number;
+}
+
+function readHomeArea(): MapsHomeArea | null {
+	if (typeof localStorage === 'undefined') return null;
+	try {
+		const parsed = JSON.parse(localStorage.getItem(MAPS_HOME_AREA_STORAGE_KEY) ?? 'null') as MapsHomeArea | null;
+		return parsed && typeof parsed.name === 'string' && Number.isFinite(parsed.latitude) && Number.isFinite(parsed.longitude)
+			? parsed
+			: null;
+	} catch {
+		return null;
+	}
+}
 const REDUCE_MOTION_STORAGE_KEY = 'activityReduceMotion';
 const NOTIF_IN_APP_STORAGE_KEY = 'activityNotificationInApp';
 const NOTIF_DESKTOP_STORAGE_KEY = 'activityNotificationDesktop';
@@ -169,6 +195,7 @@ function createSettingsStore() {
 		eventProviders: readStringArray(EVENT_PROVIDERS_STORAGE_KEY),
 		mapsSearchProvider: readString(MAPS_SEARCH_PROVIDER_STORAGE_KEY) ?? '',
 		mapsTileTemplate: readString(MAPS_TILE_TEMPLATE_STORAGE_KEY) ?? '',
+		mapsHomeArea: readHomeArea(),
 		reduceMotion: readBoolean(REDUCE_MOTION_STORAGE_KEY, false),
 		desktopNotifications: readBoolean(DESKTOP_NOTIFICATIONS_STORAGE_KEY, false),
 		notificationInApp: readBooleanRecord(NOTIF_IN_APP_STORAGE_KEY),
@@ -328,6 +355,15 @@ function createSettingsStore() {
 			const value = template.trim();
 			persist(MAPS_TILE_TEMPLATE_STORAGE_KEY, value);
 			update((state) => ({ ...state, mapsTileTemplate: value }));
+		},
+
+		/** Store the geocoded home area, or `null` to clear it. */
+		setMapsHomeArea: (area: MapsHomeArea | null) => {
+			if (typeof localStorage !== 'undefined') {
+				if (area) localStorage.setItem(MAPS_HOME_AREA_STORAGE_KEY, JSON.stringify(area));
+				else localStorage.removeItem(MAPS_HOME_AREA_STORAGE_KEY);
+			}
+			update((state) => ({ ...state, mapsHomeArea: area }));
 		},
 
 		unmuteStatus: (statusId: string) => {

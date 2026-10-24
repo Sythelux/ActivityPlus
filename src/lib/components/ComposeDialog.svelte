@@ -328,7 +328,8 @@
 		align-items: flex-start;
 		justify-content: center;
 		z-index: 1000;
-		padding-top: 12vh;
+		padding-top: 12vh; /* fallback: no dvh support */
+		padding-top: 12dvh;
 	}
 
 	.compose-dialog {

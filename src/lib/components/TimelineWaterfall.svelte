@@ -778,7 +778,8 @@
 	.timeline {
 		padding: 0 20px;
 		background: #f5f5f5;
-		min-height: 100vh;
+		min-height: 100vh; /* fallback: no svh support */
+		min-height: 100svh;
 		transition: background-color 260ms ease;
 	}
 	/* Sharebox open: only the page dims, the feed cards stay white (video 00:33) */

@@ -1,6 +1,6 @@
-// Manual harness (vitest not yet wired): type-checks under `pnpm check` and is
-// picked up by Vitest when the runner lands. See src/lib/i18n/test-helpers.ts.
-import { describe, it, expect } from './i18n/test-helpers';
+// Runs under Vitest since the §11 bootstrap; the former
+// test-helpers shim is gone.
+import { describe, it, expect } from 'vitest';
 import {
 	parseAdminConfig,
 	effectiveGroupProviders,

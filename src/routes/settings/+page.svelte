@@ -29,6 +29,7 @@
 	import ThemePicker from '$lib/components/ThemePicker.svelte';
 	import AudienceSelect from '$lib/components/AudienceSelect.svelte';
 	import Notice from '$lib/components/Notice.svelte';
+	import { searchPlaces } from '$lib/api/places';
 	import { requestNotificationPermission } from '$lib/notifications';
 	import { t, setLocale, locale } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -351,6 +352,29 @@
 	function saveMapsTileTemplate(): void {
 		settings.setMapsTileTemplate(mapsTileTemplate);
 		mapsTileTemplate = get(settings).mapsTileTemplate;
+	}
+
+	// Home area: geocoded once on save (submit-only, per the Nominatim usage policy).
+	let homeAreaQuery = $state($settings.mapsHomeArea?.name ?? '');
+	let homeAreaError = $state<string | null>(null);
+	async function saveHomeArea(): Promise<void> {
+		homeAreaError = null;
+		const query = homeAreaQuery.trim();
+		if (!query) {
+			settings.setMapsHomeArea(null);
+			flashToast();
+			return;
+		}
+		if (query === $settings.mapsHomeArea?.name || !$settings.mapsSearchProvider) return;
+		const [hit] = await searchPlaces($settings.mapsSearchProvider, query, 1).catch(() => []);
+		if (!hit) {
+			homeAreaError = $t(I18nTags.settings.maps_home_area_not_found, { query });
+			return;
+		}
+		const name = hit.locality ?? hit.name;
+		settings.setMapsHomeArea({ name, latitude: hit.latitude, longitude: hit.longitude });
+		homeAreaQuery = name;
+		flashToast();
 	}
 
 	// Deployment-level (admin) entries, shown read-only.
@@ -1377,6 +1401,28 @@
 							aria-label={$t(I18nTags.settings.maps_tile_template_placeholder)}
 						/>
 					</form>
+					<h3 class="muted-heading">{$t(I18nTags.settings.maps_home_area)}</h3>
+					<p class="section-sub secondary-read-text-color">{$t(I18nTags.settings.maps_home_area_sub)}</p>
+					<form
+						class="provider-form"
+						onsubmit={(e) => {
+							e.preventDefault();
+							void saveHomeArea();
+						}}
+					>
+						<input
+							class="provider-input"
+							type="text"
+							bind:value={homeAreaQuery}
+							onblur={() => void saveHomeArea()}
+							disabled={!$settings.mapsSearchProvider}
+							placeholder={$t(I18nTags.settings.maps_home_area_placeholder)}
+							aria-label={$t(I18nTags.settings.maps_home_area_placeholder)}
+						/>
+					</form>
+					{#if homeAreaError}
+						<Notice tone="error" placement="inline">{homeAreaError}</Notice>
+					{/if}
 				</div>
 					{/if}
 

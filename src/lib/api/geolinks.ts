@@ -18,11 +18,16 @@
  * independently. `geo:` is an open IETF standard (RFC 5870), not any one
  * app's invention.
  *
- * Deliberately NOT supported: short links (`maps.app.goo.gl/…`) and Organic
- * Maps' `ge0://` short codes. Short links have no coordinates in the URL and
- * resolving them needs a server-side fetch (Google sends no CORS headers);
- * `ge0://` uses a bespoke base64 variant not worth reverse-engineering for
- * this pass. Both fall back to a plain link chip.
+ * Organic Maps / MAPS.ME short links (`omaps.app/<code>/<Name>`, `ge0://…`)
+ * carry their coordinates inside the code (the published "ge0" URL format:
+ * a zoom character, then up to 9 base64url characters interleaving lat/lon
+ * bits), so they decode offline; their trailing path segment is the place
+ * name, kept as a label. Telegram's location share is exactly this: a name
+ * line, an address line, a bare `lat, lon` line and an `omaps.app` link.
+ *
+ * Deliberately NOT supported: Google short links (`maps.app.goo.gl/…`) have
+ * no coordinates in the URL and resolving them needs a server-side fetch
+ * (Google sends no CORS headers). They fall back to a plain link chip.
  */
 
 export interface GeoCoordinates {
@@ -81,6 +86,66 @@ function parseAppleMaps(url: string): GeoCoordinates | null {
 	return null;
 }
 
+const GE0_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const GE0_COORD_BITS = 30;
+const GE0_MAX_POINT_CHARS = 10;
+
+/**
+ * Decode a ge0 code (`w4MJRgMgR5`: zoom char + ≤9 coordinate chars). Each
+ * coordinate char holds 3 latitude bits (bits 5,3,1) and 3 longitude bits
+ * (bits 4,2,0), most significant first; the decoded point is the centre of
+ * the square the truncated bits describe.
+ */
+export function decodeGe0(code: string): GeoCoordinates | null {
+	const chars = code.slice(1, GE0_MAX_POINT_CHARS);
+	if (chars.length === 0) return null;
+	let lat = 0;
+	let lon = 0;
+	let shift = GE0_COORD_BITS - 3;
+	for (const ch of chars) {
+		const a = GE0_ALPHABET.indexOf(ch);
+		if (a < 0) return null;
+		lat += ((((a >> 5) & 1) << 2) | (((a >> 3) & 1) << 1) | ((a >> 1) & 1)) * 2 ** shift;
+		lon += ((((a >> 4) & 1) << 2) | (((a >> 2) & 1) << 1) | (a & 1)) * 2 ** shift;
+		shift -= 3;
+	}
+	const middle = 2 ** (3 * (GE0_MAX_POINT_CHARS - chars.length) - 1);
+	const max = 2 ** GE0_COORD_BITS - 1;
+	return valid(((lat + middle) / max) * 180 - 90, ((lon + middle) / (max + 1)) * 360 - 180);
+}
+
+/** `https://omaps.app/<code>/<Name>`, `ge0.me/…`, `ge0://<code>/<Name>`: code + optional underscore name. */
+function parseGe0Link(url: string): { coordinates: GeoCoordinates; label: string | null } | null {
+	const match = url.match(/^(?:ge0:\/\/|https?:\/\/(?:www\.)?(?:omaps\.app|ge0\.me)\/)([A-Za-z0-9_-]{2,10})(?:\/([^?#]*))?/i);
+	if (!match) return null;
+	const coordinates = decodeGe0(match[1]!);
+	if (!coordinates) return null;
+	let label: string | null = null;
+	if (match[2]) {
+		try {
+			label = decodeURIComponent(match[2]).replace(/_/g, ' ').trim() || null;
+		} catch {
+			label = null;
+		}
+	}
+	return { coordinates, label };
+}
+
+/** openstreetmap.org without an object id: `?mlat=…&mlon=…` (marker) or `#map=zoom/lat/lon`. */
+function parseOsmMapView(url: string): GeoCoordinates | null {
+	let parsed: URL;
+	try {
+		parsed = new URL(url);
+	} catch {
+		return null;
+	}
+	const mlat = parsed.searchParams.get('mlat');
+	const mlon = parsed.searchParams.get('mlon');
+	if (mlat !== null && mlon !== null) return valid(Number(mlat), Number(mlon));
+	const hash = parsed.hash.match(/map=\d+(?:\.\d+)?\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/);
+	return hash ? valid(Number(hash[1]), Number(hash[2])) : null;
+}
+
 /** OsmAnd: `?lat=51.34&lon=12.37`. */
 function parseOsmAnd(url: string): GeoCoordinates | null {
 	let params: URLSearchParams;
@@ -98,7 +163,8 @@ function parseOsmAnd(url: string): GeoCoordinates | null {
 const HOST_PARSERS: ReadonlyArray<{ test: (host: string) => boolean; parse: (url: string) => GeoCoordinates | null }> = [
 	{ test: (h) => /(^|\.)google\.[a-z.]+$/i.test(h) || h === 'maps.google.com', parse: parseGoogleMaps },
 	{ test: (h) => /(^|\.)apple\.com$/i.test(h), parse: parseAppleMaps },
-	{ test: (h) => /(^|\.)osmand\.net$/i.test(h), parse: parseOsmAnd }
+	{ test: (h) => /(^|\.)osmand\.net$/i.test(h), parse: parseOsmAnd },
+	{ test: (h) => /(^|\.)(openstreetmap\.org|osm\.org)$/i.test(h), parse: parseOsmMapView }
 ];
 
 /**
@@ -110,6 +176,8 @@ const HOST_PARSERS: ReadonlyArray<{ test: (host: string) => boolean; parse: (url
 export function parseMapLinkCoordinates(url: string): GeoCoordinates | null {
 	const trimmed = url.trim();
 	if (/^geo:/i.test(trimmed)) return parseGeoUri(trimmed);
+	const ge0 = parseGe0Link(trimmed);
+	if (ge0) return ge0.coordinates;
 
 	let host: string;
 	try {
@@ -151,7 +219,7 @@ export function placesPubUrl(ref: OsmObjectRef): string {
 /** One recognised location link found in a status, however it got there. */
 export type DetectedPlaceLink =
 	| ({ kind: 'osm' } & OsmObjectRef)
-	| { kind: 'coordinates'; coordinates: GeoCoordinates }
+	| { kind: 'coordinates'; coordinates: GeoCoordinates; label: string | null }
 	| { kind: 'mention'; text: string };
 
 /**
@@ -189,21 +257,41 @@ function detectBarePlaceMention(html: string): string | null {
 	return null;
 }
 
+/** A whole line that is just `lat, lon` (Telegram / copy-from-map-app style), 4+ decimals each. */
+const BARE_COORDS_RE = /^(-?\d{1,2}\.\d{4,}),\s*(-?\d{1,3}\.\d{4,})$/;
+
 /**
  * Scan rendered status HTML for the first recognised place signal, most to
- * least confident: an OSM object link (a stable id), another recognised map
- * link's coordinates, then a bare `📍 text` line with no link at all (a
- * soft/fuzzy match, resolved later via a live Nominatim text search).
+ * least confident:
+ *
+ * 1. an OSM object link (a stable id);
+ * 2. another map link's coordinates (Google / Apple / OsmAnd / Organic Maps /
+ *    OSM map view / `geo:`), with the Organic Maps link's name as a label;
+ * 3. a bare `lat, lon` line (Telegram location shares), labelled with the
+ *    post's first line when that isn't itself the coordinates or a link;
+ * 4. a bare `📍 text` line with no link at all (a soft/fuzzy match,
+ *    resolved later via a live Nominatim text search).
  */
 export function detectPlaceLink(contentHtml: string): DetectedPlaceLink | null {
-	const hrefs = [...contentHtml.matchAll(/href="([^"]+)"/gi)].map((m) => m[1]!);
+	const hrefs = [...contentHtml.matchAll(/href="([^"]+)"/gi)].map((m) => m[1]!.replace(/&amp;/g, '&'));
 	for (const href of hrefs) {
 		const osm = parseOsmUrl(href);
 		if (osm) return { kind: 'osm', ...osm };
 	}
 	for (const href of hrefs) {
+		const ge0 = parseGe0Link(href);
+		if (ge0) return { kind: 'coordinates', ...ge0 };
 		const coords = parseMapLinkCoordinates(href);
-		if (coords) return { kind: 'coordinates', coordinates: coords };
+		if (coords) return { kind: 'coordinates', coordinates: coords, label: null };
+	}
+	const lines = toPlainLines(contentHtml);
+	for (const line of lines) {
+		const match = line.match(BARE_COORDS_RE);
+		const coords = match ? valid(Number(match[1]), Number(match[2])) : null;
+		if (!coords) continue;
+		const first = lines[0]!;
+		const label = first !== line && !/^https?:\/\//i.test(first) ? first.replace(/^📍\s*/, '') : null;
+		return { kind: 'coordinates', coordinates: coords, label };
 	}
 	const mention = detectBarePlaceMention(contentHtml);
 	if (mention) return { kind: 'mention', text: mention };

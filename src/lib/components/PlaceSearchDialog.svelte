@@ -108,13 +108,15 @@
 		display: flex;
 		align-items: flex-start;
 		justify-content: center;
-		padding-top: 10vh;
+		padding-top: 10vh; /* fallback: no dvh support */
+		padding-top: 10dvh;
 		z-index: 200;
 	}
 	.dialog {
 		width: 480px;
 		max-width: calc(100vw - 32px);
-		max-height: 70vh;
+		max-height: 70vh; /* fallback: no dvh support */
+		max-height: 70dvh;
 		overflow-y: auto;
 		border-radius: 8px;
 		padding: 16px;

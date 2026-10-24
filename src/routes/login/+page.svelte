@@ -114,7 +114,8 @@
 
 <style>
 	.login {
-		min-height: 100vh;
+		min-height: 100vh; /* fallback: no svh support */
+		min-height: 100svh;
 		display: flex;
 		align-items: center;
 		justify-content: center;

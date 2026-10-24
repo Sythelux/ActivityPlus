@@ -127,7 +127,8 @@
 <style>
 	.media-viewer {
 		width: min(92vw, 1100px);
-		height: min(88vh, 900px);
+		height: min(88vh, 900px); /* fallback: no dvh support */
+		height: min(88dvh, 900px);
 		max-width: none;
 		padding: 0;
 		border: none;

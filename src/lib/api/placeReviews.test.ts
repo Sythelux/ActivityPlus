@@ -1,10 +1,10 @@
-// Manual harness (vitest not yet wired per AGENTS.md). Naming matches events.test.ts.
+// Manual harness (vitest not yet wired). Naming matches events.test.ts.
 import {
 	parsePlaceReview,
-	formatReviewLine,
 	aggregatePlaceScore,
-	aggregateAspectBreakdown,
 	reviewDisplayState,
+	buildPlaceReviewText,
+	placePinLine,
 	MIN_REVIEWS_FOR_SCORE
 } from './placeReviews';
 
@@ -12,75 +12,34 @@ function assert(condition: boolean, message: string): void {
 	if (!condition) throw new Error(message);
 }
 
-export function testParseDotAspects(): void {
-	const aspects = parsePlaceReview('Loved it! Food ●●● · Decor ●●○ · Service ●●○ #PlaceReview #cafe');
-	assert(aspects !== null, 'must parse the dot format');
-	assert(aspects!.length === 3, `expected 3 aspects, got ${aspects?.length}`);
-	assert(aspects![0]!.label === 'Food' && aspects![0]!.score === 3, `Food expected 3, got ${JSON.stringify(aspects![0])}`);
-	assert(aspects![1]!.label === 'Decor' && aspects![1]!.score === 2, `Decor expected 2, got ${JSON.stringify(aspects![1])}`);
-	assert(aspects![2]!.label === 'Service' && aspects![2]!.score === 2, `Service expected 2, got ${JSON.stringify(aspects![2])}`);
+export function testParseSlashFive(): void {
+	assert(parsePlaceReview('Classic currywurst, quick queue 3/5') === 3, 'N/5 at line end is the rating');
+	assert(parsePlaceReview('Lovely 4.5/5\n\n📍 Somewhere') === 4.5, 'decimal rating on its own line');
+	assert(parsePlaceReview('Nice 4,5 / 5!') === 4.5, 'comma decimal, spaces, trailing bang');
+	assert(parsePlaceReview('Meet at Hauptstraße 12/5 tomorrow') === null, 'mid-line N/5 is not a rating');
+	assert(parsePlaceReview('Way too good 9/5') === null, 'out-of-range digit is not a rating');
 }
 
-export function testParseStarFallback(): void {
-	const aspects = parsePlaceReview('Giraffe Coffee Bar, great place ★★★★☆');
-	assert(aspects !== null && aspects.length === 1, 'must parse a single Overall aspect from stars');
-	assert(aspects![0]!.label === 'Overall', 'star fallback aspect is labelled Overall');
-	// 4/5 stars -> round(4/5*3) = round(2.4) = 2
-	assert(aspects![0]!.score === 2, `expected score 2 for 4/5 stars, got ${aspects![0]!.score}`);
+export function testParseStarRun(): void {
+	assert(parsePlaceReview('Giraffe Coffee Bar, great place ★★★★☆') === 4, '4 of 5 stars');
+	assert(parsePlaceReview('★★☆') === (2 / 3) * 5, 'shorter runs scale onto 5');
+}
+
+export function testParseLegacyDots(): void {
+	const stars = parsePlaceReview('Food ●●● · Decor ●●○ · Service ●○○');
+	assert(stars !== null && Math.abs(stars - (2 / 3) * 5) < 1e-9, `legacy 0-3 dots average onto 5, got ${stars}`);
 }
 
 export function testParsePlaceReviewNoReview(): void {
-	assert(parsePlaceReview('📍 Thomaskirche, Leipzig\nhttps://www.openstreetmap.org/way/41803555') === null, 'a plain share with no review is null');
-}
-
-export function testFormatReviewLine(): void {
-	const line = formatReviewLine([
-		{ label: 'Food', score: 3 },
-		{ label: 'Decor', score: 2 },
-		{ label: 'Service', score: 0 }
-	]);
-	assert(line === 'Food ●●● · Decor ●●○ · Service ○○○', `unexpected formatting: ${line}`);
-	// Round-trips through the parser.
-	const reparsed = parsePlaceReview(line);
-	assert(reparsed?.length === 3 && reparsed[0]!.score === 3 && reparsed[2]!.score === 0, 'format → parse round-trips');
-}
-
-export function testFormatReviewLineClamps(): void {
-	const line = formatReviewLine([{ label: 'Food', score: 9 }]);
-	assert(line === 'Food ●●●', `score must clamp to 3, got: ${line}`);
+	assert(parsePlaceReview('📍 Curry 36, Berlin https://www.openstreetmap.org/node/30022140') === null, 'plain share has no rating');
 }
 
 export function testAggregatePlaceScore(): void {
-	const reviews = [
-		[{ label: 'Food', score: 3 }, { label: 'Decor', score: 3 }],
-		[{ label: 'Food', score: 2 }, { label: 'Decor', score: 2 }],
-		[{ label: 'Overall', score: 1 }]
-	];
-	const result = aggregatePlaceScore(reviews);
-	// average of [3,3,2,2,1] = 11/5 = 2.2 -> *10 = 22
-	assert(result !== null && result.score === 22 && result.reviewCount === 3, `unexpected aggregate: ${JSON.stringify(result)}`);
-	assert(aggregatePlaceScore([]) === null, 'no reviews -> null');
-}
-
-export function testAggregateAspectBreakdown(): void {
-	const reviews = [
-		[{ label: 'Food', score: 3 }, { label: 'Decor', score: 2 }],
-		[{ label: 'food', score: 2 }, { label: 'Decor', score: 3 }] // different casing, must merge with "Food"
-	];
-	const breakdown = aggregateAspectBreakdown(reviews);
-	assert(breakdown.length === 2, `expected 2 aspects, got ${breakdown.length}`);
-	const food = breakdown.find((a) => a.label.toLowerCase() === 'food');
-	const decor = breakdown.find((a) => a.label.toLowerCase() === 'decor');
-	// Food: (3+2)/2 = 2.5 -> *10 = 25
-	assert(food?.score === 25, `expected Food 25, got ${JSON.stringify(food)}`);
-	assert(food?.label === 'Food', 'keeps the first-seen casing');
-	// Decor: (2+3)/2 = 2.5 -> *10 = 25
-	assert(decor?.score === 25, `expected Decor 25, got ${JSON.stringify(decor)}`);
-
-	assert(aggregateAspectBreakdown([]).length === 0, 'no reviews -> empty breakdown');
-	// Reviews with no shared aspect vocabulary still each contribute their own column.
-	const noShared = aggregateAspectBreakdown([[{ label: 'Overall', score: 2 }], [{ label: 'Overall', score: 1 }]]);
-	assert(noShared.length === 1 && noShared[0]!.label === 'Overall', 'same-label reviews still merge into one column');
+	assert(aggregatePlaceScore([]) === null, 'no ratings -> null');
+	const score = aggregatePlaceScore([5, 3, 4]);
+	assert(score?.average === 4 && score.reviewCount === 3, `expected 4.0 over 3, got ${JSON.stringify(score)}`);
+	assert(JSON.stringify(score?.histogram) === JSON.stringify([0, 0, 1, 1, 1]), `histogram buckets 3/4/5, got ${score?.histogram}`);
+	assert(aggregatePlaceScore([4, 5])?.average === 4.5, 'one decimal average');
 }
 
 export function testReviewDisplayState(): void {
@@ -88,5 +47,31 @@ export function testReviewDisplayState(): void {
 	assert(reviewDisplayState(1) === 'few', '1 review is few');
 	assert(reviewDisplayState(MIN_REVIEWS_FOR_SCORE - 1) === 'few', 'just under the threshold is still few');
 	assert(reviewDisplayState(MIN_REVIEWS_FOR_SCORE) === 'scored', 'at the threshold is scored');
-	assert(reviewDisplayState(MIN_REVIEWS_FOR_SCORE + 5) === 'scored', 'well past the threshold is scored');
+}
+
+export function testPlacePinLine(): void {
+	assert(placePinLine({ name: 'Curry 36', locality: 'Berlin' }) === '📍 Curry 36, Berlin', 'name + locality');
+	assert(placePinLine({ name: 'Curry 36', locality: null }) === '📍 Curry 36', 'name only without locality');
+	assert(placePinLine({ name: 'Berlin', locality: 'Berlin' }) === '📍 Berlin', 'no repeated city');
+}
+
+export function testParseBookWyrmWording(): void {
+	assert(parsePlaceReview('Review of "Curry 36" (3 stars): Classic currywurst') === 3, 'Review of … (N stars)');
+	assert(parsePlaceReview('Review of "Dune" (4.5 stars): Spice') === 4.5, 'half stars');
+	assert(parsePlaceReview('Review of "Corner Café" (1 star): Cold coffee') === 1, 'singular star');
+	assert(parsePlaceReview('rated Curry 36: 5 stars') === 5, 'rating-only wording');
+}
+
+export function testBuildPlaceReviewText(): void {
+	const place = { osmType: 'node' as const, osmId: '30022140', name: 'Curry 36', locality: 'Berlin' };
+	const text = buildPlaceReviewText(place, 3, ' Classic currywurst, quick queue\nFries were soggy though. ');
+	const expected =
+		'Review of "Curry 36" (3 stars): Classic currywurst, quick queue\nFries were soggy though.\n\n' +
+		'📍 Curry 36, Berlin\nhttps://www.openstreetmap.org/node/30022140\n\n#PlaceReview';
+	assert(text === expected, `unexpected review text: ${JSON.stringify(text)}`);
+	assert(parsePlaceReview(text) === 3, 'round-trips through the parser');
+
+	const bare = buildPlaceReviewText(place, 1, '');
+	assert(bare.startsWith('rated Curry 36: 1 star\n\n📍 Curry 36, Berlin'), `no text -> rating-only wording, got ${JSON.stringify(bare)}`);
+	assert(parsePlaceReview(bare) === 1, 'rating-only round-trips');
 }

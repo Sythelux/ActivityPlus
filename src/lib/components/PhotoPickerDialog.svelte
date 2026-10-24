@@ -552,7 +552,8 @@
 	}
 	.dialog {
 		width: min(720px, 100%);
-		max-height: 92vh;
+		max-height: 92vh; /* fallback: no dvh support */
+		max-height: 92dvh;
 		display: flex;
 		flex-direction: column;
 		background: var(--dialog-bg, #fff);
@@ -649,7 +650,8 @@
 	.crop-img {
 		display: block;
 		max-width: 100%;
-		max-height: 46vh;
+		max-height: 46vh; /* fallback: no dvh support */
+		max-height: 46dvh;
 		width: auto;
 		height: auto;
 		pointer-events: none;

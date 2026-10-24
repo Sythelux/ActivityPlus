@@ -4,7 +4,8 @@ import {
 	parseOsmUrl,
 	osmObjectUrl,
 	placesPubUrl,
-	detectPlaceLink
+	detectPlaceLink,
+	decodeGe0
 } from './geolinks';
 
 function assert(condition: boolean, message: string): void {
@@ -102,4 +103,40 @@ export function testDetectBarePlaceMention(): void {
 	assert(detectPlaceLink(withLink)?.kind === 'osm', 'a real link must be preferred over a bare mention');
 
 	assert(detectPlaceLink('<p>📍</p>') === null, 'a bare pin with no following text is not a mention');
+}
+
+export function testDecodeGe0(): void {
+	// Telegram location share (2026-10-23): "51.351823, 12.395447" next to omaps.app/w4MJRgMgR5.
+	const c = decodeGe0('w4MJRgMgR5');
+	assert(c !== null && approx(c.latitude, 51.351823, 1e-5) && approx(c.longitude, 12.395447, 1e-5), `ge0 decode, got ${JSON.stringify(c)}`);
+	assert(decodeGe0('w') === null, 'zoom char only -> null');
+	assert(decodeGe0('w4M!') === null, 'invalid char -> null');
+}
+
+export function testOrganicMapsAndOsmViewLinks(): void {
+	const omaps = parseMapLinkCoordinates('https://omaps.app/w4MJRgMgR5/Boulderhalle_Leipzig_BLOC_NO_LIMIT');
+	assert(omaps !== null && approx(omaps.latitude, 51.3518), 'omaps.app link coordinates');
+	assert(parseMapLinkCoordinates('ge0://w4MJRgMgR5/Name') !== null, 'ge0:// scheme');
+	const marker = parseMapLinkCoordinates('https://www.openstreetmap.org/?mlat=51.3393&mlon=12.3726#map=17/51.3393/12.3726');
+	assert(marker !== null && approx(marker.longitude, 12.3726), 'OSM marker link');
+	const view = parseMapLinkCoordinates('https://www.openstreetmap.org/#map=16/51.35182/12.39545');
+	assert(view !== null && approx(view.latitude, 51.35182), 'OSM #map= view link');
+}
+
+export function testDetectTelegramLocationShare(): void {
+	const html =
+		'<p>Boulderhalle Leipzig BLOC NO LIMIT<br>Brandenburger Straße, 26, 04347<br>51.351823, 12.395447<br>' +
+		'<a href="https://omaps.app/w4MJRgMgR5/Boulderhalle_Leipzig_BLOC_NO_LIMIT">omaps.app/w4MJRgMgR5/Boulderhalle_Leipzig_BLOC_NO_LIMIT</a></p>';
+	const link = detectPlaceLink(html);
+	assert(
+		link?.kind === 'coordinates' && link.label === 'Boulderhalle Leipzig BLOC NO LIMIT' && approx(link.coordinates.latitude, 51.3518),
+		`Organic Maps link with its name as label, got ${JSON.stringify(link)}`
+	);
+
+	const bare = detectPlaceLink('<p>Boulderhalle Leipzig<br>51.351823, 12.395447</p>');
+	assert(
+		bare?.kind === 'coordinates' && bare.label === 'Boulderhalle Leipzig' && approx(bare.coordinates.longitude, 12.3954),
+		`bare lat,lon line labelled by the first line, got ${JSON.stringify(bare)}`
+	);
+	assert(detectPlaceLink('<p>Score was 12.5, 3.25 today</p>') === null, 'short decimals are not coordinates');
 }

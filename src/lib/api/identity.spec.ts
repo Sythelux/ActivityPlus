@@ -1,7 +1,7 @@
 /**
  * Keyoxide link parsing spec: uses the vitest-compatible shim until a runner lands.
  */
-import { describe, it, expect } from '$lib/i18n/test-helpers';
+import { describe, it, expect } from 'vitest';
 import type { Entity } from 'megalodon';
 import { keyoxideIdFromValue, keyoxideProfileUrl } from './identity';
 

@@ -1,245 +1,399 @@
 <script lang="ts">
-	import { browser } from '$app/environment';
-	import { page } from '$app/state';
-	import type { Entity } from 'megalodon';
-	import { auth } from '$lib/stores/auth';
-	import { APP_NAME } from '$lib/constants';
 	import { settings } from '$lib/stores/settings';
-	import { lookupPlace, type PlaceDetails } from '$lib/api/places';
-	import type { OsmType } from '$lib/api/geolinks';
-	import { placeLinkKey, scanPlaceReviewTag, scanHomeTimelineForPlaces, type PlacePost } from '$lib/api/placesFeed';
-	import { aggregatePlaceScore, aggregateAspectBreakdown, reviewDisplayState } from '$lib/api/placeReviews';
+	import { aggregatePlaceScore, reviewDisplayState, MAX_STARS } from '$lib/api/placeReviews';
+	import { topKeywords, reviewBodyText } from '$lib/places/keywords';
+	import { getPlacePage } from '$lib/places/placePage.svelte';
+	import PlaceInfoCard from '$lib/components/PlaceInfoCard.svelte';
 	import MapEmbed from '$lib/components/MapEmbed.svelte';
-	import StatusCard from '$lib/components/StatusCard.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Place detail page `/places/<osmType>/<id>` (issue #67 §3 "Place page").
-	 * Header card, the Zagat-style score card (per-aspect breakdown once
-	 * there's a shared vocabulary across reviews, a single overall number
-	 * otherwise, the two score-badge variants frame-confirmed in
-	 * `Ref/the old network Local - official addendum/`), then posts mentioning the
-	 * place. Posts are merged from the `#PlaceReview` tag timeline and a few
-	 * home-timeline pages, deduped by status id, people you follow first
-	 * (`docs/research/places-local.md` §3's "Sources for the posts").
+	 * Place page, About tab (mid-2013 layout, `Scripts/.out/frames/
+	 * local-mid2013-place-page-layouts/` 0004/0012/0014): three columns of
+	 * top-ruled cards, Contact information (map on top on a merged page) |
+	 * Review summary | Photos + People. Street View has no free source, so it
+	 * is left out.
 	 */
-	const osmType = $derived(page.params.osmType as OsmType);
-	const osmId = $derived(page.params.id ?? '');
-	const isAuthenticated = $derived(Boolean($auth.accessToken));
-	const searchProvider = $derived($settings.mapsSearchProvider);
-	const tileTemplate = $derived($settings.mapsTileTemplate);
+	const pageState = getPlacePage();
+	const place = $derived(pageState.place!);
+	const base = $derived(`/places/${place.osmType}/${place.osmId}`);
 
-	let place = $state<PlaceDetails | null>(null);
-	let posts = $state<PlacePost[]>([]);
-	let loading = $state(true);
-	let error: string | null = $state(null);
+	const reviewPosts = $derived(pageState.posts.filter((p) => p.review !== null));
+	const ratings = $derived(reviewPosts.map((p) => p.review!));
+	const overall = $derived(aggregatePlaceScore(ratings));
+	const displayState = $derived(reviewDisplayState(overall?.reviewCount ?? 0));
+	const histogramMax = $derived(Math.max(1, ...(overall?.histogram ?? [0])));
+	const keywords = $derived(
+		topKeywords(
+			reviewPosts.map((p) => reviewBodyText((p.status.reblog ?? p.status).content)),
+			place.name
+		)
+	);
 
-	$effect(() => {
-		if (!browser || !isAuthenticated || !searchProvider || !osmId) return;
+	const photos = $derived([
+		...pageState.postMedia.map((m) => ({ key: m.id, src: m.previewUrl, href: m.url, alt: m.alt })),
+		...pageState.commons.map((c) => ({ key: c.title, src: c.thumbUrl, href: c.pageUrl, alt: c.title.replace(/^File:/, '') }))
+	]);
 
-		let cancelled = false;
-		loading = true;
-		error = null;
-
-		const key = `${osmType}:${osmId}`;
-		const targetKey = `osm:${key}`;
-
-		Promise.all([
-			lookupPlace(searchProvider, { osmType, osmId }),
-			scanHomeTimelineForPlaces()
-				.then((home) => home.map((p) => ({ ...p, followed: true })))
-				.catch(() => []),
-			scanPlaceReviewTag()
-				.then((tagged) => tagged.map((p) => ({ ...p, followed: false })))
-				.catch(() => [])
-		])
-			.then(([details, home, tagged]) => {
-				if (cancelled) return;
-				if (!details) {
-					error = 'This place could not be found.';
-					return;
-				}
-				place = details;
-				const seen = new Set<string>();
-				const merged: Array<PlacePost & { followed: boolean }> = [];
-				for (const post of [...home, ...tagged]) {
-					if (placeLinkKey(post.link) !== targetKey || seen.has(post.status.id)) continue;
-					seen.add(post.status.id);
-					merged.push(post);
-				}
-				merged.sort((a, b) => {
-					if (a.followed !== b.followed) return a.followed ? -1 : 1;
-					return new Date(b.status.created_at).getTime() - new Date(a.status.created_at).getTime();
-				});
-				posts = merged;
-			})
-			.catch((e: unknown) => {
-				if (!cancelled) error = e instanceof Error ? e.message : 'Could not load this place.';
-			})
-			.finally(() => {
-				if (!cancelled) loading = false;
-			});
-
-		return () => {
-			cancelled = true;
-		};
+	/** Everyone who posted about the place, people you follow first, once each. */
+	const people = $derived.by(() => {
+		const seen = new Set<string>();
+		return pageState.posts
+			.map((p) => (p.status.reblog ?? p.status).account)
+			.filter((a) => !seen.has(a.id) && seen.add(a.id));
 	});
 
-	const reviews = $derived(posts.map((p) => p.review).filter((r): r is NonNullable<typeof r> => r !== null));
-	const overall = $derived(aggregatePlaceScore(reviews));
-	const breakdown = $derived(aggregateAspectBreakdown(reviews));
-	const displayState = $derived(reviewDisplayState(overall?.reviewCount ?? 0));
-	const showBreakdown = $derived(displayState === 'scored' && breakdown.length > 1);
+	let mapWidth = $state(0);
+	let hoursOpen = $state(false);
+	const weekdayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
 </script>
 
-<svelte:head>
-	<title>{place ? `${place.name} - ${APP_NAME}` : `${$t(I18nTags.places.title)} - ${APP_NAME}`}</title>
-</svelte:head>
-
-<main class="place-detail">
-	{#if !isAuthenticated}
-		<p class="status-hint">Sign in to view this place.</p>
-	{:else if !searchProvider}
-		<p class="status-hint">{$t(I18nTags.places.no_maps_provider)}</p>
-	{:else if loading}
-		<p class="status-hint">{$t(I18nTags.events.loading)}</p>
-	{:else if error}
-		<p class="status-hint error">{error}</p>
-	{:else if place}
-		<div class="header-card dialog-theme-bg-color">
-			{#if tileTemplate}
-				<MapEmbed latitude={place.latitude} longitude={place.longitude} {tileTemplate} width={640} height={220} label={place.name} />
+<div class="about-grid">
+	<div class="column">
+		<PlaceInfoCard title={$t(I18nTags.places.contact_information)} tone="green">
+			{#if pageState.merged && $settings.mapsTileTemplate}
+				<div class="contact-map" bind:clientWidth={mapWidth}>
+					{#if mapWidth > 0}
+						<MapEmbed
+							latitude={place.latitude}
+							longitude={place.longitude}
+							tileTemplate={$settings.mapsTileTemplate}
+							width={mapWidth}
+							height={170}
+							label={place.name}
+						/>
+					{/if}
+				</div>
 			{/if}
-			<div class="header-info">
-				<h1 class="place-name">{place.name}</h1>
+			<dl class="contact">
 				{#if place.address}
-					<p class="place-address secondary-read-text-color">{place.address}</p>
+					<dt class="material-symbols-outlined" aria-hidden="true">place</dt>
+					<dd>{place.address}</dd>
 				{/if}
-				<a
-					class="osm-link"
-					href={`https://www.openstreetmap.org/${place.osmType}/${place.osmId}`}
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					{$t(I18nTags.places.open_osm)}
-				</a>
-			</div>
-		</div>
+				{#if place.phone}
+					<dt class="material-symbols-outlined" aria-hidden="true">call</dt>
+					<dd><a href={`tel:${place.phone.replace(/\s+/g, '')}`}>{place.phone}</a></dd>
+				{/if}
+				{#if place.website}
+					<dt class="material-symbols-outlined" aria-hidden="true">language</dt>
+					<dd><a href={place.website} target="_blank" rel="noopener noreferrer">{place.website.replace(/^https?:\/\/(www\.)?/, '')}</a></dd>
+				{/if}
+				{#if pageState.hours || place.openingHours}
+					<dt class="material-symbols-outlined" aria-hidden="true">schedule</dt>
+					<dd>
+						{#if pageState.hours}
+							<button class="hours-toggle" type="button" aria-expanded={hoursOpen} onclick={() => (hoursOpen = !hoursOpen)}>
+								{#if pageState.hours.today.allDay}
+									{$t(I18nTags.places.open_24_hours)}
+								{:else if pageState.hours.today.ranges.length > 0}
+									{$t(I18nTags.places.today_hours, { hours: pageState.hours.today.ranges.join(', ') })}
+								{:else}
+									{$t(I18nTags.places.closed_today)}
+								{/if}
+							</button>
+							{#if hoursOpen}
+								<table class="week">
+									<tbody>
+										{#each pageState.hours.week as day (day.date.getTime())}
+											<tr>
+												<th scope="row">{weekdayFmt.format(day.date)}</th>
+												<td>{day.allDay ? $t(I18nTags.places.open_24_hours) : day.ranges.length > 0 ? day.ranges.join(', ') : $t(I18nTags.places.closed)}</td>
+											</tr>
+										{/each}
+									</tbody>
+								</table>
+							{/if}
+						{:else}
+							{place.openingHours}
+						{/if}
+					</dd>
+				{/if}
+			</dl>
+			{#if place.description}
+				<p class="description">{place.description}</p>
+			{/if}
+		</PlaceInfoCard>
+	</div>
 
-		<div class="score-card dialog-theme-bg-color">
+	<div class="column">
+		<PlaceInfoCard title={$t(I18nTags.places.review_summary)} tone="orange">
+			{#snippet action()}
+				<button class="text-btn" type="button" onclick={() => (pageState.reviewOpen = true)}>
+					<span class="material-symbols-outlined">edit</span>
+					{$t(I18nTags.places.write_a_review)}
+				</button>
+			{/snippet}
 			{#if displayState === 'none'}
-				<p class="score-empty secondary-read-text-color">{$t(I18nTags.places.no_reviews)}</p>
-			{:else if displayState === 'few'}
-				<p class="score-empty secondary-read-text-color">{$t(I18nTags.places.few_reviews)}</p>
-			{:else if showBreakdown}
-				<div class="score-columns">
-					{#each breakdown as aspect (aspect.label)}
-						<div class="score-column">
-							<span class="score-value">{aspect.score}</span>
-							<span class="score-label">{aspect.label.toUpperCase()}</span>
-						</div>
+				<p class="muted">{$t(I18nTags.places.no_reviews)}</p>
+			{:else if overall}
+				<div class="summary">
+					<div class="summary-average">
+						<span class="score-value">{overall.average.toFixed(1)}</span>
+						<span class="summary-stars" aria-hidden="true">
+							{#each Array.from({ length: MAX_STARS }, (_, i) => i + 1) as n (n)}
+								<span class="material-symbols-outlined" class:filled={n <= Math.round(overall.average)}>star</span>
+							{/each}
+						</span>
+						<span class="muted">{overall.reviewCount === 1 ? $t(I18nTags.places.review_count_one) : $t(I18nTags.places.review_count, { count: overall.reviewCount })}</span>
+					</div>
+					<div class="histogram">
+						{#each [5, 4, 3, 2, 1] as n (n)}
+							<div class="histogram-row">
+								<span class="histogram-label muted">{$t(I18nTags.places.n_star, { n })}</span>
+								<span class="histogram-track">
+									<span class="histogram-bar" style="width:{(overall.histogram[n - 1]! / histogramMax) * 100}%"></span>
+								</span>
+							</div>
+						{/each}
+					</div>
+				</div>
+				{#if displayState === 'few'}
+					<p class="muted small">{$t(I18nTags.places.few_reviews)}</p>
+				{/if}
+			{/if}
+			{#if keywords.length > 0}
+				<p class="talk">
+					{$t(I18nTags.places.people_talk_about)}
+					{#each keywords as word, i (word)}<a class="keyword" href={`${base}/posts?q=${encodeURIComponent(word)}`}>{word}</a>{i < keywords.length - 1 ? ', ' : ''}{/each}
+				</p>
+			{/if}
+		</PlaceInfoCard>
+	</div>
+
+	<div class="column">
+		<PlaceInfoCard title={$t(I18nTags.places.photos)} tone="blue">
+			{#if photos.length === 0}
+				<p class="muted">{$t(I18nTags.places.no_photos)}</p>
+			{:else}
+				<div class="thumbs">
+					{#each photos.slice(0, 6) as photo (photo.key)}
+						<a class="thumb" href={`${base}/photos`} title={photo.alt}>
+							<img src={photo.src} alt={photo.alt} loading="lazy" />
+						</a>
 					{/each}
 				</div>
-			{:else if overall}
-				<div class="score-overall">
-					<span class="score-value">{overall.score}</span>
-					<span class="score-label">OVERALL</span>
-				</div>
+				{#if photos.length > 6}
+					<a class="view-all" href={`${base}/photos`}>{$t(I18nTags.places.view_all)}</a>
+				{/if}
 			{/if}
-			{#if overall}
-				<p class="score-count secondary-read-text-color">{$t(I18nTags.places.review_count, { count: overall.reviewCount })}</p>
-			{/if}
-		</div>
+		</PlaceInfoCard>
 
-		<section class="posts-section">
-			{#each posts as post (post.status.id)}
-				<StatusCard status={post.status} />
-			{/each}
-		</section>
-	{/if}
-</main>
+		<PlaceInfoCard title={$t(I18nTags.places.people)} tone="blue">
+			{#if people.length === 0}
+				<p class="muted">{$t(I18nTags.places.no_people)}</p>
+			{:else}
+				<ul class="people">
+					{#each people.slice(0, 6) as account (account.id)}
+						<li>
+							<a class="person" href={`/accounts/${encodeURIComponent(account.acct)}`}>
+								<img class="person-avatar" src={account.avatar} alt="" loading="lazy" />
+								<span class="person-name">{account.display_name || account.username}</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</PlaceInfoCard>
+	</div>
+</div>
 
 <style>
-	.place-detail {
-		max-width: 680px;
-		margin: 0 auto;
-		padding: 20px;
+	.about-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 16px;
+		align-items: start;
 	}
-	.header-card {
-		border-radius: 8px;
-		border: 1px solid var(--border-subtle, #e0e0e0);
-		overflow: hidden;
-		margin-bottom: 16px;
+	.column {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
 	}
-	.header-info {
-		padding: 16px;
+	@media (max-width: 900px) {
+		.about-grid {
+			grid-template-columns: 1fr;
+		}
 	}
-	.place-name {
+	.muted {
 		margin: 0;
-		font-size: 22px;
-		font-weight: 700;
-	}
-	.place-address {
-		margin: 4px 0 0;
-		font-size: 14px;
-	}
-	.osm-link {
-		display: inline-block;
-		margin-top: 8px;
-		color: var(--link, #0058bd);
+		color: var(--secondary-text);
 		font-size: 13px;
 	}
-	.score-card {
-		border-radius: 8px;
-		border: 1px solid var(--border-subtle, #e0e0e0);
-		padding: 16px;
-		margin-bottom: 16px;
-		text-align: center;
-	}
-	.score-empty {
-		margin: 0;
-		font-size: 14px;
-	}
-	.score-columns {
-		display: flex;
-		justify-content: center;
-		gap: 24px;
-	}
-	.score-overall {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-	.score-column {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-	}
-	.score-value {
-		font-size: 28px;
-		font-weight: 700;
-		color: #d23f31;
-	}
-	.score-label {
-		font-size: 11px;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		color: var(--secondary-text);
-	}
-	.score-count {
-		margin: 8px 0 0;
+	.small {
+		margin-top: 8px;
 		font-size: 12px;
 	}
-	.posts-section {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
+	.contact-map {
+		margin: -4px 0 12px;
 	}
-	.status-hint {
+	.contact {
+		display: grid;
+		grid-template-columns: 20px 1fr;
+		gap: 6px 8px;
+		margin: 0;
+		font-size: 13px;
+	}
+	.contact dt {
+		font-size: 16px;
 		color: var(--secondary-text);
 	}
-	.status-hint.error {
-		color: var(--error);
+	.contact dd {
+		margin: 0;
+		color: var(--text);
+		overflow-wrap: anywhere;
+	}
+	.contact a,
+	.hours-toggle {
+		color: var(--primary);
+	}
+	.hours-toggle {
+		padding: 0;
+		border: none;
+		background: none;
+		font: inherit;
+		cursor: pointer;
+		text-align: left;
+	}
+	.week {
+		margin-top: 6px;
+		border-collapse: collapse;
+		font-size: 12px;
+	}
+	.week th {
+		padding: 1px 12px 1px 0;
+		font-weight: 400;
+		text-align: left;
+		color: var(--secondary-text);
+	}
+	.description {
+		margin: 12px 0 0;
+		font-size: 13px;
+		font-weight: 700;
+		color: var(--text);
+	}
+	.text-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 4px 8px;
+		border: 1px solid var(--track);
+		border-radius: 2px;
+		background: var(--dialog-bg);
+		color: var(--text);
+		font-family: var(--font-family);
+		font-size: 12px;
+		cursor: pointer;
+	}
+	.text-btn .material-symbols-outlined {
+		font-size: 14px;
+	}
+	.text-btn:hover {
+		background: var(--background);
+	}
+	.summary {
+		display: flex;
+		align-items: center;
+		gap: 20px;
+	}
+	.summary-average {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	.score-value {
+		font-size: 36px;
+		line-height: 1;
+		color: var(--warning);
+	}
+	.summary-stars {
+		display: flex;
+		margin: 4px 0 2px;
+		color: var(--warning);
+	}
+	.summary-stars .material-symbols-outlined {
+		font-size: 14px;
+	}
+	.summary-stars .filled {
+		font-variation-settings: 'FILL' 1;
+	}
+	.histogram {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+	}
+	.histogram-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.histogram-label {
+		width: 40px;
+		font-size: 11px;
+	}
+	.histogram-track {
+		flex: 1;
+		height: 9px;
+	}
+	.histogram-bar {
+		display: block;
+		height: 100%;
+		background: color-mix(in srgb, var(--warning) 55%, var(--card-bg));
+	}
+	.talk {
+		margin: 12px 0 0;
+		font-size: 13px;
+		color: var(--text);
+	}
+	.keyword {
+		font-weight: 700;
+		color: var(--text);
+		text-decoration: none;
+	}
+	.keyword:hover {
+		text-decoration: underline;
+	}
+	.thumbs {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 6px;
+	}
+	.thumb {
+		display: block;
+		aspect-ratio: 1;
+		background: var(--background);
+	}
+	.thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.view-all {
+		display: inline-block;
+		margin-top: 8px;
+		color: var(--primary);
+		font-size: 13px;
+	}
+	.people {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.person {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		color: var(--text);
+		text-decoration: none;
+		font-size: 13px;
+	}
+	.person-avatar {
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
 	}
 </style>

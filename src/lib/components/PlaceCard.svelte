@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { DetectedPlaceLink } from '$lib/api/geolinks';
 	import { osmObjectUrl } from '$lib/api/geolinks';
-	import { lookupPlace, reverseGeocode, searchPlaces, type PlaceDetails } from '$lib/api/places';
+	import { resolvePlaceLink, type PlaceDetails } from '$lib/api/places';
 	import { settings } from '$lib/stores/settings';
 	import MapEmbed from '$lib/components/MapEmbed.svelte';
 
@@ -57,19 +57,7 @@
 		failed = false;
 		place = null;
 
-		const resolve = async (): Promise<PlaceDetails | null> => {
-			if (link.kind === 'osm') {
-				return lookupPlace(provider, { osmType: link.osmType, osmId: link.osmId });
-			}
-			if (link.kind === 'coordinates') {
-				const nearest = await reverseGeocode(provider, link.coordinates.latitude, link.coordinates.longitude);
-				return nearest ? lookupPlace(provider, { osmType: nearest.osmType, osmId: nearest.osmId }) : null;
-			}
-			const [top] = await searchPlaces(provider, link.text.replace(/#/g, ''), 1);
-			return top ? lookupPlace(provider, { osmType: top.osmType, osmId: top.osmId }) : null;
-		};
-
-		resolve()
+		resolvePlaceLink(provider, link)
 			.then((result) => {
 				place = result;
 				failed = result === null;
