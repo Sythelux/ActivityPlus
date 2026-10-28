@@ -40,7 +40,11 @@ const statusCard: Record<string, string> = {
 	statusCard_do_delete_status_btn: '刪除',
 	statusCard_cancel_delete_status_btn: '取消',
 	statusCard_originally_shared_by: '最初由{displayName}<span class="at-name">@{atName}</span>分享',
-	statusCard_sensitive_media_alert: '隐藏內容 <br/> 點擊顯示'
+	statusCard_sensitive_media_alert: '隐藏內容 <br/> 點擊顯示',
+
+	// Long-post clamp (#60).
+	statusCard_expand_post: '顯示更多',
+	statusCard_collapse_post: '收起'
 };
 
 const drawer: Record<string, string> = {

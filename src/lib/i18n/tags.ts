@@ -139,7 +139,15 @@ export const I18nTags = {
 		menu_bookmark: 'statusCard_menu_bookmark',
 		menu_unbookmark: 'statusCard_menu_unbookmark',
 		menu_open_in_new_tab: 'statusCard_menu_open_in_new_tab',
-		link_copied: 'statusCard_link_copied'
+		link_copied: 'statusCard_link_copied',
+
+		// Long-post clamp (#60). Deliberately NOT the legacy
+		// `statusCard_show_content` / `hide_content` keys (dead from the Vue
+		// port, casing disagrees with the CW button) nor the CW wording
+		// `show_content_now` / `hide_content_now` ("Show content" is wrong for
+		// a long post).
+		expand_post: 'statusCard_expand_post',
+		collapse_post: 'statusCard_collapse_post'
 	},
 
 	timeLines: {

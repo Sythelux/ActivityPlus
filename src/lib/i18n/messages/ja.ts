@@ -48,7 +48,11 @@ const statusCard: Record<string, string> = {
 	statusCard_originally_shared_by: '{displayName}<span class="at-name">@{atName}</span> さんから',
 	statusCard_sensitive_media_alert: '隠されたメディア <br/> クリックで開きます',
 	statusCard_change_visibility: '表示/非表示を切り替え',
-	statusCard_add_photos: '画像を追加'
+	statusCard_add_photos: '画像を追加',
+
+	// Long-post clamp (#60).
+	statusCard_expand_post: 'もっと見る',
+	statusCard_collapse_post: '閉じる'
 };
 
 const drawer: Record<string, string> = {

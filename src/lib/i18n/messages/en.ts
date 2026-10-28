@@ -256,7 +256,11 @@ const statusCardNew: Record<string, string> = {
 	statusCard_menu_bookmark: 'Bookmark',
 	statusCard_menu_unbookmark: 'Remove bookmark',
 	statusCard_menu_open_in_new_tab: 'Open in new tab',
-	statusCard_link_copied: 'Post link copied'
+	statusCard_link_copied: 'Post link copied',
+
+	// Long-post clamp (#60).
+	statusCard_expand_post: 'Show more',
+	statusCard_collapse_post: 'Show less'
 };
 
 const timeLinesNew: Record<string, string> = {

@@ -42,7 +42,10 @@ const statusCard: Record<string, string> = {
 		'Ursprünglich geteilt von {displayName}<span class="at-name">@{atName}</span>',
 	statusCard_sensitive_media_alert: 'Ausgeblendeter Inhalt <br/> Tippen zum Anzeigen',
 	statusCard_change_visibility: 'Sichtbarkeit ändern',
-	statusCard_add_photos: 'Fotos hinzufügen'
+	statusCard_add_photos: 'Fotos hinzufügen',
+	// Long-post clamp (#60).
+	statusCard_expand_post: 'Mehr anzeigen',
+	statusCard_collapse_post: 'Weniger anzeigen'
 };
 
 const drawer: Record<string, string> = {

@@ -148,6 +148,9 @@
 		remoteReadonly?: boolean;
 	} = $props();
 
+	/** Per-instance DOM id, used to keep the clamp toggle's `aria-controls` unique. */
+	const uid = $props.id();
+
 	const target = $derived(status.reblog ?? status);
 	const isRemote = $derived(remoteReadonly || isLemmySourcedId(target.id));
 	const remoteHint = $derived($t(I18nTags.groups.lemmy_readonly_hint));
@@ -229,6 +232,27 @@
 	let spoilerRevealed = $state(false);
 	let sensitiveRevealed = $state(false);
 
+	// --- long-post clamp (issue #60) ---
+	// The body is capped at `--content-clamp-lines` (10) rendered lines with a
+	// CW-style Show more / Show less toggle. `contentOverflows` is measured,
+	// never guessed from the source, so a short post gets no button and no
+	// layout jump.
+	let contentExpanded = $state(false);
+	let contentOverflows = $state(false);
+	let contentBodyEl = $state<HTMLElement | null>(null);
+	/** The detail page exists to read the post in full, so never clamp there. */
+	const clampable = $derived(!detailMode);
+	/**
+	 * Unique per *component instance*, not per status: a status can render
+	 * twice in one list (pinned + timeline), and a status-keyed id would then
+	 * appear twice in the DOM, leaving `aria-controls` ambiguous. `$props.id()`
+	 * is unique per instance and stable for its lifetime, so the reference
+	 * survives masonry recycling; the status id is kept for debuggability.
+	 */
+	const contentBodyId = $derived(
+		`content-body-${uid}-${target.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`
+	);
+
 	// --- action bar state (optimistic overrides of the server-provided values) ---
 	let favOverrides = $state<{ favourited: boolean; count: number } | null>(null);
 	let reblogOverrides = $state<{ reblogged: boolean; count: number } | null>(null);
@@ -301,6 +325,79 @@
 			statusMuted = Boolean(target.muted);
 		}
 	});
+
+	/**
+	 * Wrap every word of the rendered body in a `.rw` span so a redacted body
+	 * can draw one bar per word. Runs whenever `{@html}` re-renders the body;
+	 * the spans are inert outside `.redacted`, so they stay after a reveal.
+	 */
+	$effect(() => {
+		void content;
+		const el = contentBodyEl;
+		if (!el || !target.spoiler_text) return;
+		const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+		const nodes: Text[] = [];
+		while (walker.nextNode()) {
+			const node = walker.currentNode as Text;
+			if (node.data.trim() && !(node.parentElement?.classList.contains('rw'))) nodes.push(node);
+		}
+		for (const node of nodes) {
+			const frag = document.createDocumentFragment();
+			for (const part of node.data.split(/(\s+)/)) {
+				if (!part) continue;
+				if (/^\s+$/.test(part)) {
+					frag.append(part);
+				} else {
+					const span = document.createElement('span');
+					span.className = 'rw';
+					span.textContent = part;
+					frag.append(span);
+				}
+			}
+			node.replaceWith(frag);
+		}
+	});
+
+	/**
+	 * Measure whether the rendered body overflows the `--content-clamp-lines`
+	 * cap, and reset the expanded state when masonry recycles this card for a
+	 * different status (same id-keyed pattern as the `bookmarked` reset above).
+	 * Reading `content`
+	 * re-measures on any content change; the ResizeObserver covers width changes
+	 * (column resize, window resize, font zoom). No rAF: the effect runs in the
+	 * same flush as the DOM write, so a long post never flashes full height.
+	 */
+	let lastClampId: string | null = null;
+	$effect(() => {
+		const id = target.id;
+		const body = content;
+		if (lastClampId !== id) {
+			lastClampId = id;
+			contentExpanded = false;
+			contentOverflows = false;
+		}
+		if (!clampable || !body) {
+			contentOverflows = false;
+			return;
+		}
+		const el = contentBodyEl;
+		if (!el) return;
+		const measure = () => {
+			// Only measured while the cap is applied; expanded, the box is full
+			// height and scrollHeight === clientHeight for every post.
+			if (contentExpanded) return;
+			contentOverflows = el.scrollHeight > el.clientHeight + 1;
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		return () => observer.disconnect();
+	});
+
+	function toggleContentExpanded(event: Event) {
+		event.stopPropagation();
+		contentExpanded = !contentExpanded;
+	}
 
 	// Localized action labels (re-resolve on locale change).
 	const boostLabel = $derived($t(reblogged ? I18nTags.statusCard.undo_boost : I18nTags.statusCard.boost));
@@ -427,7 +524,12 @@
 	}
 
 	const showSensitiveCover = $derived(target.sensitive && !sensitiveRevealed);
-	const showContent = $derived(!target.spoiler_text || spoilerRevealed);
+	/**
+	 * Behind a content warning the body still renders, as redacted word bars
+	 * (`.rw` spans), so revealing it swaps ink for bars without changing the
+	 * card's height: masonry never reflows on Show content.
+	 */
+	const redacted = $derived(Boolean(target.spoiler_text) && !spoilerRevealed);
 
 	// --- bandage tag: trending rank on mount (one cached call), per-tag
 	// history fallback deferred to flip (Fix 2: the history path costs one
@@ -1107,8 +1209,28 @@
 		</div>
 	{/if}
 
-	{#if target.content && showContent}
-		<div class="content">{@html content}</div>
+	{#if target.content}
+		<div class="content" class:clamped={clampable && !contentExpanded}>
+			<div
+				class="content-body"
+				class:redacted
+				id={contentBodyId}
+				bind:this={contentBodyEl}
+				inert={redacted}
+				aria-hidden={redacted}
+			>{@html content}</div>
+			{#if clampable && contentOverflows}
+				<button
+					class="content-toggle spoiler-toggle secondary-theme-text-color"
+					type="button"
+					aria-expanded={contentExpanded}
+					aria-controls={contentBodyId}
+					onclick={toggleContentExpanded}
+				>
+					{$t(contentExpanded ? I18nTags.statusCard.collapse_post : I18nTags.statusCard.expand_post)}
+				</button>
+			{/if}
+		</div>
 	{/if}
 
 	{#if placeLink}
@@ -1941,7 +2063,9 @@
 		font-weight: 600;
 	}
 
-	.spoiler-toggle {
+	/* One box definition shared by the CW toggle and the long-post toggle. */
+	.spoiler-toggle,
+	.content-toggle {
 		background: none;
 		border: none;
 		padding: 0;
@@ -1949,15 +2073,50 @@
 		font-family: var(--font-family);
 		font-size: 13px;
 	}
+	.spoiler-toggle:focus-visible,
+	.content-toggle:focus-visible {
+		outline: 2px solid var(--secondary);
+		outline-offset: 2px;
+	}
 
 	/* ---- content ---- */
 	.content {
+		--content-line: 20px;
+		--content-clamp-lines: 10;
 		padding: 0 16px 12px;
 		font-size: 13px;
-		line-height: 20px;
+		line-height: var(--content-line);
 		word-wrap: break-word;
 		white-space: pre-wrap;
 		color: var(--text);
+	}
+	/* Content warning: one bar per word, same metrics as the text, so the
+	 * card is the same height hidden and revealed. */
+	.content-body.redacted {
+		user-select: none;
+	}
+	.content-body.redacted :global(.rw) {
+		color: transparent;
+		background: linear-gradient(var(--secondary-text), var(--secondary-text)) center / 100% 5px no-repeat;
+	}
+	.content-body.redacted :global(a) {
+		text-decoration: none;
+	}
+	.content-body.redacted :global(img) {
+		visibility: hidden;
+	}
+	/* max-height, NOT -webkit-line-clamp: a line-clamped box already clips, so
+	 * `scrollHeight === clientHeight` and the overflow test would lie. */
+	.content.clamped .content-body {
+		max-height: calc(var(--content-clamp-lines) * var(--content-line));
+		overflow: hidden;
+	}
+	/* The button lives inside `.content` (so it inherits the 16px inset and the
+	 * 12px bottom padding) but OUTSIDE `.content-body`, which is the only
+	 * clamped box, so the toggle can never be clipped by its own cap. */
+	.content-toggle {
+		display: block;
+		margin-top: 4px;
 	}
 	/* Markdown block rows come out of `renderMarkdown` as spans, not <ul>: the
 	 * body is `white-space: pre-wrap` and a real list brings UA margins that
