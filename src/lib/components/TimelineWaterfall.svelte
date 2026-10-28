@@ -172,6 +172,20 @@
 	}
 
 	/**
+	 * Lay out without the stagger animation, for appended pages: a staggered
+	 * layout delays the n-th tile by n x 12ms, so after a few pages the new
+	 * tiles sat at their old spot for seconds (issue #100).
+	 */
+	function relayoutInstant(): void {
+		const m = masonry as (Masonry & { options?: { transitionDuration?: string | number } }) | null;
+		if (!m?.options) return relayout();
+		const duration = m.options.transitionDuration;
+		m.options.transitionDuration = 0;
+		relayout();
+		m.options.transitionDuration = duration;
+	}
+
+	/**
 	 * Watch one masonry item's size and re-layout when it changes (issue #53):
 	 * expanding comments and the flip grow a status card's height, but masonry
 	 * items are `position:absolute` and are never told again: the taller tile
@@ -281,13 +295,21 @@
 		return () => observer.disconnect();
 	});
 
+	// Appended or removed items: lay out the SAME instance. Destroying it here
+	// reset every tile and the container height for a frame, and the browser
+	// clamped the scroll position back to the top (issue #100).
+	$effect(() => {
+		void statuses.length;
+		if (!masonry) return;
+		void tick().then(relayoutInstant);
+	});
+
 	// Re-instantiate masonry whenever its dependencies change (items appear,
 	// column width changes on resize). destroy() on teardown. masonry-layout is
 	// imported lazily here so it never loads during SSR (it reads `window` at
 	// module load, which crashes the server render).
 	$effect(() => {
 		if (!browser || !containerEl) return;
-		void statuses.length;
 		void statusCardMultiLineFinalWidth;
 
 		let cancelled = false;
@@ -430,7 +452,7 @@
 			// are not in the DOM until the flush, relayout too early measures
 			// the pre-append list and the appended tiles overlap the ones below.
 			await tick();
-			relayout();
+			relayoutInstant();
 		} catch (err) {
 			if (run !== feedRun) return;
 			// Paging is best-effort and never replaces the fetched feed. Drop the
