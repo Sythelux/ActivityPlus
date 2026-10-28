@@ -12,8 +12,8 @@
 	/**
 	 * The 2014 Local landing's lead card (`Scripts/.out/specs/
 	 * local-mid2013-local-tab-place-page/` 0008/0009): a blue band
-	 * "Recommended places near {area}", then one featured place, picture,
-	 * name, stars + count, a line from a review, a small map, with
+	 * "Recommended places near {area}", then one featured place (picture,
+	 * name, stars + count, a line from a review, a small map) with
 	 * previous/next through the ranked places.
 	 */
 	let {

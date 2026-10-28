@@ -1,5 +1,5 @@
 /**
- * Waterfall geometry, the band decides.
+ * Waterfall geometry: the band decides.
  * Spec: docs/Column-Layout-Spec.md §5 (rule), §7 (implementation), §9 (this matrix).
  *
  * TDD red for issue #88: src/lib/waterfall.ts is a throwing stub until the
@@ -45,11 +45,11 @@ interface Row {
 }
 
 const MATRIX: Row[] = [
-	{ viewport: '390×844', width: 390, gate: false, columns: 1, card: 302, why: 'portrait phone, single column; below-floor cards are the existing single-column path' },
-	{ viewport: '768×1024', width: 768, gate: false, columns: 1, card: 530, why: 'band empty (2 cols would be 328 < 356), floor fallback keeps one capped column, as today' },
+	{ viewport: '390×844', width: 390, gate: false, columns: 1, card: 302, why: 'portrait phone: single column; below-floor cards are the existing single-column path' },
+	{ viewport: '768×1024', width: 768, gate: false, columns: 1, card: 530, why: 'band empty (2 cols would be 328 < 356); floor fallback keeps one capped column, as today' },
 	{ viewport: '1024×768', width: 1024, gate: false, columns: 2, card: 456, why: 'measured, not the reference’s declared 1024 → 3 (spec §3: 3 cols need viewport > 1204)' },
 	{ viewport: '1280×720', width: 1280, gate: false, columns: 3, card: 368, why: 'parity harness baseline must not move (§9)' },
-	{ viewport: '1280×1024', width: 1280, gate: false, columns: 3, card: 368, why: '5:4-2 cols would be 564 > 530 (spec §5.2)' },
+	{ viewport: '1280×1024', width: 1280, gate: false, columns: 3, card: 368, why: '5:4: 2 cols would be 564 > 530 (spec §5.2)' },
 	{ viewport: '1440×900', width: 1440, gate: false, columns: 3, card: 368, why: '16:10 decision mock must still reproduce' },
 	{ viewport: '1600×1285', width: 1600, gate: false, columns: 3, card: 368, why: 'canonical 5:4 screenshot, gate closed at aspect 1.25' },
 	{ viewport: '1920×1080', width: 1920, gate: false, columns: 3, card: 368, why: 'most common desktop must not regress' },
@@ -57,10 +57,10 @@ const MATRIX: Row[] = [
 	{ viewport: '2560×1080', width: 2560, gate: true, columns: 5, card: 475.2, why: '21:9, gate open' },
 	{ viewport: '3440×1440', width: 3440, gate: true, columns: 7, card: 458.3, why: '21:9, gate open' },
 	{ viewport: '3840×1600', width: 3840, gate: true, columns: 7, card: 515.4, why: '24:10, gate open' },
-	{ viewport: '5120×1440', width: 5120, gate: true, columns: 10, card: 481.6, why: '32:9 single window, the owner’s deliberate choice (§5.4)' }
+	{ viewport: '5120×1440', width: 5120, gate: true, columns: 10, card: 481.6, why: '32:9 single window: the owner’s deliberate choice (§5.4)' }
 ];
 
-describe('waterfallColumnCount, the §9 device matrix', () => {
+describe('waterfallColumnCount: the §9 device matrix', () => {
 	for (const row of MATRIX) {
 		test(`${row.viewport} → ${row.columns} columns (${row.why})`, () => {
 			expect(waterfallColumnCount(available(row.width, row.gate), AUTO)).toBe(row.columns);
@@ -68,7 +68,7 @@ describe('waterfallColumnCount, the §9 device matrix', () => {
 	}
 });
 
-describe('waterfallCardWidth, the §9 device matrix', () => {
+describe('waterfallCardWidth: the §9 device matrix', () => {
 	for (const row of MATRIX) {
 		test(`${row.viewport} → ~${row.card}px cards`, () => {
 			expect(waterfallCardWidth(available(row.width, row.gate), row.columns)).toBeCloseTo(row.card, 1);

@@ -13,7 +13,7 @@ export default defineConfig({
 
 			// The Node adapter makes this a stateless server: it serves the client
 			// app and the `/config.json` deployment-config endpoint. SSR is off in
-			// the root layout, here it only hosts the shell, assets and config.
+			// the root layout; here it only hosts the shell, assets and config.
 			adapter: adapter()
 		})
 	]

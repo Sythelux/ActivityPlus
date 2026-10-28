@@ -1,31 +1,29 @@
 /**
- * The place-review format (issue #67 §3 "Review format"), parsed from plain
+ * The place-review format, parsed from plain
  * post text so it reads fine in every fediverse app, not just Activity+.
  *
  * Mid-2013 Local reviews were a single 1-5 star rating (Zagat's 0-3 aspect
- * scale was dropped in July 2013; `Ref/the old network Local - mid-2013/`,
- * `Scripts/.out/specs/local-mid2013-*`), so a review is one number of stars.
+ * scale was dropped in July 2013), so a review is one number of stars.
  *
- * **Wording = BookWyrm's** (decision 2026-10-24, #67/#75): the popup writes
+ * **Wording = BookWyrm's** (decided 2026-10-24): the popup writes
  * `Review of "Curry 36" (3 stars): Classic currywurst, quick queue`, the
- * exact shape BookWyrm federates its reviews in (`Ref/bookwyrm`,
- * `templates/snippets/generated_status/review_pure_name.html`), so our posts
+ * exact shape BookWyrm federates its reviews in (BookWyrm's `review_pure_name` status template), so our posts
  * read like BookWyrm posts everywhere. What makes a post a *place* review is
  * the `#PlaceReview` tag (checked by the caller, `placesFeed.ts`), never the
- * wording, a BookWyrm book review has the same first line.
+ * wording; a BookWyrm book review has the same first line.
  *
  * Accepted rating shapes, most to least ours:
  *
  * - **BookWyrm wording**: `Review of "…" (4 stars)` / `rated …: 4 stars`.
- * - **`N/5` at the end of a line**: `Classic currywurst, quick queue 4/5`
+ * - **`N/5` at the end of a line**: `Classic currywurst, quick queue 4/5`:
  *   the format the popup wrote before. End-of-line only, so an address like
  *   `Hauptstraße 12/5` mid-sentence never reads as a rating.
- * - **Star runs**: `★★★★☆`, what people already write elsewhere.
+ * - **Star runs**: `★★★★☆`: what people already write elsewhere.
  * - **Legacy dots**: `Food ●●● · Decor ●●○` (the earlier 0-3 Zagat format
  *   this client briefly wrote), averaged and scaled onto 5.
  *
  * The place page shows the average once there are enough reviews to mean
- * anything; the old network waited for 10, fediverse numbers are much smaller, so
+ * anything; the 2013 design waited for 10, fediverse numbers are much smaller, so
  * `MIN_REVIEWS_FOR_SCORE` is 3.
  */
 
@@ -33,7 +31,7 @@ import { osmObjectUrl, type OsmType } from './geolinks';
 
 export const PLACE_REVIEW_TAG = 'PlaceReview';
 
-/** the old network waited for 10 reviews before showing a score; fediverse volume is far lower. */
+/** The 2013 design waited for 10 reviews before showing a score; fediverse volume is far lower. */
 export const MIN_REVIEWS_FOR_SCORE = 3;
 
 export const MAX_STARS = 5;
@@ -101,7 +99,7 @@ export interface ReviewedPlace {
 	locality: string | null;
 }
 
-/** `📍 Curry 36, Berlin`, name and locality only; the OSM link carries the exact place. */
+/** `📍 Curry 36, Berlin`: name and locality only; the OSM link carries the exact place. */
 export function placePinLine(place: { name: string; locality: string | null }): string {
 	return place.locality && place.locality !== place.name ? `📍 ${place.name}, ${place.locality}` : `📍 ${place.name}`;
 }

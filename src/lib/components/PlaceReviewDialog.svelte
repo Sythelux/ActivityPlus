@@ -11,7 +11,7 @@
 	 * `Scripts/.out/specs/local-mid2013-write-review-search/` 0010-0011:
 	 * the place name as the title over a small grey address, a row of five
 	 * stars with a label beside it ("Rate it" until hovered/picked, then the
-	 * star's word, "Loved it" for 5 is frame-verified, 1-4 follow the
+	 * star's word: "Loved it" for 5 is frame-verified, 1-4 follow the
 	 * same-era wording), a "Describe your experience" box, and the buttons
 	 * left-aligned under it. The original posted publicly from here; on the
 	 * fediverse "Next" hands the text to the real composer instead, so the

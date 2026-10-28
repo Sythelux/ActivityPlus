@@ -8,7 +8,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Place page, Posts tab (mid-2013 merged page, `Scripts/.out/frames/
+	 * Place page: Posts tab (mid-2013 merged page, `Scripts/.out/frames/
 	 * local-mid2013-place-page-layouts/` 0016-0018: posts in two stream
 	 * columns, a people column on the right). `?q=` filters to posts
 	 * mentioning a "People talk about" keyword from the About tab.

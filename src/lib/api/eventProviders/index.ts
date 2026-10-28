@@ -31,7 +31,7 @@ const EVENTS_PER_PROVIDER = 12;
 
 /**
  * Turn the user's event-server providers (Settings → "Groups' events") into
- * public event listings, mirrors `discoverGroups` in `../groups.ts`. Only
+ * public event listings; mirrors `discoverGroups` in `../groups.ts`. Only
  * Mobilizon is implemented (see `gancio.ts`): a non-Mobilizon domain gets an
  * honest "not supported yet" rather than a silent empty list, so the user
  * knows why nothing shows up.

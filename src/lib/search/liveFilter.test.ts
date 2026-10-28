@@ -1,5 +1,5 @@
 // Manual harness (vitest not yet wired, see src/lib/api/my-groups.test.ts).
-// Covers the shared live-filter rules (issue #69) both Groups and Settings use:
+// Covers the shared live-filter rules both Groups and Settings use:
 // accent folding, prefix-only matching, and multi-word AND.
 import { matchesQuery, normalizeForSearch, tokenizeForSearch } from './liveFilter';
 
@@ -26,7 +26,7 @@ export function testTokenizeForSearch(): void {
 		'a handle splits on @ and . into words'
 	);
 	assert(
-		JSON.stringify(tokenizeForSearch('  #Coffee, Time  ')) ===
+		JSON.stringify(tokenizeForSearch('  #Coffee \u2013 Time  ')) ===
 			JSON.stringify(['coffee', 'time']),
 		'punctuation and whitespace collapse to no tokens'
 	);

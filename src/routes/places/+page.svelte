@@ -23,7 +23,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * `/places`, Discover (issue #67), the 2014 Local landing
+	 * `/places`: Discover (issue #67), the 2014 Local landing
 	 * (`Scripts/.out/specs/local-mid2013-local-tab-place-page/` 0008/0009):
 	 * "Recommended places near {home area}", a "Your places" card and
 	 * category rows. Places come from `#PlaceReview`, your Following scan
@@ -33,7 +33,7 @@
 	 * within 25 km of it. The search box stays until the top-bar search
 	 * takes over place search (`place:`). Frame-verified design
 	 * (`docs/research/places-local.md` §3, 2026-10-08 addendum): the real the old network
-	 * Local landing page had no tabs, just featured/circles/own sections
+	 * Local landing page had no tabs, just featured/circles/own sections;
 	 * our four-tab shape (Discover/Following/Your reviews/Marketplace)
 	 * covers the same ground with fediverse-appropriate scope.
 	 */

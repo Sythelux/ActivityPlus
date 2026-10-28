@@ -8,7 +8,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * "Your events" (issue #63): the local ★ Interested list only, Mastodon
+	 * "Your events" (issue #63): the local ★ Interested list only; Mastodon
 	 * has no real join/leave without a linked Mobilizon account (#64), so
 	 * this tab is honest about being browser-only (research doc: "Only saved
 	 * in Activity+"). Each entry already carries what it needs (name,

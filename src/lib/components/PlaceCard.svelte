@@ -13,7 +13,7 @@
 	 * directly, any other recognised map link is reverse-geocoded onto the
 	 * nearest OSM object first, so every source ends up as the same place.
 	 *
-	 * A bare `📍 text` `'mention'` (no link at all, real example:
+	 * A bare `📍 text` `'mention'` (no link at all; real example:
 	 * `chaos.social/@chch`'s `📍 Lokomov, #Chemnitz`) is resolved with a live
 	 * Nominatim text search instead, and is genuinely a guess: the top result
 	 * is shown labelled "Possible match", never asserted as confidently as a

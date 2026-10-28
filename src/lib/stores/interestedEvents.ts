@@ -2,14 +2,14 @@ import { writable, get } from 'svelte/store';
 import type { EventSoftware } from '$lib/api/events';
 
 /**
- * Local ★ "Interested" list (issue #63). Mastodon has no `Join` activity, so
- * without a linked Mobilizon account (#64) this is the only RSVP Activity+
+ * Local ★ "Interested" list. Mastodon has no `Join` activity, so
+ * without a linked Mobilizon account this is the only RSVP Activity+
  * can honestly offer: **browser-only**, never sent anywhere. Feeds "Your
  * events" and the bulk `.ics` export. Always label it "Only saved in
- * Activity+" in the UI, per the research doc.
+ * Activity+" in the UI.
  */
 export interface InterestedEvent {
-	/** The event status's `uri`, the same stable key `FediEvent.uri` uses. */
+	/** The event status's `uri`: the same stable key `FediEvent.uri` uses. */
 	uri: string;
 	/** The status id on the home server, to link back to the post (or `uri` again when none was resolved). */
 	statusId: string;

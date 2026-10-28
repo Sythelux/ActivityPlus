@@ -114,7 +114,7 @@ const notificationsNew: Record<string, string> = {
 	notifications_plussed_your_status: '喜欢了你的嘟文',
 };
 
-// Groups, Fediverse group actors.
+// Groups: Fediverse group actors.
 const communities: Record<string, string> = {
 	groups_title: '社区',
 	groups_sign_in: '登录后即可浏览社区。',
@@ -129,7 +129,7 @@ const communities: Record<string, string> = {
 	groups_working: '处理中…',
 	groups_not_found: '在 @{acct} 未找到社区。',
 	groups_recommended_label: '推荐',
-	groups_recommended_hint: '热门社区服务器, 选择其一即可搜索。',
+	groups_recommended_hint: '热门社区服务器：选择其一即可搜索。',
 	groups_result_label: '结果',
 	groups_join_btn: '加入',
 	groups_leave_btn: '退出',
@@ -141,7 +141,7 @@ const communities: Record<string, string> = {
 	groups_view_group: '查看',
 	groups_explainer_title: '社区如何运作',
 	groups_explainer_body:
-		'社区是联邦宇宙的群组账号。加入社区就是关注它；向社区发帖就是在公开嘟文中提及 @group@domain。社区没有所有者, 当有人提及一个新名字时，新的社区就诞生了。',
+		'社区是联邦宇宙的群组账号。加入社区就是关注它；向社区发帖就是在公开嘟文中提及 @group@domain。社区没有所有者。当有人提及一个新名字时，新的社区就诞生了。',
 	groups_loading: '正在加载该社区…',
 	groups_failed_to_load: '无法加载该社区。',
 	groups_could_not_update_join: '无法更新加入状态。',
@@ -174,7 +174,7 @@ const communities: Record<string, string> = {
 	groups_mine_filter_aria: '按名称或用户名筛选你的群组',
 	groups_mine_empty: '你还没有加入任何群组。',
 	groups_mine_empty_hint:
-		'群组就是你关注的账号，所以无论它在这台服务器上还是别的服务器上，都会出现在这里。加入一个，它就会留在这里, , 下次登录也还在。',
+		'群组就是你关注的账号，所以无论它在这台服务器上还是别的服务器上，都会出现在这里。加入一个，它就会留在这里，下次登录也还在。',
 	groups_mine_browse_suggested: '浏览推荐的群组',
 	groups_suggested_head: '群组 · 推荐',
 	groups_servers_title: '服务器',
@@ -192,10 +192,10 @@ const communities: Record<string, string> = {
 	groups_recheck_none: '没有需要重新检查的内容。'
 };
 
-// Admin panel, English fallback until translated.
+// Admin panel: English fallback until translated.
 const admin: Record<string, string> = {
 	admin_title: 'Admin Panel',
-	admin_forbidden: 'Access denied, admin only.',
+	admin_forbidden: 'Access denied: admin only.',
 	admin_forbidden_hint: 'Your account does not have admin privileges on this instance.',
 	admin_sign_in_hint: 'Sign in with an admin account to manage this instance.',
 	admin_sign_in: 'Sign in',
@@ -234,11 +234,11 @@ const explore: Record<string, string> = {
 	explore_empty: '这里暂时没有内容。',
 	explore_hot_title: '热门',
 	explore_hot_sub:
-		'在你的设备上为热门帖子排名, 综合互动、讨论、时效，并做多样性处理，避免同样的声音霸榜。',
+		'在你的设备上为热门帖子排名：综合互动、讨论、时效，并做多样性处理，避免同样的声音霸榜。',
 	explore_hot_loading: '正在寻找热门内容…',
 	explore_hot_empty: '暂时没有热门帖子。',
 	explore_hot_source_server: '根据本服务器的热门帖子排名。',
-	explore_hot_source_synth: '本服务器没有热门帖子接口, 已从公开时间线合成热门内容。',
+	explore_hot_source_synth: '本服务器没有热门帖子接口，已从公开时间线合成热门内容。',
 	explore_tags_title: '热门标签',
 	explore_tags_sub: '大家正在讨论的话题，含最近 7 天的使用量。',
 	explore_tags_loading: '正在加载热门标签…',
@@ -253,11 +253,11 @@ const explore: Record<string, string> = {
 	explore_people_loading: '正在加载推荐人物…',
 	explore_people_empty: '暂时没有推荐。',
 	explore_people_source_suggestions: '来自本服务器的推荐。',
-	explore_people_source_directory: '此处无法获取推荐, 改为显示个人资料目录。',
+	explore_people_source_directory: '此处无法获取推荐，改为显示个人资料目录。',
 	explore_people_you_might_know: '你可能认识的 {count} 个人 | 你可能认识的 {count} 个人',
 	explore_people_server_title: '服务器推荐',
 	explore_groups_title: '推荐群组',
-	explore_groups_sub: '来自你的提供方的群组, 一起参与讨论。',
+	explore_groups_sub: '来自你的提供方的群组，一起参与讨论。',
 	explore_groups_empty: '暂无群组推荐。请在设置中添加群组提供方。',
 	explore_groups_open_settings: '打开设置',
 	explore_links_title: '热门链接',
@@ -265,7 +265,7 @@ const explore: Record<string, string> = {
 	explore_links_loading: '正在加载热门链接…',
 	explore_links_empty: '暂时没有热门链接。',
 	explore_links_source_server: '来自本服务器的热门链接。',
-	explore_links_source_synth: '本服务器没有热门链接接口, 已从公开帖子中聚合。',
+	explore_links_source_synth: '本服务器没有热门链接接口，已从公开帖子中聚合。',
 	explore_links_shares: '{count} 次分享 | {count} 次分享',
 	explore_trending: '趋势',
 	explore_see_all: '查看全部',
@@ -275,8 +275,8 @@ const explore: Record<string, string> = {
 	explore_tile_verify_sub: '添加资料字段，让别人确认是你本人。',
 	explore_tile_move: '迁移而不失去关注者',
 	explore_tile_move_sub: '把旧账号重定向到这里，保住你的关注者。',
-	explore_rate_limited: '服务器正在限制请求频率, 先显示已有的内容，稍后会自动重试。',
-	explore_rate_limited_empty: '服务器正在限制请求频率。暂时没有内容, 请一分钟后重试。'
+	explore_rate_limited: '服务器正在限制请求频率。先显示已有的内容，稍后会自动重试。',
+	explore_rate_limited_empty: '服务器正在限制请求频率。暂时没有内容，请一分钟后重试。'
 };
 
 export default {

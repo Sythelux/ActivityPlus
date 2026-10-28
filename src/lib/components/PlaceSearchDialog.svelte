@@ -6,7 +6,7 @@
 
 	/**
 	 * The composer's "📍 Place" search (issue #67 §3). Search-on-submit only
-	 * (Enter / the Search button), never as-you-type, the Nominatim usage
+	 * (Enter / the Search button), never as-you-type; the Nominatim usage
 	 * policy explicitly forbids autocomplete-style querying.
 	 */
 	let { open = $bindable(false), onSelect }: { open?: boolean; onSelect: (result: PlaceSearchResult) => void } = $props();

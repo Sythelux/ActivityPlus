@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-// Node-only runner pass (spec: docs/Column-Layout-Spec.md §11). The SvelteKit
-// Vite plugin, jsdom and component rendering are deliberately NOT wired here
+// Node-only runner pass. The SvelteKit
+// Vite plugin, jsdom and component rendering are deliberately NOT wired here;
 // that is a separate, later decision.
 //
 // include is `*.spec.ts` only: the repo's `*.test.ts` files are manual

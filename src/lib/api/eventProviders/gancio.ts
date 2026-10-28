@@ -1,9 +1,8 @@
 /**
- * Gancio backend stub (issue #63 follow-up, facade pattern).
+ * Gancio backend stub (facade pattern).
  *
  * Unlike Mobilizon, no public, CORS-open listing/detail API has been tested
- * live for Gancio yet (`docs/research/events-rendering.md` §2 only confirms
- * the single-event ActivityPub object, and that it has **no CORS header**
+ * live for Gancio yet (only the single-event ActivityPub object is confirmed, and it has **no CORS header**:
  * see `eventFromStatus`'s fallback path in `../events.ts`). Implementing this
  * backend for real needs that research pass first; until then it answers
  * honestly empty/`null` rather than guessing at an untested API shape.

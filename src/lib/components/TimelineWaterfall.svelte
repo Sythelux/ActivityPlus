@@ -93,7 +93,7 @@
 	let error: string | null = $state(null);
 
 	// Issue #63: a group boosting its own event duplicates it in the feed
-	// (the status + the group's reblog of it). Dedupe for RENDERING only
+	// (the status + the group's reblog of it). Dedupe for RENDERING only:
 	// `statuses` itself stays untouched so pagination cursors and the
 	// mutation sites below (new-post prepend, delete, etc.) don't need to
 	// special-case events.

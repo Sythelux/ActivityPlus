@@ -150,14 +150,14 @@
 	}
 
 	// --- Recipients (issue #72: the old network's "To:" field also let you type a
-	// specific person's name directly into it, "+Name or email", rather
+	// specific person's name directly into it ("+Name or email") rather
 	// than only picking a circle). Independent of `visibility` by design
 	// (confirmed): adding a recipient does not force Direct, the mention
 	// still delivers/notifies under whatever audience is already picked.
 	//
 	// Matches the real the old network interaction, not a bolted-on extra box: typing
 	// directly into the SAME "To:" field, right after the existing pills,
-	// replaces the audience menu's contents with live account matches
+	// replaces the audience menu's contents with live account matches;
 	// there is no separate nested search field. Trigger is `@` only (not
 	// `+`): "allow both" meant both *places* you can mention someone (this
 	// field, or typed straight into the post body), not two prefix

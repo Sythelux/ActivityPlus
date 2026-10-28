@@ -106,7 +106,7 @@ function writeCache(key: string, images: CommonsImage[]): void {
 /**
  * Pictures for a place: the lead image first (the `File:` tag or Wikidata
  * P18), then category members, deduped, at most `limit`. `[]` when the place
- * has no Commons link or every request fails, never throws.
+ * has no Commons link or every request fails; never throws.
  */
 export async function placeCommonsImages(
 	tags: { commons: string | null; wikidata: string | null },

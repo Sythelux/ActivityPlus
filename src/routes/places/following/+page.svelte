@@ -9,7 +9,7 @@
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
-	/** `/places/following`, places shared/reviewed by people you follow (the old network's circles tab, as following). */
+	/** `/places/following`: places shared/reviewed by people you follow (the old network's circles tab, as following). */
 	const searchProvider = $derived($settings.mapsSearchProvider);
 	let loading = $state(true);
 	let groups = $state<ReturnType<typeof groupPlacePosts>>([]);

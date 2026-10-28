@@ -90,7 +90,7 @@ export function testRelationshipTier(): void {
 export function testRankAccountMatchesPrioritizesRelationshipOverText(): void {
 	// A mutual with a WORSE (but still real, fuzzy) text match must still
 	// outrank a perfect prefix match from a stranger (the user's explicit
-	// ask: tier first, levenshtein second), a mutual with NO text relevance
+	// ask: tier first, levenshtein second): a mutual with NO text relevance
 	// at all is correctly excluded, this isn't "show mutuals regardless".
 	const mutual = account({ id: '1', username: 'xyd', acct: 'xyd@example.social' });
 	const stranger = account({ id: '2', username: 'syd', acct: 'syd@example.social' });

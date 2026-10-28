@@ -23,7 +23,7 @@
 	 * event status (issue #63). Content-only, built from the research doc's
 	 * design and the real the old network frames in `Ref/the old network Events - third-party/`
 	 * (era caveat: those frames inform the *event content* layout only, not
-	 * page chrome, Activity+ keeps its own Topbar/Menubar).
+	 * page chrome; Activity+ keeps its own Topbar/Menubar).
 	 */
 	let { status }: { status: Entity.Status } = $props();
 

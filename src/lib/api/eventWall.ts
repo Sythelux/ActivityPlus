@@ -1,7 +1,7 @@
 /**
- * Event wall data collection (issue #63, Track A, data only, no UI yet).
- * the old network's "Party Mode" shared photo collection, rebuilt client-side from public
- * posts (no crawler, no backend): per the research doc, two sources
+ * Event wall data collection (Track A: data only, no UI yet).
+ * A "Party Mode" style shared photo collection, rebuilt client-side from public
+ * posts (no crawler, no backend): two sources:
  *
  * 1. **Replies** to the event status (`getStatusContext`'s `descendants`).
  * 2. The event's **hashtags**, through the home server's tag timeline
@@ -9,8 +9,7 @@
  *
  * The doc also lists "posts that link the event URL" as a third source; that
  * needs a full-text/URL search API this app does not have a facade for, so it
- * is deliberately **not implemented** here rather than faked, see
- * `docs/research/events-rendering.md` §3.
+ * is deliberately **not implemented** here rather than faked; see
  *
  * Both sources are best-effort: a failed context fetch or a bad hashtag must
  * not blank the whole wall, so each is caught independently.
@@ -28,7 +27,7 @@ export interface WallPost {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** `startTime − 1 day … endTime + 3 days`, per the research doc. */
+/** `startTime − 1 day … endTime + 3 days`. */
 const BEFORE_MS = DAY_MS;
 const AFTER_MS = 3 * DAY_MS;
 
@@ -53,7 +52,7 @@ function withinWindow(status: Entity.Status, window: WallWindow): boolean {
 }
 
 /**
- * Safety filters from the research doc: only public posts ever make the
+ * Safety filters: only public posts ever make the
  * wall (never unlisted/followers-only/direct), and muted/blocked accounts are
  * excluded (the per-post "Hide from wall" local override is a UI concern,
  * not data collection).
@@ -114,7 +113,7 @@ export interface WallDay {
 	posts: WallPost[];
 }
 
-/** Day-by-day buckets (research doc: "grouped day by day"), each sorted by favourites + boosts. */
+/** Day-by-day buckets, each sorted by favourites + boosts. */
 export function groupWallByDay(posts: readonly WallPost[]): WallDay[] {
 	const byDay = new Map<string, WallPost[]>();
 	for (const post of posts) {

@@ -15,7 +15,7 @@
  * Mastodon converts an incoming ActivityPub `Event` into a plain status, so
  * events already arrive for any user. `detectEventStatus` recognises one from
  * its `uri` shape alone (tested live against `@framasoft@mobilizon.fr` and
- * `@gancio@gancio.cisti.org`, see `docs/research/events-rendering.md` §2)
+ * `@gancio@gancio.cisti.org`, see `docs/research/events-rendering.md` §2):
  * no per-card network probe, matching the "nothing per card on mount" budget
  * rule in `STYLE_GUIDE.md`. `enrichEvent` then fetches the original `Event`
  * object: Mobilizon answers with `Access-Control-Allow-Origin: *`, Gancio does
@@ -152,7 +152,7 @@ const MOBILIZON_URI_RE = /^https?:\/\/[^/]+\/events\/[^/?#]+\/?$/i;
 const GANCIO_URI_RE = /^https?:\/\/[^/]+\/federation\/m\/[^/?#]+\/?$/i;
 
 /**
- * Detect an event status from its `uri` shape alone, free, synchronous, no
+ * Detect an event status from its `uri` shape alone: free, synchronous, no
  * network, safe to call on every status in a timeline. Operates on whichever
  * status carries the `uri` (the caller passes the reblog target, same as
  * `StatusCard`'s `status.reblog ?? status`).
@@ -545,8 +545,8 @@ export function eventHost(event: FediEvent): string {
  * Where a link to this event's detail page should point. Mobilizon events
  * get the short `/events/<host>/<uuid>` route (issue #63 follow-up, friendlier
  * to type/share, and resolvable even when your own server has never seen the
- * status, via the event-provider facade). Anything else, Gancio, or a
- * Mobilizon uri that doesn't match the plain `/events/<uuid>` shape, falls
+ * status, via the event-provider facade). Anything else (Gancio, or a
+ * Mobilizon uri that doesn't match the plain `/events/<uuid>` shape) falls
  * back to the general `/events/<encoded uri>` route.
  */
 export function eventDetailHref(event: Pick<FediEvent, 'uri' | 'software'>): string {
@@ -568,7 +568,7 @@ export function eventDetailHref(event: Pick<FediEvent, 'uri' | 'software'>): str
 /**
  * Enrich an event status: fetch the original ActivityPub `Event` object and
  * normalise it. Falls back to `eventFromStatus` when the fetch fails (no
- * CORS, unreachable, non-2xx, wrong `type`), this never throws, callers
+ * CORS, unreachable, non-2xx, wrong `type`); this never throws, callers
  * always get a renderable `FediEvent`. Cached in `sessionStorage` for
  * `ENRICH_CACHE_TTL_MS` (participant counts change, so this is intentionally
  * short-lived, not the 24h instance-software cache above).

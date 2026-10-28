@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Activity+ container image, Docker and Podman compatible.
+# Activity+ container image: Docker and Podman compatible.
 #
 #   podman build -f Containerfile -t activityplus .
 #   podman run --rm -p 3000:3000 \

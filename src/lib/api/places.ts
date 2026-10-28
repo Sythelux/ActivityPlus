@@ -1,7 +1,7 @@
 /**
  * Nominatim-backed place lookups (issue #67). Nominatim is the "Maps search
  * provider" (Settings → Providers → Maps, `settings.mapsSearchProvider`,
- * off by default like every other provider in this app, Jitsi, Keyoxide,
+ * off by default like every other provider in this app (Jitsi, Keyoxide,
  * streams, event servers): CORS is open, confirmed live against
  * `nominatim.openstreetmap.org`, no auth needed.
  *
@@ -9,14 +9,14 @@
  * at most **1 request/second**, no search-as-you-type autocomplete, and
  * identify the application. A browser `fetch` cannot set a custom
  * `User-Agent` (blocked by the platform), so identification relies on the
- * `Referer` header the browser sends automatically, the policy explicitly
+ * `Referer` header the browser sends automatically; the policy explicitly
  * accepts that. `paced()` below enforces the 1 req/s ceiling globally
  * (per tab), independent of `gateFetch`'s per-origin concurrency queue
  * (which allows bursts of 4, too fast for Nominatim on its own).
  *
  * `places.pub` (`docs/research/places-local.md` §2) is used only as an
  * **identifier scheme** (`placesPubUrl` in `geolinks.ts`): every request
- * against it 500'd when tested live, so its data is never fetched, all
+ * against it 500'd when tested live, so its data is never fetched; all
  * actual place data comes from Nominatim, keyed by the same OSM
  * node/way/relation id places.pub uses.
  */
@@ -192,7 +192,7 @@ async function fetchJson(url: string): Promise<unknown> {
 
 /**
  * Free-text search. Per the usage policy this must be triggered on submit
- * (Enter / a button), never as the user types, callers must not call this
+ * (Enter / a button), never as the user types; callers must not call this
  * per keystroke.
  */
 export async function searchPlaces(searchProvider: string, query: string, limit = 8): Promise<PlaceSearchResult[]> {

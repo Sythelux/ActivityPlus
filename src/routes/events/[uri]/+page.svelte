@@ -14,7 +14,7 @@
 	 * Event detail page `/events/<encoded uri>` (issue #63). The route param is
 	 * the event's `uri`, not a home-server status id (a card in ANY feed links
 	 * here the same way), so the home server's copy of the status is resolved
-	 * via search (`resolveStatusByUrl`) on load, this is the path that also
+	 * via search (`resolveStatusByUrl`) on load; this is the path that also
 	 * gets real comments (the status's own replies). For a Mobilizon event
 	 * your server has never seen, this can come back empty; `/events/[host]/[uuid]`
 	 * fetches straight from the instance instead, at the cost of comments.

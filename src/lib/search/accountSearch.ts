@@ -1,26 +1,26 @@
 /**
- * Account match ranking (issue #72: the composer's "@" recipient picker).
+ * Account match ranking (the composer's "@" recipient picker).
  * Pulled into its own lib on purpose: this same ranking will back the global
- * search box later (not wired up yet, that's explicitly a separate pass),
+ * search box later (not wired up yet; that's explicitly a separate pass),
  * so the two must not drift into two different "who matches best" opinions.
  *
  * Two independent axes, relationship first, text second (user's explicit
  * call: "prioritize mutuals over following over follower over the rest,
  * each stack with a levenshtein"):
  *
- * 1. **Relationship tier**, mutual, then following, then follower, then
+ * 1. **Relationship tier**: mutual, then following, then follower, then
  *    everyone else. `relationships` is optional: pass nothing and every
  *    account is `'none'`, collapsing back to text-only ranking (the global
  *    search box's likely default, since it doesn't have "your" follow graph
  *    as context the way the composer's mention picker does).
- * 2. **Text match quality**, username / display name / full acct **starts
+ * 2. **Text match quality**: username / display name / full acct **starts
  *    with** the query, then **contains** it, then Levenshtein-close (typo
  *    tolerance), ranked by edit distance. Searches all three fields, not
  *    handle-only: a query like "syd" should find someone whose handle is
  *    obscure but whose display name is "Syd".
  *
  * Tier always wins over text score: a so-so text match on a mutual still
- * outranks a perfect prefix match on a stranger, that's the point of a
+ * outranks a perfect prefix match on a stranger; that's the point of a
  * "people you actually talk to" picker.
  */
 import type { Entity } from 'megalodon';

@@ -120,7 +120,7 @@ const notificationsNew: Record<string, string> = {
 	notifications_plussed_your_status: 'お気に入り',
 };
 
-// Groups, Fediverse group actors.
+// Groups: Fediverse group actors.
 const communities: Record<string, string> = {
 	groups_title: 'コミュニティ',
 	groups_sign_in: 'コミュニティを閲覧するにはサインインしてください。',
@@ -135,7 +135,7 @@ const communities: Record<string, string> = {
 	groups_working: '処理中…',
 	groups_not_found: '@{acct} にコミュニティが見つかりません。',
 	groups_recommended_label: 'おすすめ',
-	groups_recommended_hint: '人気のコミュニティサーバー, 選ぶと検索します。',
+	groups_recommended_hint: '人気のコミュニティサーバー。選ぶと検索します。',
 	groups_result_label: '検索結果',
 	groups_join_btn: '参加',
 	groups_leave_btn: '退出',
@@ -147,7 +147,7 @@ const communities: Record<string, string> = {
 	groups_view_group: '表示',
 	groups_explainer_title: 'コミュニティのしくみ',
 	groups_explainer_body:
-		'コミュニティは Fediverse のグループアカウントです。参加とはフォローすること、投稿とは公開投稿で @group@domain に言及することです。オーナーはいません, 誰かが新しい名前を言及すると新しいコミュニティが生まれます。',
+		'コミュニティは Fediverse のグループアカウントです。参加とはフォローすること、投稿とは公開投稿で @group@domain に言及することです。オーナーはいません。誰かが新しい名前を言及すると新しいコミュニティが生まれます。',
 	groups_loading: 'このコミュニティを読み込み中…',
 	groups_failed_to_load: 'このコミュニティを読み込めませんでした。',
 	groups_could_not_update_join: '参加状態を更新できませんでした。',
@@ -199,10 +199,10 @@ const communities: Record<string, string> = {
 	groups_recheck_none: '再確認するものはありません。'
 };
 
-// Admin panel, English fallback until translated.
+// Admin panel: English fallback until translated.
 const admin: Record<string, string> = {
 	admin_title: 'Admin Panel',
-	admin_forbidden: 'Access denied, admin only.',
+	admin_forbidden: 'Access denied: admin only.',
 	admin_forbidden_hint: 'Your account does not have admin privileges on this instance.',
 	admin_sign_in_hint: 'Sign in with an admin account to manage this instance.',
 	admin_sign_in: 'Sign in',
@@ -241,12 +241,12 @@ const explore: Record<string, string> = {
 	explore_empty: 'まだ表示できるものはありません。',
 	explore_hot_title: '急上昇',
 	explore_hot_sub:
-		'人気の投稿をこの端末でランキング, エンゲージメント・会話・鮮度に加え、同じ声ばかり上がらないよう多様性も加味します。',
+		'人気の投稿をこの端末でランキング：エンゲージメント・会話・鮮度に加え、同じ声ばかり上がらないよう多様性も加味します。',
 	explore_hot_loading: '急上昇コンテンツを探しています…',
 	explore_hot_empty: '現在表示できる急上昇投稿はありません。',
 	explore_hot_source_server: 'このサーバーの急上昇投稿からランキング。',
 	explore_hot_source_synth:
-		'このサーバーには急上昇投稿 API がありません, 公開タイムラインからまとめました。',
+		'このサーバーには急上昇投稿 API がありません。公開タイムラインからまとめました。',
 	explore_tags_title: '急上昇ハッシュタグ',
 	explore_tags_sub: '話題のタグと、直近7日間の使用数。',
 	explore_tags_loading: '急上昇タグを読み込んでいます…',
@@ -262,11 +262,11 @@ const explore: Record<string, string> = {
 	explore_people_empty: '現在おすすめはありません。',
 	explore_people_source_suggestions: 'このサーバーからのおすすめ。',
 	explore_people_source_directory:
-		'おすすめは利用できません, 代わりにプロフィール一覧を表示しています。',
+		'おすすめは利用できません。代わりにプロフィール一覧を表示しています。',
 	explore_people_you_might_know: '知り合いかも：{count} 人 | 知り合いかも：{count} 人',
 	explore_people_server_title: 'サーバーからのおすすめ',
 	explore_groups_title: 'おすすめグループ',
-	explore_groups_sub: 'プロバイダー経由のグループ, 会話に参加しましょう。',
+	explore_groups_sub: 'プロバイダー経由のグループ。会話に参加しましょう。',
 	explore_groups_empty: 'グループのおすすめはまだありません。設定でグループプロバイダーを追加してください。',
 	explore_groups_open_settings: '設定を開く',
 	explore_links_title: '急上昇リンク',
@@ -275,7 +275,7 @@ const explore: Record<string, string> = {
 	explore_links_empty: '現在表示できる急上昇リンクはありません。',
 	explore_links_source_server: 'このサーバーの急上昇リンクから。',
 	explore_links_source_synth:
-		'このサーバーには急上昇リンク API がありません, 公開投稿から集計しました。',
+		'このサーバーには急上昇リンク API がありません。公開投稿から集計しました。',
 	explore_links_shares: '{count} 回共有 | {count} 回共有',
 	explore_trending: '急上昇',
 	explore_see_all: 'すべて見る',
@@ -286,9 +286,9 @@ const explore: Record<string, string> = {
 	explore_tile_move: 'フォロワーを失わずに移行',
 	explore_tile_move_sub: '旧アカウントをここへリダイレクトして、フォロワーを守住。',
 	explore_rate_limited:
-		'サーバーがリクエストを制限しています, すでにある内容を表示します。すぐに再試行します。',
+		'サーバーがリクエストを制限しています。すでにある内容を表示します。すぐに再試行します。',
 	explore_rate_limited_empty:
-		'サーバーがリクエストを制限しています。まだ表示できるものはありません, 1分後にもう一度お試しください。'
+		'サーバーがリクエストを制限しています。まだ表示できるものはありません。1分後にもう一度お試しください。'
 };
 
 export default {

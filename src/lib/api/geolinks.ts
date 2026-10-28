@@ -1,7 +1,7 @@
 /**
- * Map-link parsing (issue #67, "Rendering other map links"). People share
+ * Map-link parsing. People share
  * Google Maps links far more than OSM ones (confirmed in the `#cafe` hashtag
- * sample, `docs/research/places-local.md` §3), so a post's only location
+ * sample), so a post's only location
  * signal is often a Google/Apple/OsmAnd link or a bare `geo:` URI, never an
  * OSM one. This module recognises coordinates in those links so they can be
  * reverse-geocoded into the same OSM place our own 📍 posts use
@@ -9,9 +9,8 @@
  * happened to use.
  *
  * Prior art: the GeoShare Android app (`page.ooooo.geoshare`,
- * github.com/jakubvalenta/geoshare, GPL-3.0) solves the same problem and is
- * cited in the research doc for the general approach and the list of URL
- * shapes to support. Activity+ is MIT-licensed, so nothing here is copied
+ * github.com/jakubvalenta/geoshare, GPL-3.0) solves the same problem and
+ * informed the general approach and the list of URL shapes to support. Activity+ is MIT-licensed, so nothing here is copied
  * from it: these are clean-room parsers against the documented, observable
  * URL conventions themselves (which are facts about how each service
  * structures a link, not copyrightable expression), re-derived and tested
@@ -170,7 +169,7 @@ const HOST_PARSERS: ReadonlyArray<{ test: (host: string) => boolean; parse: (url
 /**
  * Extract coordinates from any recognised map link: a bare `geo:` URI, or an
  * `http(s)` URL from Google Maps, Apple Maps or OsmAnd. `null` for anything
- * else (including OSM links, those are handled by `detectOsmLink` instead,
+ * else (including OSM links: those are handled by `detectOsmLink` instead,
  * since they carry a stable OSM id and don't need reverse-geocoding).
  */
 export function parseMapLinkCoordinates(url: string): GeoCoordinates | null {
@@ -211,7 +210,7 @@ export function osmObjectUrl(ref: OsmObjectRef): string {
 	return `https://www.openstreetmap.org/${ref.osmType}/${ref.osmId}`;
 }
 
-/** The places.pub identifier for an OSM object, see `places.ts` for why it's an identifier only, never fetched. */
+/** The places.pub identifier for an OSM object; see `places.ts` for why it's an identifier only, never fetched. */
 export function placesPubUrl(ref: OsmObjectRef): string {
 	return `https://places.pub/${ref.osmType}/${ref.osmId}`;
 }
@@ -224,7 +223,7 @@ export type DetectedPlaceLink =
 
 /**
  * `<br>`/paragraph breaks → newlines, then strip remaining tags. Needed
- * before line-based text parsing (`detectBarePlaceMention`), stripping tags
+ * before line-based text parsing (`detectBarePlaceMention`): stripping tags
  * first would lose the line boundary a `<br>` carries, merging an unrelated
  * following line (e.g. a date) into the same "line" as the 📍 mention.
  */
@@ -242,11 +241,11 @@ const PIN_EMOJI = '📍';
 
 /**
  * A bare `📍 <text>` line with no link at all (seen in the wild on real posts
- * during development, a venue name plus a city hashtag, no OSM link), same
+ * during development: a venue name plus a city hashtag, no OSM link), same
  * pin convention as our own composer's share text but without an OSM link to
  * key off. Genuinely ambiguous (it's free text, not an id), so the caller
  * must treat it as a low-confidence Nominatim text search, never an asserted
- * match, see `PlaceCard.svelte`'s `'mention'` handling.
+ * match; see `PlaceCard.svelte`'s `'mention'` handling.
  */
 function detectBarePlaceMention(html: string): string | null {
 	for (const line of toPlainLines(html)) {

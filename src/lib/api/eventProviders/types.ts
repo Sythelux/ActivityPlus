@@ -16,7 +16,7 @@
  */
 import type { FediEvent, EventSoftware } from '../events';
 
-/** One row of an instance's public event listing, enough for a tile, not a full detail page. */
+/** One row of an instance's public event listing: enough for a tile, not a full detail page. */
 export interface PublicEventSummary {
 	uuid: string;
 	uri: string;

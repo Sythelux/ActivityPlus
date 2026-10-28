@@ -1,10 +1,8 @@
 /**
- * Collecting place-tagged posts from timelines (issue #67 §3 "Places page"
- * "Sources for the posts"). Mirrors `eventsFeed.ts`'s shape: scan a status
+ * Collecting place-tagged posts from timelines (the Places page's post sources). Mirrors `eventsFeed.ts`'s shape: scan a status
  * list, keep the ones with a detected place link, optionally parse a review
- * out of them. `#PlaceReview` tag-timeline scanning covers source #1 from
- * the doc; tags.pub (#2) and full-text search (#3) are deferred, both need
- * their own opt-in wiring (tags.pub: #54; search: server-dependent).
+ * out of them. `#PlaceReview` tag-timeline scanning covers the first source; tags.pub and full-text search are deferred; both need
+ * their own opt-in wiring (tags.pub, search: server-dependent).
  */
 import type { Entity } from 'megalodon';
 import { getHomeTimeline, getAccountStatuses, getDirectConversationStatuses } from './index';
@@ -29,7 +27,7 @@ function toPlacePost(status: Entity.Status): PlacePost | null {
 	const link = detectPlaceLink(target.content);
 	if (!link) return null;
 	// Only a #PlaceReview post is a place review: the wording alone is
-	// BookWyrm's and also appears on book reviews (#75).
+	// BookWyrm's and also appears on book reviews.
 	const tagged =
 		target.tags.some((t) => t.name.toLowerCase() === PLACE_REVIEW_TAG.toLowerCase()) ||
 		new RegExp(`#${PLACE_REVIEW_TAG}\\b`, 'i').test(plainText(target.content));
@@ -45,7 +43,7 @@ function collect(statuses: readonly Entity.Status[]): PlacePost[] {
 	return out;
 }
 
-/** The `#PlaceReview` tag timeline, the Discover tab's main source. */
+/** The `#PlaceReview` tag timeline: the Discover tab's main source. */
 export async function scanPlaceReviewTag(limit = 40): Promise<PlacePost[]> {
 	const tagged = await getTagTimeline(PLACE_REVIEW_TAG, limit);
 	return collect(tagged);
@@ -54,7 +52,7 @@ export async function scanPlaceReviewTag(limit = 40): Promise<PlacePost[]> {
 /**
  * The Following tab: a handful of home-timeline pages (places shared /
  * reviewed by people you follow) plus your recent direct conversations, so
- * a review someone sent *to you* privately shows up too (the old network's circles tab
+ * a review someone sent *to you* privately shows up too (the 2013 design's circles tab
  * held reviews shared with you, not only public ones). Deduped by id.
  */
 export async function scanHomeTimelineForPlaces(pagesToScan = 3): Promise<PlacePost[]> {
@@ -70,7 +68,7 @@ export async function scanHomeTimelineForPlaces(pagesToScan = 3): Promise<PlaceP
 	return collect(all.filter((s) => !seen.has(s.id) && seen.add(s.id)));
 }
 
-/** One account's own statuses, "Your reviews". */
+/** One account's own statuses: "Your reviews". */
 export async function scanAccountStatusesForPlaces(accountId: string): Promise<PlacePost[]> {
 	const statuses = await getAccountStatuses(accountId, { limit: 40 });
 	return collect(statuses);

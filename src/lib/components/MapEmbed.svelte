@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * A small static map preview, built from plain XYZ raster tiles, no
+	 * A small static map preview, built from plain XYZ raster tiles: no
 	 * mapping library dependency (STYLE_GUIDE.md: don't add deps casually;
 	 * this needs no panning/zooming, just "here's roughly where this is").
 	 *

@@ -9,7 +9,7 @@
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
-	/** `/places/your-reviews`, your own 📍 posts (issue #67 §3). */
+	/** `/places/your-reviews`: your own 📍 posts (issue #67 §3). */
 	const searchProvider = $derived($settings.mapsSearchProvider);
 	let loading = $state(true);
 	let groups = $state<ReturnType<typeof groupPlacePosts>>([]);

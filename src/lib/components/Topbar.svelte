@@ -83,7 +83,7 @@
 					<span>Explore</span>
 				</a>
 
-				<!-- Events: always shown now (issue #63, events are detected from the
+				<!-- Events: always shown now (issue #63: events are detected from the
 				     status itself, not gated on the home server being Mobilizon). -->
 				<a
 					class="nav-link"

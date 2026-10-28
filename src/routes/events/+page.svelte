@@ -9,7 +9,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * `/events`, Upcoming (issue #63): events render for every user now,
+	 * `/events`: Upcoming (issue #63): events render for every user now,
 	 * detected from the home timeline rather than gated on a Mobilizon home
 	 * server. Drops any already ended (those live under Past) and sorts by
 	 * `startTime` (undated events trail, by post date).

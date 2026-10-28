@@ -17,7 +17,7 @@
 	 * picture, name, address, phone, website, category, today's hours, a
 	 * (greyed) Follow, and the flat icon row (write review · directions ·
 	 * add photo · share · open in OSM). Right: the cover photo on a "merged"
-	 * page (0005/0012) or the big map on an unverified one (0004/0009), here
+	 * page (0005/0012) or the big map on an unverified one (0004/0009); here
 	 * chosen by whether Wikimedia Commons has a picture. The map stays
 	 * click-to-load (decision 2026-10-23).
 	 */

@@ -8,7 +8,7 @@
 
 	/**
 	 * One place in a places lake. Renders at once from the posts (the 📍
-	 * line's name) and upgrades when `PlacesLake` has resolved the place
+	 * line's name) and upgrades when `PlacesLake` has resolved the place;
 	 * no lookup per tile on mount (STYLE_GUIDE request budget).
 	 */
 	let { group, place = null }: { group: PlaceGroup; place?: PlaceDetails | null } = $props();

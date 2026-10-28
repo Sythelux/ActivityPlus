@@ -12,7 +12,7 @@
 	/**
 	 * "Groups' events" (issue #63 follow-up): public events listed straight
 	 * from the user's event-server providers (Settings → "Event servers"),
-	 * via the event-provider facade (`discoverProviderEvents`), no following
+	 * via the event-provider facade (`discoverProviderEvents`); no following
 	 * required, unlike the "Upcoming" tab's home-timeline scan. Mobilizon-only
 	 * for now; a non-Mobilizon provider domain shows its own honest error
 	 * rather than a silent empty list.

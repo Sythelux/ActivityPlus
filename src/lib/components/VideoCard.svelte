@@ -3,8 +3,8 @@
 	 * A linked-video tile (issue #73): thumbnail + play overlay that swaps to an
 	 * inline PeerTube `<iframe>` on click. Used two ways:
 	 *
-	 * - `variant="grid"`, a channel-page tile (its own bordered card).
-	 * - `variant="inline"`, the same tile inside a status card's link preview,
+	 * - `variant="grid"`: a channel-page tile (its own bordered card).
+	 * - `variant="inline"`: the same tile inside a status card's link preview,
 	 *   when a PeerTube/`video` link appears in a normal timeline. The parent
 	 *   owns the frame, so this variant draws no border.
 	 *

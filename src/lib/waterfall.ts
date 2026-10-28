@@ -1,5 +1,5 @@
 /**
- * Shared waterfall geometry, the single source of the column rule.
+ * Shared waterfall geometry: the single source of the column rule.
  * Spec: docs/Column-Layout-Spec.md §5/§7 (issue #88).
  *
  * TODO(#88): implement. This stub exists so `bun run check` stays green while

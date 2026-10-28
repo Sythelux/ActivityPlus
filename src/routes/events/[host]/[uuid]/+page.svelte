@@ -13,12 +13,12 @@
 
 	/**
 	 * Short event-detail route `/events/<host>/<uuid>` (issue #63 follow-up),
-	 * e.g. `/events/mobilize.berlin/6b31bce0-f054-4789-a8e7-661b65fa9d5a`
+	 * e.g. `/events/mobilize.berlin/6b31bce0-f054-4789-a8e7-661b65fa9d5a`,
 	 * much friendlier to type/share than `/events/<percent-encoded uri>`.
 	 *
 	 * **Mobilizon-only for now**: it goes straight through the event-provider
 	 * facade's `mobilizon` backend (public GraphQL `event(uuid)`, no auth, CORS
-	 * open, see `$lib/api/eventProviders/mobilizon.ts`), which works even when
+	 * open; see `$lib/api/eventProviders/mobilizon.ts`), which works even when
 	 * your own server has never seen this event (unlike `/events/[uri]`, which
 	 * needs your server to already have, or be able to resolve, a local copy).
 	 * The tradeoff: no `organizerActor`-side comments unless your server

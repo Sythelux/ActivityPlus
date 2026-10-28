@@ -9,9 +9,9 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Place page, About tab (mid-2013 layout, `Scripts/.out/frames/
+	 * Place page: About tab (mid-2013 layout, `Scripts/.out/frames/
 	 * local-mid2013-place-page-layouts/` 0004/0012/0014): three columns of
-	 * top-ruled cards, Contact information (map on top on a merged page) |
+	 * top-ruled cards: Contact information (map on top on a merged page) |
 	 * Review summary | Photos + People. Street View has no free source, so it
 	 * is left out.
 	 */

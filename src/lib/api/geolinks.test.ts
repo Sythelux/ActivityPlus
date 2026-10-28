@@ -1,4 +1,4 @@
-// Manual harness (vitest not yet wired per AGENTS.md). Naming matches events.test.ts.
+// Manual harness (vitest not yet wired). Naming matches events.test.ts.
 import {
 	parseMapLinkCoordinates,
 	parseOsmUrl,
@@ -88,12 +88,12 @@ export function testDetectPlaceLink(): void {
 export function testDetectBarePlaceMention(): void {
 	// Synthetic post in the same shape as a real-world example found during
 	// development (a bare "📍 <venue>, #<city>" line with no link at all,
-	// followed by an unrelated "<br>"-separated line, the line boundary is
+	// followed by an unrelated "<br>"-separated line: the line boundary is
 	// what proves a following line doesn't leak into the mention text).
 	const html =
 		'<p>Big news, see you all there!<br />Doors open for the pre-show tonight.<br />' +
 		'📍 Example Venue, <a href="https://example.social/tags/SomeCity" class="mention hashtag">#<span>SomeCity</span></a> <br />' +
-		'📅 1.-3. November · Free entry, donations welcome</p>';
+		'📅 1.\u20133. November · Free entry, donations welcome</p>';
 	const mention = detectPlaceLink(html);
 	if (mention?.kind !== 'mention') throw new Error(`expected a mention match, got ${JSON.stringify(mention)}`);
 	assert(mention.text === 'Example Venue, #SomeCity', `unexpected mention text: "${mention.text}"`);

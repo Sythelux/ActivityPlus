@@ -108,7 +108,7 @@ const notificationsNew: Record<string, string> = {
 	notifications_plussed_your_status: '收藏了你的文章',
 };
 
-// Groups, Fediverse group actors.
+// Groups: Fediverse group actors.
 const communities: Record<string, string> = {
 	groups_title: '社群',
 	groups_sign_in: '登入後即可瀏覽社群。',
@@ -123,7 +123,7 @@ const communities: Record<string, string> = {
 	groups_working: '處理中…',
 	groups_not_found: '在 @{acct} 找不到社群。',
 	groups_recommended_label: '推薦',
-	groups_recommended_hint: '熱門社群伺服器, 選一個即可搜尋。',
+	groups_recommended_hint: '熱門社群伺服器：選一個即可搜尋。',
 	groups_result_label: '結果',
 	groups_join_btn: '加入',
 	groups_leave_btn: '退出',
@@ -135,7 +135,7 @@ const communities: Record<string, string> = {
 	groups_view_group: '檢視',
 	groups_explainer_title: '社群如何運作',
 	groups_explainer_body:
-		'社群是 Fediverse 的群組帳號。加入社群就是關注它；向社群發文就是在公開貼文中提及 @group@domain。社群沒有擁有者, 當有人提及一個新名字，新的社群就誕生了。',
+		'社群是 Fediverse 的群組帳號。加入社群就是關注它；向社群發文就是在公開貼文中提及 @group@domain。社群沒有擁有者。當有人提及一個新名字，新的社群就誕生了。',
 	groups_loading: '正在載入該社群…',
 	groups_failed_to_load: '無法載入該社群。',
 	groups_could_not_update_join: '無法更新加入狀態。',
@@ -168,7 +168,7 @@ const communities: Record<string, string> = {
 	groups_mine_filter_aria: '依名稱或使用者名稱篩選你的群組',
 	groups_mine_empty: '你還沒有加入任何群組。',
 	groups_mine_empty_hint:
-		'群組就是你追蹤的帳號，所以無論它在這台伺服器上還是別的伺服器上，都會出現在這裡。加入一個，它就會留在這裡, , 下次登入也還在。',
+		'群組就是你追蹤的帳號，所以無論它在這台伺服器上還是別的伺服器上，都會出現在這裡。加入一個，它就會留在這裡，下次登入也還在。',
 	groups_mine_browse_suggested: '瀏覽推薦的群組',
 	groups_suggested_head: '群組 · 推薦',
 	groups_servers_title: '伺服器',
@@ -186,10 +186,10 @@ const communities: Record<string, string> = {
 	groups_recheck_none: '沒有需要重新檢查的內容。'
 };
 
-// Admin panel, English fallback until translated.
+// Admin panel: English fallback until translated.
 const admin: Record<string, string> = {
 	admin_title: 'Admin Panel',
-	admin_forbidden: 'Access denied, admin only.',
+	admin_forbidden: 'Access denied: admin only.',
 	admin_forbidden_hint: 'Your account does not have admin privileges on this instance.',
 	admin_sign_in_hint: 'Sign in with an admin account to manage this instance.',
 	admin_sign_in: 'Sign in',
@@ -228,11 +228,11 @@ const explore: Record<string, string> = {
 	explore_empty: '這裡暫時沒有內容。',
 	explore_hot_title: '熱門',
 	explore_hot_sub:
-		'在你的裝置上為熱門貼文排名, 綜合互動、討論、時效，並做多樣性處理，避免同樣的聲音霸榜。',
+		'在你的裝置上為熱門貼文排名：綜合互動、討論、時效，並做多樣性處理，避免同樣的聲音霸榜。',
 	explore_hot_loading: '正在尋找熱門內容…',
 	explore_hot_empty: '暫時沒有熱門貼文。',
 	explore_hot_source_server: '根據本伺服器的熱門貼文排名。',
-	explore_hot_source_synth: '本伺服器沒有熱門貼文 API, 已從公開時間線合成熱門內容。',
+	explore_hot_source_synth: '本伺服器沒有熱門貼文 API，已從公開時間線合成熱門內容。',
 	explore_tags_title: '熱門標籤',
 	explore_tags_sub: '大家正在討論的話題，含最近 7 天的使用量。',
 	explore_tags_loading: '正在載入熱門標籤…',
@@ -247,11 +247,11 @@ const explore: Record<string, string> = {
 	explore_people_loading: '正在載入推薦人物…',
 	explore_people_empty: '暫時沒有推薦。',
 	explore_people_source_suggestions: '來自本伺服器的推薦。',
-	explore_people_source_directory: '此處無法取得推薦, 改為顯示個人檔案目錄。',
+	explore_people_source_directory: '此處無法取得推薦，改為顯示個人檔案目錄。',
 	explore_people_you_might_know: '你可能認識的 {count} 個人 | 你可能認識的 {count} 個人',
 	explore_people_server_title: '伺服器推薦',
 	explore_groups_title: '推薦群組',
-	explore_groups_sub: '來自你的提供方的群組, 一起參與討論。',
+	explore_groups_sub: '來自你的提供方的群組，一起參與討論。',
 	explore_groups_empty: '尚無群組推薦。請在設定中新增群組提供方。',
 	explore_groups_open_settings: '開啟設定',
 	explore_links_title: '熱門連結',
@@ -259,7 +259,7 @@ const explore: Record<string, string> = {
 	explore_links_loading: '正在載入熱門連結…',
 	explore_links_empty: '暫時沒有熱門連結。',
 	explore_links_source_server: '來自本伺服器的熱門連結。',
-	explore_links_source_synth: '本伺服器沒有熱門連結 API, 已從公開貼文中彙總。',
+	explore_links_source_synth: '本伺服器沒有熱門連結 API，已從公開貼文中彙總。',
 	explore_links_shares: '{count} 次分享 | {count} 次分享',
 	explore_trending: '趨勢',
 	explore_see_all: '檢視全部',
@@ -269,8 +269,8 @@ const explore: Record<string, string> = {
 	explore_tile_verify_sub: '新增資料欄位，讓別人確認是你本人。',
 	explore_tile_move: '搬移而不失去追蹤者',
 	explore_tile_move_sub: '把舊帳號重新導向到這裡，保住你的追蹤者。',
-	explore_rate_limited: '伺服器正在限制請求頻率, 先顯示已有的內容，稍後會自動重試。',
-	explore_rate_limited_empty: '伺服器正在限制請求頻率。暫時沒有內容, 請一分鐘後重試。'
+	explore_rate_limited: '伺服器正在限制請求頻率。先顯示已有的內容，稍後會自動重試。',
+	explore_rate_limited_empty: '伺服器正在限制請求頻率。暫時沒有內容，請一分鐘後重試。'
 };
 
 export default {
