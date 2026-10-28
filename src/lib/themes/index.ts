@@ -78,7 +78,8 @@ export function resolveThemeVariables(name: ThemeName): Record<string, string> {
 		'--card-bg': colors.dialogBackground,
 		'--border-color': colors.border,
 		'--brand-mark': colors.brandMark,
-		'--accent-purple': colors.accentPurple
+		'--accent-purple': colors.accentPurple,
+		'--accent-orange': colors.accentOrange
 	};
 }
 

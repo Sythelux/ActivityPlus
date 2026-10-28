@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Entity } from 'megalodon';
 	import { browser } from '$app/environment';
-	import { getFollowing, getFollowers } from '$lib/api';
+	import { getPeoplePage } from '$lib/api';
+	import Notice from '$lib/components/Notice.svelte';
 	import { getProfileState } from '$lib/profile/context';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -25,36 +26,71 @@
 
 	let accounts = $state<Entity.Account[]>([]);
 	let loading = $state(false);
+	let loadingMore = $state(false);
+	/** Cursor for the next page; undefined once the server says there is none. */
+	let nextMaxId = $state<string | undefined>(undefined);
+	/** The server refused the list (403, hidden collection, auth). */
+	let refused = $state(false);
+	// Bumped on every scope change so a page in flight for the previous
+	// profile or kind can't land in this one.
+	let run = 0;
 
 	$effect(() => {
 		const id = profile.account?.id;
 		const currentKind = kind;
 		if (!browser || !id) return;
-		let cancelled = false;
+		const mine = ++run;
 		accounts = [];
+		nextMaxId = undefined;
+		refused = false;
+		// A page still in flight for the previous scope skips its own reset
+		// (its `finally` sees `mine !== run`), so clear the flag here or this
+		// profile's "Show more" starts out disabled forever.
+		loadingMore = false;
 		loading = true;
-		const fetched =
-			currentKind === 'following'
-				? getFollowing(id, { all: true }).then((result) => result.accounts)
-				: getFollowers(id, 80);
-		fetched
-			.catch(() => [] as Entity.Account[])
-			.then((list) => {
-				if (!cancelled) accounts = list;
+		getPeoplePage(id, currentKind)
+			.then((page) => {
+				if (mine !== run) return;
+				accounts = page.accounts;
+				nextMaxId = page.nextMaxId;
+			})
+			.catch(() => {
+				if (mine === run) refused = true;
 			})
 			.finally(() => {
-				if (!cancelled) loading = false;
+				if (mine === run) loading = false;
 			});
-		return () => {
-			cancelled = true;
-		};
 	});
+
+	/** Append the next page; keeps what is shown when a page fails. */
+	async function loadMore(): Promise<void> {
+		const id = profile.account?.id;
+		if (!id || !nextMaxId || loadingMore) return;
+		const mine = run;
+		loadingMore = true;
+		try {
+			const page = await getPeoplePage(id, kind, nextMaxId);
+			if (mine !== run) return;
+			const known = new Set(accounts.map((a) => a.id));
+			accounts = [...accounts, ...page.accounts.filter((a) => !known.has(a.id))];
+			nextMaxId = page.nextMaxId;
+		} catch {
+			// leave the button for a retry
+		} finally {
+			if (mine === run) loadingMore = false;
+		}
+	}
 
 	const acct = $derived(profile.account?.acct ?? '');
 	const followingHref = $derived(`/accounts/${encodeURIComponent(acct)}/following`);
 	const followersHref = $derived(`/accounts/${encodeURIComponent(acct)}/followers`);
 	const followingCount = $derived(profile.account?.following_count ?? 0);
 	const followersCount = $derived(profile.account?.followers_count ?? 0);
+	// A list that comes back empty while the profile reports people in it is
+	// hidden (Mastodon's "hide your network") or not available from here.
+	const hidden = $derived(
+		refused || (accounts.length === 0 && (kind === 'following' ? followingCount : followersCount) > 0)
+	);
 </script>
 
 <div class="people-page">
@@ -76,6 +112,8 @@
 
 	{#if loading}
 		<p class="status-hint secondary-read-text-color">{$t(I18nTags.profile.loading, { acct })}</p>
+	{:else if hidden}
+		<Notice tone="info">{$t(I18nTags.profile.people_hidden)}</Notice>
 	{:else if accounts.length === 0}
 		<p class="status-hint secondary-read-text-color">{$t(I18nTags.profile.people_empty)}</p>
 	{:else}
@@ -84,12 +122,21 @@
 				<AccountTile account={person} />
 			{/each}
 		</div>
+		{#if nextMaxId}
+			<button class="load-more secondary-action" type="button" disabled={loadingMore} onclick={() => void loadMore()}>
+				{$t(loadingMore ? I18nTags.profile.people_loading_more : I18nTags.profile.people_load_more)}
+			</button>
+		{/if}
 	{/if}
 </div>
 
 <style>
 	.people-page {
 		padding: 20px 0;
+	}
+	.load-more {
+		display: block;
+		margin: 20px auto 0;
 	}
 	.people-toggle {
 		display: inline-flex;

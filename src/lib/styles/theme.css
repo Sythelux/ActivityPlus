@@ -49,6 +49,7 @@
 	/* the logo's "+" only, not a general accent */
 	--brand-mark: #db4437;
 	--accent-purple: #9c27b0;
+	--accent-orange: #ef6c00;
 
 	/* typography: Roboto Flex is the canonized family: the 2013 reference
 	 * (measured 13/20 from the canonical mocks, see DESIGN.md Typography).

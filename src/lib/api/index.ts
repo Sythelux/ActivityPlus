@@ -750,6 +750,43 @@ export async function getFollowing(
  * Accounts following the given account (first page). Remote servers
  * frequently hide this list (403): callers treat it as best-effort.
  */
+export interface PeoplePage {
+	accounts: Entity.Account[];
+	/** Cursor for the next page (from the `Link` header), or undefined at the end. */
+	nextMaxId?: string;
+}
+
+/**
+ * One page of an account's following or followers list (issue #70). The
+ * cursor comes from the `Link` header: these lists page by relationship id,
+ * not by account id, so the last account's id is the wrong cursor
+ * (learnings/servers.md). Throws on a refused request so the caller can tell
+ * "hidden" from "empty".
+ */
+export async function getPeoplePage(
+	accountId: string,
+	kind: 'following' | 'followers',
+	maxId?: string
+): Promise<PeoplePage> {
+	guardAppCall();
+	try {
+		const client = createClient();
+		const options = { limit: FOLLOWING_PAGE_SIZE, max_id: maxId };
+		const res =
+			kind === 'following'
+				? await client.getAccountFollowing(accountId, options)
+				: await client.getAccountFollowers(accountId, options);
+		const link = (res.headers as { link?: unknown } | undefined)?.link;
+		return {
+			accounts: Array.isArray(res.data) ? res.data : [],
+			nextMaxId: linkHasNext(link) ? parseNextMaxId(link) : undefined
+		};
+	} catch (e) {
+		noteAppError(e);
+		throw e;
+	}
+}
+
 export async function getFollowers(accountId: string, limit = 80): Promise<Entity.Account[]> {
 	const client = createClient();
 	const res = await client.getAccountFollowers(accountId, { limit });

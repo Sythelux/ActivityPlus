@@ -45,6 +45,8 @@ export interface ThemeColors {
 	brandMark: string;
 	/** Decorative purple accent for the About "Links" card border. */
 	accentPurple: string;
+	/** About-tab Contact card accent (issue #68). */
+	accentOrange: string;
 }
 
 /** Light, the default, the 2013 look from the verified mocks. */
@@ -64,7 +66,8 @@ export const LIGHT_COLORS: ThemeColors = {
 	dialogBackground: '#ffffff',
 	border: '#e5e5e5',
 	brandMark: '#db4437',
-	accentPurple: '#9c27b0'
+	accentPurple: '#9c27b0',
+	accentOrange: '#ef6c00'
 };
 
 /** Dark, the same layout on near-black surfaces. */
@@ -85,5 +88,6 @@ export const DARK_COLORS: ThemeColors = {
 	dialogBackground: '#212224',
 	border: '#34363a',
 	brandMark: '#f28b82',
-	accentPurple: '#d7a1e8'
+	accentPurple: '#d7a1e8',
+	accentOrange: '#ffb36b'
 };

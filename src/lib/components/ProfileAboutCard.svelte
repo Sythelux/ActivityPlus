@@ -46,6 +46,8 @@
 		border-radius: 2px;
 		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		padding: 14px 16px 16px;
+		/* A grid item: never let long content widen the column. */
+		min-width: 0;
 	}
 	.about-head {
 		display: flex;

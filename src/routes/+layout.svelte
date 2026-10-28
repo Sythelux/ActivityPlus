@@ -241,20 +241,21 @@
 	]);
 
 	// On a profile the sub bar shows the profile's own tabs, not stream filters
-	// (docs/research/reference-2013-2013-profile.md §1). Posts is the default tab
-	// and lives at the base `/accounts/<acct>` path.
+	// (docs/research/reference-2013-2013-profile.md §1). About comes first and is
+	// the profile base itself: `/accounts/<acct>` renders the About pane, and
+	// `/accounts/<acct>/about` is its alias (issue #70). Posts lives at `/posts`.
 	const isProfile = $derived(path.startsWith('/accounts/'));
 	const profileBase = $derived.by(() => {
 		const segment = path.slice('/accounts/'.length).split('/')[0];
 		return `/accounts/${segment}`;
 	});
 	const profileTabs = $derived<TabItem[]>([
+		{ label: $t(I18nTags.profile.about), href: profileBase, title: 'About this profile' },
 		{
 			label: $t(I18nTags.profile.posts),
-			href: profileBase,
+			href: `${profileBase}/posts`,
 			title: 'Profile posts (GET /api/v1/accounts/:id/statuses)'
 		},
-		{ label: $t(I18nTags.profile.about), href: `${profileBase}/about`, title: 'About this profile' },
 		{
 			label: $t(I18nTags.profile.photos),
 			href: `${profileBase}/photos`,
@@ -300,6 +301,13 @@
 
 	const menubarActive = $derived.by(() => {
 		const match = activeHrefFor(menubarTabs, path);
+		// The About tab's href is the profile base, so it prefix-matches every
+		// profile sub-page. Only the base itself and its `/about` alias are
+		// About; other sub-pages (followers, following) would otherwise light
+		// it up while the tab bar is really showing a page with no tab.
+		if (isProfile && match === profileBase) {
+			return path === profileBase || path === `${profileBase}/about` ? match : '';
+		}
 		// A server page whose domain fell past the cap has no tab of its own,
 		// `/groups` still prefix-matches it, so without this the bar would sit
 		// on "My groups" while you are on a group server. Hand it to `More`.

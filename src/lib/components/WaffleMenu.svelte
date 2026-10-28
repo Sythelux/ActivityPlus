@@ -83,10 +83,11 @@
 	<Popover onclose={() => (open = false)}>
 		<div class="waffle-header">More from Activity+</div>
 		<div class="waffle-grid">
-			<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
+			<!-- People: 2013's "Find people" lives in Explore › People (issue #70). -->
+			<a href="/explore/suggestions" class="waffle-item">
 				<span class="material-symbols-outlined waffle-icon waffle-blue">group</span>
 				<span class="waffle-label">People</span>
-			</span>
+			</a>
 			<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
 				<span class="material-symbols-outlined waffle-icon waffle-blue-light">photo</span>
 				<span class="waffle-label">Photos</span>
