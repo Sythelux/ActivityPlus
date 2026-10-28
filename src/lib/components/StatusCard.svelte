@@ -96,6 +96,7 @@
 	import { FLIP_MS, FLIP_EASE, prefersReducedMotion } from '$lib/motion';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
 	import MediaViewer from '$lib/components/MediaViewer.svelte';
+	import VideoPlayer from '$lib/components/VideoPlayer.svelte';
 	import Popover from '$lib/components/Popover.svelte';
 	import { anchored } from '$lib/anchored';
 
@@ -1344,21 +1345,26 @@
 							{/if}
 						{/if}
 					</div>
-				{:else if media.type === 'gifv' || media.type === 'video'}
+				{:else if media.type === 'video'}
+					<VideoPlayer
+						{media}
+						single={mediaCount === 1}
+						aspect={mediaAspect(media) ?? '16 / 9'}
+					/>
+				{:else if media.type === 'gifv'}
+					<!-- svelte-ignore a11y_media_has_caption -->
 					<video
 						class="media-item"
 						class:single={mediaCount === 1}
 						src={media.url}
-						controls
 						playsinline
-						autoplay={media.type === 'gifv'}
-						loop={media.type === 'gifv'}
-						muted={media.type === 'gifv'}
-						preload={media.type === 'gifv' ? 'auto' : 'metadata'}
+						autoplay
+						loop
+						muted
+						preload="auto"
+						aria-label={media.description ?? undefined}
 						style:aspect-ratio={mediaCount === 1 ? (mediaAspect(media) ?? '16 / 9') : undefined}
-					>
-						<track kind="captions" />
-					</video>
+					></video>
 				{:else if media.type === 'audio'}
 					<audio class="media-item" class:single={mediaCount === 1} src={media.url} controls preload="metadata"></audio>
 				{/if}

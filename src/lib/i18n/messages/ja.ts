@@ -52,7 +52,16 @@ const statusCard: Record<string, string> = {
 
 	// Long-post clamp (#60).
 	statusCard_expand_post: 'もっと見る',
-	statusCard_collapse_post: '閉じる'
+	statusCard_collapse_post: '閉じる',
+	// Inline video player (#97).
+	statusCard_video_play: '再生',
+	statusCard_video_pause: '一時停止',
+	statusCard_video_mute: 'ミュート',
+	statusCard_video_unmute: 'ミュート解除',
+	statusCard_video_fullscreen: '全画面',
+	statusCard_video_exit_fullscreen: '全画面を終了',
+	statusCard_video_seek: 'シーク',
+	statusCard_video_volume: '音量'
 };
 
 const drawer: Record<string, string> = {

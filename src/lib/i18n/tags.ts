@@ -147,7 +147,17 @@ export const I18nTags = {
 		// `show_content_now` / `hide_content_now` ("Show content" is wrong for
 		// a long post).
 		expand_post: 'statusCard_expand_post',
-		collapse_post: 'statusCard_collapse_post'
+		collapse_post: 'statusCard_collapse_post',
+
+		// Inline video player (#97).
+		video_play: 'statusCard_video_play',
+		video_pause: 'statusCard_video_pause',
+		video_mute: 'statusCard_video_mute',
+		video_unmute: 'statusCard_video_unmute',
+		video_fullscreen: 'statusCard_video_fullscreen',
+		video_exit_fullscreen: 'statusCard_video_exit_fullscreen',
+		video_seek: 'statusCard_video_seek',
+		video_volume: 'statusCard_video_volume'
 	},
 
 	timeLines: {

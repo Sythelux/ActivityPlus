@@ -260,7 +260,16 @@ const statusCardNew: Record<string, string> = {
 
 	// Long-post clamp (#60).
 	statusCard_expand_post: 'Show more',
-	statusCard_collapse_post: 'Show less'
+	statusCard_collapse_post: 'Show less',
+	// Inline video player (#97).
+	statusCard_video_play: 'Play',
+	statusCard_video_pause: 'Pause',
+	statusCard_video_mute: 'Mute',
+	statusCard_video_unmute: 'Unmute',
+	statusCard_video_fullscreen: 'Full screen',
+	statusCard_video_exit_fullscreen: 'Exit full screen',
+	statusCard_video_seek: 'Seek',
+	statusCard_video_volume: 'Volume'
 };
 
 const timeLinesNew: Record<string, string> = {

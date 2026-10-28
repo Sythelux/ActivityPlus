@@ -50,7 +50,16 @@ const statusCard: Record<string, string> = {
 
 	// Long-post clamp (#60).
 	statusCard_expand_post: '显示更多',
-	statusCard_collapse_post: '收起'
+	statusCard_collapse_post: '收起',
+	// Inline video player (#97).
+	statusCard_video_play: '播放',
+	statusCard_video_pause: '暂停',
+	statusCard_video_mute: '静音',
+	statusCard_video_unmute: '取消静音',
+	statusCard_video_fullscreen: '全屏',
+	statusCard_video_exit_fullscreen: '退出全屏',
+	statusCard_video_seek: '进度',
+	statusCard_video_volume: '音量'
 };
 
 const drawer: Record<string, string> = {

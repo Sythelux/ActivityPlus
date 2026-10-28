@@ -45,7 +45,16 @@ const statusCard: Record<string, string> = {
 	statusCard_add_photos: 'Fotos hinzufügen',
 	// Long-post clamp (#60).
 	statusCard_expand_post: 'Mehr anzeigen',
-	statusCard_collapse_post: 'Weniger anzeigen'
+	statusCard_collapse_post: 'Weniger anzeigen',
+	// Inline video player (#97).
+	statusCard_video_play: 'Abspielen',
+	statusCard_video_pause: 'Pause',
+	statusCard_video_mute: 'Stumm',
+	statusCard_video_unmute: 'Ton an',
+	statusCard_video_fullscreen: 'Vollbild',
+	statusCard_video_exit_fullscreen: 'Vollbild beenden',
+	statusCard_video_seek: 'Spulen',
+	statusCard_video_volume: 'Lautstärke'
 };
 
 const drawer: Record<string, string> = {
