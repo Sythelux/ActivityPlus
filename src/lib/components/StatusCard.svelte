@@ -92,6 +92,7 @@
 	import PlaceCard from '$lib/components/PlaceCard.svelte';
 	import VideoCard from '$lib/components/VideoCard.svelte';
 	import type { PeerTubeVideo } from '$lib/api/peertube';
+	import { isLemmySourcedId } from '$lib/api/groups';
 	import { FLIP_MS, FLIP_EASE, prefersReducedMotion } from '$lib/motion';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
 	import MediaViewer from '$lib/components/MediaViewer.svelte';
@@ -119,7 +120,8 @@
 		status,
 		navigable = true,
 		detailMode = false,
-		onreply
+		onreply,
+		remoteReadonly = false
 	}: {
 		status: Entity.Status;
 		/** When true (default), clicking the card body opens the status detail page. */
@@ -137,9 +139,18 @@
 		 * its own ComposeDialog in reply mode.
 		 */
 		onreply?: (status: Entity.Status) => void;
+		/**
+		 * Read-only remote provenance (issue #57): Lemmy-sourced statuses
+		 * cannot be boosted/favourited/replied from here: greyed, not
+		 * hidden. Auto-detected from the `lemmy:` id prefix as well, so a
+		 * Lemmy id can never reach megalodon even without this prop.
+		 */
+		remoteReadonly?: boolean;
 	} = $props();
 
 	const target = $derived(status.reblog ?? status);
+	const isRemote = $derived(remoteReadonly || isLemmySourcedId(target.id));
+	const remoteHint = $derived($t(I18nTags.groups.lemmy_readonly_hint));
 	const isReblog = $derived(Boolean(status.reblog));
 	const isOwnPost = $derived($auth.currentUserAccount?.id === target.account.id);
 
@@ -323,6 +334,7 @@
 	}
 
 	function onReplyClick() {
+		if (isRemote) return;
 		if (onreply) {
 			onreply(target);
 			return;
@@ -332,7 +344,7 @@
 	}
 
 	async function toggleFavourite() {
-		if (actionBusy) return;
+		if (actionBusy || isRemote) return;
 		actionBusy = 'favourite';
 		const prev = { favourited, count: favouritesCount };
 		favOverrides = { favourited: !prev.favourited, count: prev.count + (prev.favourited ? -1 : 1) };
@@ -349,7 +361,7 @@
 	}
 
 	async function toggleReblog() {
-		if (actionBusy || !canBoost) return;
+		if (actionBusy || !canBoost || isRemote) return;
 		actionBusy = 'reblog';
 		const prev = { reblogged, count: reblogsCount };
 		reblogOverrides = { reblogged: !prev.reblogged, count: prev.count + (prev.reblogged ? -1 : 1) };
@@ -622,7 +634,7 @@
 	let nearViewport = $state(false);
 	$effect(() => {
 		if (!browser || !$auth.accessToken) return;
-		if (detailMode || target.replies_count <= 0) return;
+		if (detailMode || isRemote || target.replies_count <= 0) return;
 		if (!nearViewport || commentsLoaded) return;
 		commentsLoaded = true;
 		commentsLoading = true;
@@ -656,6 +668,14 @@
 	const recentComments = $derived(descendants.slice(-3).reverse());
 	/** Trust the fetched thread over the server's count (0-but-replies fallback). */
 	const replyCount = $derived(Math.max(target.replies_count, descendants.length));
+	/**
+	 * Honest summary gate (issue #58): remote-provenance (Lemmy) threads are
+	 * never fetched, so the server count alone must never render a header
+	 * the UI cannot back up, so gate on fetched reality when remote.
+	 */
+	const showCommentsSummary = $derived(
+		detailMode ? false : isRemote ? descendants.length > 0 : replyCount > 0
+	);
 	/** Up to 5 distinct commenter avatars, most recent commenters first.
 	 *  Reverse the (oldest→newest) list, then keep the FIRST occurrence per
 	 *  account: i.e. that account's most recent comment: so dedupe keeps the
@@ -665,6 +685,7 @@
 	);
 
 	async function postComment(): Promise<void> {
+		if (isRemote) return;
 		const text = commentText.trim();
 		if (!text || commentPosting) return;
 		commentPosting = true;
@@ -691,7 +712,7 @@
 	// ---------------------------------------------------------------------------
 
 	async function toggleBookmark(): Promise<void> {
-		if (bookmarkBusy) return;
+		if (bookmarkBusy || isRemote) return;
 		bookmarkBusy = true;
 		const prev = bookmarked;
 		bookmarked = !prev;
@@ -1237,8 +1258,8 @@
 			class="action-btn plus-one"
 			class:faved={favourited}
 			type="button"
-			disabled={actionBusy !== null}
-			title={favouriteLabel}
+			disabled={actionBusy !== null || isRemote}
+			title={isRemote ? remoteHint : favouriteLabel}
 			onclick={toggleFavourite}
 		>
 			<span class="plus-label">+{favouritesCount || 1}</span>
@@ -1250,8 +1271,8 @@
 				class="action-btn repost-btn"
 				class:boosted={reblogged}
 				type="button"
-				disabled={actionBusy !== null}
-				title={boostLabel}
+				disabled={actionBusy !== null || isRemote}
+				title={isRemote ? remoteHint : boostLabel}
 				onclick={toggleReblog}
 			>
 				<span class="material-symbols-outlined action-icon">repeat</span>
@@ -1265,6 +1286,8 @@
 				class="comment-input"
 				type="text"
 				placeholder={$t(I18nTags.statusCard.add_a_comment)}
+				title={isRemote ? remoteHint : undefined}
+				disabled={isRemote}
 				onfocus={(e) => {
 					e.stopPropagation();
 					commentExpanded = true;
@@ -1279,9 +1302,9 @@
 			class="action-btn bookmark-btn"
 			class:bookmarked
 			type="button"
-			disabled={bookmarkBusy}
-			aria-label={$t(I18nTags.statusCard.bookmark_aria)}
-			title={$t(I18nTags.statusCard.bookmark_aria)}
+			disabled={bookmarkBusy || isRemote}
+			aria-label={isRemote ? remoteHint : $t(I18nTags.statusCard.bookmark_aria)}
+			title={isRemote ? remoteHint : $t(I18nTags.statusCard.bookmark_aria)}
 			onclick={(e) => {
 				e.stopPropagation();
 				void toggleBookmark();
@@ -1334,7 +1357,7 @@
 
 	<!-- Comments summary (PostAnatomy §6), comments count + facepile on the right.
 	     Hidden in detail mode: the /statuses/[id] route renders Replies (N) itself (#6). -->
-	{#if replyCount > 0 && !detailMode}
+	{#if showCommentsSummary}
 		<div class="comments-summary">
 			<div class="comments-header">
 				<button
@@ -1936,6 +1959,17 @@
 		white-space: pre-wrap;
 		color: var(--text);
 	}
+	/* Markdown block rows come out of `renderMarkdown` as spans, not <ul>: the
+	 * body is `white-space: pre-wrap` and a real list brings UA margins that
+	 * fight the flat 2013 look. */
+	.content :global(.md-li) {
+		display: block;
+	}
+	.content :global(.md-quote) {
+		display: block;
+		padding-left: 8px;
+		border-left: 2px solid var(--border-color);
+	}
 	.content :global(a) {
 		color: var(--secondary);
 	}
@@ -2289,6 +2323,10 @@
 	}
 	.comment-input::placeholder {
 		color: var(--secondary-text);
+	}
+	.comment-input:disabled {
+		opacity: 0.5;
+		cursor: default;
 	}
 	.comment-input:focus {
 		border-color: var(--secondary);

@@ -166,6 +166,10 @@ const communities: Record<string, string> = {
 	groups_see_all: 'Alle ansehen',
 	groups_show_less: 'Weniger anzeigen',
 	groups_join_to_post: 'Tritt dieser Community bei, um zu posten oder zu kommentieren',
+	groups_lemmy_source: 'Aktuelle Beiträge von {domain} (schreibgeschützt).',
+	groups_lemmy_readonly_hint: 'Melde dich auf der Community-Instanz an, um zu interagieren',
+	groups_lemmy_readonly_reason: 'Du bist dieser Gruppe noch nicht beigetreten. Tritt bei, um zu posten und zu interagieren',
+	groups_load_more: 'Mehr laden',
 	groups_mine_title: 'Meine Gruppen',
 	groups_mine_head: 'Gruppen · Meine Gruppen',
 	groups_mine_hint:

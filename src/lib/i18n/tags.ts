@@ -581,13 +581,18 @@ export const I18nTags = {
 		menubar_more_title: 'groups_menubar_more_title',
 		menubar_group_title: 'groups_menubar_group_title',
 
-		// New keys: the single-group page's community search / members expand /
-		// join prompt copy (issue #61).
+		// New keys: single-group detail two-column layout (issue #50).
 		search_community: 'groups_search_community',
 		search_community_aria: 'groups_search_community_aria',
 		see_all: 'groups_see_all',
 		show_less: 'groups_show_less',
 		join_to_post: 'groups_join_to_post',
+
+		// New keys: Lemmy peer enrichment (issue #57, read-only).
+		lemmy_source: 'groups_lemmy_source',
+		lemmy_readonly_hint: 'groups_lemmy_readonly_hint',
+		lemmy_readonly_reason: 'groups_lemmy_readonly_reason',
+		load_more: 'groups_load_more',
 
 		// New keys: "My groups" + the /groups tab set (issue #61).
 		mine_title: 'groups_mine_title',

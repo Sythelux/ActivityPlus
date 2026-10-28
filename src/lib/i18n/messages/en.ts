@@ -680,6 +680,10 @@ const communitiesNew: Record<string, string> = {
 	groups_see_all: 'See all',
 	groups_show_less: 'Show less',
 	groups_join_to_post: 'Join this community to post or comment',
+	groups_lemmy_source: 'Showing recent posts from {domain} (read-only).',
+	groups_lemmy_readonly_hint: 'Sign in on the community instance to interact',
+	groups_lemmy_readonly_reason: 'You have not joined this group yet. Join to post and interact',
+	groups_load_more: 'Load more',
 	groups_mine_title: 'My groups',
 	groups_mine_head: 'Groups · My groups',
 	groups_mine_hint:

@@ -41,6 +41,8 @@ import {
 import { gateFetch } from './http';
 import { noteDiscoveryError } from './rateLimit';
 import { matchesQuery, normalizeForSearch, searchHaystack } from '$lib/search/liveFilter';
+import { sanitizeHtml } from '$lib/sanitize';
+import { renderMarkdown, resolveHref } from '$lib/markdown';
 
 export interface ParsedAcct {
 	name: string;
@@ -844,3 +846,273 @@ export async function probeGroupCandidates(
 	return { found, confirmedNotGroup, inconclusive };
 }
 
+// --- Lemmy peer enrichment (issue #57, read-only) ---
+//
+// Cold Lemmy communities are relay-bot Group actors whose Mastodon-side
+// outbox is empty until a local user follows them, so `getGroupTimeline`
+// correctly returns `[]` for an active community. The community's own
+// Lemmy API is public and anonymous: no login, no JWT, raw `fetch`
+// through `gateFetch` (never `lemmy-js-client`: it bypasses the gate).
+// Everything here fails closed to the existing empty state.
+
+/** Prefix marking a synthesized id; a bare numeric Lemmy id must never reach megalodon. */
+export const LEMMY_STATUS_PREFIX = 'lemmy:';
+/** Probe timeout: a dead peer must not stall the page. */
+const LEMMY_PROBE_TIMEOUT_MS = 5000;
+/** Page size matching the outbox read (~20). */
+const LEMMY_POSTS_PAGE_SIZE = 20;
+
+export interface LemmyPerson {
+	id?: number;
+	name?: string;
+	display_name?: string;
+	avatar?: string | null;
+	actor_id?: string;
+	banned?: boolean;
+}
+
+export interface LemmyPost {
+	id?: number;
+	name?: string;
+	url?: string | null;
+	body?: string | null;
+	published?: string;
+	updated?: string | null;
+	ap_id?: string;
+	nsfw?: boolean;
+	removed?: boolean;
+	deleted?: boolean;
+	embed_title?: string | null;
+	embed_description?: string | null;
+	thumbnail_url?: string | null;
+}
+
+export interface LemmyPostCounts {
+	comments?: number;
+	score?: number;
+	upvotes?: number;
+	downvotes?: number;
+}
+
+export interface LemmyPostView {
+	post?: LemmyPost;
+	creator?: LemmyPerson;
+	counts?: LemmyPostCounts;
+}
+
+export interface LemmyPostsResult {
+	posts: LemmyPostView[];
+	/** Absent when the peer has no further pages. */
+	nextPage: string | null;
+}
+
+export interface LemmyProvenance {
+	domain: string;
+	postId: number;
+	url: string;
+}
+
+/** An `Entity.Status` synthesized from a Lemmy post, read-only by provenance. */
+export type LemmySourcedStatus = Entity.Status & { lemmyProvenance: LemmyProvenance };
+
+/** True for synthesized Lemmy ids; never send these to megalodon actions. */
+export function isLemmySourcedId(id: string): boolean {
+	return id.startsWith(LEMMY_STATUS_PREFIX);
+}
+
+/**
+ * Probe whether `domain` speaks the Lemmy v3 API. Short timeout,
+ * fail-closed: any throw or non-Lemmy shape reads as `false`.
+ */
+export async function isLemmyPeer(domain: string): Promise<boolean> {
+	try {
+		const signal = AbortSignal.timeout(LEMMY_PROBE_TIMEOUT_MS);
+		const res = await gateFetch(`https://${domain}/api/v3/site`, {
+			priority: 'background',
+			headers: { Accept: 'application/json' },
+			signal
+		});
+		if (!res.ok) return false;
+		const site = (await res.json()) as { site_view?: unknown; version?: unknown };
+		return site !== null && typeof site === 'object' && ('site_view' in site || 'version' in site);
+	} catch {
+		return false;
+	}
+}
+
+export interface LemmyPostsOptions {
+	limit?: number;
+	pageCursor?: string | null;
+}
+
+/**
+ * Read-only post list for a community. `name` is the plain community
+ * name (never `name@domain`). Returns raw views plus the `next_page`
+ * cursor, never interleaved with Mastodon `max_id`.
+ */
+export async function getLemmyCommunityPosts(
+	name: string,
+	domain: string,
+	options: LemmyPostsOptions = {}
+): Promise<LemmyPostsResult> {
+	const plainName = name.includes('@') ? parseAcct(name).name : name;
+	const limit = options.limit ?? LEMMY_POSTS_PAGE_SIZE;
+	const params = new URLSearchParams({
+		community_name: plainName,
+		sort: 'New',
+		limit: String(limit)
+	});
+	if (options.pageCursor) params.set('page_cursor', options.pageCursor);
+	const res = await gateFetch(`https://${domain}/api/v3/post/list?${params.toString()}`, {
+		priority: 'background',
+		headers: { Accept: 'application/json' },
+		signal: AbortSignal.timeout(LEMMY_PROBE_TIMEOUT_MS)
+	});
+	if (!res.ok) throw new Error(`Request failed with status ${res.status}.`);
+	const data = (await res.json()) as { posts?: LemmyPostView[]; next_page?: unknown };
+	const nextPage = typeof data.next_page === 'string' && data.next_page ? data.next_page : null;
+	return { posts: Array.isArray(data.posts) ? data.posts : [], nextPage };
+}
+
+function escapeHtmlText(text: string): string {
+	return text
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;');
+}
+
+/**
+ * Map a Lemmy `PostView` to an `Entity.Status`. `null` for
+ * removed/deleted posts (filtered by the caller). Counts are
+ * approximations across differing semantics; link-posts (empty body +
+ * URL) keep the URL visible with a card synthesized from the embed
+ * fields. Peer accounts are synthesized inline, never written to
+ * `acctCache`. Reads defensively: v3 field shapes drift by version.
+ */
+export function lemmyPostToStatus(view: LemmyPostView, domain: string): LemmySourcedStatus | null {
+	const post = view?.post;
+	if (!post || typeof post.id !== 'number' || post.removed || post.deleted) return null;
+
+	const title = typeof post.name === 'string' ? post.name : '';
+	const body = typeof post.body === 'string' ? post.body : '';
+	// `post.url` is peer-controlled and ends up in `window.open()` via
+	// StatusCard's link preview, so it gets the same scheme allowlist as inline
+	// body links: a Lemmy `javascript:` url is as hostile as one in the body.
+	// Resolved against the peer so a relative link never falls back to the
+	// Activity+ origin. An unsafe or unparseable url drops the link, not the
+	// post: the body still renders, it just carries no clickable card.
+	const linkUrl = typeof post.url === 'string' ? resolveHref(post.url, `https://${domain}`) : null;
+
+	// Embed fields are read before the body so the "does this become a card?"
+	// decision can gate the trailing-URL paragraph (issue #60).
+	const embedTitle = typeof post.embed_title === 'string' ? post.embed_title : '';
+	const embedDescription = typeof post.embed_description === 'string' ? post.embed_description : '';
+	const thumbnail = typeof post.thumbnail_url === 'string' ? post.thumbnail_url : null;
+	const willHaveCard = Boolean(linkUrl && (embedTitle || embedDescription || thumbnail));
+
+	const parts: string[] = [];
+	if (title) parts.push(`<strong>${escapeHtmlText(title)}</strong>`);
+	if (body) parts.push(renderMarkdown(body, { baseUrl: `https://${domain}` }));
+	if (linkUrl && !willHaveCard) parts.push(renderMarkdown(linkUrl, { baseUrl: `https://${domain}` }));
+	const content = sanitizeHtml(parts.join('<br><br>') || escapeHtmlText(title));
+
+	const creator = view.creator ?? {};
+	const creatorName = typeof creator.name === 'string' && creator.name ? creator.name : 'unknown';
+	const creatorDisplay =
+		typeof creator.display_name === 'string' && creator.display_name
+			? creator.display_name
+			: creatorName;
+	const creatorAvatar = typeof creator.avatar === 'string' ? creator.avatar : '';
+	const creatorId = typeof creator.id === 'number' ? creator.id : 0;
+	const creatorUrl =
+		typeof creator.actor_id === 'string' && creator.actor_id
+			? creator.actor_id
+			: `https://${domain}/u/${creatorName}`;
+	const account: Entity.Account = {
+		id: `${LEMMY_STATUS_PREFIX}${domain}:user:${creatorId}`,
+		username: creatorName,
+		acct: `${creatorName}@${domain}`,
+		display_name: creatorDisplay,
+		locked: false,
+		group: false,
+		noindex: false,
+		suspended: null,
+		limited: null,
+		created_at: '',
+		followers_count: 0,
+		following_count: 0,
+		statuses_count: 0,
+		note: '',
+		url: creatorUrl,
+		avatar: creatorAvatar,
+		avatar_static: creatorAvatar,
+		header: '',
+		header_static: '',
+		emojis: [],
+		moved: null,
+		fields: [],
+		bot: null
+	};
+
+	const counts = view.counts ?? {};
+	const num = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
+	const postUrl =
+		typeof post.ap_id === 'string' && post.ap_id ? post.ap_id : `https://${domain}/post/${post.id}`;
+	const createdAt = typeof post.published === 'string' && post.published ? post.published : new Date().toISOString();
+
+	return {
+		id: `${LEMMY_STATUS_PREFIX}${domain}:${post.id}`,
+		uri: postUrl,
+		url: postUrl,
+		account,
+		in_reply_to_id: null,
+		in_reply_to_account_id: null,
+		reblog: null,
+		content,
+		plain_content: null,
+		created_at: createdAt,
+		edited_at: null,
+		emojis: [],
+		replies_count: num(counts.comments),
+		reblogs_count: num(counts.score),
+		favourites_count: num(counts.upvotes),
+		reblogged: false,
+		favourited: false,
+		muted: false,
+		sensitive: post.nsfw === true,
+		spoiler_text: '',
+		visibility: 'public',
+		media_attachments: [],
+		mentions: [],
+		tags: [],
+		card:
+			linkUrl && (embedTitle || embedDescription || thumbnail)
+				? {
+						url: linkUrl,
+						title: embedTitle || linkUrl,
+						description: embedDescription,
+						type: 'link',
+						image: thumbnail,
+						author_name: null,
+						author_url: null,
+						provider_name: null,
+						provider_url: null,
+						html: null,
+						width: null,
+						height: null,
+						embed_url: null,
+						blurhash: null
+					}
+				: null,
+		poll: null,
+		application: { name: 'Lemmy' },
+		language: null,
+		pinned: null,
+		emoji_reactions: [],
+		quote: null,
+		quote_approval: { automatic: [], manual: [], current_user: 'none' },
+		bookmarked: false,
+		lemmyProvenance: { domain, postId: post.id, url: postUrl }
+	};
+}

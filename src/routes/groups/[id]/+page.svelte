@@ -13,6 +13,11 @@
 		joinGroup,
 		leaveGroup,
 		postToGroup,
+		parseAcct,
+		isLemmyPeer,
+		getLemmyCommunityPosts,
+		lemmyPostToStatus,
+		type LemmySourcedStatus,
 		homeServerHost
 	} from '$lib/api/groups';
 	import {
@@ -63,6 +68,16 @@
 	// (`See all` has no members-list route to go to, see the Build comment).
 	let communityQuery = $state('');
 	let membersExpanded = $state(false);
+
+	// Lemmy peer enrichment (issue #57, read-only): when the outbox is
+	// empty, the branch feeds the same `statuses` array from the
+	// community's own Lemmy API. `lemmyCursor` is a Lemmy `next_page`
+	// cursor, never interleaved with Mastodon `max_id`.
+	let lemmyBranch = $state(false);
+	let lemmyCursor = $state<string | null>(null);
+	let lemmyDomain = $state('');
+	let lemmyName = $state('');
+	let lemmyLoadingMore = $state(false);
 
 	const isJoined = $derived(Boolean(membership?.following));
 	const displayName = $derived(account ? sanitizeHtml(account.display_name || account.username) : '');
@@ -162,6 +177,11 @@
 		membership = null;
 		communityQuery = '';
 		membersExpanded = false;
+		lemmyBranch = false;
+		lemmyCursor = null;
+		lemmyDomain = '';
+		lemmyName = '';
+		lemmyLoadingMore = false;
 		channel = null;
 		videos = [];
 		videosError = null;
@@ -215,6 +235,33 @@
 						}
 					} finally {
 						if (!cancelled) videosLoading = false;
+					}
+				}
+
+				// Cold Lemmy communities read empty from the home server, so
+				// enrich read-only from the peer's own API, fail-closed.
+				if (!channelInfo && statuses.length === 0) {
+					const { name, domain } = parseAcct(group.acct);
+					if (domain) {
+						try {
+							if (await isLemmyPeer(domain)) {
+								const result = await getLemmyCommunityPosts(name, domain);
+								if (cancelled) return;
+								const mapped = result.posts
+									.map((view) => lemmyPostToStatus(view, domain))
+									.filter((s): s is LemmySourcedStatus => s !== null);
+								if (mapped.length > 0) {
+									statuses = mapped;
+									lemmyBranch = true;
+									lemmyCursor = result.nextPage;
+									lemmyDomain = domain;
+									lemmyName = name;
+								}
+							}
+						} catch {
+							// peer unreachable / locked CORS / non-Lemmy actor:
+							// keep the existing empty state below.
+						}
 					}
 				}
 			} catch (err: unknown) {
@@ -294,6 +341,26 @@
 
 	function openMember(member: Entity.Account): void {
 		void goto(`/accounts/${encodeURIComponent(member.acct)}`);
+	}
+
+	/** Lemmy-branch pagination only: appends via `next_page`, never `max_id`. */
+	async function loadMoreLemmy(): Promise<void> {
+		if (!lemmyBranch || !lemmyCursor || lemmyLoadingMore) return;
+		lemmyLoadingMore = true;
+		try {
+			const result = await getLemmyCommunityPosts(lemmyName, lemmyDomain, {
+				pageCursor: lemmyCursor
+			});
+			const mapped = result.posts
+				.map((view) => lemmyPostToStatus(view, lemmyDomain))
+				.filter((s): s is LemmySourcedStatus => s !== null);
+			statuses = [...statuses, ...mapped];
+			lemmyCursor = result.nextPage;
+		} catch {
+			// keep the posts already shown; the button stays for retry.
+		} finally {
+			lemmyLoadingMore = false;
+		}
 	}
 </script>
 
@@ -548,6 +615,13 @@
 				     actions. -->
 				<section class="timeline-section">
 					<h2 class="section-title">{$t(I18nTags.groups.posts_section)}</h2>
+					{#if lemmyBranch}
+						<p class="lemmy-banner" role="status">
+							{$t(I18nTags.groups.lemmy_source, { domain: lemmyDomain })}{
+								!isJoined ? ` ${$t(I18nTags.groups.lemmy_readonly_reason)}` : ''
+							}
+						</p>
+					{/if}
 					{#if statuses.length === 0}
 						<p class="status-hint">{$t(I18nTags.groups.empty_timeline)}</p>
 					{:else if visibleStatuses.length === 0}
@@ -555,9 +629,21 @@
 					{:else}
 						<div class="timeline">
 							{#each visibleStatuses as status (status.id)}
-								<StatusCard {status} />
+								<StatusCard {status} remoteReadonly={lemmyBranch} navigable={!lemmyBranch} />
 							{/each}
 						</div>
+						{#if lemmyBranch && lemmyCursor}
+							<button
+								class="load-more-btn secondary-action"
+								type="button"
+								disabled={lemmyLoadingMore}
+								onclick={() => void loadMoreLemmy()}
+							>
+								{lemmyLoadingMore
+									? $t(I18nTags.groups.searching)
+									: $t(I18nTags.groups.load_more)}
+							</button>
+						{/if}
 					{/if}
 				</section>
 			</div>
@@ -885,6 +971,21 @@
 	}
 	.status-hint.error {
 		color: var(--error);
+	}
+	.lemmy-banner {
+		margin: 0 0 12px;
+		padding: 10px 14px;
+		border: 1px solid var(--border-color, #e5e5e5);
+		border-left: 3px solid var(--warning, #e6a700);
+		border-radius: 2px;
+		background: color-mix(in srgb, var(--warning, #e6a700) 8%, transparent);
+		color: var(--secondary-text, #666);
+		font-size: 13px;
+		line-height: 1.45;
+	}
+	.load-more-btn {
+		margin-top: 12px;
+		align-self: center;
 	}
 	.action-error {
 		margin: 0;

@@ -172,6 +172,10 @@ const communities: Record<string, string> = {
 	groups_see_all: 'すべて見る',
 	groups_show_less: '表示を減らす',
 	groups_join_to_post: '投稿やコメントにはこのコミュニティへの参加が必要です',
+	groups_lemmy_source: '{domain} の最近の投稿を表示しています（読み取り専用）。',
+	groups_lemmy_readonly_hint: '操作するにはコミュニティのインスタンスにサインインしてください',
+	groups_lemmy_readonly_reason: 'このグループにはまだ参加していません。参加して投稿や操作をしましょう',
+	groups_load_more: 'さらに読み込む',
 	groups_mine_title: 'マイグループ',
 	groups_mine_head: 'グループ · マイグループ',
 	groups_mine_hint:
