@@ -1,6 +1,5 @@
 import { writable, get } from 'svelte/store';
 import { ThemeNames, isThemeName, type ThemeName } from '$lib/themes';
-import { TIMELINE_MAX_COLUMNS } from '$lib/constants';
 import { FALLBACK_LOCALE, isLocaleCode, type LocaleCode } from '$lib/i18n/locales';
 import { migrateStorageKey } from '$lib/storage';
 import { normalizeStreamLink } from '$lib/api/gatherings';
@@ -105,11 +104,20 @@ migrateStorageKey(DESKTOP_NOTIFICATIONS_STORAGE_KEY, ['cuckooNotificationsEnable
 
 const DEFAULT_THEME_NAME: ThemeName = ThemeNames.LIGHT;
 const DEFAULT_MULTI_LINE_MODE = true;
-// Default behavior stays identical to the pre-settings rewrite: multi-line on,
-// capped at the original TIMELINE_MAX_COLUMNS (3).
-const DEFAULT_MAX_COLUMNS = TIMELINE_MAX_COLUMNS;
-const MAX_COLUMNS_MIN = 1;
-const MAX_COLUMNS_MAX = 4;
+/**
+ * Column ceiling (issue #88). `0` is Auto: the measured band decides with no
+ * user ceiling, and it is the default, so a browser that never stored a value
+ * moves from the old fixed 3 to Auto. Stored manual values (1-4 before #88)
+ * stay as they were.
+ */
+export const MAX_COLUMNS_AUTO = 0;
+export const MAX_COLUMNS_MAX = 10;
+const DEFAULT_MAX_COLUMNS = MAX_COLUMNS_AUTO;
+
+/** The setting as a ceiling for `waterfallColumnCount`: Auto is no ceiling. */
+export function columnCeiling(maxColumns: number): number {
+	return maxColumns === MAX_COLUMNS_AUTO ? Number.POSITIVE_INFINITY : maxColumns;
+}
 
 function readString(key: string): string | null {
 	if (typeof localStorage === 'undefined') return null;
@@ -231,7 +239,7 @@ function createSettingsStore() {
 		setMaximumNumberOfColumns: (count: number) => {
 			const clamped = Math.min(
 				MAX_COLUMNS_MAX,
-				Math.max(MAX_COLUMNS_MIN, Math.round(count))
+				Math.max(MAX_COLUMNS_AUTO, Math.round(count))
 			);
 			persist(MAX_COLUMNS_STORAGE_KEY, JSON.stringify(clamped));
 			update((state) => ({ ...state, maximumNumberOfColumnsInMultiLineMode: clamped }));

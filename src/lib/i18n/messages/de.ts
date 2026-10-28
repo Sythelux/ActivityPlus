@@ -75,6 +75,7 @@ const drawer: Record<string, string> = {
 };
 
 const settings: Record<string, string> = {
+	settings_columns_auto: 'Automatisch',
 	settings_general_label: 'Allgemeines',
 	settings_choose_theme: 'Themen',
 	settings_export_theme_color_set: 'Exportieren',

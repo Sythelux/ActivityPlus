@@ -5,7 +5,8 @@
 	import type { Entity } from 'megalodon';
 	import { APP_NAME, STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
-	import { settings } from '$lib/stores/settings';
+	import { settings, columnCeiling } from '$lib/stores/settings';
+	import { waterfallCardWidth, waterfallColumnCount } from '$lib/waterfall';
 	import { adminConfig } from '$lib/stores/adminConfig';
 	import { effectiveGroupProviders } from '$lib/config';
 	import {
@@ -73,18 +74,19 @@
 	let containerWidth = $state(0);
 	let masonry: Masonry | null = null;
 
-	const columnCount = $derived.by(() => {
-		if (containerWidth <= 0) return 1;
-		let n = 1;
-		while ((containerWidth - (n + 1) * TIMELINE_WATER_FALL_GUTTER) / (n + 1) >= STATUS_CARD_MIN_WIDTH) {
-			n++;
-		}
-		return n;
-	});
-	const cardWidth = $derived(
+	// The shared band rule (issue #88), with the user's column ceiling. A
+	// single column keeps this page's full-width card, as before.
+	const columnCount = $derived(
 		containerWidth > 0
-			? (containerWidth - TIMELINE_WATER_FALL_GUTTER * (columnCount - 1)) / columnCount
-			: STATUS_CARD_MIN_WIDTH
+			? waterfallColumnCount(containerWidth, columnCeiling($settings.maximumNumberOfColumnsInMultiLineMode))
+			: 1
+	);
+	const cardWidth = $derived(
+		containerWidth <= 0
+			? STATUS_CARD_MIN_WIDTH
+			: columnCount === 1
+				? containerWidth
+				: waterfallCardWidth(containerWidth, columnCount)
 	);
 	const containerStyle = $derived(
 		containerWidth > 0

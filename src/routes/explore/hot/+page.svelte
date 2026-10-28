@@ -3,7 +3,9 @@
 	// Type-only: masonry-layout touches `window` at import time (SSR-unsafe).
 	import type Masonry from 'masonry-layout';
 	import type { Entity } from 'megalodon';
-	import { APP_NAME, STATUS_CARD_MAX_WIDTH, STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
+	import { APP_NAME, STATUS_CARD_MAX_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
+	import { settings, columnCeiling } from '$lib/stores/settings';
+	import { waterfallCardWidth, waterfallColumnCount } from '$lib/waterfall';
 	import { auth } from '$lib/stores/auth';
 	import { getHotStream, isDiscoveryPaused, type DiscoverySource } from '$lib/api/discovery';
 	import { readHotCache } from '$lib/discovery/rank';
@@ -39,22 +41,21 @@
 	let containerWidth = $state(0);
 	let masonry: Masonry | null = null;
 
-	// Even columns that fit STATUS_CARD_MIN_WIDTH, explicit pixel widths so
-	// masonry never has to measure the first item itself.
-	const columnCount = $derived.by(() => {
-		if (containerWidth <= 0) return 1;
-		let n = 1;
-		while ((containerWidth - (n + 1) * TIMELINE_WATER_FALL_GUTTER) / (n + 1) >= STATUS_CARD_MIN_WIDTH) {
-			n++;
-		}
-		return n;
-	});
-	const cardWidth = $derived(
+	// The shared band rule (issue #88), with the user's column ceiling, and
+	// explicit pixel widths so masonry never has to measure the first item
+	// itself. A single column keeps this page's full-width card, as before.
+	const columnCount = $derived(
 		containerWidth > 0
-			? (containerWidth - TIMELINE_WATER_FALL_GUTTER * (columnCount - 1)) / columnCount
-			: STATUS_CARD_MAX_WIDTH
+			? waterfallColumnCount(containerWidth, columnCeiling($settings.maximumNumberOfColumnsInMultiLineMode))
+			: 1
 	);
-	// Before the first measurement, let the container size itself.
+	const cardWidth = $derived(
+		containerWidth <= 0
+			? STATUS_CARD_MAX_WIDTH
+			: columnCount === 1
+				? containerWidth
+				: waterfallCardWidth(containerWidth, columnCount)
+	);
 	const containerStyle = $derived(
 		containerWidth > 0
 			? `width:${cardWidth * columnCount + TIMELINE_WATER_FALL_GUTTER * (columnCount - 1)}px;`

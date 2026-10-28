@@ -2,10 +2,11 @@
 	import { browser } from '$app/environment';
 	// Type-only: masonry-layout touches `window` at import time (SSR-unsafe).
 	import type Masonry from 'masonry-layout';
-	import { STATUS_CARD_MAX_WIDTH, STATUS_CARD_MIN_WIDTH, TIMELINE_MAX_COLUMNS, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
+	import { STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
 	import type { PlaceGroup } from '$lib/api/placesFeed';
 	import { resolvePlaceLink, type PlaceDetails } from '$lib/api/places';
-	import { settings } from '$lib/stores/settings';
+	import { settings, columnCeiling } from '$lib/stores/settings';
+	import { waterfallCardWidth, waterfallColumnCount } from '$lib/waterfall';
 	import PlaceTile from '$lib/components/PlaceTile.svelte';
 
 	/**
@@ -52,18 +53,15 @@
 	let containerWidth = $state(0);
 	let masonry: Masonry | null = null;
 
-	const columnCount = $derived.by(() => {
-		if (containerWidth <= 0) return 1;
-		let n = 1;
-		while ((containerWidth - (n + 1) * TIMELINE_WATER_FALL_GUTTER) / (n + 1) >= STATUS_CARD_MIN_WIDTH) {
-			n++;
-		}
-		return Math.min(n, TIMELINE_MAX_COLUMNS);
-	});
-	const cardWidth = $derived(
+	// The shared band rule (issue #88): the lake no longer stops at 3 columns,
+	// and it honours the user's column ceiling like the timeline.
+	const columnCount = $derived(
 		containerWidth > 0
-			? Math.min(STATUS_CARD_MAX_WIDTH, (containerWidth - TIMELINE_WATER_FALL_GUTTER * (columnCount - 1)) / columnCount)
-			: STATUS_CARD_MIN_WIDTH
+			? waterfallColumnCount(containerWidth, columnCeiling($settings.maximumNumberOfColumnsInMultiLineMode))
+			: 1
+	);
+	const cardWidth = $derived(
+		containerWidth > 0 ? waterfallCardWidth(containerWidth, columnCount) : STATUS_CARD_MIN_WIDTH
 	);
 	const containerStyle = $derived(
 		containerWidth > 0 ? `width:${cardWidth * columnCount + TIMELINE_WATER_FALL_GUTTER * (columnCount - 1)}px;` : ''

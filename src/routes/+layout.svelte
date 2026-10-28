@@ -354,7 +354,8 @@
 	/*
 	 * Main content area. When shell is visible, content sits below the
 	 * 64px Topbar + 48px Menubar (112px total offset).
-	 * Max-width 1240px, centered, 20px padding: matching Ref/mocks/stream
+	 * Max-width 1240px (`--content-max-width`, lifted on ultrawide, #88),
+	 * centered, 20px padding: matching Ref/mocks/stream
 	 * `max-w-[1240px] mx-auto px-5 py-5`.
 	 */
 	.content {
@@ -363,7 +364,7 @@
 	}
 	.content.with-shell {
 		padding-top: 124px; /* 64px topbar + 48px menubar + 12px breathing room */
-		max-width: 1240px;
+		max-width: var(--content-max-width);
 		margin: 0 auto;
 		padding-left: 20px;
 		padding-right: 20px;

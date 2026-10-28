@@ -80,6 +80,7 @@ const drawer: Record<string, string> = {
 };
 
 const settings: Record<string, string> = {
+	settings_columns_auto: '自动',
 	settings_general_label: '常规',
 	settings_choose_theme: '选择主题：',
 	settings_choose_language: '选择语言：',

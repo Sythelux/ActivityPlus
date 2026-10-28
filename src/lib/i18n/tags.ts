@@ -244,6 +244,7 @@ export const I18nTags = {
 		maximum_columns: 'settings_maximum_columns',
 		maximum_columns_hint: 'settings_maximum_columns_hint',
 		columns_footnote: 'settings_columns_footnote',
+		columns_auto: 'settings_columns_auto',
 		fewer_columns: 'settings_fewer_columns',
 		more_columns: 'settings_more_columns',
 		max_columns_aria: 'settings_max_columns_aria',

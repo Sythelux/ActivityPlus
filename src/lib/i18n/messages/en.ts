@@ -299,8 +299,9 @@ const settingsNew: Record<string, string> = {
 		'Show posts side by side in several columns when the screen allows it.',
 	settings_maximum_columns: 'Maximum columns',
 	settings_maximum_columns_hint: 'The most columns the timeline can use in multi-line mode.',
+	settings_columns_auto: 'Auto',
 	settings_columns_footnote:
-		'Columns available: {columns}. Single-column mode (multi-line off) always centers one column.',
+		'Auto fits as many columns as the window allows; or pick 1 to {max} as a ceiling. Single-column mode (multi-line off) always centers one column.',
 	settings_fewer_columns: 'Fewer columns',
 	settings_more_columns: 'More columns',
 	settings_max_columns_aria: 'Maximum columns',

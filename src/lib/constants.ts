@@ -11,14 +11,12 @@ export const TIMELINE_WATER_FALL_GUTTER = 24;
 
 /**
  * Desktop width of the left menu bar, aligned to the reference layout's 256px
- * sidebar (`Ref/stitch_duplicate_of_fedi/post_composer/code.html`, `w-64`).
+ * sidebar (`w-64`).
  * The layout CSS mirrors this value (see `src/routes/+layout.svelte`); the
  * timeline waterfall no longer reads it: it measures its own container.
  */
 export const MENU_BAR_DESKTOP_WIDTH = 256;
 
-/** Fallback cap for the masonry multi-line column count. */
-export const TIMELINE_MAX_COLUMNS = 3;
 
 /**
  * Theme names re-exported from `$lib/themes` for parity with the old

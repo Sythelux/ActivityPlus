@@ -6,7 +6,8 @@
 	// be loaded (dynamically) in the browser, never during SSR.
 	import type Masonry from 'masonry-layout';
 	import { auth } from '$lib/stores/auth';
-	import { settings } from '$lib/stores/settings';
+	import { settings, columnCeiling } from '$lib/stores/settings';
+	import { waterfallCardWidth, waterfallColumnCount } from '$lib/waterfall';
 	import { adminConfig } from '$lib/stores/adminConfig';
 	import { effectiveVideoProviders } from '$lib/config';
 	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline, openStream } from '$lib/api';
@@ -23,7 +24,7 @@
 	import ComposerCard from '$lib/components/ComposerCard.svelte';
 	import NewPostsNotice from '$lib/components/NewPostsNotice.svelte';
 	import { COMPOSER_MORPH_MS } from '$lib/motion';
-	import { STATUS_CARD_MAX_WIDTH, STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
+	import { STATUS_CARD_MAX_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -240,33 +241,20 @@
 
 	const contentAreaWidth = $derived(containerWidth);
 
-	// --- Waterfall geometry (ported from src.bak/pages/timelines/index.vue) ---
-	function getFitStatusWidth(containerWidth: number, lineCount: number): number {
-		return (containerWidth - (lineCount - 1) * TIMELINE_WATER_FALL_GUTTER) / lineCount;
-	}
-
-	function calcFitWaterFallLineCount(containerWidth: number, testLineCount: number): number {
-		if (testLineCount <= 1) return 1;
-		const testWidth = getFitStatusWidth(containerWidth, testLineCount);
-		if (testWidth > STATUS_CARD_MIN_WIDTH) return testLineCount;
-		return calcFitWaterFallLineCount(containerWidth, testLineCount - 1);
-	}
+	// --- Waterfall geometry: the shared band rule ($lib/waterfall, issue #88) ---
+	// The waterfall pads itself by one gutter on each side.
+	const availableWidth = $derived(contentAreaWidth - TIMELINE_WATER_FALL_GUTTER * 2);
 
 	// The number of columns the timeline currently fits into (1 = single column).
 	// Multi-line mode honors the settings page's column cap; single-line mode
 	// always renders one centered column (max-width 530px), like the old app.
 	const waterfallLineCount = $derived(
 		multiLineMode
-			? calcFitWaterFallLineCount(contentAreaWidth - TIMELINE_WATER_FALL_GUTTER * 2, maxColumns)
+			? waterfallColumnCount(availableWidth, columnCeiling(maxColumns))
 			: 1
 	);
 
-	const statusCardMultiLineFinalWidth = $derived(
-		Math.min(
-			getFitStatusWidth(contentAreaWidth - TIMELINE_WATER_FALL_GUTTER * 2, waterfallLineCount),
-			STATUS_CARD_MAX_WIDTH
-		)
-	);
+	const statusCardMultiLineFinalWidth = $derived(waterfallCardWidth(availableWidth, waterfallLineCount));
 
 	const containerStyle = $derived(
 		waterfallLineCount === 1

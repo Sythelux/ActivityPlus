@@ -567,7 +567,7 @@
 		pointer-events: auto;
 	}
 	.strip-inner {
-		max-width: 1240px;
+		max-width: var(--content-max-width);
 		height: 100%;
 		margin: 0 auto;
 		padding: 0 20px;

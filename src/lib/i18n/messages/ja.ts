@@ -82,6 +82,7 @@ const drawer: Record<string, string> = {
 };
 
 const settings: Record<string, string> = {
+	settings_columns_auto: '自動',
 	settings_general_label: '一般',
 	settings_choose_theme: 'テーマ:',
 	settings_export_theme_color_set: 'エクスポート',

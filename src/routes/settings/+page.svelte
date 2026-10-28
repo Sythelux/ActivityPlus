@@ -8,7 +8,9 @@
 	import {
 		settings,
 		isNotificationInAppEnabled,
-		isNotificationDesktopEnabled
+		isNotificationDesktopEnabled,
+		MAX_COLUMNS_AUTO,
+		MAX_COLUMNS_MAX
 	} from '$lib/stores/settings';
 	import { adminConfig } from '$lib/stores/adminConfig';
 	import { ownEntries } from '$lib/config';
@@ -330,9 +332,6 @@
 	}
 
 	// --- Client-only settings (existing store) ------------------------------
-	const COLUMN_OPTIONS = [1, 2, 3, 4];
-	const COLUMN_MIN = 1;
-	const COLUMN_MAX = 4;
 
 	const multiLineMode = $derived($settings.multiLineMode);
 	const maxColumns = $derived($settings.maximumNumberOfColumnsInMultiLineMode);
@@ -424,7 +423,7 @@
 
 	const currentLocale = $derived($locale);
 	const columnsFootnote = $derived(
-		$t(I18nTags.settings.columns_footnote, { columns: COLUMN_OPTIONS.join(', ') })
+		$t(I18nTags.settings.columns_footnote, { max: String(MAX_COLUMNS_MAX) })
 	);
 
 	function onLocaleChange(event: Event): void {
@@ -1161,15 +1160,17 @@
 									type="button"
 									class="stepper-btn"
 									onclick={() => stepColumns(-1)}
-									disabled={!multiLineMode || maxColumns <= COLUMN_MIN}
+									disabled={!multiLineMode || maxColumns <= MAX_COLUMNS_AUTO}
 									aria-label={$t(I18nTags.settings.fewer_columns)}
 								>−</button>
-								<span class="stepper-value">{maxColumns}</span>
+								<span class="stepper-value">
+									{maxColumns === MAX_COLUMNS_AUTO ? $t(I18nTags.settings.columns_auto) : maxColumns}
+								</span>
 								<button
 									type="button"
 									class="stepper-btn"
 									onclick={() => stepColumns(1)}
-									disabled={!multiLineMode || maxColumns >= COLUMN_MAX}
+									disabled={!multiLineMode || maxColumns >= MAX_COLUMNS_MAX}
 									aria-label={$t(I18nTags.settings.more_columns)}
 								>+</button>
 							</div>

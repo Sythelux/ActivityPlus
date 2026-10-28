@@ -7,6 +7,22 @@
  * switch re-themes everything that reads the variables.
  */
 
+/*
+ * The content cap (issue #88). 1240px keeps every 16:9 display, 4K included,
+ * on the reference's 3-column composition. Only a genuinely ultrawide window
+ * lifts it; `min-width` keeps landscape phones (~844x390, aspect 2.16) out,
+ * so their columns never reflow when the URL bar collapses. This is the one
+ * place the gate lives: the shell and the profile strip both read the token.
+ */
+:root {
+	--content-max-width: 1240px;
+}
+@media (min-aspect-ratio: 2/1) and (min-width: 1600px) {
+	:root {
+		--content-max-width: none;
+	}
+}
+
 :root {
 	/* mirror of the Light preset */
 	--primary: #0058bd;
