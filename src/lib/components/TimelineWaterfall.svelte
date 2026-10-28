@@ -19,6 +19,7 @@
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import EventCard from '$lib/components/EventCard.svelte';
 	import { detectEventStatus, dedupeEventStatuses } from '$lib/api/events';
+	import { dedupeRepeatedStatuses } from '$lib/statusDedupe';
 	import ComposerCard from '$lib/components/ComposerCard.svelte';
 	import NewPostsNotice from '$lib/components/NewPostsNotice.svelte';
 	import { COMPOSER_MORPH_MS } from '$lib/motion';
@@ -96,8 +97,9 @@
 	// (the status + the group's reblog of it). Dedupe for RENDERING only:
 	// `statuses` itself stays untouched so pagination cursors and the
 	// mutation sites below (new-post prepend, delete, etc.) don't need to
-	// special-case events.
-	const renderStatuses = $derived(dedupeEventStatuses(statuses));
+	// special-case events. Issue #98: the same post boosted again later comes
+	// back further down the feed; only its newest appearance is rendered.
+	const renderStatuses = $derived(dedupeRepeatedStatuses(dedupeEventStatuses(statuses)));
 
 	// --- Pagination (issue #55) ---
 	// `loading` is reserved for the FIRST page: it swaps the whole grid for the
