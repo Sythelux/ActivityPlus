@@ -1674,7 +1674,7 @@
 	}
 	.status-header-top {
 		display: flex;
-		align-items: flex-start;
+		align-items: center;
 		gap: 8px;
 	}
 
@@ -1780,11 +1780,11 @@
 		flex-shrink: 0;
 		/* The ⋯ button lives in the card's top-right corner. */
 		margin-left: auto;
-		align-self: flex-start;
+		align-self: center;
 	}
 	.menu-btn {
 		display: flex;
-		align-self: flex-start;
+		align-self: center;
 		align-items: center;
 		justify-content: center;
 		width: 32px;
@@ -2212,7 +2212,7 @@
 	.action-bar {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: 12px;
 		padding: 12px 16px;
 		border-top: 1px solid var(--border-color);
 		background: var(--card-bg);

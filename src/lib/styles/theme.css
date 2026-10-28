@@ -189,6 +189,56 @@ a:hover {
 	background-color: var(--primary);
 }
 
+/*
+ * Action buttons: the one box every "enter / put something into it" button
+ * shares, so peer actions (Join + Post) render identically. The fill is not
+ * part of the box: pair `.primary-action` with `.primary-theme-bg-color`, or
+ * `.secondary-action` for the outline variant. Metrics follow the card tokens
+ * (4px radius, 8/20 padding, 14px/600 text).
+ */
+.primary-action {
+	border: none;
+	border-radius: 4px;
+	padding: 8px 20px;
+	color: var(--alternate-text);
+	font-family: var(--font-family);
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+	flex-shrink: 0;
+}
+
+.primary-action:hover:not(:disabled) {
+	opacity: 0.92;
+}
+
+.primary-action:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+.secondary-action {
+	border: 1px solid var(--border-color);
+	border-radius: 4px;
+	padding: 8px 20px;
+	background: var(--dialog-bg);
+	color: var(--text);
+	font-family: var(--font-family);
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+	flex-shrink: 0;
+}
+
+.secondary-action:hover:not(:disabled) {
+	opacity: 0.92;
+}
+
+.secondary-action:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
 /* Status card operation buttons */
 .status-card .operate-btn-group .count {
 	color: var(--text);
