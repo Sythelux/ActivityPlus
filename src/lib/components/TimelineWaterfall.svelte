@@ -175,7 +175,7 @@
 	 * Watch one masonry item's size and re-layout when it changes (issue #53):
 	 * expanding comments and the flip grow a status card's height, but masonry
 	 * items are `position:absolute` and are never told again: the taller tile
-	 * would overlap the one below (LEARNINGS.md "masonry-layout items are
+	 * would overlap the one below (learnings/motion.md "masonry-layout items are
 	 * position:absolute"). Debounced via rAF; resizes only (masonry's layout
 	 * moves existing items, it never changes their size, so no feedback loop).
 	 */

@@ -1,11 +1,11 @@
 /**
- * Tag insights for the hashtag bandage flip (issue #53): client-side only,
+ * Tag insights for the hashtag bandage flip: client-side only,
  * no new endpoints. Two jobs:
  *
  * 1. **Bandage tag choice**: "most trending" among the status's own tags.
  *    Rank by the server's trending list (`getTrendingTags`) first; when no
  *    tag overlaps, prefer per-tag 7-day usage (`getTagDetail().history`),
- *    then the first tag. GTS trends/history are empty stubs (LEARNINGS.md),
+ *    then the first tag. GTS trends/history are empty stubs,
  *    so the first-tag fallback is the floor, never an error.
  * 2. **"Also related" tags + the flip's back-face carousel**: related tags
  *    have no Fediverse endpoint (research comment 15473 §3), so derive them
@@ -14,7 +14,7 @@
  *    breaker (`isDiscoveryPaused` + every discovery call's internal guards),
  *    so a 429 cooldown serves cache/empty instead of hammering the server.
  *
- * #54 (tags.pub thesaurus) is expected to swap `getRelatedTags`'s
+ * The tags.pub thesaurus is expected to swap `getRelatedTags`'s
  * implementation for a hosted service behind this same interface.
  *
  * Caching is module-level, single-flight (the same promise is shared until
@@ -238,7 +238,7 @@ function getCachedTagDetail(name: string): Promise<Entity.Tag | null> {
  * history usage → first tag. Never rejects (discovery calls fail soft).
  *
  * The history fallback is skipped when it cannot change the answer (a single
- * tag) or cannot work (GoToSocial stubs tag history as `[]`: LEARNINGS.md),
+ * tag) or cannot work (GoToSocial stubs tag history as `[]`),
  * since it costs one request per tag per card.
  */
 export async function pickTrendingBandageTag(tags: string[]): Promise<string | null> {

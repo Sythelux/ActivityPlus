@@ -81,7 +81,7 @@ restart, no rebuild required. In Settings they show up read-only under
 - [`docs/`](./docs/): feature docs and reference pages (Forgejo wiki clone)
 - [`Scripts/README.md`](./Scripts/README.md): the video → spec → parity harness
 - [`STYLE_GUIDE.md`](./STYLE_GUIDE.md): authoritative code and design conventions
-- [`LEARNINGS.md`](./LEARNINGS.md): hard-won, non-obvious gotchas
+- [`learnings/`](./learnings/README.md): hard-won, non-obvious gotchas
 - [`AGENTS.md`](./AGENTS.md): agent entrypoint / repo map
 
 ## License
