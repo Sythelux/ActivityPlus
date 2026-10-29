@@ -30,8 +30,8 @@
 	 *   Web Notification (actor name, snippet, avatar). The first poll only
 	 *   seeds the seen-set so existing notifications are not re-broadcast.
 	 *   Per-type toggles from Settings filter both the list and the alerts.
-	 * - Escape or clicking outside closes the panel (same pattern as
-	 *   ThemePicker).
+	 * - Escape or clicking outside closes the panel (the same pattern
+	 *   AudienceSelect uses).
 	 */
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));

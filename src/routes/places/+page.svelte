@@ -143,7 +143,7 @@
 		<div class="empty-state">
 			<span class="material-icons empty-icon">place</span>
 			<p class="empty-text primary-read-text-color">{$t(I18nTags.places.no_maps_provider)}</p>
-			<a class="settings-link" href="/settings">{$t(I18nTags.places.no_maps_provider_hint)}</a>
+			<a class="settings-link" href="/settings/services">{$t(I18nTags.places.no_maps_provider_hint)}</a>
 		</div>
 	{:else}
 		<form

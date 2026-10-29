@@ -199,7 +199,7 @@
 			{#if groupProviders.length === 0}
 				<p class="widget-empty secondary-read-text-color">
 					{$t(I18nTags.explore.groups_empty)}
-					<a href="/settings">{$t(I18nTags.explore.groups_open_settings)}</a>
+					<a href="/settings/services">{$t(I18nTags.explore.groups_open_settings)}</a>
 				</p>
 			{:else if groupsLoading}
 				<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.loading)}</p>

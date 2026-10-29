@@ -8,7 +8,7 @@
 	import { lists, loadLists } from '$lib/stores/lists';
 	import { groups, loadGroups } from '$lib/stores/groups';
 	import { scheduleIdleConnectionsWarmup } from '$lib/stores/connections';
-	import { applyTheme } from '$lib/themes';
+	import { applyTheme, ThemeNames } from '$lib/themes';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import Topbar from '$lib/components/Topbar.svelte';
@@ -47,7 +47,14 @@
 	});
 
 	$effect(() => {
-		applyTheme($settings.themeName);
+		const themeName = $settings.themeName;
+		applyTheme(themeName);
+		// System follows the OS preference, also when it changes while open.
+		if (themeName !== ThemeNames.SYSTEM || typeof window === 'undefined') return;
+		const query = window.matchMedia('(prefers-color-scheme: dark)');
+		const onChange = (): void => applyTheme(themeName);
+		query.addEventListener('change', onChange);
+		return () => query.removeEventListener('change', onChange);
 	});
 
 	// Deployment-level config (admin-set groups / Jitsi / Keyoxide providers).

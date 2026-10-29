@@ -46,8 +46,8 @@
 		if (next !== value) onchange(next);
 	}
 
-	// Close on outside click or Escape while the menu is open (the ThemePicker
-	// pattern).
+	// Close on outside click or Escape while the menu is open (the same
+	// pattern NotificationPanel uses).
 	$effect(() => {
 		if (!open) return;
 		function onDocumentClick(event: MouseEvent): void {

@@ -208,7 +208,7 @@ const communities: Record<string, string> = {
 	groups_recheck_title: 'Frag den Gruppen-Server, ob das noch eine Gruppe ist',
 	groups_recheck_running: 'Wird erneut geprüft…',
 	groups_recheck_none: 'Nichts zu prüfen.',
-	settings_page_sub: 'Deine Einstellungen. Alles hier wird auf diesem Gerät gespeichert.',
+	settings_page_sub: 'Deine Einstellungen. Jede Gruppe zeigt, wo sie gespeichert ist.',
 	settings_group_providers: 'Gruppen-Anbieter',
 	settings_group_providers_sub: 'Server, die Gruppen anbieten, oder einzelne Gruppen-Handles. Sie füllen die Vorschläge auf der Gruppen-Seite. Nur auf diesem Gerät gespeichert.',
 	settings_group_provider_placeholder: 'Server-Domain oder Gruppen-Handle, z. B. example.org',
@@ -258,8 +258,8 @@ const communities: Record<string, string> = {
 	settings_notif_type_poll: 'eine Umfrage endet, an der du teilgenommen hast',
 	settings_notif_type_update: 'einen Beitrag bearbeitet, den du erneut geteilt hast',
 	settings_notif_type_move: 'zu einem neuen Konto umzieht',
-	settings_notif_in_app: 'In der App',
-	settings_notif_desktop: 'Desktop',
+	settings_notif_in_app: 'In den Benachrichtigungen anzeigen',
+	settings_notif_desktop: 'Desktop-Hinweis',
 	settings_notif_unsupported: 'Für diesen Typ auf diesem Server nicht verfügbar.',
 	settings_section_lists: 'Listen',
 	settings_lists_sub: 'Deine Listen sind deine Kreise: Postest du in eine Liste, sehen es nur ihre Mitglieder.',
@@ -576,6 +576,133 @@ const profileNewDe: Record<string, string> = {
 	photo_picker_no_photos: 'Keine eigenen Fotos zur Auswahl.'
 };
 
+const settingsDeNew: Record<string, string> = {
+	// Issue #107: category list + detail pane.
+	settings_appearance: 'Darstellung',
+	settings_appearance_sub:
+		'Sprache, Design und Bewegung. Deine Wahl wird in diesem Browser gespeichert.',
+	settings_timeline: 'Timeline',
+	settings_timeline_sub: 'Wie Beiträge auf Timeline-Seiten angeordnet werden.',
+	settings_language_sub:
+		'Die Sprache der Oberfläche. Deine Wahl wird in diesem Browser gespeichert.',
+	settings_maximum_columns: 'Maximale Spalten',
+	settings_maximum_columns_hint: 'Die meisten Spalten, die die Timeline im mehrspaltigen Modus nutzt.',
+	settings_muted: 'Stummgeschaltet',
+	settings_muted_sub:
+		'Beiträge und Personen, die du über ihre Karten stummgeschaltet hast. Einträge werden nur in diesem Browser gespeichert.',
+	settings_muted_users: 'Stummgeschaltete Konten',
+	settings_muted_posts: 'Stummgeschaltete Beiträge',
+	settings_no_muted_users:
+		'Keine stummgeschalteten Konten. Schalte jemanden über das Profil stumm, um ihn hier zu sehen.',
+	settings_no_muted_posts:
+		'Keine stummgeschalteten Beiträge. Beiträge lassen sich über ihre Karten stummschalten.',
+	settings_user_id_label: 'Konto {id}',
+	settings_post_id_label: 'Beitrag {id}',
+	settings_unmute: 'Stummschaltung aufheben',
+	settings_event_providers: 'Event-Server',
+	settings_event_providers_sub:
+		'Mobilizon-Instanzen, deren öffentliche Events im Tab "Events der Gruppen" erscheinen. Derzeit wird nur Mobilizon unterstützt.',
+	settings_event_provider_placeholder: 'Mobilizon-Domain, z. B. mobilize.berlin',
+	settings_event_provider_add: 'Hinzufügen',
+	settings_event_provider_remove: 'Entfernen',
+	settings_no_event_providers: 'Noch keine Event-Server hinzugefügt.',
+	settings_maps_search_provider: 'Ortssuche',
+	settings_maps_search_provider_sub:
+		'Eine Nominatim-Instanz für Ortssuche und -lookup. Schaltet die Orte-Funktion ein.',
+	settings_maps_search_provider_placeholder:
+		'Nominatim-Instanz, z. B. nominatim.openstreetmap.org',
+	settings_maps_tile_template: 'Kartenkacheln',
+	settings_maps_tile_template_sub:
+		'Eine URL-Vorlage für Kartenkacheln ({z}/{x}/{y}) für die Kartenvorschau. Leer lassen für reine Textkarten.',
+	settings_maps_tile_template_placeholder: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+	settings_maps_home_area: 'Heimatort',
+	settings_maps_home_area_sub:
+		'Der Ort, auf den sich "Empfohlene Orte in der Nähe" bezieht. Wird hier eingetippt, nie aus deinem Standort gelesen.',
+	settings_maps_home_area_placeholder: 'z. B. Berlin',
+	settings_maps_home_area_not_found: 'Kein Ort namens "{query}" gefunden.',
+
+	settings_cat_account: 'Konto',
+	settings_cat_account_sub: 'Wer du auf deinem Server bist.',
+	settings_cat_posting: 'Beiträge und Privatsphäre',
+	settings_cat_posting_sub:
+		'Wer deine Beiträge sieht, mit dir interagiert und dich findet.',
+	settings_cat_appearance_sub: 'Sprache, Design und Bewegung. In diesem Browser gespeichert.',
+	settings_cat_timeline_sub:
+		'Wie Beiträge auf Timeline-Seiten angeordnet werden. In diesem Browser gespeichert.',
+	settings_cat_notifications_sub:
+		'Worüber du benachrichtigt wirst und wie. In diesem Browser gespeichert.',
+	settings_cat_lists: 'Listen, Tags und Filter',
+	settings_cat_lists_sub:
+		'Listen, ausgewählte Hashtags und die Personen und Beiträge, die du stummgeschaltet hast.',
+	settings_cat_services: 'Dienste',
+	settings_cat_services_sub: 'Anbieter für Gruppen, Video, Events, Karten und Identität.',
+	settings_cat_about: 'Über',
+	settings_cat_about_sub: 'Version, Lizenz und der Server, mit dem du verbunden bist.',
+	settings_cat_advanced: 'Erweitert',
+	settings_nav_label: 'Einstellungskategorien',
+	settings_back: 'Alle Einstellungen',
+	settings_group_identity: 'Dein Konto',
+	settings_group_posting: 'Standard für Beiträge',
+	settings_group_followers: 'Follower und Auffindbarkeit',
+	settings_group_display: 'Darstellung',
+	settings_group_layout: 'Timeline-Layout',
+	settings_group_maps: 'Karten und Orte',
+	settings_account_server: 'Angemeldet auf {server}',
+	settings_account_view_profile: 'Dein Profil ansehen',
+	settings_account_edit_profile: 'Profil bearbeiten',
+	settings_account_edit_profile_hint:
+		'Ändere Name, Bio, Profilbild und Kopfbild auf deinem Server.',
+	settings_open_on_server: 'Auf deinem Server öffnen',
+	settings_theme_light: 'Hell',
+	settings_theme_dark: 'Dunkel',
+	settings_theme_system: 'System',
+	settings_layout_label: 'Layout',
+	settings_layout_single: 'Eine Spalte',
+	settings_layout_single_hint: 'Eine Spalte Beiträge mit der breitesten Lesebreite.',
+	settings_layout_multi: 'Mehrspaltig',
+	settings_layout_multi_hint:
+		'Beiträge nebeneinander in mehreren Spalten, wenn der Bildschirm es zulässt.',
+	settings_columns_disabled_reason: 'Wird nur im mehrspaltigen Layout verwendet.',
+	settings_columns_auto_recommended: 'Automatisch (empfohlen)',
+	settings_desktop_alerts: 'Desktop-Hinweise',
+	settings_desktop_alerts_toggle: 'Desktop-Hinweise anzeigen',
+	settings_desktop_off_reason: 'Aktiviere Desktop-Hinweise, um sie pro Typ zu wählen.',
+	settings_desktop_unsupported_reason: 'Dieser Browser kann keine Hinweise anzeigen.',
+	settings_notif_type_col: 'Benachrichtige mich, wenn jemand',
+	settings_notif_push_note: '* Dieser Server sendet diese nicht an deinen Browser.',
+	settings_manage: 'Verwalten',
+	settings_open: 'Öffnen',
+	settings_muted_manage: 'Stummgeschaltete Konten und Beiträge',
+	settings_muted_summary_users:
+		'{count} stummgeschaltetes Konto | {count} stummgeschaltete Konten',
+	settings_muted_summary_posts:
+		'{count} stummgeschalteter Beitrag | {count} stummgeschaltete Beiträge',
+	settings_services_lead:
+		'Optionale Erweiterungen. Lass sie leer, wenn du sie nicht brauchst.',
+	settings_services_summary_none: 'Nicht gesetzt',
+	settings_services_summary_own: '{count} eigene',
+	settings_services_summary_admin: '{count} von deinem Server',
+	settings_services_summary_maps: '{host}',
+	settings_maps_home_area_reason: 'Lege zuerst einen Ortssuch-Anbieter fest.',
+	settings_about_group: 'Anwendung',
+	settings_about_version_label: 'Version',
+	settings_about_tagline: '{app} ist ein Fediverse-Client im Look der sozialen Netze von 2013.',
+	settings_about_server: 'Verbunden mit',
+	settings_about_license_label: 'Lizenz',
+	settings_about_license: 'MIT',
+	settings_scope_server: 'In deinem Konto gespeichert',
+	settings_scope_browser: 'Nur in diesem Browser',
+	settings_undone: 'Änderung rückgängig gemacht',
+	settings_toast_undo: 'Rückgängig',
+	settings_search_cat_account: 'konto, profil, server, identität, anmeldung, passwort',
+	settings_search_cat_posting:
+		'beiträge, privatsphäre, publikum, follower, sensible medien, auffindbar, indexierbar',
+	settings_search_cat_lists: 'listen, tags, hashtags, stummgeschaltet, filter',
+	settings_search_cat_about: 'über, version, lizenz, server, app',
+	settings_search_kw_about: 'über, version, lizenz',
+	settings_search_kw_profile_edit: 'profil, profil bearbeiten, avatar, bio, anzeigename'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -583,6 +710,7 @@ export default {
 	...timeLines,
 	...drawer,
 	...settings,
+	...settingsDeNew,
 	...postStatusDialog,
 	...notifications,
 	...notificationsNew,

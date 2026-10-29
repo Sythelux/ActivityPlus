@@ -49,7 +49,7 @@
 		<div class="empty-state">
 			<span class="material-icons empty-icon">domain</span>
 			<p class="empty-text primary-read-text-color">{$t(I18nTags.events.groups_events_empty)}</p>
-			<a class="settings-link" href="/settings">{$t(I18nTags.settings.event_providers)} →</a>
+			<a class="settings-link" href="/settings/services">{$t(I18nTags.settings.event_providers)} →</a>
 		</div>
 	{:else if loading}
 		<p class="status-hint">{$t(I18nTags.events.loading)}</p>

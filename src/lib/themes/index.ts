@@ -14,13 +14,18 @@ import { LIGHT_COLORS, DARK_COLORS, type ThemeColors } from './presets';
  */
 export const ThemeNames = {
 	LIGHT: 'Light',
-	DARK: 'Dark'
+	DARK: 'Dark',
+	/** Follows the operating system's light/dark preference. Not a preset. */
+	SYSTEM: 'System'
 } as const;
 
 export type ThemeName = (typeof ThemeNames)[keyof typeof ThemeNames];
 
+/** A theme that has its own preset (everything but System). */
+export type PresetThemeName = Exclude<ThemeName, typeof ThemeNames.SYSTEM>;
+
 export interface ThemePreset {
-	name: ThemeName;
+	name: PresetThemeName;
 	description: string;
 	colors: ThemeColors;
 	/** Browser-tab icon for this theme (static/icons). */
@@ -49,7 +54,18 @@ export function getThemePreset(name: string): ThemePreset {
 }
 
 export function isThemeName(name: string): name is ThemeName {
-	return THEME_PRESETS.some((preset) => preset.name === name);
+	return name === ThemeNames.SYSTEM || THEME_PRESETS.some((preset) => preset.name === name);
+}
+
+/** The preset a theme name renders with; System picks by the OS preference. */
+export function resolveThemeName(name: ThemeName, prefersDark: boolean): PresetThemeName {
+	if (name !== ThemeNames.SYSTEM) return name;
+	return prefersDark ? ThemeNames.DARK : ThemeNames.LIGHT;
+}
+
+/** Whether the OS asks for a dark colour scheme (false outside the browser). */
+export function prefersDarkScheme(): boolean {
+	return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
 /**
@@ -88,8 +104,9 @@ export function resolveThemeVariables(name: ThemeName): Record<string, string> {
  * (guarded for SSR, where `document` does not exist). Until this runs, the
  * `:root` fallback block in `theme.css` keeps the Light default rendering.
  */
-export function applyTheme(name: ThemeName): void {
+export function applyTheme(themeName: ThemeName): void {
 	if (typeof document === 'undefined') return;
+	const name = resolveThemeName(themeName, prefersDarkScheme());
 	const root = document.documentElement;
 	for (const [property, value] of Object.entries(resolveThemeVariables(name))) {
 		root.style.setProperty(property, value);
