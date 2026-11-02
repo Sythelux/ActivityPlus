@@ -1,10 +1,8 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { goto } from '$app/navigation';
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
-	import { searchPlaces, type PlaceSearchResult } from '$lib/api/places';
 	import { resolvePlaceLink, type PlaceDetails } from '$lib/api/places';
 	import {
 		scanPlaceReviewTag,
@@ -20,6 +18,7 @@
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import PlaceTile from '$lib/components/PlaceTile.svelte';
 	import RecommendedPlaces from '$lib/components/RecommendedPlaces.svelte';
+	import { searchSurface } from '$lib/stores/searchSurface';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -31,8 +30,9 @@
 	 * (home + direct conversations) and your own posts, grouped by place,
 	 * ranked by review count × average, resolved in rank order (Nominatim
 	 * paces itself at 1 req/s, cached 24h) and, with a home area set, kept
-	 * within 25 km of it. The search box stays until the top-bar search
-	 * takes over place search (`place:`). Frame-verified design
+	 * within 25 km of it. Place search itself lives in the global box (issue
+	 * #85): this page only links to it, prefilled with the `!place` sigil, so
+	 * the app has exactly one search interaction. Frame-verified design
 	 * (`docs/research/places-local.md` §3, 2026-10-08 addendum): the real the old network
 	 * Local landing page had no tabs, just featured/circles/own sections;
 	 * our four-tab shape (Discover/Following/Your reviews/Marketplace)
@@ -40,26 +40,9 @@
 	 */
 	const searchProvider = $derived($settings.mapsSearchProvider);
 
-	let query = $state('');
-	let searching = $state(false);
-	let results = $state<PlaceSearchResult[]>([]);
-	let searchError: string | null = $state(null);
-
-	async function runSearch(): Promise<void> {
-		if (!searchProvider || !query.trim()) return;
-		searching = true;
-		searchError = null;
-		try {
-			results = await searchPlaces(searchProvider, query);
-		} catch {
-			searchError = 'Search failed.';
-		} finally {
-			searching = false;
-		}
-	}
-
-	function openResult(result: PlaceSearchResult): void {
-		void goto(`/places/${result.osmType}/${result.osmId}`);
+	/** Open the global box on this page's own kind, prefilled and focused. */
+	function openGlobalSearch(): void {
+		searchSurface.open('!place ');
 	}
 
 	const RADIUS_KM = 25;
@@ -149,44 +132,10 @@
 			actionHref="/settings/services"
 		/>
 	{:else}
-		<form
-			class="search-form"
-			onsubmit={(e) => {
-				e.preventDefault();
-				void runSearch();
-			}}
-		>
-			<input
-				class="search-input"
-				type="text"
-				bind:value={query}
-				placeholder={$t(I18nTags.places.search_placeholder)}
-				aria-label={$t(I18nTags.places.search_placeholder)}
-			/>
-			<button class="places-search-btn" type="submit" disabled={searching || !query.trim()}>
-				{$t(I18nTags.places.search_button)}
-			</button>
-		</form>
-
-		{#if searchError}
-			<p class="status-hint">{searchError}</p>
-		{/if}
-
-		{#if results.length > 0}
-			<ul class="search-results">
-				{#each results as result (`${result.osmType}:${result.osmId}`)}
-					<li>
-						<button type="button" class="result-row" onclick={() => openResult(result)}>
-							<span class="material-symbols-outlined result-icon" aria-hidden="true">place</span>
-							<span class="result-text">
-								<span class="result-name">{result.name}</span>
-								<span class="result-address secondary-read-text-color">{result.displayName}</span>
-							</span>
-						</button>
-					</li>
-				{/each}
-			</ul>
-		{/if}
+		<button class="places-search-link" type="button" onclick={openGlobalSearch}>
+			<span class="material-symbols-outlined" aria-hidden="true">search</span>
+			{$t(I18nTags.places.search_global)}
+		</button>
 
 		{#if loading}
 			<EmptyState tone="loading" title={$t(I18nTags.places.loading_places)} />
@@ -242,85 +191,26 @@
 	.places-page {
 		padding-top: 8px;
 	}
-	.search-form {
-		max-width: 720px;
-		display: flex;
-		gap: 8px;
+	.places-search-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
 		margin-bottom: 16px;
-	}
-	.search-input {
-		flex: 1;
-		height: 36px;
-		padding: 0 12px;
-		border: 1px solid var(--track);
-		border-radius: 2px;
-		background: var(--dialog-bg);
-		color: var(--text);
-		font-family: var(--font-family);
-		font-size: 14px;
-	}
-	.places-search-btn {
-		padding: 0 16px;
-		border-radius: 2px;
-		border: none;
-		background: var(--primary);
-		color: var(--alternate-text);
-		font-family: var(--font-family);
-		font-size: 13px;
-		font-weight: 700;
-		cursor: pointer;
-	}
-	.places-search-btn:hover:not(:disabled) {
-		background: color-mix(in srgb, var(--primary) 75%, black);
-	}
-	.places-search-btn:disabled {
-		background: var(--disabled);
-		cursor: not-allowed;
-	}
-	.search-results {
-		list-style: none;
-		max-width: 720px;
-		margin: 0 0 20px;
-		padding: 0;
+		padding: 6px 12px;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
-		background: var(--card-bg);
-		overflow: hidden;
-	}
-	.result-row {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		width: 100%;
-		padding: 10px 12px;
-		border: none;
-		background: none;
-		text-align: left;
-		cursor: pointer;
-		font-family: inherit;
-		border-bottom: 1px solid var(--border-color);
-		color: var(--text);
-	}
-	.result-row:last-child {
-		border-bottom: none;
-	}
-	.result-icon {
-		color: var(--secondary-text);
-	}
-	.result-text {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-	.result-name {
+		background: var(--dialog-bg);
+		color: var(--primary);
+		font-family: var(--font-family);
+		font-size: 13px;
 		font-weight: 600;
-		font-size: 14px;
+		cursor: pointer;
 	}
-	.result-address {
-		font-size: 12px;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+	.places-search-link:hover {
+		border-color: var(--primary);
+	}
+	.places-search-link .material-symbols-outlined {
+		font-size: 18px;
 	}
 	.landing {
 		display: grid;

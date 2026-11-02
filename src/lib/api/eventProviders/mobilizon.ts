@@ -55,19 +55,45 @@ const LIST_QUERY = `
 	}
 `;
 
+function mapSummary(e: ListEventsResult['events']['elements'][number]): PublicEventSummary {
+	return {
+		uuid: e.uuid,
+		uri: e.url,
+		software: 'mobilizon' as const,
+		title: e.title,
+		beginsOn: e.beginsOn,
+		endsOn: e.endsOn,
+		image: e.picture?.url ?? null
+	};
+}
+
 async function listPublicEvents(domain: string, page: number, limit: number): Promise<PublicEventPage> {
 	try {
 		const data = await graphql<ListEventsResult>(domain, LIST_QUERY, { page, limit });
-		const events: PublicEventSummary[] = data.events.elements.map((e) => ({
-			uuid: e.uuid,
-			uri: e.url,
-			software: 'mobilizon' as const,
-			title: e.title,
-			beginsOn: e.beginsOn,
-			endsOn: e.endsOn,
-			image: e.picture?.url ?? null
-		}));
-		return { events, total: data.events.total };
+		return { events: data.events.elements.map(mapSummary), total: data.events.total };
+	} catch {
+		return { events: [], total: 0 };
+	}
+}
+
+const SEARCH_QUERY = `
+	query SearchPublicEvents($term: String!, $page: Int, $limit: Int) {
+		searchEvents(term: $term, page: $page, limit: $limit) {
+			total
+			elements { uuid title beginsOn endsOn url picture { url } }
+		}
+	}
+`;
+
+async function searchPublicEvents(
+	domain: string,
+	term: string,
+	page: number,
+	limit: number
+): Promise<PublicEventPage> {
+	try {
+		const data = await graphql<ListEventsResult>(domain, SEARCH_QUERY, { term, page, limit });
+		return { events: data.events.elements.map(mapSummary), total: data.events.total };
 	} catch {
 		return { events: [], total: 0 };
 	}
@@ -191,5 +217,6 @@ async function getPublicEvent(domain: string, uuid: string): Promise<FediEvent |
 export const mobilizonProvider: EventProviderBackend = {
 	software: 'mobilizon',
 	listPublicEvents,
+	searchPublicEvents,
 	getPublicEvent
 };

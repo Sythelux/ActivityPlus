@@ -155,7 +155,7 @@
 			<p class="waffle-error" role="alert">{adminError}</p>
 		{/if}
 		<div class="waffle-footer">
-			<span class="waffle-help disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">Help</span>
+			<a class="waffle-help" href="/search/operators">{$t(I18nTags.search.help)}</a>
 		</div>
 	</Popover>
 </PopupButton>
@@ -231,10 +231,5 @@
 	.waffle-help {
 		font-size: 11px;
 		color: var(--primary);
-	}
-	/* Grey not hide: hoverable so the title tooltip is reachable. */
-	.waffle-help.disabled {
-		opacity: 0.4;
-		cursor: not-allowed;
 	}
 </style>

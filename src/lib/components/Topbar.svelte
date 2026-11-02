@@ -9,6 +9,7 @@
 	import WaffleMenu from '$lib/components/WaffleMenu.svelte';
 	import NotificationPanel from '$lib/components/NotificationPanel.svelte';
 	import AccountMenu from '$lib/components/AccountMenu.svelte';
+	import SearchBox from '$lib/components/SearchBox.svelte';
 
 	/**
 	 * Topbar: 64px global nav bar.
@@ -50,9 +51,6 @@
 	// duplicates it.
 	const waffleArea = $derived(waffleAreaFor(path));
 	const waffleAreaLabel = $derived(waffleArea ? $t(waffleArea.labelTag) : '');
-
-	// Placeholder search stub
-	let searchValue = $state('');
 </script>
 
 <header class="topbar">
@@ -119,19 +117,9 @@
 			</nav>
 		</div>
 
-		<!-- Center: search -->
+		<!-- Center: search (the global "Search the Fediverse" box, #76) -->
 		<div class="topbar-search">
-			<div class="search-box">
-				<input
-					class="search-input"
-					type="text"
-					placeholder="Search Fediverse"
-					bind:value={searchValue}
-				/>
-				<button class="search-btn" type="button" aria-label="Search">
-					<span class="material-symbols-outlined search-btn-icon">search</span>
-				</button>
-			</div>
+			<SearchBox />
 		</div>
 
 		<!-- Right: waffle, bell, share, avatar -->
@@ -282,52 +270,6 @@
 		min-width: 160px;
 		padding: 0 16px;
 	}
-	.search-box {
-		display: flex;
-		width: 100%;
-		min-width: 0;
-	}
-	.search-input {
-		flex: 1;
-		min-width: 0;
-		height: 32px;
-		padding: 0 12px;
-		background: var(--input-bg);
-		border: 1px solid transparent;
-		border-right: none;
-		font-size: 13px;
-		font-family: inherit;
-		outline: none;
-		color: var(--text);
-	}
-	.search-input:focus {
-		background: var(--dialog-bg);
-		border-color: var(--secondary);
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-	}
-	.search-input::placeholder {
-		color: var(--secondary-text);
-	}
-	.search-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 40px;
-		height: 32px;
-		background: var(--secondary);
-		border: none;
-		cursor: pointer;
-		transition: background var(--motion-fast) var(--ease-out);
-		flex-shrink: 0;
-	}
-	.search-btn:hover {
-		background: color-mix(in srgb, var(--secondary) 88%, var(--shade));
-	}
-	.search-btn-icon {
-		font-size: 16px;
-		color: var(--alternate-text);
-	}
-
 	/* Right actions */
 	.topbar-actions {
 		display: flex;
@@ -389,25 +331,28 @@
 			display: none;
 		}
 	}
-	/* Labels + the search icon need 793px. */
+	/* Labels + a usable search field no longer fit: the field is the app's only
+	   search surface (an icon-only box would have nowhere to type), so from
+	   here the DESTINATIONS pay, not the field: every link keeps its icon and
+	   its aria-label, and the search field keeps the rest of the line. */
 	@media (max-width: 800px) {
-		.topbar-search {
-			flex: 0 0 auto;
-			min-width: 0;
-			padding: 0;
+		.nav-icon {
+			display: inline-block;
 		}
-		.search-input {
+		.nav-label {
 			display: none;
 		}
-		.search-btn {
-			border-radius: 2px;
+		.topbar-search {
+			flex: 1 1 0;
+			min-width: 0;
+			padding: 0 8px;
 		}
 	}
 	/*
 	 * A Waffle-only area adds a sixth destination to the bar (issue #105). Its
 	 * label is what pays for it: six labels beside the full search field need
 	 * 912px, so from 920px down those labels give way to their icons while the
-	 * five permanent destinations keep theirs until the shared 680px step. The
+	 * five permanent destinations keep theirs until the shared 800px step. The
 	 * search field is global chrome and keeps its own ladder untouched.
 	 */
 	@media (max-width: 920px) {
@@ -418,15 +363,9 @@
 			display: none;
 		}
 	}
-	/* Icon-only links need 673px: 5 × 32px + 4px gaps. From here the bar is
-	   also slightly tightened so the labels give way as late as possible. */
+	/* The icon row is also the point where the bar tightens its own paddings,
+	   so the search field gives up as little as possible at the narrow end. */
 	@media (max-width: 680px) {
-		.nav-icon {
-			display: inline-block;
-		}
-		.nav-label {
-			display: none;
-		}
 		.topbar-inner {
 			padding: 0 12px;
 		}
@@ -440,15 +379,28 @@
 			padding: 6px 8px;
 		}
 	}
-	/* Icon links + the 77px wordmark need 507px. The wordmark is what goes
-	   first: it only repeats the Home destination, which keeps its own icon,
-	   so every route stays reachable at every width. */
-	@media (max-width: 510px) {
+	/* The wordmark is what goes next: it only repeats the Home destination,
+	   which keeps its own icon, so every route stays reachable at every width.
+	   Measured against a real search field rather than the old stub, which
+	   never needed one: icon links + wordmark + a field would need ~700px, so
+	   from 660px down the wordmark pays instead of the field. */
+	@media (max-width: 660px) {
 		.brand {
 			display: none;
 		}
 		.topbar-left {
 			gap: 0;
+		}
+	}
+	/* Last rung: below this the line cannot hold five destinations,
+	   four actions and any field at all, so the field becomes its icon. What it
+	   opens is the panel, which is why this is the very last thing to give up
+	   see the ladder note at the top of the file. */
+	@media (max-width: 480px) {
+		.topbar-search {
+			flex: 0 0 auto;
+			min-width: 0;
+			padding: 0;
 		}
 	}
 	/*
@@ -486,9 +438,6 @@
 		.topbar-actions :global(.popup-btn) {
 			width: 36px;
 			height: 36px;
-		}
-		.search-btn {
-			width: 36px;
 		}
 	}
 </style>

@@ -38,6 +38,18 @@ export interface EventProviderBackend {
 	/** List `domain`'s public upcoming events, paginated. Never throws: a failure is an empty page. */
 	listPublicEvents(domain: string, page: number, limit: number): Promise<PublicEventPage>;
 
+	/**
+	 * Search `domain`'s public events by term, when the software has a search
+	 * query. Absent means the caller filters the listing instead, and says so
+	 * (a bounded filter is not the same thing as a search).
+	 */
+	searchPublicEvents?(
+		domain: string,
+		term: string,
+		page: number,
+		limit: number
+	): Promise<PublicEventPage>;
+
 	/** Fetch one public event by its instance-local id (Mobilizon: the `uuid`). `null` when not found/not supported. */
 	getPublicEvent(domain: string, id: string): Promise<FediEvent | null>;
 }

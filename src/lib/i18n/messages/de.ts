@@ -724,10 +724,104 @@ const settingsDeNew: Record<string, string> = {
 	settings_search_kw_profile_edit: 'profil, profil bearbeiten, avatar, bio, anzeigename'
 };
 
-/**
- * Page descriptions and empty-state copy (issue #105). English for now: the
- * shape is what a translation pass needs.
- */
+const searchNewDe: Record<string, string> = {
+	search_kind_person: 'Personen',
+	search_kind_post: 'Beiträge',
+	search_kind_tag: 'Hashtags',
+	search_kind_event: 'Veranstaltungen',
+	search_kind_place: 'Orte',
+	search_kind_group: 'Gruppen',
+	search_hint_empty: 'Mindestens zwei Zeichen eingeben, um Personen, Beiträge und Hashtags zu suchen.',
+	search_searching: 'Suche läuft…',
+	search_no_results: 'Nichts gefunden. Anderes Wort oder einen Mastodon-Operator versuchen.',
+	search_failed: 'Suche fehlgeschlagen. Verbindung prüfen und erneut versuchen.',
+	search_truncated: 'Mehr Ergebnisse, als hier Platz haben. Enter öffnet die vollständige Suche.',
+	search_clear: 'Suche leeren',
+	search_close: 'Suche schließen',
+	search_result_count: '1 Ergebnis | {count} Ergebnisse',
+	search_panel_label: 'Suchergebnisse'
+};
+
+const searchOperatorsDe: Record<string, string> = {
+	search_op_has: 'has',
+	search_op_has_desc: 'Nur Beiträge mit einer bestimmten Art von Anhang.',
+	search_op_is: 'is',
+	search_op_is_desc: 'Nur Beiträge, die als sensibel markiert sind, Antworten sind oder einen Beitrag zitieren.',
+	search_op_from: 'from',
+	search_op_from_desc: 'Nur Beiträge einer Person. from:me für die eigenen.',
+	search_op_language: 'language',
+	search_op_language_desc: 'Nur Beiträge in einer Sprache, als Zwei-Buchstaben-Code.',
+	search_op_before: 'before',
+	search_op_before_desc: 'Nur Beiträge älter als ein Datum.',
+	search_op_after: 'after',
+	search_op_after_desc: 'Nur Beiträge neuer als ein Datum.',
+	search_op_during: 'during',
+	search_op_during_desc: 'Nur Beiträge in einem Monat, oder zwischen zwei Daten mit Schrägstrich.',
+	search_op_in: 'in',
+	search_op_in_desc: 'Index wählen: alles, nur eigene Interaktionen oder der öffentliche Index.',
+	search_group_content: 'Was ein Beitrag enthält',
+	search_group_author: 'Wer und welche Sprache',
+	search_group_time: 'Wann',
+	search_group_scope: 'Wo gesucht wird',
+	search_sigil_person: 'Personen',
+	search_sigil_person_desc: 'Nur Personen. Wird nie als Text gesendet.',
+	search_sigil_post: 'Beiträge',
+	search_sigil_post_desc: 'Nur Beiträge.',
+	search_sigil_tag: 'Hashtags',
+	search_sigil_tag_desc: 'Nur Hashtags.',
+	search_sigil_event: 'Veranstaltungen',
+	search_sigil_event_desc: 'Veranstaltungen nach Namen suchen. Allein zeigt das Sigil aktuelle Veranstaltungen.',
+	search_sigil_place: 'Orte',
+	search_sigil_place_desc: 'Orte nach Namen suchen. Braucht Enter, weil der Kartendienst keine Last pro Tastendruck erlaubt.',
+	search_sigil_group: 'Gruppen',
+	search_sigil_group_desc: 'Gruppen-Handle auflösen oder die eingerichteten Gruppenverzeichnisse filtern.',
+	search_fix_operator_only: 'Ein Stichwort ergänzen: ein Operator allein hat nichts zu suchen.',
+	search_fix_invalid_date: 'Dieses Datum ist nicht lesbar. Nutze 2026, 2026-01 oder 2026-01-31.',
+	search_fix_unknown_prefix: 'Dieser Server kennt das Präfix nicht, es wird als Wort gesucht.',
+	search_fix_invalid_language: 'Eine Sprache ist ein Code wie de oder en-US. Dieser wird als Wort gesucht.',
+	search_fix_unknown_value: 'Der Server unterstützt diesen Wert nicht. Bitte einen aus der Liste wählen.',
+	search_fix_unknown_sigil: 'Das ist keine Suchart, es wird als Wort gesucht.',
+	search_sheet_title: 'Suchoperatoren',
+	search_rail_title: 'Operatoren',
+	search_rail_open: 'Operatoren anzeigen',
+	search_rail_fix: 'Zuerst die Suche korrigieren',
+	search_values_title: 'Nächster Wert',
+	search_recent_title: 'Letzte Suchen',
+	search_recent_clear: 'Leeren',
+	search_reason_unsupported: 'Dieser Server kann das nicht durchsuchen.',
+	search_reason_no_full_text: 'Dieser Server hat die Beitragssuche abgeschaltet. Personen und Hashtags lassen sich weiterhin finden.',
+	search_reason_no_status_search: 'Diese Serverart durchsucht keine Beiträge.',
+	search_reason_no_event_provider: 'In den Einstellungen einen Veranstaltungsserver hinzufügen, dann sind Veranstaltungen suchbar.',
+	search_reason_no_maps_provider: 'In den Einstellungen einen Ortssuchdienst hinzufügen, dann sind Orte suchbar.',
+	search_reason_no_group_providers: 'In den Einstellungen Gruppenserver oder Handles hinzufügen, dann sind Gruppen suchbar.',
+	search_reason_prefix_not_parsed: 'Dieser Server versteht {prefix} nicht und schickt es deshalb nicht mit.',
+	search_note_gts_own_posts: 'Dieser Server durchsucht nur eigene Beiträge und Antworten an dich.',
+	search_note_not_a_group: 'Dieses Konto ist eine Person, keine Gruppe.',
+	search_note_group_unresolved: 'Dieses Handle konnte nicht als Gruppe aufgelöst werden.',
+	search_note_group_directory: 'Gruppen haben keine Textsuche, deshalb wurden die eingerichteten Verzeichnisse gefiltert.',
+	search_page_title: 'Suche',
+	search_page_results_for: 'Ergebnisse für „{query}“',
+	search_kind_all: 'Alles',
+	search_scope_label: 'Ergebnisse auf eine Art begrenzen',
+	search_sign_in: 'Anmelden zum Suchen. Ohne Anmeldung erreicht die Suche nur, was der Server öffentlich zeigt.',
+	search_pager_label: 'Ergebnisseiten',
+	search_page_previous: 'Zurück',
+	search_page_next: 'Weiter',
+	search_help: 'Hilfe',
+	search_operators_title: 'Suchoperatoren',
+	search_operators_sub: 'Die Abfragesprache dieses Felds und was dieser Server beantworten kann.',
+	search_page_number: 'Seite {page}',
+	search_note_group_enter: 'Gruppenverzeichnisse werden beim Drücken von Enter gefiltert.',
+	search_note_event_enter: 'Die Ereignissuche startet beim Drücken von Enter.',
+	search_note_event_listing: 'Ein Veranstaltungsserver hat keine Suche, deshalb wurden seine aktuellen Veranstaltungen gefiltert.',
+	search_note_pleroma_public: 'Dieser Server durchsucht nur öffentliche Beiträge.',
+};
+// Issue #85: the Places page's link into the global search box. The rest of the
+// Places namespace still falls back to English (unchanged by this work).
+const placesDe: Record<string, string> = {
+	places_search_global: 'Orte über die obere Suchleiste suchen'
+};
+
 /**
  * Page descriptions and empty-state copy (issue #105). English for now: the
  * shape is what a translation pass needs.
@@ -795,6 +889,9 @@ export default {
 	...explore,
 	...gatherings,
 	...profileNewDe,
+	...placesDe,
+	...searchNewDe,
+	...searchOperatorsDe,
 	...pageCopy,
 	...shellNavNew
 };
