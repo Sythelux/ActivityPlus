@@ -5,6 +5,8 @@ import { auth } from '$lib/stores/auth';
 import { getSNSSync, detectSNS, type SNSType } from './detect';
 import { gateFetch, guardAppCall, noteAppError } from './http';
 import { readAcctCache, writeAcctCache, clearAcctCache } from './acctCache';
+import { StreamHub } from './stream';
+import type { StreamHandle, TimelineStreamKind } from './stream';
 
 export { clearAcctCache };
 
@@ -1074,25 +1076,20 @@ export async function deleteFeaturedTag(id: string): Promise<void> {
 
 // --- Streaming ---
 
-/** The timeline kinds a realtime streaming socket can be opened for. */
-export type TimelineStreamKind = 'home' | 'public' | 'local' | 'list';
+export type { StreamHandle, StreamState, TimelineStreamKind } from './stream';
+export { backoffDelay, STREAM_BACKOFF_MS, STREAM_MAX_ATTEMPTS } from './stream';
 
 /**
- * Open the megalodon WebSocket stream matching a timeline kind:
+ * Open the raw megalodon WebSocket matching a timeline kind:
  *
  * - `home` → the user stream (home timeline statuses + notifications)
  * - `public` → the federated public stream
  * - `local` → the local (same-instance) stream
  * - `list` → the per-list stream (requires `listId`)
  *
- * The returned socket is NOT started yet: attach your event handlers first
- * (`update` → `Entity.Status`, `delete` → status id string, `notification`
- * → `Entity.Notification`) and then call `start()`. Call `stop()` when the
- * socket is no longer needed. The promise rejects on failure (not signed
- * in, network…): callers treat streaming as best-effort on top of the
- * regular REST fetch.
+ * Only the stream hub calls this; components use `openStream`.
  */
-export function openStream(kind: TimelineStreamKind, listId?: string): Promise<WebSocketInterface> {
+function openSocket(kind: TimelineStreamKind, listId?: string): Promise<WebSocketInterface> {
 	const client = createClient();
 	switch (kind) {
 		case 'public':
@@ -1108,4 +1105,24 @@ export function openStream(kind: TimelineStreamKind, listId?: string): Promise<W
 		default:
 			return client.userStreaming();
 	}
+}
+
+const streamHub = new StreamHub(openSocket);
+
+/**
+ * Subscribe to the realtime stream matching a timeline kind, returning a
+ * `StreamHandle`:
+ *
+ * - the hub attaches the `error` / `connect` / data handlers itself, so no
+ *   caller can leave an `error` listener off (issue #117),
+ * - subscribers of the same kind (and list id) share ONE socket, so the Home
+ *   timeline and the notifications panel no longer hold two `home` sockets,
+ * - repeated failures back off and then give up, and `onStateChange` reports
+ *   `connecting` / `open` / `retrying` / `failed` / `closed`,
+ * - a failed connection never throws or rejects: streaming is best-effort on
+ *   top of the regular REST fetch, and `close()` stops the socket when this
+ *   subscriber was the last one.
+ */
+export function openStream(kind: TimelineStreamKind, listId?: string): StreamHandle {
+	return streamHub.subscribe(kind, listId);
 }

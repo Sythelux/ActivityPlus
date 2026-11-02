@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { tick } from 'svelte';
-	import type { Entity, WebSocketInterface } from 'megalodon';
+	import type { Entity } from 'megalodon';
 	// Type-only: masonry-layout touches `window` at import time, so it can only
 	// be loaded (dynamically) in the browser, never during SSR.
 	import type Masonry from 'masonry-layout';
@@ -572,37 +572,21 @@
 	}
 
 	// Open the megalodon stream matching this timeline kind when signed in.
-	// 'update' prepends/buffers statuses, 'delete' removes them. The socket
-	// is re-created whenever kind/listId/auth change and stopped on unmount.
+	// 'update' prepends/buffers statuses, 'delete' removes them. The handle is
+	// re-created whenever the signed-in state, kind or listId changes and closed
+	// on unmount; the hub owns the error/backoff policy and shares one socket per
+	// stream, so the notifications panel on Home rides this same connection.
 	// Streaming is best-effort: a failed socket never blocks the fetched feed.
 	$effect(() => {
 		if (!browser) return;
 		if (!isAuthenticated) return;
 		if (kind === 'list' && !listId) return;
 
-		let socket: WebSocketInterface | null = null;
-		let cancelled = false;
+		const stream = openStream(kind, listId);
+		stream.onUpdate((status: Entity.Status) => onStreamUpdate(status));
+		stream.onDelete((id: string) => onStreamDelete(id));
 
-		openStream(kind, listId)
-			.then((ws) => {
-				if (cancelled) {
-					ws.stop();
-					return;
-				}
-				socket = ws;
-				ws.on('update', (status: Entity.Status) => onStreamUpdate(status));
-				ws.on('delete', (id: string) => onStreamDelete(id));
-				ws.start();
-			})
-			.catch((err: unknown) => {
-				console.warn(`[stream] ${kind} stream unavailable:`, err);
-			});
-
-		return () => {
-			cancelled = true;
-			socket?.stop();
-			socket = null;
-		};
+		return () => stream.close();
 	});
 
 	// Scrolling back to the top applies buffered statuses (the notice is only

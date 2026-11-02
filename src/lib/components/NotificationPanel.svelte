@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import type { Entity, WebSocketInterface } from 'megalodon';
+	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
 	import {
 		settings,
@@ -185,28 +185,14 @@
 		if (!browser || !isAuthenticated) return;
 		if (!open && !$settings.desktopNotifications) return;
 
-		let socket: WebSocketInterface | null = null;
-		let cancelled = false;
+		// Subscribes to the shared `home` stream: on Home this is the same
+		// socket the timeline already holds, so notifications ride it instead
+		// of opening a second connection (issue #117). The hub owns error
+		// handling and backoff; close() only detaches this subscriber.
+		const stream = openStream('home');
+		stream.onNotification((n: Entity.Notification) => onStreamNotification(n));
 
-		openStream('home')
-			.then((ws) => {
-				if (cancelled) {
-					ws.stop();
-					return;
-				}
-				socket = ws;
-				ws.on('notification', (n: Entity.Notification) => onStreamNotification(n));
-				ws.start();
-			})
-			.catch((err: unknown) => {
-				console.warn('[stream] notification stream unavailable:', err);
-			});
-
-		return () => {
-			cancelled = true;
-			socket?.stop();
-			socket = null;
-		};
+		return () => stream.close();
 	});
 </script>
 

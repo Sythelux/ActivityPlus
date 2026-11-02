@@ -1,0 +1,305 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { StreamHub, backoffDelay, STREAM_BACKOFF_MS, STREAM_MAX_ATTEMPTS } from './stream';
+import type { StreamSocket } from './stream';
+
+/** A stand-in for megalodon's EventEmitter socket: records handlers, no network. */
+class FakeSocket implements StreamSocket {
+	readonly listeners = new Map<string, Array<(...args: any[]) => void>>();
+	started = false;
+	stopped = false;
+
+	on(event: string, listener: (...args: any[]) => void) {
+		const list = this.listeners.get(event) ?? [];
+		list.push(listener);
+		this.listeners.set(event, list);
+		return this;
+	}
+
+	start(): void {
+		this.started = true;
+	}
+
+	stop(): void {
+		this.stopped = true;
+	}
+
+	emit(event: string, value?: unknown): void {
+		for (const listener of this.listeners.get(event) ?? []) listener(value);
+	}
+
+	has(event: string): boolean {
+		return (this.listeners.get(event)?.length ?? 0) > 0;
+	}
+}
+
+function fakeHub() {
+	const sockets: FakeSocket[] = [];
+	const log: string[] = [];
+	const connect = vi.fn(async () => {
+		const socket = new FakeSocket();
+		sockets.push(socket);
+		return socket;
+	});
+	const hub = new StreamHub(connect, (message) => log.push(message));
+	return { hub, sockets, log, connect };
+}
+
+/** Let the resolved `connect()` promise deliver the socket and run `.then`. */
+const flush = () => vi.advanceTimersByTimeAsync(0);
+
+describe('backoffDelay', () => {
+	it('spaces retries out and then gives up', () => {
+		expect(backoffDelay(1)).toBe(1_000);
+		expect(backoffDelay(2)).toBe(2_000);
+		expect(backoffDelay(3)).toBe(5_000);
+		expect(backoffDelay(4)).toBe(10_000);
+		expect(backoffDelay(5)).toBe(30_000);
+		expect(backoffDelay(6)).toBe(null);
+		expect(backoffDelay(99)).toBe(null);
+	});
+
+	it('grows strictly and stops at the ceiling', () => {
+		const delays = STREAM_BACKOFF_MS;
+		expect(delays.length).toBe(STREAM_MAX_ATTEMPTS);
+		for (let i = 1; i < delays.length; i += 1) {
+			expect(delays[i] > delays[i - 1]).toBe(true);
+		}
+		expect(backoffDelay(STREAM_MAX_ATTEMPTS + 1)).toBe(null);
+	});
+});
+
+describe('StreamHub', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('shares one socket between two subscribers and closes it with the last one', async () => {
+		const { hub, sockets, connect } = fakeHub();
+		const timeline = hub.subscribe('home');
+		const notifications = hub.subscribe('home');
+		await flush();
+
+		expect(connect).toHaveBeenCalledTimes(1);
+		expect(sockets.length).toBe(1);
+		expect(sockets[0].started).toBe(true);
+
+		const seenByTimeline: string[] = [];
+		const seenByNotifications: string[] = [];
+		timeline.onUpdate((status) => seenByTimeline.push(status.id));
+		notifications.onNotification((n) => seenByNotifications.push(n.id));
+
+		sockets[0].emit('update', { id: 'status-1' });
+		sockets[0].emit('notification', { id: 'notification-1' });
+		expect(seenByTimeline).toEqual(['status-1']);
+		expect(seenByNotifications).toEqual(['notification-1']);
+
+		timeline.close();
+		expect(sockets[0].stopped).toBe(false);
+		expect(hub.size).toBe(1);
+
+		notifications.close();
+		expect(sockets[0].stopped).toBe(true);
+		expect(hub.size).toBe(0);
+	});
+
+	it('keeps public and local streams separate from home', async () => {
+		const { hub, sockets, connect } = fakeHub();
+		const home = hub.subscribe('home');
+		const local = hub.subscribe('local');
+		await flush();
+		expect(connect).toHaveBeenCalledTimes(2);
+		expect(sockets.length).toBe(2);
+		expect(hub.size).toBe(2);
+		home.close();
+		local.close();
+		expect(sockets.every((socket) => socket.stopped)).toBe(true);
+	});
+
+	it('attaches an error handler before starting, so an emitted error never throws', async () => {
+		const { hub, sockets } = fakeHub();
+		const handle = hub.subscribe('home');
+		await flush();
+
+		expect(sockets[0].has('error')).toBe(true);
+		expect(sockets[0].started).toBe(true);
+		expect(() => sockets[0].emit('error', new Error('socket dropped'))).not.toThrow();
+		expect(handle.state).toBe('retrying');
+		handle.close();
+	});
+
+	it('retries on the backoff schedule, not on a fixed cadence', async () => {
+		const { hub, sockets, connect } = fakeHub();
+		const states: string[] = [];
+		const handle = hub.subscribe('home');
+		handle.onStateChange((state) => states.push(state));
+		await flush();
+
+		sockets[0].emit('error', new Error('boom'));
+		expect(connect).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(999);
+		expect(connect).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(connect).toHaveBeenCalledTimes(2);
+		await flush();
+		expect(handle.state).toBe('retrying');
+
+		// Second failure waits 2s, not the same 1s.
+		sockets[1].emit('error', new Error('boom'));
+		await vi.advanceTimersByTimeAsync(1_999);
+		expect(connect).toHaveBeenCalledTimes(2);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(connect).toHaveBeenCalledTimes(3);
+
+		expect(states).toEqual(['retrying']);
+		handle.close();
+	});
+
+	it('resets the schedule once a socket connects', async () => {
+		const { hub, sockets, connect } = fakeHub();
+		const handle = hub.subscribe('home');
+		await flush();
+
+		sockets[0].emit('error', new Error('boom'));
+		await vi.advanceTimersByTimeAsync(1_000);
+		await flush();
+		sockets[1].emit('connect');
+		expect(handle.state).toBe('open');
+
+		sockets[1].emit('error', new Error('boom again'));
+		await vi.advanceTimersByTimeAsync(1_000);
+		expect(connect).toHaveBeenCalledTimes(3);
+		handle.close();
+	});
+
+	it('stops retrying at the ceiling and logs once per state change', async () => {
+		const { hub, sockets, connect, log } = fakeHub();
+		const handle = hub.subscribe('home');
+		await flush();
+
+		for (let attempt = 0; attempt < STREAM_MAX_ATTEMPTS; attempt += 1) {
+			sockets[sockets.length - 1].emit('error', new Error('boom'));
+			const delay = backoffDelay(attempt + 1);
+			expect(delay).not.toBe(null);
+			await vi.advanceTimersByTimeAsync(delay as number);
+			await flush();
+		}
+
+		// One more failure exhausts the schedule: no new socket is opened.
+		sockets[sockets.length - 1].emit('error', new Error('boom'));
+		expect(handle.state).toBe('failed');
+		const connectCount = connect.mock.calls.length;
+		await vi.advanceTimersByTimeAsync(600_000);
+		expect(connect.mock.calls.length).toBe(connectCount);
+
+		// One log for entering "retrying", one for "gave up": not one per attempt.
+		expect(log.length).toBe(2);
+		expect(log[0]).toContain('retrying with backoff');
+		expect(log[1]).toContain('using REST polling');
+		handle.close();
+	});
+
+	it('schedules one retry when a failing socket reports twice before the timer fires', async () => {
+		const { hub, sockets, connect } = fakeHub();
+		const handle = hub.subscribe('home');
+		await flush();
+
+		// A browser can report the same dead connection more than once, and the
+		// hub is the only thing holding the retry schedule: two errors must not
+		// become two timers racing to open two sockets.
+		sockets[0].emit('error', new Error('boom'));
+		sockets[0].emit('error', new Error('boom again'));
+
+		await vi.advanceTimersByTimeAsync(60_000);
+		await flush();
+
+		expect(connect).toHaveBeenCalledTimes(2);
+		expect(sockets.length).toBe(2);
+		expect(sockets[1].started).toBe(true);
+
+		const delivered: string[] = [];
+		handle.onUpdate((status) => delivered.push(status.id));
+		sockets[1].emit('update', { id: 'from-live-socket' });
+		sockets[0].emit('update', { id: 'from-stale-socket' });
+		expect(delivered).toEqual(['from-live-socket']);
+		handle.close();
+	});
+
+	it('ignores a late error from a socket a retry has already replaced', async () => {
+		const { hub, sockets, connect } = fakeHub();
+		const handle = hub.subscribe('home');
+		await flush();
+
+		sockets[0].emit('error', new Error('boom'));
+		await vi.advanceTimersByTimeAsync(1_000);
+		await flush();
+		expect(sockets[1].started).toBe(true);
+
+		// The old socket's `error` can land after the retry's socket is live.
+		// It must not stop the healthy one or buy another backoff step.
+		sockets[0].emit('error', new Error('late boom'));
+
+		expect(sockets[1].stopped).toBe(false);
+		expect(handle.state).toBe('retrying');
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(connect).toHaveBeenCalledTimes(2);
+		handle.close();
+	});
+
+	it('drops handlers when the last subscriber leaves while a connect is in flight', async () => {
+		const { hub, sockets, connect } = fakeHub();
+		const handle = hub.subscribe('home');
+		handle.onUpdate(() => {
+			throw new Error('a closed handle must not receive updates');
+		});
+
+		handle.close();
+		await flush();
+
+		expect(connect).toHaveBeenCalledTimes(1);
+		expect(sockets[0].stopped).toBe(true);
+		expect(sockets[0].started).toBe(false);
+		expect(hub.size).toBe(0);
+		expect(() => sockets[0].emit('update', { id: 'late' })).not.toThrow();
+	});
+
+	it('hands out a fresh connection after a failed one is released', async () => {
+		const { hub, sockets, connect } = fakeHub();
+		const first = hub.subscribe('home');
+		await flush();
+
+		for (let attempt = 0; attempt < STREAM_MAX_ATTEMPTS; attempt += 1) {
+			sockets[sockets.length - 1].emit('error', new Error('boom'));
+			await vi.advanceTimersByTimeAsync(backoffDelay(attempt + 1) as number);
+			await flush();
+		}
+		sockets[sockets.length - 1].emit('error', new Error('boom'));
+		expect(first.state).toBe('failed');
+
+		first.close();
+		expect(hub.size).toBe(0);
+
+		const second = hub.subscribe('home');
+		await flush();
+		expect(connect).toHaveBeenCalledTimes(STREAM_MAX_ATTEMPTS + 2);
+		expect(second.state).toBe('connecting');
+		second.close();
+	});
+
+	it('stops the socket and cancels a pending retry when the last subscriber leaves', async () => {
+		const { hub, sockets, connect } = fakeHub();
+		const handle = hub.subscribe('home');
+		await flush();
+
+		sockets[0].emit('error', new Error('boom'));
+		expect(handle.state).toBe('retrying');
+		handle.close();
+		expect(handle.state).toBe('closed');
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(connect).toHaveBeenCalledTimes(1);
+		expect(hub.size).toBe(0);
+	});
+});
