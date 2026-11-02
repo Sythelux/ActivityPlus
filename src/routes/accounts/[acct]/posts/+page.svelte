@@ -3,30 +3,46 @@
 	import type { Entity } from 'megalodon';
 	import { getAccountStatuses } from '$lib/api';
 	import StatusCard from '$lib/components/StatusCard.svelte';
-	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
 	import ProfileSidebar from '$lib/components/ProfileSidebar.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { getProfileState } from '$lib/profile/context';
+	import { composerTrigger } from '$lib/stores/composerTrigger';
+	import { sharedPost } from '$lib/stores/sharedPost';
 
 	/**
 	 * Profile → Posts tab (`/accounts/<acct>/posts`; About is the default, #70). Two columns: the person's posts on the
 	 * left (with a composer for the owner), and the followers/following sidebar on the right
 	 *: matching docs/research/reference-2013-2013-profile.md.
+	 *
+	 * The owner's composer is the shell's sharebox, the same one the Topbar
+	 * Share opens (issue #105): this page only asks `composerTrigger` to open
+	 * it. A published post arrives back through `sharedPost`, filtered by the
+	 * viewed account, which refetches this feed.
 	 */
 	const profile = getProfileState();
 
 	let statuses = $state<Entity.Status[]>([]);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
-	let composeOpen = $state(false);
-	// Bumped after a successful post to refetch the account's statuses.
-	let reload = $state(0);
+
+	// A post published by the shell's sharebox (the shared composer this page's
+	// card opens) bumps this token, and the fetch below refetches on it. Only a
+	// post authored by the profile being viewed counts; anyone else's share must
+	// not reload this feed.
+	const publishedToken = $derived.by(() => {
+		const posted = $sharedPost;
+		const acc = profile.account;
+		if (!posted || !acc) return 0;
+		const author = (posted.status.reblog ?? posted.status).account;
+		return author?.id === acc.id ? posted.token : 0;
+	});
 
 	$effect(() => {
 		const acc = profile.account;
 		if (!browser || !acc) return;
-		void reload;
+		void publishedToken;
 
 		let cancelled = false;
 		loading = true;
@@ -52,28 +68,31 @@
 			cancelled = true;
 		};
 	});
-
-	function onPosted(): void {
-		composeOpen = false;
-		reload += 1;
-	}
 </script>
 
 <main class="profile-posts">
 	<div class="posts-column">
 		{#if profile.isCurrentUser}
-			<button class="composer-card dialog-theme-bg-color" type="button" onclick={() => (composeOpen = true)}>
+			<button
+				class="composer-card card-surface card-surface--interactive"
+				type="button"
+				onclick={() => composerTrigger.set('topbar-share')}
+			>
 				<span class="material-symbols-outlined composer-icon">edit</span>
 				<span class="composer-hint">{$t(I18nTags.statusCard.post_new_status_placeholder)}</span>
 			</button>
 		{/if}
 
 		{#if loading}
-			<p class="status-hint">{$t(I18nTags.profile.loading, { acct: profile.account?.acct ?? '' })}</p>
+			<EmptyState tone="loading" title={$t(I18nTags.profile.loading, { acct: profile.account?.acct ?? '' })} />
 		{:else if error}
-			<p class="status-hint error">{error}</p>
+			<EmptyState tone="error" title={$t(I18nTags.common.error)} description={error} />
 		{:else if statuses.length === 0}
-			<p class="status-hint">{$t(I18nTags.profile.no_posts)}</p>
+			<EmptyState
+				icon="forum"
+				title={$t(I18nTags.profile.no_posts)}
+				description={$t(I18nTags.pageCopy.empty_account_posts_hint)}
+			/>
 		{:else}
 			<div class="feed">
 				{#each statuses as status (status.id)}
@@ -86,8 +105,6 @@
 	<ProfileSidebar />
 </main>
 
-<ComposeDialog open={composeOpen} onclose={() => (composeOpen = false)} onposted={onPosted} />
-
 <style>
 	.profile-posts {
 		display: grid;
@@ -99,22 +116,18 @@
 	.posts-column {
 		min-width: 0;
 	}
+	/* The compose trigger is a card you click: `.card-surface` owns the chrome
+	   and the hover lift (#105). */
 	.composer-card {
 		display: flex;
 		align-items: center;
 		gap: 10px;
 		width: 100%;
-		border: 1px solid var(--border-color, #e5e5e5);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		padding: 14px 16px;
 		margin-bottom: 16px;
 		cursor: pointer;
 		font-family: var(--font-family);
 		text-align: left;
-	}
-	.composer-card:hover {
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
 	}
 	.composer-icon {
 		font-size: 20px;
@@ -128,12 +141,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
-	}
-	.status-hint {
-		color: var(--secondary-text);
-	}
-	.status-hint.error {
-		color: var(--error);
 	}
 	@media (max-width: 860px) {
 		.profile-posts {

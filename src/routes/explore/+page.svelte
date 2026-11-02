@@ -22,6 +22,8 @@
 	import { discoverGroups, resolveGroupAcct, uniqueSuggestions, type GroupSuggestion } from '$lib/api/groups';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import AccountTile from '$lib/components/AccountTile.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 	import { goto } from '$app/navigation';
 	import { t } from '$lib/i18n';
@@ -293,13 +295,9 @@
 
 <main class="explore-page" bind:this={rootEl}>
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.explore.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
-		<header class="page-header">
-			<span class="page-eyebrow primary-text-color">{$t(I18nTags.explore.title)}</span>
-			<h1 class="page-title">{$t(I18nTags.explore.tile_discover)}</h1>
-			<p class="page-sub secondary-read-text-color">{$t(I18nTags.explore.tile_discover_sub)}</p>
-		</header>
+		<PageHeader description={$t(I18nTags.explore.tile_discover_sub)} />
 
 		<div
 			class="explore-masonry"
@@ -315,7 +313,7 @@
 
 			<!-- Onboarding hint tiles -->
 			{#each hintTiles as tile (tile.href + tile.titleKey)}
-				<div class="explore-item hint-tile dialog-theme-bg-color" style="width:{cardWidth}px;">
+				<div class="explore-item hint-tile card-surface card-surface--interactive" style="width:{cardWidth}px;">
 					<a class="hint-link" href={tile.href}>
 						<span class="material-symbols-outlined hint-icon primary-text-color">{tile.icon}</span>
 						<span class="hint-body">
@@ -328,13 +326,18 @@
 			{/each}
 
 			<!-- Trending tags widget -->
-			<div class="explore-item widget dialog-theme-bg-color" style="width:{cardWidth}px;">
+			<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
 				<div class="widget-head">
 					<h2 class="widget-title">{$t(I18nTags.explore.trending)}</h2>
 					<a class="widget-more" href="/explore/tags">{$t(I18nTags.explore.see_all)}</a>
 				</div>
 				{#if trendingTags.length === 0}
-					<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.tags_empty)}</p>
+					<EmptyState level={3}
+						icon="tag"
+						title={$t(I18nTags.pageCopy.empty_no_tags_title)}
+						description={$t(I18nTags.explore.tags_empty)}
+						compact
+					/>
 				{:else}
 					<div class="tag-chips">
 						{#each trendingTags as tag (tag.name)}
@@ -346,7 +349,7 @@
 
 			<!-- People you might know -->
 			{#if knownPeople.length > 0}
-				<div class="explore-item widget dialog-theme-bg-color" style="width:{cardWidth}px;">
+				<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
 					<div class="widget-head">
 						<h2 class="widget-title">
 							{$t(I18nTags.explore.people_you_might_know, { count: knownPeople.length })}
@@ -363,7 +366,7 @@
 
 			<!-- Suggested groups -->
 			{#if groupSuggestions.length > 0}
-				<div class="explore-item widget dialog-theme-bg-color" style="width:{cardWidth}px;">
+				<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
 					<div class="widget-head">
 						<h2 class="widget-title">{$t(I18nTags.explore.groups_title)}</h2>
 						<a class="widget-more" href="/groups/suggested">{$t(I18nTags.explore.see_all)}</a>
@@ -384,16 +387,21 @@
 
 			<!-- ~9 hot status cards -->
 			{#if loadingHot}
-				<div class="explore-item widget dialog-theme-bg-color" style="width:{cardWidth}px;">
-					<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.hot_loading)}</p>
+				<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
+					<EmptyState tone="loading" title={$t(I18nTags.explore.hot_loading)} compact />
 				</div>
 			{:else if hotStatuses.length === 0}
-				<div class="explore-item widget dialog-theme-bg-color" style="width:{cardWidth}px;">
+				<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
 					<div class="widget-head">
 						<h2 class="widget-title">{$t(I18nTags.explore.hot_title)}</h2>
 						<a class="widget-more" href="/explore/hot">{$t(I18nTags.explore.see_all)}</a>
 					</div>
-					<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.hot_empty)}</p>
+					<EmptyState level={3}
+						icon="local_fire_department"
+						title={$t(I18nTags.pageCopy.empty_nothing_hot_title)}
+						description={$t(I18nTags.explore.hot_empty)}
+						compact
+					/>
 				</div>
 			{:else}
 				{#each hotStatuses as status (status.id)}
@@ -402,7 +410,7 @@
 					</div>
 				{/each}
 				{#if hotSource}
-					<div class="explore-item widget dialog-theme-bg-color" style="width:{cardWidth}px;">
+					<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
 						<div class="widget-head">
 							<h2 class="widget-title">{$t(I18nTags.explore.hot_title)}</h2>
 							<a class="widget-more" href="/explore/hot">{$t(I18nTags.explore.see_all)}</a>
@@ -424,33 +432,6 @@
 		padding-top: 8px;
 	}
 
-	.page-header {
-		margin-bottom: 16px;
-		max-width: 720px;
-	}
-	.page-eyebrow {
-		display: block;
-		font-size: 11px;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		margin-bottom: 4px;
-	}
-	.page-title {
-		margin: 0;
-		font-size: 28px;
-		font-weight: 700;
-		color: var(--text);
-	}
-	.page-sub {
-		margin: 4px 0 0;
-		font-size: 14px;
-	}
-
-	.status-hint {
-		color: var(--secondary-text);
-	}
-
 	.explore-masonry {
 		margin: 0 auto;
 	}
@@ -460,16 +441,9 @@
 		transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 	}
 
-	/* Hint tiles, stream-card tokens (#fff, 1px #e5e5e5, 2px radius). */
-	.hint-tile {
-		border: 1px solid var(--border-color, #e5e5e5);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-		transition: box-shadow 0.2s;
-	}
-	.hint-tile:hover {
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
-	}
+	/* A hint tile is a card you can open: `.card-surface` owns hairline/radius/
+	   fill/rest shadow and the hover lift (#105), so only the row layout lives
+	   below. */
 	.hint-link {
 		display: flex;
 		align-items: center;
@@ -501,11 +475,9 @@
 		flex-shrink: 0;
 	}
 
-	/* Widgets (Trending / people / groups / source hint). */
+	/* Widgets (Trending / people / groups / source hint): `.card-surface` owns
+	   the chrome (#105), the widget keeps its own padding. */
 	.widget {
-		border: 1px solid var(--border-color, #e5e5e5);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		padding: 14px 16px;
 	}
 	.widget-head {
@@ -524,7 +496,7 @@
 	.widget-more {
 		font-size: 12px;
 		font-weight: 600;
-		color: var(--link, #1a73e8);
+		color: var(--primary);
 		text-decoration: none;
 		flex-shrink: 0;
 	}

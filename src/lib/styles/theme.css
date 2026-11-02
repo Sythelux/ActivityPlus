@@ -51,6 +51,40 @@
 	--accent-purple: #9c27b0;
 	--accent-orange: #ef6c00;
 
+	/* area identities (issue #105): one hue family per section, shared by the
+	 * Waffle item and that section's local primary action. Status colours
+	 * (--error/--warning/--success) always win over an area colour. */
+	--area-people: #a74900;
+	--area-groups: #0062d4;
+	--area-notifications: #8c5f00;
+	--area-whats-hot: #a400bc;
+	--area-gatherings: #007f32;
+	--area-places: #c60004;
+	--area-settings: #636a72;
+	/* white label on every filled area/composer action, in both themes */
+	--area-on-fill: #ffffff;
+	--composer-submit: #007e44;
+	--composer-on-fill: #ffffff;
+
+	/* The one darkening endpoint (issue #105): the 10-12% `color-mix` partner
+	 * of a hover darken or the composing-page dim. A mixing value only, never a
+	 * fill, and identical in both themes (DESIGN.md Colors). This is the
+	 * pre-hydration fallback: `resolveThemeVariables` sets the value from the
+	 * preset on <html>, exactly like every other token above. */
+	--shade: #000000;
+
+	/* chrome surfaces */
+	--topbar-bg: #fbf9f9;
+	--menubar-bg: #f5f3f3;
+	--surface-hover: #f5f3f3;
+	--input-bg: #f1f1f1;
+
+	/* motion: ordinary hover/state changes share one duration and curve. The
+	 * measured composer morph (420ms) and bandage flip (620ms) in
+	 * `src/lib/motion.ts` stay their own choreography. */
+	--motion-fast: 150ms;
+	--ease-out: cubic-bezier(0.2, 0, 0, 1);
+
 	/* typography: Roboto Flex is the canonized family: the 2013 reference
 	 * (measured 13/20 from the canonical mocks, see DESIGN.md Typography).
 	 *
@@ -177,7 +211,9 @@ a:hover {
 	height: 36px;
 	border-radius: 50%;
 	cursor: pointer;
-	transition: background 0.3s, box-shadow 0.3s;
+	transition:
+		background var(--motion-fast) var(--ease-out),
+		box-shadow var(--motion-fast) var(--ease-out);
 	user-select: none;
 	display: flex;
 	align-items: center;
@@ -207,6 +243,49 @@ a:hover {
 }
 
 /*
+ * Page frame: the events pages had re-declared this byte-identical rule per
+ * component (four times). It lives here once so a page only declares what is
+ * actually page-specific. The "nothing here yet" panel is a component
+ * (`EmptyState.svelte`), not a global rule (issue #105).
+ */
+.events-page {
+	max-width: 1080px;
+	margin: 0 auto;
+	padding: 20px;
+}
+
+/*
+ * Ordinary card surface (issue #105): the one chrome every plain card shares:
+ * hairline, 2px corner, card fill, ambient rest shadow. Every tile used to
+ * re-declare this recipe, so a drifted border or shadow in one component read
+ * as a different kind of surface.
+ *
+ * Chrome only. Padding, `overflow`, `position`, min-width, image/full-bleed
+ * bands and hover affordances stay in the component: those are the card's role,
+ * not its surface. A card that is genuinely clickable and already lifts on
+ * hover adds `.card-surface--interactive`; a static card must not gain a lift by
+ * being a card. Exceptions keep their own chrome and are named in DESIGN.md /
+ * STYLE_GUIDE.md: settings tiles, toast, dialogs, the notification card, the
+ * borderless profile cover band, the collapsed composer (its shadow is animated
+ * as a JS value during the morph), and in-card tiles (a nested `PlaceCard`, the
+ * event day tile) that must not float inside the card that already holds them.
+ */
+.card-surface {
+	border: 1px solid var(--border-color);
+	border-radius: var(--radius-surface);
+	background: var(--card-bg);
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
+.card-surface--interactive {
+	transition: box-shadow var(--motion-fast) var(--ease-out);
+}
+
+.card-surface--interactive:hover {
+	box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+}
+
+/*
  * Action buttons: the one box every "enter / put something into it" button
  * shares, so peer actions (Join + Post) render identically. The fill is not
  * part of the box: pair `.primary-action` with `.primary-theme-bg-color`, or
@@ -223,6 +302,9 @@ a:hover {
 	font-weight: 600;
 	cursor: pointer;
 	flex-shrink: 0;
+	transition:
+		opacity var(--motion-fast) var(--ease-out),
+		background-color var(--motion-fast) var(--ease-out);
 }
 
 .primary-action:hover:not(:disabled) {
@@ -245,6 +327,9 @@ a:hover {
 	font-weight: 600;
 	cursor: pointer;
 	flex-shrink: 0;
+	transition:
+		opacity var(--motion-fast) var(--ease-out),
+		background-color var(--motion-fast) var(--ease-out);
 }
 
 .secondary-action:hover:not(:disabled) {
@@ -254,6 +339,54 @@ a:hover {
 .secondary-action:disabled {
 	opacity: 0.6;
 	cursor: default;
+}
+
+/*
+ * Area fill utilities (issue #105). An area's local primary action carries its
+ * section identity; the Waffle item reads the same token. Pair these with
+ * `.primary-action`: they only decide the fill and the white label, never the
+ * box. The label stays white in both themes, so these deliberately do not use
+ * `--alternate-text` (dark text in Dark, meant for light accent fills).
+ */
+.area-people-bg-color {
+	background-color: var(--area-people);
+	color: var(--area-on-fill);
+}
+
+.area-groups-bg-color {
+	background-color: var(--area-groups);
+	color: var(--area-on-fill);
+}
+
+.area-notifications-bg-color {
+	background-color: var(--area-notifications);
+	color: var(--area-on-fill);
+}
+
+.area-whats-hot-bg-color {
+	background-color: var(--area-whats-hot);
+	color: var(--area-on-fill);
+}
+
+.area-gatherings-bg-color {
+	background-color: var(--area-gatherings);
+	color: var(--area-on-fill);
+}
+
+.area-places-bg-color {
+	background-color: var(--area-places);
+	color: var(--area-on-fill);
+}
+
+.area-settings-bg-color {
+	background-color: var(--area-settings);
+	color: var(--area-on-fill);
+}
+
+/* The global composer's action: green on every route, its own role. */
+.composer-submit-bg-color {
+	background-color: var(--composer-submit);
+	color: var(--composer-on-fill);
 }
 
 /* Status card operation buttons */

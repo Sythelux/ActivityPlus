@@ -16,7 +16,8 @@
 	} from '$lib/api/placesFeed';
 	import { aggregatePlaceScore } from '$lib/api/placeReviews';
 	import { CATEGORY_ORDER, distanceKm, placeCategory, type PlaceCategory } from '$lib/places/categories';
-	import PlacesHeader from '$lib/components/PlacesHeader.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import PlaceTile from '$lib/components/PlaceTile.svelte';
 	import RecommendedPlaces from '$lib/components/RecommendedPlaces.svelte';
 	import { t } from '$lib/i18n';
@@ -137,14 +138,16 @@
 </svelte:head>
 
 <main class="places-page">
-	<PlacesHeader title={$t(I18nTags.places.tab_discover)} sub={$t(I18nTags.places.page_sub)} />
+	<PageHeader description={$t(I18nTags.places.page_sub)} />
 
 	{#if !searchProvider}
-		<div class="empty-state">
-			<span class="material-icons empty-icon">place</span>
-			<p class="empty-text primary-read-text-color">{$t(I18nTags.places.no_maps_provider)}</p>
-			<a class="settings-link" href="/settings/services">{$t(I18nTags.places.no_maps_provider_hint)}</a>
-		</div>
+		<EmptyState
+			icon="place"
+			title={$t(I18nTags.places.no_maps_provider)}
+			description={$t(I18nTags.places.no_maps_provider_hint)}
+			actionLabel={$t(I18nTags.groups.open_settings)}
+			actionHref="/settings/services"
+		/>
 	{:else}
 		<form
 			class="search-form"
@@ -186,9 +189,13 @@
 		{/if}
 
 		{#if loading}
-			<p class="status-hint">{$t(I18nTags.places.loading_places)}</p>
+			<EmptyState tone="loading" title={$t(I18nTags.places.loading_places)} />
 		{:else if groups.length === 0}
-			<p class="status-hint">{$t(I18nTags.places.discover_empty)}</p>
+			<EmptyState
+				icon="place"
+				title={$t(I18nTags.pageCopy.empty_no_places_title)}
+				description={$t(I18nTags.places.discover_empty)}
+			/>
 		{:else}
 			<div class="landing">
 				<div class="lead">
@@ -197,7 +204,7 @@
 						<p class="status-hint small">{$t(I18nTags.places.set_home_area)}</p>
 					{/if}
 				</div>
-				<a class="your-places" href="/places/your-reviews">
+				<a class="your-places card-surface card-surface--interactive" href="/places/your-reviews">
 					<h2 class="card-title">{$t(I18nTags.places.your_places)}</h2>
 					<span class="your-count">
 						<span class="material-symbols-outlined" aria-hidden="true">edit</span>
@@ -322,20 +329,15 @@
 		align-items: start;
 		margin-bottom: 24px;
 	}
+	/* A card you can open: `.card-surface` owns hairline/radius/fill/rest shadow
+	   and the hover lift (#105). */
 	.your-places {
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
 		padding: 16px 20px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		background: var(--card-bg);
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		color: var(--text);
 		text-decoration: none;
-	}
-	.your-places:hover {
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
 	}
 	.your-count {
 		display: flex;
@@ -381,27 +383,6 @@
 		.row-tiles {
 			grid-template-columns: 1fr;
 		}
-	}
-	.empty-state {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		padding: 48px 24px;
-		text-align: center;
-	}
-	.empty-icon {
-		font-size: 64px;
-		color: var(--disabled);
-		margin-bottom: 16px;
-	}
-	.empty-text {
-		font-size: 16px;
-		font-weight: 600;
-		margin: 0;
-	}
-	.settings-link {
-		margin-top: 8px;
-		color: var(--primary);
 	}
 	.status-hint {
 		color: var(--secondary-text);

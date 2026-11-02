@@ -174,7 +174,7 @@
 		font-size: 1.25rem;
 		color: var(--secondary-text);
 		flex-shrink: 0;
-		transition: transform 150ms ease;
+		transition: transform var(--motion-fast) var(--ease-out);
 	}
 	.collapsible[open] .chevron {
 		transform: rotate(90deg);

@@ -13,7 +13,7 @@
 	const displayName = $derived(sanitizeHtml(account.display_name || account.username));
 </script>
 
-<a class="tile dialog-theme-bg-color" {href} title="@{account.acct}">
+<a class="tile card-surface card-surface--interactive" {href} title="@{account.acct}">
 	<img class="avatar" src={account.avatar} alt="" loading="lazy" />
 	<span class="meta">
 		<span class="name primary-read-text-color">{@html displayName}</span>
@@ -22,23 +22,16 @@
 </a>
 
 <style>
-	/* Stream-card tokens: #fff, 1px #e5e5e5, 2px radius, hover lift. */
+	/* A tile you can open: `.card-surface` owns the chrome and the hover lift
+	   (#105); the flex row, its padding and the truncation are this tile's role. */
 	.tile {
 		display: flex;
 		align-items: center;
 		gap: 10px;
 		padding: 10px 12px;
-		border: 1px solid var(--border-color, #e5e5e5);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		text-decoration: none;
 		color: inherit;
-		transition: box-shadow 0.2s;
 		min-width: 0;
-	}
-	.tile:hover {
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
-		text-decoration: none;
 	}
 	.avatar {
 		width: 36px;

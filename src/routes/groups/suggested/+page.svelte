@@ -26,6 +26,8 @@
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import GroupTile from '$lib/components/GroupTile.svelte';
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
@@ -324,10 +326,11 @@
 
 <main class="groups-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.groups.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.groups.sign_in)} />
 	{:else}
+		<PageHeader description={$t(I18nTags.groups.recommended_hint)} />
+
 		<header class="discover-head">
-			<h1 class="discover-title">{$t(I18nTags.groups.suggested_head)}</h1>
 			<div
 				class="discover-actions"
 				bind:this={actionsEl}
@@ -335,7 +338,7 @@
 			>
 				{#if searchOpen}
 					<form
-						class="search-row dialog-theme-bg-color"
+						class="search-row card-surface"
 						transition:slide={{ duration: DROPDOWN_FADE_MS, easing: cubicOut, axis: 'x' }}
 						onsubmit={(e) => {
 							e.preventDefault();
@@ -386,7 +389,7 @@
 			</div>
 		</header>
 
-		<section class="explainer dialog-theme-bg-color">
+		<section class="explainer card-surface">
 			<h2 class="explainer-title">{$t(I18nTags.groups.explainer_title)}</h2>
 			<p class="explainer-body secondary-read-text-color">{$t(I18nTags.groups.explainer_body)}</p>
 		</section>
@@ -410,21 +413,16 @@
 		{/if}
 
 		<section class="recommended-section">
-			<h2 class="section-title">{$t(I18nTags.groups.recommended_label)}</h2>
-			<p class="section-sub secondary-read-text-color">{$t(I18nTags.groups.recommended_hint)}</p>
 			{#if providers.length === 0}
-				<div class="providers-callout">
-					<span class="material-icons providers-callout-icon" aria-hidden="true">info_outline</span>
-					<div class="providers-callout-body">
-						<p class="providers-callout-text">{$t(I18nTags.groups.no_providers_hint)}</p>
-						<a class="providers-callout-action" href="/settings">
-							<span class="material-icons" aria-hidden="true">settings</span>
-							{$t(I18nTags.groups.open_settings)}
-						</a>
-					</div>
-				</div>
+				<EmptyState level={3}
+					icon="hub"
+					title={$t(I18nTags.pageCopy.empty_no_group_suggestions_title)}
+					description={$t(I18nTags.groups.no_providers_hint)}
+					actionLabel={$t(I18nTags.groups.open_settings)}
+					actionHref="/settings"
+				/>
 			{:else if loadingSuggestions}
-				<p class="section-sub secondary-read-text-color">{$t(I18nTags.groups.loading_suggestions)}</p>
+				<EmptyState tone="loading" title={$t(I18nTags.groups.loading_suggestions)} compact />
 			{:else if noFilterMatches}
 				<p class="section-sub secondary-read-text-color">
 					{$t(I18nTags.groups.no_matches, { term: query.trim() })}
@@ -478,21 +476,13 @@
 	.discover-head {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 12px;
 		margin-bottom: 16px;
 	}
-	.discover-title {
-		margin: 0;
-		font-size: 22px;
-		font-weight: 300;
-		color: var(--text);
-	}
 	.discover-actions {
 		display: flex;
 		align-items: center;
-		justify-content: flex-end;
 		flex-wrap: wrap;
 		gap: 12px;
 		min-width: 0;
@@ -504,7 +494,7 @@
 		padding: 6px 12px;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
-		background: #fff;
+		background: var(--dialog-bg);
 		color: var(--text);
 		font-family: var(--font-family);
 		font-size: 12px;
@@ -527,7 +517,8 @@
 		pointer-events: none;
 	}
 
-	/* The sliding handle search, inline to the left of `Find a group`. */
+	/* The sliding handle search, inline to the left of `Find a group`. The
+	   container is a card surface; the field inside stays a bare input. */
 	.search-row {
 		display: flex;
 		align-items: center;
@@ -535,9 +526,6 @@
 		width: 320px;
 		max-width: 44vw;
 		padding: 5px 6px 5px 12px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 	}
 	.search-icon {
 		font-size: 18px;
@@ -597,63 +585,10 @@
 		color: var(--error);
 	}
 
-	/* Empty-providers attention callout, reads as a tile, not body text. */
-	.providers-callout {
-		display: flex;
-		align-items: flex-start;
-		gap: 12px;
-		padding: 14px 16px;
-		border: 1px solid color-mix(in srgb, var(--warning) 55%, var(--border-color));
-		border-left: 4px solid var(--warning);
-		border-radius: 2px;
-		background-color: color-mix(in srgb, var(--warning) 12%, var(--dialog-bg));
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
-	}
-	.providers-callout-icon {
-		flex-shrink: 0;
-		font-size: 22px;
-		line-height: 1;
-		color: var(--warning);
-	}
-	.providers-callout-body {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-	.providers-callout-text {
-		margin: 0;
-		font-size: 13px;
-		line-height: 1.5;
-		color: var(--text);
-	}
-	.providers-callout-action {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		align-self: flex-start;
-		margin-top: 10px;
-		padding: 6px 14px;
-		border-radius: 4px;
-		background-color: var(--primary);
-		color: var(--alternate-text);
-		font-size: 13px;
-		font-weight: 600;
-		text-decoration: none;
-	}
-	.providers-callout-action .material-icons {
-		font-size: 16px;
-	}
-	.providers-callout-action:hover {
-		text-decoration: none;
-		box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.26);
-	}
-
+	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105). */
 	.explainer {
 		max-width: 720px;
 		margin-bottom: 24px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		padding: 16px;
 	}
 	.explainer-title {
@@ -687,7 +622,7 @@
 		padding: 6px 14px;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
-		background: #fff;
+		background: var(--dialog-bg);
 		color: var(--text);
 		font-family: var(--font-family);
 		font-size: 13px;

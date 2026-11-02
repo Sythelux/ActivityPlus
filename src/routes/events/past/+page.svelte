@@ -5,6 +5,9 @@
 	import { comparePast, eventHasEnded } from '$lib/api/events';
 	import { scanHomeTimelineForEvents, type EnrichedEvent } from '$lib/api/eventsFeed';
 	import EventCard from '$lib/components/EventCard.svelte';
+	import EventsGrid from '$lib/components/EventsGrid.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -40,53 +43,23 @@
 </svelte:head>
 
 <main class="events-page">
+	<PageHeader description={$t(I18nTags.pageCopy.events_past_sub)} />
+
 	{#if loading}
-		<p class="status-hint">{$t(I18nTags.events.loading)}</p>
+		<EmptyState tone="loading" title={$t(I18nTags.events.loading)} />
 	{:else if error}
-		<p class="status-hint">{error}</p>
+		<EmptyState tone="error" title={$t(I18nTags.common.error)} description={error} onretry={load} />
 	{:else if past.length === 0}
-		<div class="empty-state">
-			<span class="material-icons empty-icon">event_busy</span>
-			<p class="empty-text primary-read-text-color">{$t(I18nTags.events.past_empty)}</p>
-		</div>
+		<EmptyState
+			icon="event_busy"
+			title={$t(I18nTags.pageCopy.empty_no_past_events_title)}
+			description={$t(I18nTags.events.past_empty)}
+		/>
 	{:else}
-		<div class="events-grid">
+		<EventsGrid>
 			{#each past as item (item.status.id)}
 				<EventCard status={item.status} />
 			{/each}
-		</div>
+		</EventsGrid>
 	{/if}
 </main>
-
-<style>
-	.events-page {
-		max-width: 1080px;
-		margin: 0 auto;
-		padding: 20px;
-	}
-	.events-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-		gap: 16px;
-	}
-	.empty-state {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		padding: 48px 24px;
-		text-align: center;
-	}
-	.empty-icon {
-		font-size: 64px;
-		color: var(--disabled);
-		margin-bottom: 16px;
-	}
-	.empty-text {
-		font-size: 16px;
-		font-weight: 600;
-		margin: 0;
-	}
-	.status-hint {
-		color: var(--secondary-text);
-	}
-</style>

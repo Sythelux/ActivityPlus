@@ -25,7 +25,7 @@
 	);
 </script>
 
-<a class="tile" href={href ?? undefined} aria-busy={!place}>
+<a class="tile card-surface card-surface--interactive" href={href ?? undefined} aria-busy={!place}>
 		<span class="tile-cover" style={`background-image:${groupCoverGradient(name)}`}>
 			<span class="material-symbols-outlined tile-pin" aria-hidden="true">place</span>
 		</span>
@@ -48,22 +48,15 @@
 </a>
 
 <style>
-	/* A plain content card in the lake (DESIGN.md "Cards / Containers"):
-	   white, 1px border, 2px corners, ambient shadow lifting one step on hover. */
+	/* A plain content card in the lake (DESIGN.md "Cards / Containers"): the
+	   chrome is `.card-surface` / `.card-surface--interactive` in theme.css;
+	   this rule keeps the tile's own layout and its link/cover behaviour. */
 	.tile {
 		display: flex;
 		flex-direction: column;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		background: var(--card-bg);
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		color: var(--text);
 		text-decoration: none;
 		overflow: hidden;
-		transition: box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
-	}
-	.tile:hover {
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
 	}
 	.tile:focus-visible {
 		outline: 2px solid var(--primary);
@@ -77,8 +70,10 @@
 		background-size: cover;
 		background-position: center;
 	}
+	/* On a cover photo: fixed white in both themes, like every other on-image
+	   overlay (issue #105). */
 	.tile-pin {
-		color: var(--alternate-text);
+		color: #fff;
 		font-size: 28px;
 	}
 	.tile-body {

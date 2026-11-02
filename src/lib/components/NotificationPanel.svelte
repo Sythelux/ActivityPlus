@@ -10,6 +10,7 @@
 	import { getNotifications, openStream } from '$lib/api';
 	import { emitBrowserNotification, requestNotificationPermission } from '$lib/notifications';
 	import NotificationCard from '$lib/components/NotificationCard.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import PopupButton from '$lib/components/PopupButton.svelte';
 	import Popover from '$lib/components/Popover.svelte';
 	import { topbarPopup } from '$lib/stores/topbarPopup';
@@ -31,7 +32,7 @@
 	 *   seeds the seen-set so existing notifications are not re-broadcast.
 	 *   Per-type toggles from Settings filter both the list and the alerts.
 	 * - Escape or clicking outside closes the panel (the same pattern
-	 *   AudienceSelect uses).
+	 *   SelectMenu and Popover use).
 	 */
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
@@ -228,7 +229,12 @@
 				{:else if loading && notifications.length === 0}
 					<p class="hint">{$t(I18nTags.notifications.loading)}</p>
 				{:else if notifications.length === 0}
-					<p class="hint">{$t(I18nTags.notifications.empty)}</p>
+					<EmptyState
+						icon="notifications_none"
+						title={$t(I18nTags.notifications.empty)}
+						description={$t(I18nTags.pageCopy.empty_notifications_hint)}
+						compact
+					/>
 				{:else}
 					<ul class="notification-list">
 						{#each notifications as notification (notification.id)}
@@ -266,18 +272,18 @@
 		align-items: center;
 		justify-content: space-between;
 		padding: 10px 12px;
-		border-bottom: 1px solid #e5e5e5;
+		border-bottom: 1px solid var(--border-color);
 	}
 
 	.panel-title {
 		font-size: 13px;
 		font-weight: 700;
-		color: #202124;
+		color: var(--text);
 	}
 
 	.view-all {
 		font-size: 11px;
-		color: #1a73e8;
+		color: var(--primary);
 		text-decoration: none;
 	}
 	.view-all:hover {
@@ -299,7 +305,7 @@
 	.notification-list :global(.notification-card) {
 		margin-bottom: 0;
 		padding: 10px 12px;
-		border-bottom: 1px solid #f1f3f4;
+		border-bottom: 1px solid var(--border-color);
 		border-radius: 0;
 		box-shadow: none;
 	}
@@ -315,16 +321,16 @@
 	.hint {
 		margin: 0;
 		padding: 24px 16px;
-		color: #727785;
+		color: var(--secondary-text);
 		font-size: 13px;
 		text-align: center;
 	}
 	.hint.error {
-		color: #db4437;
+		color: var(--error);
 	}
 
 	.panel-footer {
-		border-top: 1px solid #e5e5e5;
+		border-top: 1px solid var(--border-color);
 		padding: 10px 12px;
 		display: flex;
 		flex-direction: column;
@@ -341,20 +347,20 @@
 		align-items: center;
 		gap: 6px;
 		font-size: 12px;
-		color: #202124;
+		color: var(--text);
 		cursor: pointer;
 	}
 	.desktop-toggle input {
-		accent-color: #1a73e8;
+		accent-color: var(--primary);
 	}
 	.blocked-hint {
 		font-size: 11px;
-		color: #db4437;
+		color: var(--error);
 	}
 
 	.settings-link {
 		font-size: 13px;
-		color: #1a73e8;
+		color: var(--primary);
 		text-decoration: none;
 	}
 	.settings-link:hover {

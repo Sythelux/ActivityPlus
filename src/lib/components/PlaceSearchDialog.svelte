@@ -118,7 +118,7 @@
 		max-height: 70vh; /* fallback: no dvh support */
 		max-height: 70dvh;
 		overflow-y: auto;
-		border-radius: 8px;
+		border-radius: 2px;
 		padding: 16px;
 		box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
 	}
@@ -131,16 +131,16 @@
 		flex: 1;
 		height: 36px;
 		padding: 0 12px;
-		border: 1px solid var(--border-subtle, #c2c6d5);
+		border: 1px solid var(--track);
 		border-radius: 4px;
 		font-size: 14px;
 	}
 	.search-submit {
 		padding: 0 16px;
 		border-radius: 4px;
-		border: 1px solid #0058bd;
-		background: #0058bd;
-		color: #fff;
+		border: 1px solid var(--primary);
+		background: var(--primary);
+		color: var(--alternate-text);
 		font-weight: 600;
 		cursor: pointer;
 	}
@@ -164,10 +164,10 @@
 		text-align: left;
 		cursor: pointer;
 		font-family: inherit;
-		border-bottom: 1px solid var(--border-subtle, #e0e0e0);
+		border-bottom: 1px solid var(--border-color);
 	}
 	.result-icon {
-		color: #d23f31;
+		color: var(--area-places);
 	}
 	.result-text {
 		display: flex;
@@ -186,7 +186,7 @@
 		font-size: 14px;
 	}
 	.hint-link {
-		color: var(--link, #0058bd);
+		color: var(--primary);
 		font-size: 13px;
 	}
 	.close-btn {

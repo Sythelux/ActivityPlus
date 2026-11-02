@@ -2,14 +2,10 @@
 	import { browser } from '$app/environment';
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
-	import {
-		getTrendingLinks,
-		linkHost,
-		isDiscoveryPaused,
-		type TrendingLink,
-		type DiscoverySource
-	} from '$lib/api/discovery';
+	import { getTrendingLinks, linkHost, isDiscoveryPaused, type TrendingLink } from '$lib/api/discovery';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -18,15 +14,13 @@
 	 *
 	 * PROBE FIRST, SYNTHESIZE SECOND: `GET /api/v1/trends/links` when the
 	 * server has it, else link cards aggregated from the public + local
-	 * timelines (Phanpy Top-Links style, shares → boosts → favourites). The
-	 * source hint discloses which path produced the list. Rate-limited →
-	 * bail out with a notice instead of aggregating (same timeline hammering
-	 * as Hot synthesis).
+	 * timelines (Phanpy Top-Links style, shares → boosts → favourites).
+	 * Rate-limited → bail out with a notice instead of aggregating (same
+	 * timeline hammering as Hot synthesis).
 	 */
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
 	let links = $state<TrendingLink[]>([]);
-	let source = $state<DiscoverySource | null>(null);
 	// Start as loading so first paint never flashes the empty state (see Hot).
 	let loading = $state(true);
 	let error = $state<string | null>(null);
@@ -51,7 +45,6 @@
 				rateLimited = result.rateLimited;
 				if (result.links.length > 0 || !result.rateLimited) {
 					links = result.links;
-					source = result.source;
 				}
 			})
 			.catch((err: unknown) => {
@@ -75,20 +68,9 @@
 
 <main class="links-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.explore.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
-		<header class="page-header">
-			<span class="page-eyebrow primary-text-color">{$t(I18nTags.explore.title)}</span>
-			<h1 class="page-title">{$t(I18nTags.explore.links_title)}</h1>
-			<p class="page-sub secondary-read-text-color">{$t(I18nTags.explore.links_sub)}</p>
-			{#if source}
-				<p class="source-hint secondary-read-text-color">
-					{source === 'server'
-						? $t(I18nTags.explore.links_source_server)
-						: $t(I18nTags.explore.links_source_synth)}
-				</p>
-			{/if}
-		</header>
+		<PageHeader description={$t(I18nTags.explore.links_sub)} />
 
 		{#if rateLimited}
 			<div class="notice-row">
@@ -97,17 +79,21 @@
 		{/if}
 
 		{#if loading}
-			<p class="status-hint">{$t(I18nTags.explore.links_loading)}</p>
+			<EmptyState tone="loading" title={$t(I18nTags.explore.links_loading)} />
 		{:else if error && !rateLimited}
-			<p class="status-hint error">{error}</p>
+			<EmptyState tone="error" title={$t(I18nTags.common.error)} description={error} />
 		{:else if links.length === 0}
 			{#if !rateLimited}
-				<p class="status-hint">{$t(I18nTags.explore.links_empty)}</p>
+				<EmptyState
+					icon="link"
+					title={$t(I18nTags.pageCopy.empty_no_links_title)}
+					description={$t(I18nTags.explore.links_empty)}
+				/>
 			{/if}
 		{:else}
 			<ul class="link-grid">
 				{#each links as link (link.url)}
-					<li class="link-card dialog-theme-bg-color">
+					<li class="link-card card-surface card-surface--interactive">
 						<a class="link-body" href={link.url} target="_blank" rel="noopener noreferrer nofollow">
 							{#if link.image}
 								<img class="link-image" src={link.image} alt="" loading="lazy" />
@@ -139,42 +125,9 @@
 		padding-top: 8px;
 	}
 
-	.page-header {
-		margin-bottom: 16px;
-		max-width: 720px;
-	}
-	.page-eyebrow {
-		display: block;
-		font-size: 11px;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		margin-bottom: 4px;
-	}
-	.page-title {
-		margin: 0;
-		font-size: 28px;
-		font-weight: 700;
-		color: var(--text);
-	}
-	.page-sub {
-		margin: 4px 0 0;
-		font-size: 14px;
-	}
-	.source-hint {
-		margin: 8px 0 0;
-		font-size: 12px;
-	}
 	.notice-row {
 		margin-bottom: 16px;
 		max-width: 720px;
-	}
-
-	.status-hint {
-		color: var(--secondary-text);
-	}
-	.status-hint.error {
-		color: var(--error);
 	}
 
 	.link-grid {
@@ -185,15 +138,11 @@
 		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
 		gap: 16px;
 	}
+	/* A link is a card you can open: `.card-surface` owns hairline/radius/fill/
+	   rest shadow and the hover lift (#105); `overflow` still clips the 160px
+	   link image to the shared corner. */
 	.link-card {
-		border: 1px solid var(--border-color, #e5e5e5);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-		transition: box-shadow 0.2s;
 		overflow: hidden;
-	}
-	.link-card:hover {
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
 	}
 	.link-body {
 		display: flex;
@@ -209,7 +158,7 @@
 		width: 100%;
 		height: 160px;
 		object-fit: cover;
-		background: #f0f0f0;
+		background: var(--input-bg);
 	}
 	.link-text {
 		display: flex;

@@ -9,4 +9,4 @@
 	<title>{$t(I18nTags.drawer.local)}, {APP_NAME}</title>
 </svelte:head>
 
-<TimelineWaterfall kind="local" />
+<TimelineWaterfall kind="local" description={$t(I18nTags.pageCopy.local_sub)} />

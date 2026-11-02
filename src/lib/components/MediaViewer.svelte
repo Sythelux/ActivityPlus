@@ -170,7 +170,7 @@
 		background: rgba(0, 0, 0, 0.55);
 		color: #fff;
 		cursor: pointer;
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.viewer-nav:hover {
 		background: rgba(255, 255, 255, 0.2);
@@ -224,7 +224,7 @@
 		background: rgba(0, 0, 0, 0.55);
 		color: #fff;
 		cursor: pointer;
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.viewer-close:hover {
 		background: rgba(255, 255, 255, 0.2);

@@ -2,6 +2,7 @@
 	import type { Entity } from 'megalodon';
 	import { getPlacePage } from '$lib/places/placePage.svelte';
 	import MediaViewer from '$lib/components/MediaViewer.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -36,7 +37,11 @@
 </script>
 
 {#if media.length === 0}
-	<p class="status-hint">{$t(I18nTags.places.no_photos)}</p>
+	<EmptyState
+		icon="photo_library"
+		title={$t(I18nTags.places.no_photos)}
+		description={$t(I18nTags.pageCopy.empty_place_photos_hint)}
+	/>
 {:else}
 	<div class="photo-grid">
 		{#each media as item, i (item.id)}
@@ -79,8 +84,5 @@
 	.photo:focus-visible {
 		outline: 2px solid var(--primary);
 		outline-offset: 2px;
-	}
-	.status-hint {
-		color: var(--secondary-text);
 	}
 </style>

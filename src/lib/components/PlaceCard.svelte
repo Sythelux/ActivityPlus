@@ -106,8 +106,8 @@
 
 <style>
 	.place-card {
-		border-radius: 8px;
-		border: 1px solid var(--border-subtle, #e0e0e0);
+		border-radius: 2px;
+		border: 1px solid var(--border-color);
 		overflow: hidden;
 		margin-top: 8px;
 	}
@@ -122,7 +122,7 @@
 		padding: 10px 12px;
 	}
 	.place-icon {
-		color: #d23f31;
+		color: var(--area-places);
 		font-size: 22px;
 		font-variation-settings: 'FILL' 1;
 	}
@@ -137,11 +137,9 @@
 		display: inline-block;
 		font-size: 10px;
 		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
-		color: #946200;
-		background: #fef7e0;
-		border-radius: 3px;
+		color: var(--text);
+		background: color-mix(in srgb, var(--warning) 18%, var(--dialog-bg));
+		border-radius: 2px;
 		padding: 1px 5px;
 		margin-bottom: 3px;
 	}
@@ -156,6 +154,6 @@
 		font-size: 12px;
 	}
 	.place-links a {
-		color: var(--link, #0058bd);
+		color: var(--primary);
 	}
 </style>

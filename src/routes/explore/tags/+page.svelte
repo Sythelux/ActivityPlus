@@ -6,7 +6,15 @@
 	import { getTrendingTags, getTagDetail, getTagTimeline, isDiscoveryPaused } from '$lib/api/discovery';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import HistorySparkline from '$lib/components/HistorySparkline.svelte';
+	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
+	import {
+		STATUS_CARD_MAX_WIDTH,
+		STATUS_CARD_MIN_WIDTH,
+		TIMELINE_WATER_FALL_GUTTER
+	} from '$lib/constants';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -115,13 +123,9 @@
 
 <main class="tags-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.explore.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
-		<header class="page-header">
-			<span class="page-eyebrow primary-text-color">{$t(I18nTags.explore.title)}</span>
-			<h1 class="page-title">{$t(I18nTags.explore.tags_title)}</h1>
-			<p class="page-sub secondary-read-text-color">{$t(I18nTags.explore.tags_sub)}</p>
-		</header>
+		<PageHeader description={$t(I18nTags.explore.tags_sub)} />
 
 		{#if rateLimited}
 			<div class="notice-row">
@@ -131,14 +135,19 @@
 
 		<div class="two-pane">
 			<!-- Left rail: trending tag list -->
-			<aside class="pane list-pane dialog-theme-bg-color" aria-label={$t(I18nTags.explore.tags_title)}>
+			<aside class="pane list-pane card-surface" aria-label={$t(I18nTags.explore.tags_title)}>
 				{#if tagsLoading}
-					<p class="status-hint">{$t(I18nTags.explore.tags_loading)}</p>
+					<EmptyState tone="loading" title={$t(I18nTags.explore.tags_loading)} compact />
 				{:else if tagsError && !rateLimited}
-					<p class="status-hint error">{tagsError}</p>
+					<EmptyState tone="error" title={$t(I18nTags.common.error)} description={tagsError} compact />
 				{:else if tags.length === 0}
 					{#if !rateLimited}
-						<p class="status-hint">{$t(I18nTags.explore.tags_empty)}</p>
+						<EmptyState
+							icon="tag"
+							title={$t(I18nTags.pageCopy.empty_no_tags_title)}
+							description={$t(I18nTags.explore.tags_empty)}
+							compact
+						/>
 					{/if}
 				{:else}
 					<ul class="tag-list">
@@ -171,9 +180,9 @@
 			<!-- Right pane: tag detail + timeline -->
 			<section class="pane detail-pane">
 				{#if selected === null}
-					<p class="status-hint">{$t(I18nTags.explore.tags_select_hint)}</p>
+					<EmptyState icon="tag" title={$t(I18nTags.explore.tags_select_hint)} />
 				{:else}
-					<header class="tag-detail dialog-theme-bg-color">
+					<header class="tag-detail card-surface">
 						<h2 class="tag-detail-title">#{selected}</h2>
 						<div class="tag-detail-meta">
 							{#if detail}
@@ -195,17 +204,34 @@
 					</header>
 
 					{#if timelineLoading}
-						<p class="status-hint">{$t(I18nTags.explore.tag_timeline_loading)}</p>
+						<EmptyState tone="loading" title={$t(I18nTags.explore.tag_timeline_loading)} />
 					{:else if timeline.length === 0}
-						<p class="status-hint">{$t(I18nTags.explore.tag_timeline_empty)}</p>
+						<EmptyState
+							icon="tag"
+							title={$t(I18nTags.pageCopy.empty_no_tag_posts_title)}
+							description={$t(I18nTags.explore.tag_timeline_empty)}
+							level={3}
+						/>
 					{:else}
-						<div class="tag-statuses">
+						<!-- Same newspaper packer as the stream: the detail pane is a
+						     two-column waterfall at its ~848px width and a single
+						     column below (issue #105). `max-width` is the stream's own
+						     single-column rule: without it a one-column pane between
+						     ~530px and 736px stretches a status card past the 356-530
+						     band. It never binds in the two-column case, where masonry
+						     sets the item width itself. -->
+						<MasonryGrid
+							itemCount={timeline.length}
+							minColumnWidth={STATUS_CARD_MIN_WIDTH}
+							maxColumns={2}
+							gutter={TIMELINE_WATER_FALL_GUTTER}
+						>
 							{#each timeline as status (status.id)}
-								<div class="tag-status">
+								<div class="masonry-item" style="max-width: {STATUS_CARD_MAX_WIDTH}px">
 									<StatusCard {status} />
 								</div>
 							{/each}
-						</div>
+						</MasonryGrid>
 					{/if}
 				{/if}
 			</section>
@@ -218,38 +244,9 @@
 		padding-top: 8px;
 	}
 
-	.page-header {
-		margin-bottom: 16px;
-		max-width: 720px;
-	}
-	.page-eyebrow {
-		display: block;
-		font-size: 11px;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		margin-bottom: 4px;
-	}
-	.page-title {
-		margin: 0;
-		font-size: 28px;
-		font-weight: 700;
-		color: var(--text);
-	}
-	.page-sub {
-		margin: 4px 0 0;
-		font-size: 14px;
-	}
 	.notice-row {
 		margin-bottom: 16px;
 		max-width: 720px;
-	}
-
-	.status-hint {
-		color: var(--secondary-text);
-	}
-	.status-hint.error {
-		color: var(--error);
 	}
 
 	.two-pane {
@@ -264,11 +261,8 @@
 		}
 	}
 
-	.pane {
-		border: 1px solid var(--border-color, #e5e5e5);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-	}
+	/* Card chrome is `.card-surface` (#105). Only the list pane is a card; the
+	   detail pane is the page's own column and stays bare. */
 	.list-pane {
 		padding: 8px 0;
 		position: sticky;
@@ -278,9 +272,6 @@
 		overflow-y: auto;
 	}
 	.detail-pane {
-		border: none;
-		box-shadow: none;
-		background: none;
 		padding: 0;
 	}
 
@@ -300,13 +291,13 @@
 		cursor: pointer;
 		text-align: left;
 		font-family: var(--font-family);
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.tag-row:hover {
 		background: color-mix(in srgb, var(--text) 5%, transparent);
 	}
 	.tag-row.active {
-		background: color-mix(in srgb, var(--link, #1a73e8) 8%, transparent);
+		background: color-mix(in srgb, var(--primary) 8%, transparent);
 	}
 	.tag-name {
 		font-size: 14px;
@@ -331,10 +322,8 @@
 		flex-shrink: 0;
 	}
 
+	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105). */
 	.tag-detail {
-		border: 1px solid var(--border-color, #e5e5e5);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		padding: 14px 16px;
 		margin-bottom: 16px;
 	}
@@ -352,12 +341,5 @@
 	}
 	.history-empty {
 		font-size: 12px;
-	}
-
-	.tag-statuses {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		max-width: 530px;
 	}
 </style>

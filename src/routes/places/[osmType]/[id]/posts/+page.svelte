@@ -4,6 +4,7 @@
 	import { normalizeForSearch } from '$lib/search/liveFilter';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import PlaceInfoCard from '$lib/components/PlaceInfoCard.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -44,7 +45,13 @@
 
 <div class="posts-layout">
 	{#if posts.length === 0}
-		<p class="status-hint">{$t(I18nTags.places.posts_empty)}</p>
+		<div class="posts-empty">
+			<EmptyState
+				icon="chat_bubble_outline"
+				title={$t(I18nTags.pageCopy.empty_no_posts_title)}
+				description={$t(I18nTags.places.posts_empty)}
+			/>
+		</div>
 	{:else}
 		{#each columns as column, c (c)}
 			<div class="post-column">
@@ -57,7 +64,12 @@
 	<aside class="side-column">
 		<PlaceInfoCard title={$t(I18nTags.places.people_posted_here)} tone="blue">
 			{#if people.length === 0}
-				<p class="status-hint">{$t(I18nTags.places.no_people)}</p>
+				<EmptyState
+					icon="people"
+					title={$t(I18nTags.pageCopy.empty_no_people_here_title)}
+					description={$t(I18nTags.places.no_people)}
+					compact
+				/>
 			{:else}
 				<ul class="people">
 					{#each people as account (account.id)}
@@ -87,14 +99,14 @@
 		gap: 16px;
 		min-width: 0;
 	}
-	.posts-layout > .status-hint {
+	.posts-empty {
 		grid-column: span 2;
 	}
 	@media (max-width: 900px) {
 		.posts-layout {
 			grid-template-columns: 1fr;
 		}
-		.posts-layout > .status-hint {
+		.posts-empty {
 			grid-column: auto;
 		}
 	}
@@ -106,11 +118,6 @@
 	.filter-line a {
 		margin-left: 8px;
 		color: var(--primary);
-	}
-	.status-hint {
-		margin: 0;
-		color: var(--secondary-text);
-		font-size: 13px;
 	}
 	.people {
 		display: flex;

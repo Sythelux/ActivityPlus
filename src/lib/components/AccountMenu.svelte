@@ -126,11 +126,11 @@
 		border-radius: 50%;
 		object-fit: cover;
 		border: 1px solid transparent;
-		transition: border-color 0.16s;
+		transition: border-color var(--motion-fast) var(--ease-out);
 	}
 	.avatar-trigger:hover .avatar-img,
 	.avatar-trigger.active .avatar-img {
-		border-color: #c2c6d5;
+		border-color: var(--track);
 	}
 
 	.account-header {
@@ -154,14 +154,14 @@
 	.account-name {
 		font-size: 14px;
 		font-weight: 700;
-		color: #1b1c1c;
+		color: var(--text);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.account-handle {
 		font-size: 12px;
-		color: #5f6368;
+		color: var(--secondary-text);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -170,7 +170,7 @@
 	.account-links {
 		display: flex;
 		flex-direction: column;
-		border-top: 1px solid #e5e5e5;
+		border-top: 1px solid var(--border-color);
 		padding: 4px 0;
 	}
 	.account-link {
@@ -179,33 +179,33 @@
 		padding: 8px 4px;
 		font-size: 13px;
 		font-family: inherit;
-		color: #1b1c1c;
+		color: var(--text);
 		text-decoration: none;
 		background: none;
 		border: none;
 		text-align: left;
 		cursor: pointer;
 		border-radius: 2px;
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.account-link:hover {
-		background: #f5f3f3;
+		background: var(--surface-hover);
 		text-decoration: none;
 	}
 
 	.account-footer {
-		border-top: 1px solid #e5e5e5;
+		border-top: 1px solid var(--border-color);
 		padding-top: 4px;
 	}
 	.logout-link {
-		color: #db4437;
+		color: var(--error);
 	}
 
 	.logout-confirm-text {
 		display: block;
 		padding: 8px 4px 4px;
 		font-size: 12px;
-		color: #5f6368;
+		color: var(--secondary-text);
 	}
 	.logout-confirm-actions {
 		display: flex;
@@ -221,20 +221,20 @@
 		border: none;
 		border-radius: 2px;
 		cursor: pointer;
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.logout-cancel {
 		background: transparent;
-		color: #1b1c1c;
+		color: var(--text);
 	}
 	.logout-cancel:hover {
-		background: #f5f3f3;
+		background: var(--surface-hover);
 	}
 	.logout-confirm {
-		background: #db4437;
-		color: #fff;
+		background: var(--error);
+		color: var(--alternate-text);
 	}
 	.logout-confirm:hover {
-		background: #c53929;
+		background: color-mix(in srgb, var(--error) 88%, var(--shade));
 	}
 </style>

@@ -205,7 +205,7 @@
 	.event-header {
 		position: relative;
 		height: 220px;
-		border-radius: 8px 8px 0 0;
+		border-radius: 2px 2px 0 0;
 		background-size: cover;
 		background-position: center;
 		display: flex;
@@ -228,31 +228,31 @@
 		flex-direction: column;
 		align-items: center;
 		width: 48px;
-		border-radius: 4px;
+		border-radius: 2px;
 		overflow: hidden;
 		box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-		background: #fff;
+		background: var(--dialog-bg);
 	}
+	/* Date decoration, neutral role: Events has no Waffle hue (#105). */
 	.day-month {
-		background: #d23f31;
-		color: #fff;
+		background: var(--area-settings);
+		color: var(--area-on-fill);
 		font-size: 11px;
 		font-weight: 700;
-		letter-spacing: 0.04em;
 		padding: 2px 0;
 		text-align: center;
 	}
 	.day-num {
-		color: #1b1c1c;
+		color: var(--text);
 		font-size: 20px;
 		font-weight: 600;
 		padding: 2px 0;
 		text-align: center;
 	}
 	.info-block {
-		border-radius: 0 0 8px 8px;
+		border-radius: 0 0 2px 2px;
 		padding: 16px;
-		border: 1px solid var(--border-subtle, #e0e0e0);
+		border: 1px solid var(--border-color);
 		border-top: none;
 		margin-bottom: 16px;
 	}
@@ -267,10 +267,10 @@
 		font-size: 18px;
 	}
 	.map-link {
-		color: var(--link, #0058bd);
+		color: var(--primary);
 	}
 	.cancelled-banner {
-		color: #d23f31;
+		color: var(--error);
 		font-weight: 700;
 		margin: 0 0 8px;
 	}
@@ -295,7 +295,7 @@
 		align-items: center;
 		padding: 6px 12px;
 		border-radius: 2px;
-		border: 1px solid var(--border-subtle, #c2c6d5);
+		border: 1px solid var(--track);
 		font-size: 12px;
 		font-weight: 600;
 		text-decoration: none;
@@ -305,17 +305,17 @@
 		font-family: inherit;
 	}
 	.event-action.primary {
-		background: #0058bd;
-		border-color: #0058bd;
-		color: #fff;
+		background: var(--primary);
+		border-color: var(--primary);
+		color: var(--alternate-text);
 	}
 	.event-action.disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
 	}
 	.event-action.interested-toggle.active {
-		background: #fef7e0;
-		border-color: #f9ab00;
+		background: color-mix(in srgb, var(--warning) 18%, var(--dialog-bg));
+		border-color: var(--warning);
 	}
 	.description-block {
 		margin-bottom: 16px;
@@ -331,8 +331,6 @@
 	.thread-label {
 		font-size: 13px;
 		margin: 0 0 8px;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 	}
 	.status-hint {
 		color: var(--secondary-text);

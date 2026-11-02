@@ -113,7 +113,7 @@
 	<!-- Facepile lives in the cover banner (+layout.svelte); these grids are the
 	     fallback list view. Both lead to /accounts/{acct}/following and
 	     /accounts/{acct}/followers (the facepile's own "View all" target). -->
-	<section class="side-card dialog-theme-bg-color">
+	<section class="side-card card-surface">
 		<ProfilePeopleGrid
 			title={$t(I18nTags.profile.following)}
 			accounts={profile.following}
@@ -122,7 +122,7 @@
 		/>
 	</section>
 
-	<section class="side-card dialog-theme-bg-color">
+	<section class="side-card card-surface">
 		<ProfilePeopleGrid
 			title={$t(I18nTags.profile.followers)}
 			accounts={profile.followers}
@@ -132,7 +132,7 @@
 	</section>
 
 	{#if familiar.length > 0}
-		<section class="side-card dialog-theme-bg-color">
+		<section class="side-card card-surface">
 			<ProfilePeopleGrid
 				title={$t(I18nTags.profile.following_together)}
 				accounts={familiar}
@@ -142,7 +142,7 @@
 	{/if}
 
 	{#if profile.isCurrentUser && !complete}
-		<section class="side-card complete-card dialog-theme-bg-color">
+		<section class="side-card complete-card card-surface">
 			<h3 class="complete-title">{$t(I18nTags.profile.complete_profile)}</h3>
 			<p class="complete-percent">{$t(I18nTags.profile.complete_percent, { percent })}</p>
 			<div class="complete-body">
@@ -174,10 +174,8 @@
 		flex-direction: column;
 		gap: 16px;
 	}
+	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105). */
 	.side-card {
-		border: 1px solid var(--border-color, #e5e5e5);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		padding: 14px 16px;
 	}
 	.complete-title {

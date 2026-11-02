@@ -15,6 +15,8 @@
 		type ChatGroup
 	} from '$lib/api/conversations';
 	import { activeVideoProvider, callRoute } from '$lib/api/gatherings';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -111,14 +113,19 @@
 
 <main class="gatherings">
 	{#if !isAuthenticated}
-		<p class="secondary-read-text-color">{$t(I18nTags.gatherings.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.gatherings.sign_in)} />
 	{:else}
-		<aside class="roster dialog-theme-bg-color">
-			<h1 class="roster-title">{$t(I18nTags.gatherings.title)}</h1>
+		<PageHeader description={$t(I18nTags.pageCopy.gatherings_sub)} />
+		<aside class="roster card-surface">
 			{#if loading}
-				<p class="hint secondary-read-text-color">{$t(I18nTags.gatherings.loading)}</p>
+				<EmptyState tone="loading" title={$t(I18nTags.gatherings.loading)} compact />
 			{:else if chats.length === 0}
-				<p class="hint secondary-read-text-color">{$t(I18nTags.gatherings.empty)}</p>
+				<EmptyState
+					icon="chat_bubble_outline"
+					title={$t(I18nTags.gatherings.empty)}
+					description={$t(I18nTags.pageCopy.empty_conversations_hint)}
+					compact
+				/>
 			{/if}
 			<ul>
 				{#each chats as chat (chat.key)}
@@ -140,7 +147,7 @@
 			</ul>
 		</aside>
 
-		<section class="chat dialog-theme-bg-color">
+		<section class="chat card-surface">
 			{#if error}
 				<p class="hint error">{error}</p>
 			{/if}
@@ -158,7 +165,7 @@
 				</header>
 				<div class="messages">
 					{#if loadingMessages}
-						<p class="hint secondary-read-text-color">{$t(I18nTags.gatherings.loading)}</p>
+						<EmptyState tone="loading" title={$t(I18nTags.gatherings.loading)} compact />
 					{/if}
 					{#each messages as message (message.id)}
 						<div class="bubble" class:mine={message.account.id === myId}>
@@ -191,15 +198,17 @@
 		display: grid;
 		grid-template-columns: minmax(200px, 280px) 1fr;
 		gap: 16px;
-		max-width: 1000px;
+		/* Events/Gatherings card-grid measure (#105): wider than the 720px reading
+		 * measure so the roster and chat columns breathe, narrower than the lake. */
+		max-width: 1080px;
 		margin: 0 auto;
 		padding: 20px;
 	}
+	/* Roster and chat are two ordinary cards: `.card-surface` owns hairline/
+	   radius/fill/rest shadow (#105), the padding and the shared min-height are
+	   the row's role. */
 	.roster,
 	.chat {
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		padding: 12px;
 		min-height: 420px;
 	}
@@ -207,11 +216,10 @@
 		display: flex;
 		flex-direction: column;
 	}
-	.roster-title {
-		margin: 0 0 8px;
-		font-size: 18px;
-		font-weight: 600;
-		color: var(--text);
+	/* The description spans both columns of the roster/chat grid. */
+	.gatherings :global(.page-header) {
+		grid-column: 1 / -1;
+		margin-bottom: 0;
 	}
 	ul {
 		list-style: none;
@@ -249,7 +257,7 @@
 		width: 8px;
 		height: 8px;
 		border-radius: 50%;
-		background: #0f9d58;
+		background: var(--area-gatherings);
 	}
 	.chat-head {
 		display: flex;
@@ -267,8 +275,8 @@
 		align-items: center;
 		gap: 4px;
 		border: none;
-		background: #0f9d58;
-		color: #fff;
+		background: var(--area-gatherings);
+		color: var(--area-on-fill);
 		padding: 4px 10px;
 		border-radius: 2px;
 		cursor: pointer;
@@ -284,14 +292,14 @@
 	.bubble {
 		max-width: 75%;
 		padding: 6px 10px;
-		border-radius: 8px;
+		border-radius: 2px;
 		background: color-mix(in srgb, var(--border-color) 50%, transparent);
 		color: var(--text);
 		align-self: flex-start;
 	}
 	.bubble.mine {
 		align-self: flex-end;
-		background: color-mix(in srgb, #0f9d58 20%, transparent);
+		background: color-mix(in srgb, var(--area-gatherings) 20%, transparent);
 	}
 	.bubble :global(p) {
 		margin: 0;
@@ -308,7 +316,7 @@
 		font-size: 14px;
 	}
 	.error {
-		color: #d23f31;
+		color: var(--error);
 	}
 	@media (max-width: 640px) {
 		.gatherings {

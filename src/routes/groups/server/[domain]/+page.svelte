@@ -13,6 +13,8 @@
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import GroupTile from '$lib/components/GroupTile.svelte';
 
 	/**
@@ -56,25 +58,20 @@
 
 <main class="groups-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.groups.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.groups.sign_in)} />
 	{:else if loading && $groups.length === 0}
-		<p class="section-sub secondary-read-text-color">{$t(I18nTags.groups.mine_loading)}</p>
+		<EmptyState tone="loading" title={$t(I18nTags.groups.mine_loading)} />
 	{:else if onServer.length === 0}
-		<header class="discover-head">
-			<h1 class="discover-title">{$t(I18nTags.groups.server_title, { domain })}</h1>
-		</header>
-		<p class="section-sub secondary-read-text-color">
-			{$t(I18nTags.groups.server_empty, { domain })}
-		</p>
-		<p class="section-sub">
-			<a class="back-link secondary-read-text-color" href="/groups">
-				{$t(I18nTags.groups.back_to_groups)}
-			</a>
-		</p>
+		<PageHeader description={$t(I18nTags.pageCopy.groups_server_sub, { domain })} />
+		<EmptyState
+			icon="dns"
+			title={$t(I18nTags.groups.server_empty, { domain })}
+			description={$t(I18nTags.pageCopy.empty_group_server_hint)}
+			actionLabel={$t(I18nTags.groups.back_to_groups)}
+			actionHref="/groups"
+		/>
 	{:else}
-		<header class="discover-head">
-			<h1 class="discover-title">{$t(I18nTags.groups.server_title, { domain })}</h1>
-		</header>
+		<PageHeader description={$t(I18nTags.pageCopy.groups_server_sub, { domain })} />
 		<MasonryGrid itemCount={onServer.length}>
 			{#each onServer as account (account.id)}
 				<div class="masonry-item">
@@ -93,28 +90,5 @@
 <style>
 	.groups-page {
 		padding: 20px 0;
-	}
-
-	.discover-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: 12px;
-		margin-bottom: 4px;
-	}
-	.discover-title {
-		margin: 0;
-		font-size: 22px;
-		font-weight: 300;
-		color: var(--text);
-	}
-
-	.status-hint {
-		color: var(--secondary-text);
-	}
-	.section-sub {
-		margin: 0 0 12px;
-		font-size: 13px;
 	}
 </style>

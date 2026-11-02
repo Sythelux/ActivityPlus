@@ -4,7 +4,8 @@
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
 	import { scanAccountStatusesForPlaces, groupPlacePosts } from '$lib/api/placesFeed';
-	import PlacesHeader from '$lib/components/PlacesHeader.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import PlacesLake from '$lib/components/PlacesLake.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -40,13 +41,23 @@
 </svelte:head>
 
 <main class="places-page">
-	<PlacesHeader title={$t(I18nTags.places.tab_your_reviews)} sub={$t(I18nTags.places.your_reviews_sub)} />
+	<PageHeader description={$t(I18nTags.places.your_reviews_sub)} />
 	{#if !searchProvider}
-		<p class="status-hint">{$t(I18nTags.places.no_maps_provider)}</p>
+		<EmptyState
+			icon="place"
+			title={$t(I18nTags.places.no_maps_provider)}
+			description={$t(I18nTags.places.no_maps_provider_hint)}
+			actionLabel={$t(I18nTags.groups.open_settings)}
+			actionHref="/settings/services"
+		/>
 	{:else if loading}
-		<p class="status-hint">{$t(I18nTags.events.loading)}</p>
+		<EmptyState tone="loading" title={$t(I18nTags.events.loading)} />
 	{:else if groups.length === 0}
-		<p class="status-hint">{$t(I18nTags.places.your_reviews_empty)}</p>
+		<EmptyState
+			icon="rate_review"
+			title={$t(I18nTags.pageCopy.empty_no_reviews_title)}
+			description={$t(I18nTags.places.your_reviews_empty)}
+		/>
 	{:else}
 		<PlacesLake {groups} />
 	{/if}
@@ -55,8 +66,5 @@
 <style>
 	.places-page {
 		padding-top: 8px;
-	}
-	.status-hint {
-		color: var(--secondary-text);
 	}
 </style>

@@ -78,18 +78,21 @@
 </div>
 
 <style>
-	/* 320px #fff 1px #c2c6d5 2px 0 8px 24px, Ref/mocks/stream base rect */
+	/* Global/base popover rect (waffle, notifications, account): broad
+	   floating shadow because it floats above the whole page. Small in-card
+	   context menus keep the tight 0 2px 10px recipe instead (#105). */
 	.popover {
 		position: absolute;
 		top: calc(100% + 8px);
 		right: 0;
 		width: 320px;
-		background: #fff;
-		border: 1px solid #c2c6d5;
+		background: var(--card-bg);
+		border: 1px solid var(--track);
 		border-radius: 2px;
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 		z-index: 60;
 		padding: 12px;
 		overflow: hidden;
+		color: var(--text);
 	}
 </style>

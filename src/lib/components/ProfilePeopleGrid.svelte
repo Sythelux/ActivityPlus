@@ -105,15 +105,11 @@
 		font-size: 13px;
 		font-weight: 700;
 		color: var(--text);
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
 	}
 	.people-view-all {
 		float: right;
 		font-size: 11px;
 		font-weight: 600;
-		text-transform: none;
-		letter-spacing: normal;
 		color: var(--primary);
 	}
 	.people-count {
@@ -181,7 +177,7 @@
 	.cluster .disc {
 		margin-left: -14px;
 		border: 2px solid var(--card-bg, var(--dialog-bg, #fff));
-		transition: margin-left 160ms ease;
+		transition: margin-left var(--motion-fast) var(--ease-out);
 	}
 	.cluster .disc:first-child {
 		margin-left: 0;

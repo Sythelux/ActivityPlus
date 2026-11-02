@@ -4,6 +4,8 @@
 	import { formatEventTimeRange, eventDayTile, eventDetailHref, type FediEvent } from '$lib/api/events';
 	import { bulkEventsToIcs } from '$lib/api/ics';
 	import { groupCoverGradient } from '$lib/colors';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -58,11 +60,14 @@
 </svelte:head>
 
 <main class="events-page">
+	<PageHeader description={$t(I18nTags.pageCopy.events_your_events_sub)} />
+
 	{#if $interestedEvents.length === 0}
-		<div class="empty-state">
-			<span class="material-icons empty-icon">star_outline</span>
-			<p class="empty-text primary-read-text-color">{$t(I18nTags.events.your_events_empty)}</p>
-		</div>
+		<EmptyState
+			icon="star_outline"
+			title={$t(I18nTags.pageCopy.empty_no_saved_events_title)}
+			description={$t(I18nTags.events.your_events_empty)}
+		/>
 	{:else}
 		{#if bulkIcsHref}
 			<div class="bulk-export">
@@ -102,11 +107,6 @@
 </main>
 
 <style>
-	.events-page {
-		max-width: 1080px;
-		margin: 0 auto;
-		padding: 20px;
-	}
 	.bulk-export {
 		margin-bottom: 16px;
 	}
@@ -115,7 +115,7 @@
 		align-items: center;
 		padding: 6px 12px;
 		border-radius: 2px;
-		border: 1px solid var(--border-subtle, #c2c6d5);
+		border: 1px solid var(--track);
 		font-size: 12px;
 		font-weight: 600;
 		text-decoration: none;
@@ -134,13 +134,13 @@
 		align-items: center;
 		gap: 12px;
 		padding: 8px;
-		border: 1px solid var(--border-subtle, #e0e0e0);
-		border-radius: 8px;
+		border: 1px solid var(--border-color);
+		border-radius: 2px;
 	}
 	.row-thumb {
 		width: 56px;
 		height: 56px;
-		border-radius: 6px;
+		border-radius: 2px;
 		flex-shrink: 0;
 		background-size: cover;
 		background-position: center;
@@ -167,22 +167,5 @@
 		cursor: pointer;
 		color: var(--secondary-text);
 		padding: 4px;
-	}
-	.empty-state {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		padding: 48px 24px;
-		text-align: center;
-	}
-	.empty-icon {
-		font-size: 64px;
-		color: var(--disabled);
-		margin-bottom: 16px;
-	}
-	.empty-text {
-		font-size: 16px;
-		font-weight: 600;
-		margin: 0;
 	}
 </style>

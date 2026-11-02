@@ -11,11 +11,11 @@
  * the `.well-known/nodeinfo` document (the same signal megalodon's detector
  * uses, minus the missing `mobilizon` case).
  *
- * Issue #63 (event rendering for every user, not only Mobilizon home servers):
+ * Event rendering works for every user, not only Mobilizon home servers:
  * Mastodon converts an incoming ActivityPub `Event` into a plain status, so
  * events already arrive for any user. `detectEventStatus` recognises one from
  * its `uri` shape alone (tested live against `@framasoft@mobilizon.fr` and
- * `@gancio@gancio.cisti.org`, see `docs/research/events-rendering.md` §2):
+ * `@gancio@gancio.cisti.org`):
  * no per-card network probe, matching the "nothing per card on mount" budget
  * rule in `STYLE_GUIDE.md`. `enrichEvent` then fetches the original `Event`
  * object: Mobilizon answers with `Access-Control-Allow-Origin: *`, Gancio does
@@ -134,17 +134,17 @@ export async function isMobilizon(serverUri: string): Promise<boolean> {
 }
 
 /**
- * Whether the Events feature should be offered. Issue #63: events now render
+ * Whether the Events feature should be offered. Events now render
  * for every user (detected from the status, not the home server's software),
  * so the Topbar link is always shown; this probe is kept only for the
  * `/events` shell to know whether the home server itself is Mobilizon (real
- * RSVP/create needs that, or a linked account per #64).
+ * RSVP/create needs that, or a linked account).
  */
 export async function eventsAvailable(serverUri: string): Promise<boolean> {
 	return isMobilizon(serverUri);
 }
 
-// --- Event-status detection (issue #63) ---
+// --- Event-status detection ---
 
 export type EventSoftware = 'mobilizon' | 'gancio';
 
@@ -308,11 +308,9 @@ function secondParagraphText(html: string): string {
 /**
  * The reduced card for an event whose original object could not be read:
  * Gancio (no CORS) or any unreachable origin. Built entirely from the status
- * Mastodon already converted, per `docs/research/events-rendering.md` §2's
- * fallback design: title (first `<p>`), image, the second `<p>` as a raw
- * when/where line kept inside `description` (never parsed into a date: the
- * research doc is explicit that these lines are server-locale-formatted and
- * must not be guessed at).
+ * Mastodon already converted, following the fallback design: title (first `<p>`), image, the second `<p>` as a raw
+ * when/where line kept inside `description` (never parsed into a date: these
+ * lines are server-locale-formatted and must not be guessed at).
  */
 export function eventFromStatus(status: Entity.Status, software: EventSoftware): FediEvent {
 	const target = status;
@@ -465,13 +463,15 @@ export function eventDayTile(event: Pick<FediEvent, 'startTime'>): { month: stri
 
 /**
  * A human date/time range in the viewer's local time zone, e.g.
- * "Thu, Jul 12, 10:00 - Sun, Jul 15, 23:00". Appends the event's own
- * timezone label when it differs from the browser's, per the research doc
+ * "Thu, Jul 12, 10:00, Sun, Jul 15, 23:00". Appends the event's own
+ * timezone label when it differs from the browser's
  * ("show the event's timezone, and add '(18:00 your time)' when it
  * differs"), simplified to a trailing zone label rather than a second
  * clock, since we don't have a timezone-conversion library here.
  */
-export function formatEventTimeRange(event: FediEvent): string {
+export function formatEventTimeRange(
+	event: Pick<FediEvent, 'startTime' | 'endTime' | 'timezone'>
+): string {
 	if (!event.startTime) return '';
 	const start = new Date(event.startTime);
 	if (Number.isNaN(start.getTime())) return '';
@@ -485,7 +485,7 @@ export function formatEventTimeRange(event: FediEvent): string {
 	let range = startStr;
 	if (validEnd) {
 		const sameDay = start.toDateString() === validEnd.toDateString();
-		range = sameDay ? `${startStr} - ${timeFmt.format(validEnd)}` : `${startStr} - ${dateFmt.format(validEnd)}, ${timeFmt.format(validEnd)}`;
+		range = sameDay ? `${startStr} \u2013 ${timeFmt.format(validEnd)}` : `${startStr} \u2013 ${dateFmt.format(validEnd)}, ${timeFmt.format(validEnd)}`;
 	}
 
 	if (event.timezone) {
@@ -512,8 +512,7 @@ export interface RsvpAction {
 }
 
 /**
- * The honest RSVP action for an un-linked Mastodon viewer (research doc,
- * "RSVP from Mastodon"): Mastodon cannot send `Join`, so every path here
+ * The honest RSVP action for an un-linked Mastodon viewer: Mastodon cannot send `Join`, so every path here
  * opens the event's own page rather than performing a real join. An
  * un-enriched event (no `joinMode` known, e.g. Gancio) defaults to
  * `participate`, opening the original status link.
@@ -543,7 +542,7 @@ export function eventHost(event: FediEvent): string {
 
 /**
  * Where a link to this event's detail page should point. Mobilizon events
- * get the short `/events/<host>/<uuid>` route (issue #63 follow-up, friendlier
+ * get the short `/events/<host>/<uuid>` route (friendlier
  * to type/share, and resolvable even when your own server has never seen the
  * status, via the event-provider facade). Anything else (Gancio, or a
  * Mobilizon uri that doesn't match the plain `/events/<uuid>` shape) falls

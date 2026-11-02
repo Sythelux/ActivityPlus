@@ -19,4 +19,8 @@
 	</title>
 </svelte:head>
 
-<TimelineWaterfall kind="list" {listId} />
+<TimelineWaterfall
+	kind="list"
+	{listId}
+	description={$t(I18nTags.pageCopy.lists_timeline_sub)}
+/>

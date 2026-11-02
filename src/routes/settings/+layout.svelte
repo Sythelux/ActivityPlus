@@ -18,6 +18,8 @@
 	import { SETTINGS_PANES } from '$lib/components/settings/panes';
 	import { SettingsPageState, setSettingsPage } from '$lib/settings/settingsPage.svelte';
 	import Notice from '$lib/components/Notice.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 
 	/**
 	 * Settings shell (issue #107): one `SettingsPageState` in context for every
@@ -152,19 +154,14 @@
 
 <div class="settings">
 	{#if !isAuthenticated}
-		<div class="status-hint">{$t(I18nTags.settings.sign_in)}</div>
+		<EmptyState tone="signedOut" title={$t(I18nTags.settings.sign_in)} />
 	{:else}
-		<header class="page-header">
-			<!-- Decorative: the h1 below repeats it word for word. -->
-			<span class="page-eyebrow" aria-hidden="true">{$t(I18nTags.drawer.settings)}</span>
-			<h1 class="page-title">{$t(I18nTags.drawer.settings)}</h1>
-			<p class="page-sub">{$t(I18nTags.settings.page_sub)}</p>
-		</header>
+		<PageHeader description={$t(I18nTags.settings.page_sub)} />
 
 		{#if settingsPage.loading && !settingsPage.account}
-			<p class="status-hint">{$t(I18nTags.settings.loading)}</p>
+			<EmptyState tone="loading" title={$t(I18nTags.settings.loading)} />
 		{:else if settingsPage.loadError}
-			<p class="status-hint error">{settingsPage.loadError}</p>
+			<EmptyState tone="error" title={$t(I18nTags.common.error)} description={settingsPage.loadError} />
 		{/if}
 
 		<div class="settings-body" class:index={isIndex} class:searching={showResults}>
@@ -308,30 +305,6 @@
 		padding: 16px 20px 40px;
 	}
 
-	.page-header {
-		margin-bottom: 16px;
-	}
-	/* The eyebrow over the title, as Explore > Tags carries EXPLORE. */
-	.page-eyebrow {
-		display: block;
-		margin-bottom: 4px;
-		font-size: 11px;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--primary);
-	}
-	.page-title {
-		margin: 0;
-		font-size: 28px;
-		font-weight: 700;
-		color: var(--text);
-	}
-	.page-sub {
-		margin: 4px 0 0;
-		font-size: 14px;
-		color: var(--secondary-text);
-	}
 
 	/* Two panes, not one card: the category list is its own card on the left,
 	   the settings tiles stack in the right column (Explore > Tags shape). */
@@ -428,8 +401,6 @@
 		border-top: 1px solid var(--border-color);
 		font-size: 11px;
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		color: var(--secondary-text);
 	}
 	.nav-item {
@@ -490,8 +461,6 @@
 		margin: 0 0 6px;
 		font-size: 11px;
 		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
 		color: var(--secondary-text);
 	}
 
@@ -509,13 +478,6 @@
 	.toast-undo:focus-visible {
 		outline: 2px solid currentColor;
 		outline-offset: 2px;
-	}
-
-	.status-hint {
-		color: var(--secondary-text);
-	}
-	.status-hint.error {
-		color: var(--error);
 	}
 
 	/* Mobile: the list IS `/settings`; a category page shows the pane alone. */

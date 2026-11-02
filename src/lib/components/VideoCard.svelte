@@ -31,7 +31,12 @@
 	const age = $derived(video.publishedAt ? getFromNowTime(video.publishedAt) : '');
 </script>
 
-<article class="video-card" class:inline={variant === 'inline'} class:featured={variant === 'featured'}>
+<article
+	class="video-card"
+	class:card-surface={variant === 'grid'}
+	class:inline={variant === 'inline'}
+	class:featured={variant === 'featured'}
+>
 	{#if playing}
 		<div class="player">
 			<iframe
@@ -63,7 +68,7 @@
 				<span class="material-icons">play_arrow</span>
 			</span>
 			{#if durationLabel}<span class="duration">{durationLabel}</span>{/if}
-			{#if video.isLive}<span class="live">LIVE</span>{/if}
+			{#if video.isLive}<span class="live">Live</span>{/if}
 			<span class="source">
 				<span class="material-icons">movie</span>
 				{$t(I18nTags.groups.channel_label)}
@@ -84,23 +89,9 @@
 	.video-card {
 		display: flex;
 		flex-direction: column;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
-		background: var(--dialog-bg);
+		/* The grid variant's chrome is `.card-surface` (#105). `inline` and
+		   `featured` draw none: the parent owns the frame there. */
 		overflow: hidden;
-	}
-	.video-card.inline {
-		border: none;
-		border-radius: 0;
-		box-shadow: none;
-		background: none;
-	}
-	.video-card.featured {
-		border: none;
-		border-radius: 0;
-		box-shadow: none;
-		background: none;
 	}
 	.video-card.featured .play {
 		width: 84px;
@@ -113,6 +104,7 @@
 	.video-card.featured .title {
 		font-size: 17px;
 		-webkit-line-clamp: 3;
+		line-clamp: 3;
 	}
 	.video-card.featured .meta {
 		padding: 12px 0 0;
@@ -157,7 +149,9 @@
 		background: rgba(20, 20, 20, 0.72);
 		border-radius: 4px;
 		color: #fff;
-		transition: background 0.2s, transform 0.2s;
+		transition:
+			background var(--motion-fast) var(--ease-out),
+			transform var(--motion-fast) var(--ease-out);
 	}
 	.play .material-icons {
 		font-size: 24px;
@@ -180,18 +174,18 @@
 		border-radius: 2px;
 		font-variant-numeric: tabular-nums;
 	}
+	/* Live video is the Gatherings role, not an error state (#105). */
 	.live {
 		position: absolute;
 		left: 6px;
 		bottom: 6px;
-		background: var(--error);
-		color: #fff;
+		background: var(--area-gatherings);
+		color: var(--area-on-fill);
 		font-size: 10px;
 		font-weight: 700;
 		line-height: 1;
 		padding: 3px 5px;
 		border-radius: 2px;
-		letter-spacing: 0.04em;
 	}
 	.source {
 		position: absolute;
@@ -244,6 +238,7 @@
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		-webkit-box-orient: vertical;
+		line-clamp: 2;
 		overflow: hidden;
 		overflow-wrap: anywhere;
 	}

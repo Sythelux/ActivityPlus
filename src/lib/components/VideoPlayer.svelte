@@ -270,7 +270,7 @@
 		background: rgba(20, 20, 20, 0.72);
 		border-radius: 4px;
 		color: #fff;
-		transition: background 0.2s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.play .material-icons {
 		font-size: 24px;
@@ -310,7 +310,7 @@
 		background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
 		color: #fff;
 		font-size: 12px;
-		transition: opacity 0.2s;
+		transition: opacity var(--motion-fast) var(--ease-out);
 	}
 	.controls.hidden {
 		opacity: 0;

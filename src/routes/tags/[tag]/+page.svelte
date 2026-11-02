@@ -8,6 +8,7 @@
 	import { getRelatedTags } from '$lib/api/tagInsights';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -75,7 +76,7 @@
 
 <main class="tag-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.explore.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
 		{#if rateLimited}
 			<div class="notice-row">
@@ -83,7 +84,7 @@
 			</div>
 		{/if}
 
-		<header class="tag-header dialog-theme-bg-color">
+		<header class="tag-header card-surface">
 			<h1 class="tag-title primary-read-text-color">#{tag}</h1>
 			<div class="tag-meta secondary-read-text-color">
 				{$t(I18nTags.explore.tags_uses, { count: totalUses(detail) })}
@@ -99,9 +100,14 @@
 		</header>
 
 		{#if loading}
-			<p class="status-hint">{$t(I18nTags.explore.tag_timeline_loading)}</p>
+			<EmptyState tone="loading" title={$t(I18nTags.explore.tag_timeline_loading)} />
 		{:else if timeline.length === 0}
-			<p class="status-hint">{$t(I18nTags.explore.tag_timeline_empty)}</p>
+			<EmptyState
+				icon="tag"
+				title={$t(I18nTags.pageCopy.empty_no_tag_posts_title)}
+				description={$t(I18nTags.explore.tag_timeline_empty)}
+				compact
+			/>
 		{:else}
 			<div class="tag-statuses">
 				{#each timeline as status (status.id)}
@@ -117,20 +123,15 @@
 		padding-top: 8px;
 	}
 
-	.status-hint {
-		color: var(--secondary-text);
-	}
-
 	.notice-row {
 		margin-bottom: 16px;
 		max-width: 720px;
 	}
 
+	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105); the 530px
+	   measure is the tag band's own role. */
 	.tag-header {
 		max-width: 530px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		padding: 14px 16px;
 		margin-bottom: 16px;
 	}

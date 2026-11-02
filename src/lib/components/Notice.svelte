@@ -124,8 +124,8 @@
 		font-weight: 600;
 		line-height: 1;
 		transition:
-			box-shadow 0.15s,
-			opacity 0.15s;
+			box-shadow var(--motion-fast) var(--ease-out),
+			opacity var(--motion-fast) var(--ease-out);
 	}
 	button.floating:hover {
 		box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);

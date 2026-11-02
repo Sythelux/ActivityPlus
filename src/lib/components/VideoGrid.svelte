@@ -6,6 +6,7 @@
 	 */
 	import type { PeerTubeVideo } from '$lib/api/peertube';
 	import VideoCard from './VideoCard.svelte';
+	import EmptyState from './EmptyState.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -46,7 +47,11 @@
 	{:else if error && videos.length === 0}
 		<p class="status-hint error">{error}</p>
 	{:else if videos.length === 0}
-		<p class="status-hint">{$t(I18nTags.groups.channel_empty)}</p>
+		<EmptyState
+			icon="video_library"
+			title={$t(I18nTags.pageCopy.empty_no_videos_title)}
+			description={$t(I18nTags.groups.channel_empty)}
+		/>
 	{:else}
 		<div class="video-grid">
 			{#each videos as video (video.id)}

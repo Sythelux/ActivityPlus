@@ -4,6 +4,9 @@
 	import { auth } from '$lib/stores/auth';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
+	import SelectMenu from '$lib/components/SelectMenu.svelte';
 	import {
 		isAdmin,
 		isInsufficientScopeMessage,
@@ -50,6 +53,13 @@
 	const insufficientScopeAccounts = $derived(isInsufficientScopeMessage(accountsErr) || accountsErr === 'insufficient_scope');
 	const insufficientScopeInstance = $derived(isInsufficientScopeMessage(instanceErr) || instanceErr === 'insufficient_scope');
 	const insufficientScopeFeatures = $derived(isInsufficientScopeMessage(featuresErr) || featuresErr === 'insufficient_scope');
+
+	/** The three server roles, in ascending order (labels are the raw values). */
+	const roleOptions: { value: AdminRole; label: string }[] = [
+		{ value: 'user', label: 'user' },
+		{ value: 'moderator', label: 'moderator' },
+		{ value: 'admin', label: 'admin' }
+	];
 
 	function relogin(): void {
 		auth.clearAuth();
@@ -143,7 +153,7 @@
 <svelte:head><title>{$t(I18nTags.admin.title)}, {APP_NAME}</title></svelte:head>
 
 <main class="admin">
-	<h1 class="title">{$t(I18nTags.admin.title)}</h1>
+	<PageHeader description={$t(I18nTags.pageCopy.admin_sub)} />
 
 	{#if scopesDeclined}
 		<p class="err scope-declined" role="alert">
@@ -152,10 +162,9 @@
 	{/if}
 
 	{#if !isAuthenticated}
-		<p class="hint secondary-read-text-color">{$t(I18nTags.admin.sign_in_hint)}</p>
-		<a class="btn" href="/login">{$t(I18nTags.admin.sign_in)}</a>
+		<EmptyState tone="signedOut" title={$t(I18nTags.admin.sign_in_hint)} />
 	{:else if admin === null}
-		<p class="hint secondary-read-text-color">{$t(I18nTags.admin.instance_loading)}</p>
+		<EmptyState tone="loading" title={$t(I18nTags.admin.instance_loading)} />
 	{:else if admin === false}
 		<div class="card dialog-theme-bg-color forbidden">
 			<span class="material-icons">block</span>
@@ -176,7 +185,7 @@
 					<input placeholder={$t(I18nTags.admin.accounts_search_placeholder)} aria-label={$t(I18nTags.admin.accounts_search_aria)} bind:value={q} onkeydown={(e) => e.key==='Enter' && loadAccounts()} />
 					<button class="btn" onclick={loadAccounts}>{$t(I18nTags.admin.accounts_search_btn)}</button>
 				</div>
-				{#if accountsLoading}<p class="hint secondary-read-text-color">{$t(I18nTags.admin.accounts_loading)}</p>
+				{#if accountsLoading}<EmptyState tone="loading" title={$t(I18nTags.admin.accounts_loading)} compact />
 				{:else if insufficientScopeAccounts}
 					<div class="card">
 						<p class="err">{$t(I18nTags.admin.insufficient_scope)}</p>
@@ -184,7 +193,13 @@
 						<button class="btn" onclick={relogin}>{$t(I18nTags.admin.relogin)}</button>
 					</div>
 				{:else if accountsErr}<p class="err">{accountsErr}</p>
-				{:else if accounts.length===0}<p class="hint secondary-read-text-color">{$t(I18nTags.admin.accounts_empty)}</p>
+				{:else if accounts.length===0}
+					<EmptyState
+						icon="person_search"
+						title={$t(I18nTags.admin.accounts_empty)}
+						description={$t(I18nTags.pageCopy.empty_accounts_hint)}
+						compact
+					/>
 				{:else}
 					<ul class="acct-list">
 						{#each accounts as acct (acct.id)}
@@ -194,11 +209,13 @@
 								<span class="acct-handle secondary-read-text-color">@{acct.acct}</span>
 								<span class="badge">{acct.role ?? 'user'}</span>
 								{#if acct.locked}<span class="badge locked">{$t(I18nTags.admin.accounts_locked)}</span>{/if}
-								<select aria-label={$t(I18nTags.admin.accounts_role)} value={acct.role ?? 'user'} onchange={(e) => onRoleChange(acct, (e.currentTarget as HTMLSelectElement).value as AdminRole)}>
-									<option value="user">user</option>
-									<option value="moderator">moderator</option>
-									<option value="admin">admin</option>
-								</select>
+								<SelectMenu
+									value={acct.role ?? 'user'}
+									options={roleOptions}
+									onchange={(next) => void onRoleChange(acct, next)}
+									ariaLabel={$t(I18nTags.admin.accounts_role)}
+									align="left"
+								/>
 								<button class="btn small" onclick={() => onSuspend(acct)}>{acct.suspended ? $t(I18nTags.admin.accounts_unsuspend) : $t(I18nTags.admin.accounts_suspend)}</button>
 							</li>
 						{/each}
@@ -208,7 +225,7 @@
 		{:else if tab === 'instance'}
 			<section class="card dialog-theme-bg-color">
 				<h2>{$t(I18nTags.admin.instance_title)}</h2>
-				{#if instanceLoading}<p class="hint secondary-read-text-color">{$t(I18nTags.admin.instance_loading)}</p>
+				{#if instanceLoading}<EmptyState tone="loading" title={$t(I18nTags.admin.instance_loading)} compact />
 				{:else}
 					<label class="field"><span>Title</span><input bind:value={instanceTitle} /></label>
 					<label class="field"><span>Description</span><textarea bind:value={instanceDesc} rows={3}></textarea></label>
@@ -247,7 +264,6 @@
 
 <style>
 	.admin{max-width:720px;margin:0 auto;padding:20px;}
-	.title{font-size:24px;font-weight:600;color:var(--text);margin:0 0 12px;}
 	.card{border:1px solid var(--border-color);border-radius:2px;box-shadow:0 1px 4px rgba(0,0,0,.14);padding:16px;margin-bottom:16px;}
 	.forbidden{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;}
 	.tabs{display:flex;gap:8px;margin-bottom:12px;}
@@ -258,11 +274,11 @@
 	.btn{padding:8px 16px;border:1px solid var(--border-color);border-radius:4px;background:var(--primary);color:var(--alternate-text);cursor:pointer;font-family:var(--font-family);font-weight:600;}
 	.btn.small{padding:4px 10px;font-size:13px;}
 	.hint{font-size:14px;}
-	.err{color:#c00;font-size:14px;}
-	.scope-declined{margin:0 0 12px;padding:10px 12px;border:1px solid #c00;border-radius:2px;background:color-mix(in srgb, #c00 8%, transparent);}
-	.ok{color:#0a0;font-size:14px;}
+	.err{color:var(--error);font-size:14px;}
+	.scope-declined{margin:0 0 12px;padding:10px 12px;border:1px solid var(--error);border-radius:2px;background:color-mix(in srgb, var(--error) 8%, transparent);}
+	.ok{color:var(--success);font-size:14px;}
 	.acct-list{list-style:none;margin:0;padding:0;}
-	.acct-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid color-mix(in srgb, var(--border-color) 60%, transparent);}
+	.acct-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid color-mix(in srgb, var(--border-color) 60%, transparent);}
 	.acct-row:first-child{border-top:none;}
 	.avatar{width:32px;height:32px;border-radius:50%;}
 	.acct-name{font-weight:600;color:var(--text);font-size:14px;}

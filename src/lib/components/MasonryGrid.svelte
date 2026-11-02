@@ -13,6 +13,12 @@
 	 * elements; this wrapper measures its own width, derives the column count
 	 * and width, and keeps masonry-layout in sync on resize.
 	 *
+	 * This component owns BOTH axes. masonry-layout's `gutter` option is
+	 * horizontal only (it spaces columns, never rows), so the vertical rhythm
+	 * comes from `margin-bottom: var(--masonry-gutter)` on `.masonry-item`
+	 * below. Callers must not add their own per-item bottom margin: the packer
+	 * already supplies it, and a second one doubles the gap.
+	 *
 	 * `itemCount` must change when the item set changes so masonry reloads its
 	 * items. During SSR (and before hydration) items simply stack vertically,
 	 * masonry only takes over in the browser.
@@ -50,9 +56,13 @@
 		columnCount > 1 ? (availableWidth - (columnCount - 1) * gutter) / columnCount : 0
 	);
 	const containerStyle = $derived(
-		columnCount > 1
-			? `width:${columnWidth * columnCount + gutter * (columnCount - 1)}px;--masonry-item-width:${columnWidth}px;`
-			: ''
+		// `--masonry-gutter` is always set: the packer owns the vertical rhythm in
+		// single-column mode too, where there is no width to compute.
+		`--masonry-gutter:${gutter}px;${
+			columnCount > 1
+				? `width:${columnWidth * columnCount + gutter * (columnCount - 1)}px;--masonry-item-width:${columnWidth}px;`
+				: ''
+		}`
 	);
 
 	// Measure the unconstrained root (the grid's own width is derived from this
@@ -145,10 +155,14 @@
 	.masonry-grid {
 		margin: 0 auto;
 	}
-	/* The page owns the `.masonry-item`s; the width comes from this wrapper. */
+	/* The page owns the `.masonry-item`s; the width and the vertical gutter come
+	 * from this wrapper. masonry-layout's `gutter` option is horizontal only, so
+	 * `margin-bottom` here is what gives stacked tiles their gap: callers must
+	 * not add their own (it would double). */
 	.masonry-grid :global(.masonry-item) {
 		width: var(--masonry-item-width, 100%);
 		max-width: 100%;
 		box-sizing: border-box;
+		margin-bottom: var(--masonry-gutter, 0px);
 	}
 </style>

@@ -88,7 +88,7 @@
 </svelte:head>
 
 <section class="login">
-	<div class="login-card">
+	<div class="login-card card-surface">
 		<h1 class="login-brand">{APP_NAME}</h1>
 		<p class="login-hint">{$t(I18nTags.oauth.sign_in_hint)}</p>
 
@@ -122,12 +122,13 @@
 		padding: 20px;
 	}
 
+	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105). The sign-in
+	   panel had only drifted half the recipe (a shadow, no corner); it now reads
+	   as the same ordinary card as the rest of the app. */
 	.login-card {
 		width: 100%;
 		max-width: 360px;
 		padding: 24px;
-		background: var(--dialog-bg);
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 	}
 
 	.login-brand {

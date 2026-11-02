@@ -61,7 +61,7 @@
 </script>
 
 {#if current}
-	<section class="recommended">
+	<section class="recommended card-surface">
 		<h2 class="band">
 			{areaName ? $t(I18nTags.places.recommended_near, { area: areaName }) : $t(I18nTags.places.recommended)}
 		</h2>
@@ -122,10 +122,8 @@
 
 <style>
 	.recommended {
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		background: var(--card-bg);
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+		/* Chrome is `.card-surface` (#105); the blue band stays clipped to the
+		   2px corner by this card's own `overflow`. */
 		overflow: hidden;
 	}
 	.band {
@@ -160,7 +158,8 @@
 		align-items: center;
 		justify-content: center;
 		background-size: cover;
-		color: var(--alternate-text);
+		/* On a cover image: fixed white in both themes (#105). */
+		color: #fff;
 	}
 	.text {
 		display: flex;

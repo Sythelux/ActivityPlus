@@ -22,7 +22,15 @@ export const I18nTags = {
 		drag_and_drop_to_upload: 'common_drag_and_drop_to_upload',
 		write_your_warning_here: 'common_write_your_warning_here',
 		cancel: 'common_cancel',
-		save: 'common_save'
+		save: 'common_save',
+
+		// Shared empty-state actions (#105): one retry, one sign-in and the
+		// signed-out explanation every route uses.
+		sign_in: 'common_sign_in',
+		retry: 'common_retry',
+		loading: 'common_loading',
+		sign_in_to_view: 'common_sign_in_to_view',
+		error: 'common_error'
 	},
 
 	statusCard: {
@@ -551,7 +559,19 @@ export const I18nTags = {
 		desktop_notifications: 'notifications_desktop_notifications',
 		blocked_hint: 'notifications_blocked_hint',
 		see_all: 'notifications_see_all',
-		sign_in_to_view: 'notifications_sign_in_to_view'
+		sign_in_to_view: 'notifications_sign_in_to_view',
+
+		// Menubar filters on /notifications (issue #105) and their empty states.
+		filter_all: 'notifications_filter_all',
+		filter_mentions: 'notifications_filter_mentions',
+		filter_faved: 'notifications_filter_faved',
+		filter_boosted: 'notifications_filter_boosted',
+		empty_mentions: 'notifications_empty_mentions',
+		empty_mentions_hint: 'notifications_empty_mentions_hint',
+		empty_faved: 'notifications_empty_faved',
+		empty_faved_hint: 'notifications_empty_faved_hint',
+		empty_boosted: 'notifications_empty_boosted',
+		empty_boosted_hint: 'notifications_empty_boosted_hint'
 	},
 
 	lists: {
@@ -638,7 +658,6 @@ export const I18nTags = {
 		searching: 'groups_searching',
 		working: 'groups_working',
 		not_found: 'groups_not_found',
-		recommended_label: 'groups_recommended_label',
 		recommended_hint: 'groups_recommended_hint',
 		result_label: 'groups_result_label',
 		join_btn: 'groups_join_btn',
@@ -688,17 +707,13 @@ export const I18nTags = {
 
 		// New keys: "My groups" + the /groups tab set (issue #61).
 		mine_title: 'groups_mine_title',
-		mine_head: 'groups_mine_head',
-		mine_hint: 'groups_mine_hint',
 		mine_loading: 'groups_mine_loading',
 		mine_filter_placeholder: 'groups_mine_filter_placeholder',
 		mine_filter_aria: 'groups_mine_filter_aria',
 		mine_empty: 'groups_mine_empty',
 		mine_empty_hint: 'groups_mine_empty_hint',
 		mine_browse_suggested: 'groups_mine_browse_suggested',
-		suggested_head: 'groups_suggested_head',
 		servers_title: 'groups_servers_title',
-		servers_head: 'groups_servers_head',
 		server_title: 'groups_server_title',
 		server_empty: 'groups_server_empty',
 		menubar_mine: 'groups_menubar_mine',
@@ -772,8 +787,6 @@ export const I18nTags = {
 		links_sub: 'explore_links_sub',
 		links_loading: 'explore_links_loading',
 		links_empty: 'explore_links_empty',
-		links_source_server: 'explore_links_source_server',
-		links_source_synth: 'explore_links_source_synth',
 		links_shares: 'explore_links_shares',
 
 		// Discover widgets (/explore)
@@ -1057,7 +1070,56 @@ export const I18nTags = {
 
 	nav: {
 		profile_sign_in: 'nav_profile_sign_in',
-		coming_soon: 'nav_coming_soon'
+		coming_soon: 'nav_coming_soon',
+		admin: 'nav_admin'
+	},
+
+	/**
+	 * Page descriptions and empty-state copy introduced by the page-consistency
+	 * pass (issue #105). Keys live in one namespace so the catalog block is
+	 * easy to audit against the pages that use it.
+	 */
+	pageCopy: {
+		local_sub: 'page_local_sub',
+		public_sub: 'page_public_sub',
+		notifications_sub: 'page_notifications_sub',
+		groups_sub: 'page_groups_sub',
+		groups_servers_sub: 'page_groups_servers_sub',
+		groups_server_sub: 'page_groups_server_sub',
+		gatherings_sub: 'page_gatherings_sub',
+		events_your_events_sub: 'page_events_your_events_sub',
+		events_groups_sub: 'page_events_groups_sub',
+		events_past_sub: 'page_events_past_sub',
+		lists_manage_sub: 'page_lists_manage_sub',
+		lists_timeline_sub: 'page_lists_timeline_sub',
+		admin_sub: 'page_admin_sub',
+
+		empty_no_saved_events_title: 'page_empty_no_saved_events_title',
+		empty_no_group_events_title: 'page_empty_no_group_events_title',
+		empty_no_past_events_title: 'page_empty_no_past_events_title',
+		empty_no_members_title: 'page_empty_no_members_title',
+		empty_add_member_hint: 'page_empty_add_member_hint',
+		empty_no_places_title: 'page_empty_no_places_title',
+		empty_no_posts_title: 'page_empty_no_posts_title',
+		empty_no_reviews_title: 'page_empty_no_reviews_title',
+		empty_server_hint: 'page_empty_server_hint',
+		empty_group_server_hint: 'page_empty_group_server_hint',
+		empty_notifications_hint: 'page_empty_notifications_hint',
+		empty_nothing_hot_title: 'page_empty_nothing_hot_title',
+		empty_no_tags_title: 'page_empty_no_tags_title',
+		empty_no_links_title: 'page_empty_no_links_title',
+		empty_no_people_title: 'page_empty_no_people_title',
+		empty_no_group_suggestions_title: 'page_empty_no_group_suggestions_title',
+		empty_no_tag_posts_title: 'page_empty_no_tag_posts_title',
+		empty_conversations_hint: 'page_empty_conversations_hint',
+		empty_account_posts_hint: 'page_empty_account_posts_hint',
+		empty_people_hint: 'page_empty_people_hint',
+		empty_photos_hint: 'page_empty_photos_hint',
+		empty_videos_hint: 'page_empty_videos_hint',
+		empty_accounts_hint: 'page_empty_accounts_hint',
+		empty_no_videos_title: 'page_empty_no_videos_title',
+		empty_no_people_here_title: 'page_empty_no_people_here_title',
+		empty_place_photos_hint: 'page_empty_place_photos_hint'
 	},
 
 	gatherings: {

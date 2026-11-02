@@ -232,6 +232,8 @@
 	// --- spoiler / sensitive reveal state ---
 	let spoilerRevealed = $state(false);
 	let sensitiveRevealed = $state(false);
+	/** The visible "Show content"/"Hide content" label toggle. */
+	let spoilerToggleEl = $state<HTMLButtonElement | null>(null);
 
 	// --- long-post clamp (issue #60) ---
 	// The body is capped at `--content-clamp-lines` (10) rendered lines with a
@@ -531,6 +533,25 @@
 	 * card's height: masonry never reflows on Show content.
 	 */
 	const redacted = $derived(Boolean(target.spoiler_text) && !spoilerRevealed);
+
+	function toggleSpoiler(event: Event) {
+		event.stopPropagation();
+		spoilerRevealed = !spoilerRevealed;
+	}
+
+	/**
+	 * The redacted body is `inert` + `aria-hidden` (the words must never reach
+	 * AT), so its own click cannot be a handler. A transparent overlay button
+	 * sits above the bars instead: it is named "Show content", reveals on
+	 * click/Enter/Space, and hands focus to the visible toggle so the keyboard
+	 * user lands on "Hide content" rather than on a vanished element.
+	 */
+	async function revealSpoilerFromBody(event: Event) {
+		event.stopPropagation();
+		spoilerRevealed = true;
+		await tick();
+		spoilerToggleEl?.focus();
+	}
 
 	// --- bandage tag: trending rank on mount (one cached call), per-tag
 	// history fallback deferred to flip (Fix 2: the history path costs one
@@ -978,7 +999,7 @@
 >
 <!-- FRONT face: the card -->
 <div
-	class="status-card dialog-theme-bg-color flip-face flip-front"
+	class="status-card card-surface card-surface--interactive flip-face flip-front"
 	class:navigable
 	role={navigable ? 'button' : undefined}
 	tabindex={navigable ? 0 : undefined}
@@ -1204,7 +1225,12 @@
 	{#if target.spoiler_text}
 		<div class="spoiler">
 			<span class="spoiler-text">{@html spoilerText}</span>
-			<button class="spoiler-toggle secondary-theme-text-color" type="button" onclick={() => (spoilerRevealed = !spoilerRevealed)}>
+			<button
+				class="spoiler-toggle secondary-theme-text-color"
+				type="button"
+				bind:this={spoilerToggleEl}
+				onclick={toggleSpoiler}
+			>
 				{$t(spoilerRevealed ? I18nTags.statusCard.hide_content_now : I18nTags.statusCard.show_content_now)}
 			</button>
 		</div>
@@ -1212,14 +1238,22 @@
 
 	{#if target.content}
 		<div class="content" class:clamped={clampable && !contentExpanded}>
-			<div
+			<!-- No whitespace around the body: `.content` is `pre-wrap`, so a
+			     stray text node would add a blank line above the post. -->
+			<div class="content-body-wrap"><div
 				class="content-body"
 				class:redacted
 				id={contentBodyId}
 				bind:this={contentBodyEl}
 				inert={redacted}
 				aria-hidden={redacted}
-			>{@html content}</div>
+			>{@html content}</div>{#if redacted}<button
+				class="redact-overlay"
+				type="button"
+				aria-label={$t(I18nTags.statusCard.show_content_now)}
+				title={$t(I18nTags.statusCard.show_content_now)}
+				onclick={revealSpoilerFromBody}
+			></button>{/if}</div>
 			{#if clampable && contentOverflows}
 				<button
 					class="content-toggle spoiler-toggle secondary-theme-text-color"
@@ -1737,18 +1771,12 @@
 	}
 
 	/* ---- stream card tokens ---- */
+	/* Chrome comes from `.card-surface` (theme.css, issue #105); this rule keeps
+	   only what is the status card's role. */
 	.status-card {
-		background: var(--card-bg);
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-		transition: box-shadow 0.2s;
 		/* visible (not hidden): the menu dropdown + person popover anchor inside
 		   the card and must be able to hang below it; media clips itself. */
 		overflow: visible;
-	}
-	.status-card:hover {
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
 	}
 
 	.status-card.navigable {
@@ -1783,13 +1811,7 @@
 		align-items: center;
 		gap: 8px;
 		font-size: 0.75rem;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 		padding: 12px 16px 0;
-	}
-	.boosted-text :global(.at-name) {
-		text-transform: none;
-		letter-spacing: 0;
 	}
 	.booster-avatar-btn {
 		flex-shrink: 0;
@@ -1945,7 +1967,7 @@
 		border-radius: 50%;
 		cursor: pointer;
 		color: var(--secondary-text);
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 		flex-shrink: 0;
 	}
 	.menu-btn:hover {
@@ -1980,7 +2002,7 @@
 		color: var(--text);
 		text-align: left;
 		cursor: pointer;
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.menu-item:hover {
 		background: color-mix(in srgb, var(--text) 5%, transparent);
@@ -2048,7 +2070,10 @@
 		cursor: pointer;
 		line-height: 16px;
 		white-space: nowrap;
-		transition: background 0.16s, color 0.16s, border-color 0.16s;
+		transition:
+			background var(--motion-fast) var(--ease-out),
+			color var(--motion-fast) var(--ease-out),
+			border-color var(--motion-fast) var(--ease-out);
 	}
 	.bandage:hover {
 		background: var(--secondary);
@@ -2100,6 +2125,28 @@
 	 * card is the same height hidden and revealed. */
 	.content-body.redacted {
 		user-select: none;
+	}
+	/* Positioning context for the reveal button, which must cover exactly the
+	 * body box (including a clamped body) and add no height itself. */
+	.content-body-wrap {
+		position: relative;
+	}
+	/* The body is inert while redacted, so the click target is a real button
+	 * above it: no hidden words are exposed, and it is one tab stop instead of
+	 * an unfocusable div. Transparent so the redacted bars keep their look. */
+	.redact-overlay {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		padding: 0;
+		border: none;
+		border-radius: 2px;
+		background: transparent;
+		cursor: pointer;
+	}
+	.redact-overlay:focus-visible {
+		outline: 2px solid var(--secondary);
+		outline-offset: 2px;
 	}
 	.content-body.redacted :global(.rw) {
 		color: transparent;
@@ -2329,7 +2376,7 @@
 		padding: 3px 10px;
 		border-radius: 2px;
 		cursor: pointer;
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.re-censor:hover {
 		background: rgba(0, 0, 0, 0.75);
@@ -2363,7 +2410,7 @@
 		color: #fff;
 		background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.15));
 		opacity: 0;
-		transition: opacity 0.16s;
+		transition: opacity var(--motion-fast) var(--ease-out);
 		pointer-events: none;
 		/* Long alt must stay inside the image box (visual-review #9): clamp the
 		   caption to a bounded strip that scrolls when the alt overflows. */
@@ -2393,7 +2440,7 @@
 		padding: 2px 8px;
 		border-radius: 2px;
 		z-index: 2;
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.alt-badge:hover {
 		background: rgba(0, 0, 0, 0.7);
@@ -2430,7 +2477,9 @@
 		font-family: var(--font-family);
 		color: var(--secondary-text);
 		cursor: pointer;
-		transition: background 0.16s, border-color 0.16s;
+		transition:
+			background var(--motion-fast) var(--ease-out),
+			border-color var(--motion-fast) var(--ease-out);
 		white-space: nowrap;
 	}
 	.action-btn:hover {
@@ -2484,7 +2533,7 @@
 		color: var(--secondary-text);
 		outline: none;
 		cursor: text;
-		transition: border-color 0.16s;
+		transition: border-color var(--motion-fast) var(--ease-out);
 	}
 	.comment-input::placeholder {
 		color: var(--secondary-text);
@@ -2594,7 +2643,7 @@
 	}
 	.comments-expand-icon {
 		font-size: 18px;
-		transition: transform 0.2s;
+		transition: transform var(--motion-fast) var(--ease-out);
 	}
 	.facepile {
 		display: flex;
@@ -2738,7 +2787,7 @@
 		text-decoration: none;
 		cursor: pointer;
 		border-radius: 2px;
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.person-action:hover {
 		background: color-mix(in srgb, var(--text) 5%, transparent);
@@ -2766,12 +2815,12 @@
 		background: var(--secondary-text);
 		border-radius: 50%;
 		cursor: pointer;
-		color: #fff;
+		color: var(--dialog-bg);
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.hashtag-back-close:hover {
 		background: color-mix(in srgb, var(--secondary-text) 75%, #000);
@@ -2836,7 +2885,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.carousel-arrow:hover {
 		background: color-mix(in srgb, var(--text) 6%, transparent);
@@ -2933,7 +2982,7 @@
 		border-radius: 50%;
 		background: var(--track);
 		cursor: pointer;
-		transition: background 0.16s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.carousel-dot.active {
 		background: var(--secondary);

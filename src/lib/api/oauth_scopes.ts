@@ -16,6 +16,7 @@
  * is non-empty (avoids known-bad 422s), else full base; admin grant trims to
  * advertised admin scopes only when some admin value is listed.
  */
+import { gateFetch, RateLimitedError } from './http';
 
 /** Always required for login + timelines + compose. */
 export const BASE_SCOPES = ['read', 'write', 'follow'] as const;
@@ -144,7 +145,7 @@ export async function fetchSupportedScopes(serverUri: string): Promise<string[] 
 	const cached = cacheGet(base);
 	if (cached !== undefined) return cached;
 	try {
-		const res = await fetch(`${base}/.well-known/oauth-authorization-server`, {
+		const res = await gateFetch(`${base}/.well-known/oauth-authorization-server`, {
 			headers: { Accept: 'application/json' }
 		});
 		if (!res.ok) {
@@ -159,7 +160,8 @@ export async function fetchSupportedScopes(serverUri: string): Promise<string[] 
 		const scopes = data.scopes_supported.filter((s): s is string => typeof s === 'string');
 		supportedCache.set(base, { scopes, ts: Date.now() });
 		return scopes;
-	} catch {
+	} catch (err) {
+		if (err instanceof RateLimitedError) return null;
 		supportedCache.set(base, { scopes: null, ts: Date.now() });
 		return null;
 	}

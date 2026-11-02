@@ -7,8 +7,11 @@
 	import { getStatus, getStatusContext } from '$lib/api';
 	import { getStatus as getCachedStatus, upsertStatus, upsertStatuses } from '$lib/data/entities';
 	import { sanitizeHtml } from '$lib/sanitize';
+	import { t } from '$lib/i18n';
+	import { I18nTags } from '$lib/i18n/tags';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 
 	/**
 	 * Status detail / thread page (ported from
@@ -158,16 +161,11 @@
 
 <main class="status-detail">
 	{#if !isAuthenticated}
-		<p class="status-hint">Sign in to view statuses.</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.common.sign_in_to_view)} />
 	{:else if loading}
-		<p class="status-hint">Loading status…</p>
+		<EmptyState tone="loading" title={$t(I18nTags.common.loading)} />
 	{:else if error}
-		<div class="status-hint error">
-			<p>{error}</p>
-			<button class="retry-btn secondary-theme-text-color" type="button" onclick={() => refreshTick++}>
-				Retry
-			</button>
-		</div>
+		<EmptyState tone="error" title={$t(I18nTags.common.error)} description={error} onretry={() => refreshTick++} />
 	{:else if status}
 		{#if context && context.ancestors.length > 0}
 			<section class="thread-block">
@@ -216,25 +214,8 @@
 	.thread-label {
 		font-size: 13px;
 		margin: 0 0 8px;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
 	}
 	.main-status {
 		margin-bottom: 16px;
-	}
-	.status-hint {
-		color: var(--secondary-text);
-	}
-	.status-hint.error {
-		color: var(--error);
-	}
-	.retry-btn {
-		background: none;
-		border: none;
-		padding: 0;
-		cursor: pointer;
-		font-family: var(--font-family);
-		font-size: 14px;
-		margin-top: 8px;
 	}
 </style>

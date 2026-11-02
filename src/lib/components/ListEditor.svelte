@@ -386,7 +386,7 @@
 </script>
 
 <section
-	class="circle-editor"
+	class="circle-editor card-surface"
 	bind:this={rootEl}
 	style:--grow={CIRCLE_GROW_SCALE}
 	style:--ease={EASE_OUT}
@@ -545,11 +545,9 @@
 </section>
 
 <style>
+	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105); the editor
+	   keeps its own rhythm, clipping and the birth/orbit animation seams. */
 	.circle-editor {
-		background: #fff;
-		border: 1px solid #e5e5e5;
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		margin-bottom: 24px;
 		overflow: hidden;
 	}
@@ -558,7 +556,7 @@
 		align-items: baseline;
 		gap: 12px;
 		padding: 12px 16px;
-		border-bottom: 1px solid #e3e2e2;
+		border-bottom: 1px solid var(--border-color);
 	}
 	.editor-title {
 		margin: 0;
@@ -567,16 +565,16 @@
 	}
 	.editor-count {
 		font-size: 13px;
-		color: #4285f4;
+		color: var(--primary);
 		font-weight: 600;
 	}
 	.editor-hint {
 		margin: 12px 16px;
 		font-size: 13px;
-		color: #727785;
+		color: var(--secondary-text);
 	}
 	.editor-hint.error {
-		color: #db4437;
+		color: var(--error);
 	}
 
 	/* --- People grid (video 00:13: 6 columns of avatar + name tiles) --- */
@@ -585,7 +583,7 @@
 		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 		gap: 12px;
 		padding: 16px;
-		background: #f1f1f1;
+		background: var(--input-bg);
 	}
 	.person-card {
 		display: flex;
@@ -594,7 +592,7 @@
 		padding: 0;
 		border: 1px solid transparent;
 		border-radius: 2px;
-		background: #fff;
+		background: var(--dialog-bg);
 		cursor: grab;
 		user-select: none;
 		touch-action: pan-y;
@@ -604,11 +602,11 @@
 	}
 	/* Hover: a grey frame + lift, no motion (video 00:13.2) */
 	.person-card:hover {
-		border-color: #c6c6c6;
+		border-color: var(--track);
 		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 	}
 	.person-card:focus-visible {
-		outline: 2px solid #4285f4;
+		outline: 2px solid var(--secondary);
 	}
 	.person-avatar {
 		width: 56px;
@@ -626,7 +624,7 @@
 		padding: 0 10px;
 		font-size: 12px;
 		font-weight: 700;
-		color: #202124;
+		color: var(--text);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -634,8 +632,8 @@
 	/* Selected: the name panel turns blue in one frame (no transition in the video) */
 	.person-card.selected .person-name,
 	:global(.flyer.selected .person-name) {
-		background: #4d90fe;
-		color: #fff;
+		background: var(--primary);
+		color: var(--alternate-text);
 	}
 	/* The original stays behind as a pale ghost while its copy flies */
 	.person-card.ghosted {
@@ -662,15 +660,15 @@
 		height: 28px;
 		padding: 0 6px;
 		border-radius: 14px;
-		background: #333;
-		color: #fff;
+		background: var(--text);
+		color: var(--background);
 		font-size: 14px;
 		font-weight: 700;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		opacity: 0;
-		transition: opacity 150ms ease;
+		transition: opacity var(--motion-fast) var(--ease-out);
 	}
 	:global(.stack-badge.shown) {
 		opacity: 1;
@@ -682,8 +680,8 @@
 
 	/* --- Circles tray --- */
 	.circles-tray {
-		background: #f5f5f5;
-		border-top: 1px solid #e0e0e0;
+		background: var(--background);
+		border-top: 1px solid var(--border-color);
 		padding: 8px 16px 40px;
 	}
 	.tray-hint {
@@ -728,7 +726,7 @@
 		inset: 0;
 		border-radius: 50%;
 		background: var(--c, #e0e0e0);
-		transition: transform 200ms var(--ease);
+		transition: transform 200ms var(--ease-out);
 	}
 	.circle.grown {
 		z-index: 2;
@@ -745,14 +743,14 @@
 		0%,
 		18% {
 			transform: scale(1);
-			animation-timing-function: var(--ease);
+			animation-timing-function: var(--ease-out);
 		}
 		26% {
 			transform: scale(var(--grow));
 		}
 		92% {
 			transform: scale(var(--grow));
-			animation-timing-function: var(--ease);
+			animation-timing-function: var(--ease-out);
 		}
 		100% {
 			transform: scale(1);
@@ -781,8 +779,8 @@
 	}
 
 	.create-circle {
-		--c: #e8e8e8;
-		color: #727785;
+		--c: var(--track);
+		color: var(--secondary-text);
 	}
 	.create-plus {
 		font-size: 44px;
@@ -822,7 +820,7 @@
 		width: 0;
 		height: 0;
 		transform: rotate(var(--to));
-		animation: orbit-arm var(--orbit-ms) var(--ease) var(--delay) both;
+		animation: orbit-arm var(--orbit-ms) var(--ease-out) var(--delay) both;
 	}
 	/* Enter at 10 o'clock (210°) and sweep counter-clockwise down, across and up */
 	@keyframes orbit-arm {
@@ -840,12 +838,12 @@
 		left: calc(var(--r) - var(--a) / 2);
 		top: calc(var(--a) / -2);
 		border-radius: 50%;
-		border: 2px solid #fff;
+		border: 2px solid var(--dialog-bg);
 		object-fit: cover;
 		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 		/* keep faces upright while the arm rotates */
 		transform: rotate(calc(-1 * var(--to)));
-		animation: orbit-upright var(--orbit-ms) var(--ease) var(--delay) both;
+		animation: orbit-upright var(--orbit-ms) var(--ease-out) var(--delay) both;
 	}
 	@keyframes orbit-upright {
 		from {
@@ -868,8 +866,8 @@
 		left: calc(var(--b) / -2);
 		top: calc(var(--b) / -2);
 		border-radius: 50%;
-		background: #34a853;
-		color: #fff;
+		background: var(--primary);
+		color: var(--alternate-text);
 		font-size: 13px;
 		font-weight: 700;
 		display: flex;
@@ -913,12 +911,12 @@
 	}
 	.dialog {
 		width: min(560px, 100%);
-		background: #fff;
-		border: 1px solid #c2c6d5;
+		background: var(--card-bg);
+		border: 1px solid var(--track);
 		border-radius: 2px;
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 		padding: 20px 20px 0;
-		animation: dialog-in 250ms var(--ease);
+		animation: dialog-in 250ms var(--ease-out);
 	}
 	@keyframes dialog-in {
 		from {
@@ -929,7 +927,7 @@
 	.dialog-name {
 		width: 100%;
 		box-sizing: border-box;
-		border: 1px solid #4d90fe;
+		border: 1px solid var(--secondary);
 		border-radius: 2px;
 		padding: 8px;
 		font-size: 16px;
@@ -943,15 +941,15 @@
 		min-height: 96px;
 		margin-top: 16px;
 		padding: 12px;
-		background: #f5f5f5;
+		background: var(--background);
 		align-content: flex-start;
 	}
 	.dialog-chip {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		background: #fff;
-		border: 1px solid #e5e5e5;
+		background: var(--dialog-bg);
+		border: 1px solid var(--border-color);
 		padding: 2px 8px 2px 2px;
 		font-size: 12px;
 		font-weight: 600;
@@ -967,9 +965,9 @@
 		padding: 16px 0 20px;
 	}
 	.dialog-create {
-		background: #4d90fe;
-		color: #fff;
-		border: 1px solid #3079ed;
+		background: var(--area-places);
+		color: var(--area-on-fill);
+		border: 1px solid var(--area-places);
 		border-radius: 2px;
 		padding: 6px 16px;
 		font-weight: 700;
@@ -982,8 +980,8 @@
 		cursor: default;
 	}
 	.dialog-cancel {
-		background: #f8f8f8;
-		border: 1px solid #dadce0;
+		background: var(--dialog-bg);
+		border: 1px solid var(--track);
 		border-radius: 2px;
 		padding: 6px 16px;
 		font-size: 13px;

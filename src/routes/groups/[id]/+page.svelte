@@ -31,6 +31,7 @@
 	import { groups, rememberGroup, forgetGroup } from '$lib/stores/groups';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import VideoGrid from '$lib/components/VideoGrid.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -372,16 +373,16 @@
 
 <main class="group-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.groups.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.groups.sign_in)} />
 	{:else if loading}
-		<p class="status-hint">{$t(I18nTags.groups.loading)}</p>
+		<EmptyState tone="loading" title={$t(I18nTags.groups.loading)} />
 	{:else if error && !account}
-		<p class="status-hint error">{error}</p>
+		<EmptyState tone="error" title={$t(I18nTags.common.error)} description={error} />
 	{:else if account}
 		<div class="group-layout" class:channel-layout={Boolean(channel)}>
 			{#if !channel}
 				<aside class="group-rail">
-				<section class="rail-card dialog-theme-bg-color">
+				<section class="rail-card card-surface">
 					<div class="rail-topbar">
 						<a
 							class="back-link secondary-read-text-color"
@@ -409,7 +410,7 @@
 							<p class="rail-note secondary-read-text-color">{@html noteHtml}</p>
 						{/if}
 						<button
-							class="primary-action primary-theme-bg-color"
+							class="primary-action area-groups-bg-color"
 							type="button"
 							disabled={toggling}
 							onclick={() => void toggleJoin()}
@@ -423,7 +424,7 @@
 					</div>
 				</section>
 
-				<section class="rail-card dialog-theme-bg-color">
+				<section class="rail-card card-surface">
 					<div class="filter-row">
 						<span class="material-icons secondary-read-text-color" aria-hidden="true">search</span>
 						<input
@@ -437,7 +438,7 @@
 				</section>
 
 				{#if members.length > 0}
-					<section class="rail-card dialog-theme-bg-color">
+					<section class="rail-card card-surface">
 						<div class="members-head">
 							<h2 class="section-title">
 								{$t(I18nTags.groups.members_section)}{#if membersHeadingCount !== null}
@@ -475,7 +476,7 @@
 
 			<div class="group-feed">
 				{#if channel}
-					<section class="channel-header dialog-theme-bg-color">
+					<section class="channel-header card-surface">
 						<div class="channel-topbar">
 							<a
 								class="back-link secondary-read-text-color"
@@ -535,7 +536,7 @@
 							</div>
 							<div class="channel-actions">
 								<button
-									class="primary-action primary-theme-bg-color"
+									class="primary-action area-groups-bg-color"
 									type="button"
 									disabled={toggling}
 									onclick={() => void toggleJoin()}
@@ -559,11 +560,11 @@
 				{/if}
 
 				{#if !isJoined && !channel}
-					<section class="join-prompt dialog-theme-bg-color">
+					<section class="join-prompt card-surface">
 						<span class="material-icons join-prompt-icon" aria-hidden="true">group_add</span>
 						<p class="join-prompt-text">{$t(I18nTags.groups.join_to_post)}</p>
 						<button
-							class="primary-action primary-theme-bg-color"
+							class="primary-action area-groups-bg-color"
 							type="button"
 							disabled={toggling}
 							onclick={() => void toggleJoin()}
@@ -583,7 +584,7 @@
 						onLoadMore={() => void loadMoreVideos()}
 					/>
 				{:else}
-					<section class="compose-section dialog-theme-bg-color">
+					<section class="compose-section card-surface">
 						<h2 class="section-title">{$t(I18nTags.groups.post_by_mentioning, { acct: account.acct })}</h2>
 						<form
 							class="compose-row"
@@ -623,7 +624,12 @@
 						</p>
 					{/if}
 					{#if statuses.length === 0}
-						<p class="status-hint">{$t(I18nTags.groups.empty_timeline)}</p>
+						<EmptyState
+							icon="forum"
+							title={$t(I18nTags.pageCopy.empty_no_posts_title)}
+							description={$t(I18nTags.groups.empty_timeline)}
+							compact
+						/>
 					{:else if visibleStatuses.length === 0}
 						<p class="status-hint">{$t(I18nTags.groups.no_matches, { term: communityQuery.trim() })}</p>
 					{:else}
@@ -652,8 +658,9 @@
 </main>
 
 <style>
+	/* Group detail uses the wide card-lake role (#105). */
 	.group-page {
-		max-width: 1100px;
+		max-width: var(--content-max-width);
 		margin: 0 auto;
 		padding: 20px;
 	}
@@ -690,10 +697,9 @@
 		min-width: 0;
 	}
 
+	/* Card chrome is `.card-surface` (#105); the rail keeps its own clipping so a
+	   cover in the card cannot spill past the shared corner. */
 	.rail-card {
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		overflow: hidden;
 	}
 
@@ -901,13 +907,11 @@
 		color: var(--text);
 	}
 
+	/* Card chrome is `.card-surface` (#105); the row layout is the prompt's role. */
 	.join-prompt {
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		padding: 14px 16px;
 	}
 	.join-prompt-icon {
@@ -923,10 +927,8 @@
 		color: var(--text);
 	}
 
+	/* Card chrome is `.card-surface` (#105); padding is the composer's role. */
 	.compose-section {
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		padding: 16px;
 	}
 	.compose-row {
@@ -992,10 +994,9 @@
 	}
 
 	/* ---- PeerTube channel header (no left rail) ---- */
+	/* Card chrome is `.card-surface` (#105); the 180px cover is a full-bleed
+	   band, so the header keeps its own clipping. */
 	.channel-header {
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		overflow: hidden;
 	}
 	.channel-topbar {

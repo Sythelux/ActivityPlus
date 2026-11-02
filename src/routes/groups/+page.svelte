@@ -23,6 +23,8 @@
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import GroupTile from '$lib/components/GroupTile.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 
@@ -155,10 +157,11 @@
 
 <main class="groups-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.groups.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.groups.sign_in)} />
 	{:else}
+		<PageHeader description={$t(I18nTags.pageCopy.groups_sub)} />
+
 		<header class="discover-head">
-			<h1 class="discover-title">{$t(I18nTags.groups.mine_head)}</h1>
 			<div class="head-actions">
 				{#if total > 0}
 					<div class="filter-row">
@@ -188,8 +191,6 @@
 			</div>
 		</header>
 
-		<p class="section-hint secondary-read-text-color">{$t(I18nTags.groups.mine_hint)}</p>
-
 		{#if rateLimited}
 			<RateLimitNotice empty={total === 0} />
 		{/if}
@@ -199,28 +200,17 @@
 		{/if}
 
 		{#if viewState === 'loading'}
-			<p class="section-sub secondary-read-text-color">{$t(I18nTags.groups.mine_loading)}</p>
+			<EmptyState tone="loading" title={$t(I18nTags.groups.mine_loading)} />
 		{:else if viewState === 'empty'}
 			<!-- Honest empty: say why it is empty and where to go next. -->
-			<div class="mine-callout">
-				<span class="material-icons mine-callout-icon" aria-hidden="true">info_outline</span>
-				<div class="mine-callout-body">
-					<p class="mine-callout-text">{$t(I18nTags.groups.mine_empty)}</p>
-					<p class="mine-callout-hint secondary-read-text-color">
-						{$t(I18nTags.groups.mine_empty_hint)}
-					</p>
-					<div class="mine-callout-actions">
-						<a class="mine-callout-action" href="/groups/suggested">
-							<span class="material-icons" aria-hidden="true">search</span>
-							{$t(I18nTags.groups.mine_browse_suggested)}
-						</a>
-						<a class="mine-callout-action secondary" href="/settings">
-							<span class="material-icons" aria-hidden="true">settings</span>
-							{$t(I18nTags.groups.open_settings)}
-						</a>
-					</div>
-				</div>
-			</div>
+			<EmptyState
+				icon="group_work"
+				title={$t(I18nTags.groups.mine_empty)}
+				description={$t(I18nTags.groups.mine_empty_hint)}
+			>
+				<a href="/groups/suggested">{$t(I18nTags.groups.mine_browse_suggested)}</a>
+				<a href="/settings">{$t(I18nTags.groups.open_settings)}</a>
+			</EmptyState>
 		{:else if viewState === 'no-matches'}
 			<p class="section-sub secondary-read-text-color">
 				{$t(I18nTags.groups.no_matches, { term: query.trim() })}
@@ -250,20 +240,9 @@
 	.discover-head {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
 		flex-wrap: wrap;
 		gap: 12px;
-		margin-bottom: 4px;
-	}
-	.discover-title {
-		margin: 0;
-		font-size: 22px;
-		font-weight: 300;
-		color: var(--text);
-	}
-	.section-hint {
-		margin: 0 0 16px;
-		font-size: 13px;
+		margin-bottom: 16px;
 	}
 
 	/* Local filter, narrows the tiles already in the store, never a request. */
@@ -282,7 +261,7 @@
 		padding: 5px 12px;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
-		background: #fff;
+		background: var(--dialog-bg);
 	}
 	.filter-icon {
 		font-size: 18px;
@@ -307,7 +286,7 @@
 		padding: 5px 12px;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
-		background: #fff;
+		background: var(--dialog-bg);
 		color: var(--secondary-text);
 		font-family: var(--font-family);
 		font-size: 13px;
@@ -324,78 +303,8 @@
 		cursor: default;
 	}
 
-	.status-hint {
-		color: var(--secondary-text);
-	}
 	.section-sub {
 		margin: 0 0 12px;
 		font-size: 13px;
-	}
-
-	/* Empty state, reads as a tile, not as an apology. */
-	.mine-callout {
-		display: flex;
-		align-items: flex-start;
-		gap: 12px;
-		padding: 14px 16px;
-		border: 1px solid var(--border-color);
-		border-left: 4px solid var(--primary);
-		border-radius: 2px;
-		background-color: var(--dialog-bg);
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
-	}
-	.mine-callout-icon {
-		flex-shrink: 0;
-		font-size: 22px;
-		line-height: 1;
-		color: var(--primary);
-	}
-	.mine-callout-body {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-	.mine-callout-text {
-		margin: 0;
-		font-size: 14px;
-		color: var(--text);
-	}
-	.mine-callout-hint {
-		margin: 6px 0 0;
-		font-size: 13px;
-		line-height: 1.5;
-	}
-	.mine-callout-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 10px;
-		margin-top: 12px;
-	}
-	.mine-callout-action {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		padding: 6px 14px;
-		border-radius: 4px;
-		background-color: var(--primary);
-		color: var(--alternate-text);
-		font-size: 13px;
-		font-weight: 600;
-		text-decoration: none;
-	}
-	.mine-callout-action .material-icons {
-		font-size: 16px;
-	}
-	.mine-callout-action.secondary {
-		background: none;
-		color: var(--secondary-text);
-		border: 1px solid var(--border-color);
-	}
-	.mine-callout-action:hover {
-		text-decoration: none;
-		box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.26);
-	}
-	.mine-callout-action.secondary:hover {
-		background: color-mix(in srgb, var(--text) 6%, transparent);
 	}
 </style>

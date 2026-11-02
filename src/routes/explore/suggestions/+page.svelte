@@ -10,6 +10,8 @@
 	import { discoverGroups, resolveGroupAcct, uniqueSuggestions, type GroupSuggestion } from '$lib/api/groups';
 	import AccountTile from '$lib/components/AccountTile.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import type { Entity } from 'megalodon';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -130,13 +132,9 @@
 
 <main class="people-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.explore.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
-		<header class="page-header">
-			<span class="page-eyebrow primary-text-color">{$t(I18nTags.explore.title)}</span>
-			<h1 class="page-title">{$t(I18nTags.explore.people_title)}</h1>
-			<p class="page-sub secondary-read-text-color">{$t(I18nTags.explore.people_sub)}</p>
-		</header>
+		<PageHeader description={$t(I18nTags.explore.people_sub)} />
 
 		{#if rateLimited}
 			<div class="notice-row">
@@ -173,12 +171,17 @@
 				</p>
 			{/if}
 			{#if peopleLoading}
-				<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.people_loading)}</p>
+				<EmptyState tone="loading" title={$t(I18nTags.explore.people_loading)} compact />
 			{:else if peopleError && !rateLimited}
-				<p class="widget-empty error">{peopleError}</p>
+				<EmptyState level={3} tone="error" title={$t(I18nTags.common.error)} description={peopleError} compact />
 			{:else if accounts.length === 0}
 				{#if !rateLimited}
-					<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.people_empty)}</p>
+					<EmptyState level={3}
+						icon="person_search"
+						title={$t(I18nTags.pageCopy.empty_no_people_title)}
+						description={$t(I18nTags.explore.people_empty)}
+						compact
+					/>
 				{/if}
 			{:else}
 				<div class="people-grid">
@@ -197,19 +200,28 @@
 			</div>
 			<p class="widget-sub secondary-read-text-color">{$t(I18nTags.explore.groups_sub)}</p>
 			{#if groupProviders.length === 0}
-				<p class="widget-empty secondary-read-text-color">
-					{$t(I18nTags.explore.groups_empty)}
-					<a href="/settings/services">{$t(I18nTags.explore.groups_open_settings)}</a>
-				</p>
+				<EmptyState level={3}
+					icon="hub"
+					title={$t(I18nTags.pageCopy.empty_no_group_suggestions_title)}
+					description={$t(I18nTags.explore.groups_empty)}
+					actionLabel={$t(I18nTags.explore.groups_open_settings)}
+					actionHref="/settings/services"
+					compact
+				/>
 			{:else if groupsLoading}
-				<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.loading)}</p>
+				<EmptyState tone="loading" title={$t(I18nTags.explore.loading)} compact />
 			{:else if groupSuggestions.length === 0}
-				<p class="widget-empty secondary-read-text-color">{$t(I18nTags.explore.groups_empty)}</p>
+				<EmptyState level={3}
+					icon="hub"
+					title={$t(I18nTags.pageCopy.empty_no_group_suggestions_title)}
+					description={$t(I18nTags.explore.groups_empty)}
+					compact
+				/>
 			{:else}
 				<div class="tile-grid">
 					{#each groupSuggestions as suggestion (suggestion.acct)}
 						<button
-							class="group-tile dialog-theme-bg-color"
+							class="group-tile card-surface card-surface--interactive"
 							type="button"
 							onclick={() => void openGroup(suggestion)}
 						>
@@ -245,37 +257,8 @@
 		padding-top: 8px;
 	}
 
-	.page-header {
-		margin-bottom: 16px;
-		max-width: 720px;
-	}
-	.page-eyebrow {
-		display: block;
-		font-size: 11px;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		margin-bottom: 4px;
-	}
-	.page-title {
-		margin: 0;
-		font-size: 28px;
-		font-weight: 700;
-		color: var(--text);
-	}
-	.page-sub {
-		margin: 4px 0 0;
-		font-size: 14px;
-	}
 	.notice-row {
 		margin-bottom: 20px;
-	}
-
-	.status-hint {
-		color: var(--secondary-text);
-	}
-	.error {
-		color: var(--error);
 	}
 
 	/* Sections sit on the page; only the tiles inside are cards. */
@@ -298,7 +281,7 @@
 	.widget-more {
 		font-size: 12px;
 		font-weight: 600;
-		color: var(--link, #1a73e8);
+		color: var(--primary);
 		text-decoration: none;
 		flex-shrink: 0;
 	}
@@ -308,10 +291,6 @@
 	.widget-sub {
 		margin: 0 0 8px;
 		font-size: 12px;
-	}
-	.widget-empty {
-		margin: 0;
-		font-size: 13px;
 	}
 
 	/* Same columns as the group tiles so every section lines up. */
@@ -327,23 +306,18 @@
 		grid-template-columns: repeat(auto-fill, minmax(min(356px, 100%), 1fr));
 		gap: 20px 24px;
 	}
+	/* A group tile is a card you can open: `.card-surface` owns hairline/radius/
+	   fill/rest shadow and the hover lift (#105). */
 	.group-tile {
 		display: flex;
 		align-items: center;
 		gap: 12px;
 		padding: 14px 16px;
-		border: 1px solid var(--border-color, #e5e5e5);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-		transition: box-shadow 0.2s;
 		font-family: var(--font-family);
 		text-align: left;
 		color: inherit;
 		cursor: pointer;
 		min-width: 0;
-	}
-	.group-tile:hover {
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
 	}
 	.group-avatar {
 		width: 36px;

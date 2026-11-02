@@ -2,6 +2,7 @@
 	import { settings, MAX_COLUMNS_AUTO, MAX_COLUMNS_MAX } from '$lib/stores/settings';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
+	import SelectMenu from '$lib/components/SelectMenu.svelte';
 	import { getSettingsPage } from '$lib/settings/settingsPage.svelte';
 	import SettingsGroup from './SettingsGroup.svelte';
 	import SettingRow from './SettingRow.svelte';
@@ -33,15 +34,21 @@
 
 	const columnChoices = Array.from({ length: MAX_COLUMNS_MAX }, (_, i) => i + 1);
 
+	/** "Auto (recommended)" then 1…MAX, stored as numbers (Auto is 0). */
+	const columnOptions = $derived([
+		{ value: MAX_COLUMNS_AUTO, label: $t(I18nTags.settings.columns_auto_recommended) },
+		...columnChoices.map((count) => ({ value: count, label: String(count) }))
+	]);
+
 	function changeLayout(next: Layout): void {
 		const previous = $settings.multiLineMode;
 		settings.setMultiLineMode(next === 'multi');
 		page.notify(() => settings.setMultiLineMode(previous));
 	}
 
-	function changeColumns(event: Event): void {
+	function changeColumns(next: number): void {
 		const previous = maxColumns;
-		settings.setMaximumNumberOfColumns(Number((event.currentTarget as HTMLSelectElement).value));
+		settings.setMaximumNumberOfColumns(next);
 		page.notify(() => settings.setMaximumNumberOfColumns(previous));
 	}
 </script>
@@ -67,36 +74,14 @@
 		reason={$t(I18nTags.settings.columns_disabled_reason)}
 	>
 		{#snippet control({ labelId, describedBy })}
-			<select
-				class="select"
-				value={String(maxColumns)}
-				disabled={layout === 'single'}
+			<SelectMenu
+				value={maxColumns}
+				options={columnOptions}
 				onchange={changeColumns}
-				aria-labelledby={labelId}
-				aria-describedby={describedBy || undefined}
-			>
-				<option value={String(MAX_COLUMNS_AUTO)}>{$t(I18nTags.settings.columns_auto_recommended)}</option>
-				{#each columnChoices as count (count)}
-					<option value={String(count)}>{count}</option>
-				{/each}
-			</select>
+				disabled={layout === 'single'}
+				labelledby={labelId}
+				describedby={describedBy}
+			/>
 		{/snippet}
 	</SettingRow>
 </SettingsGroup>
-
-<style>
-	.select {
-		min-width: 200px;
-		padding: 8px 10px;
-		border: 1px solid var(--border-color);
-		border-radius: 4px;
-		background: var(--dialog-bg);
-		color: var(--text);
-		font-family: var(--font-family);
-		font-size: 0.875rem;
-	}
-	.select:focus-visible {
-		outline: 2px solid var(--secondary);
-		outline-offset: 1px;
-	}
-</style>

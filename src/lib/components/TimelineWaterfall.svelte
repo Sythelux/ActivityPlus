@@ -22,6 +22,8 @@
 	import { detectEventStatus, dedupeEventStatuses } from '$lib/api/events';
 	import { dedupeRepeatedStatuses } from '$lib/statusDedupe';
 	import ComposerCard from '$lib/components/ComposerCard.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import NewPostsNotice from '$lib/components/NewPostsNotice.svelte';
 	import { COMPOSER_MORPH_MS } from '$lib/motion';
 	import { STATUS_CARD_MAX_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
@@ -30,11 +32,18 @@
 
 	let {
 		kind = 'home',
-		listId = ''
+		listId = '',
+		description = ''
 	}: {
 		kind?: 'home' | 'public' | 'local' | 'list';
 		/** The list (circle) id to render when `kind` is 'list'. */
 		listId?: string;
+		/**
+		 * The page's one description line (issue #105). Following (`/`) is the
+		 * only timeline route without one: the Menubar tab names it and the
+		 * composer is the page.
+		 */
+		description?: string;
 	} = $props();
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
@@ -657,126 +666,135 @@
 			<p class="welcome-text">{$t(I18nTags.timeLines.welcome)}</p>
 			<a class="welcome-btn primary-theme-bg-color" href="/login">{$t(I18nTags.timeLines.sign_in)}</a>
 		</div>
-	{:else if loading}
-		<p class="status-hint">{labels[kind].loading}</p>
-	{:else if error}
-		<p class="status-hint error">{error}</p>
-	{:else if statuses.length === 0}
-		<p class="status-hint">{labels[kind].empty}</p>
 	{:else}
-		<ComposerCard
-			collapsedEl={collapsedComposerEl}
-			bind:composing
-			bind:slotRemoved={composerSlotRemoved}
-			bind:slotHidden={composerSlotHidden}
-			onRelayout={relayout}
-			{onPosted}
-		/>
-		<div class="status-cards-container" style={containerStyle} bind:this={containerEl}>
-			<!-- Collapsed composer card (masonry item), FLIP target for expanded composer -->
-			<div
-				class="status-card-container composer-slot"
-				class:slot-removed={composerSlotRemoved}
-				class:slot-hidden={composerSlotHidden}
-				style={cardStyle}
-				bind:this={collapsedComposerEl}
-			>
+		{#if description}
+			<PageHeader {description} />
+		{/if}
+		{#if loading}
+			<p class="status-hint">{labels[kind].loading}</p>
+		{:else if error}
+			<p class="status-hint error">{error}</p>
+		{:else if statuses.length === 0}
+			<EmptyState
+				icon="forum"
+				title={$t(I18nTags.pageCopy.empty_no_posts_title)}
+				description={labels[kind].empty}
+			/>
+		{:else}
+			<ComposerCard
+				collapsedEl={collapsedComposerEl}
+				bind:composing
+				bind:slotRemoved={composerSlotRemoved}
+				bind:slotHidden={composerSlotHidden}
+				onRelayout={relayout}
+				{onPosted}
+			/>
+			<div class="status-cards-container" style={containerStyle} bind:this={containerEl}>
+				<!-- Collapsed composer card (masonry item), FLIP target for expanded composer -->
 				<div
-					class="collapsed-composer"
-					role="button"
-					tabindex="0"
-					aria-label="Share a new post"
-					onclick={() => composerTrigger.set('collapsed-card')}
-					onkeydown={(e) => {
-						if (e.key === 'Enter' || e.key === ' ') {
-							e.preventDefault();
-							composerTrigger.set('collapsed-card');
-						}
-					}}
+					class="status-card-container composer-slot"
+					class:slot-removed={composerSlotRemoved}
+					class:slot-hidden={composerSlotHidden}
+					style={cardStyle}
+					bind:this={collapsedComposerEl}
 				>
-					<div class="collapsed-input-wrap">
-						<div class="collapsed-input">
-							<span class="collapsed-placeholder">Share what's new...</span>
+					<div
+						class="collapsed-composer"
+						role="button"
+						tabindex="0"
+						aria-label="Share a new post"
+						onclick={() => composerTrigger.set('collapsed-card')}
+						onkeydown={(e) => {
+							if (e.key === 'Enter' || e.key === ' ') {
+								e.preventDefault();
+								composerTrigger.set('collapsed-card');
+							}
+						}}
+					>
+						<div class="collapsed-input-wrap">
+							<div class="collapsed-input">
+								<span class="collapsed-placeholder">Share what's new...</span>
+							</div>
+							<div class="collapsed-tail"></div>
+							<div class="collapsed-tail-border"></div>
 						</div>
-						<div class="collapsed-tail"></div>
-						<div class="collapsed-tail-border"></div>
-					</div>
-					<div class="collapsed-actions">
-						<button class="collapsed-action" type="button">
-							<span class="material-symbols-outlined action-icon" style="color:#0f9d58">edit</span>
-							<span class="action-label">Text</span>
-						</button>
-						<button class="collapsed-action" type="button">
-							<span class="material-symbols-outlined action-icon" style="color:#5f6368">photo_camera</span>
-							<span class="action-label">Photos</span>
-						</button>
-						<button class="collapsed-action" type="button">
-							<span class="material-symbols-outlined action-icon" style="color:#5f6368">link</span>
-							<span class="action-label">Link</span>
-						</button>
-						<button class="collapsed-action" type="button">
-							<span class="material-symbols-outlined action-icon" style="color:#5f6368">videocam</span>
-							<span class="action-label">Video</span>
-						</button>
-{#if videoProvider || !streamLink}
-						<button
-							class="collapsed-action"
-							type="button"
-							disabled={!videoProvider}
-							title={videoProvider ? undefined : $t(I18nTags.gatherings.needs_provider)}
-							onclick={startGathering}
-						>
-							<span class="material-symbols-outlined action-icon" style="color:{videoProvider ? '#0f9d58' : '#5f6368'}">video_call</span>
-							<span class="action-label">{$t(I18nTags.gatherings.start)}</span>
-						</button>
-						{/if}
-						{#if streamLink}
-							<button class="collapsed-action" type="button" onclick={announceStream}>
-								<span class="material-symbols-outlined action-icon" style="color:#d23f31">live_tv</span>
-								<span class="action-label">{$t(I18nTags.gatherings.announce_stream)}</span>
+						<div class="collapsed-actions">
+							<button class="collapsed-action" type="button">
+								<span class="material-symbols-outlined action-icon" style="color:var(--composer-submit)">edit</span>
+								<span class="action-label">Text</span>
 							</button>
-						{/if}
-						{#if placesAvailable}
-							<button class="collapsed-action" type="button" onclick={openPlaceSearch}>
-								<span class="material-symbols-outlined action-icon" style="color:#d23f31">place</span>
-								<span class="action-label">{$t(I18nTags.places.title)}</span>
+							<button class="collapsed-action" type="button">
+								<span class="material-symbols-outlined action-icon" style="color:var(--secondary-text)">photo_camera</span>
+								<span class="action-label">Photos</span>
 							</button>
-						{/if}
+							<button class="collapsed-action" type="button">
+								<span class="material-symbols-outlined action-icon" style="color:var(--secondary-text)">link</span>
+								<span class="action-label">Link</span>
+							</button>
+							<button class="collapsed-action" type="button">
+								<span class="material-symbols-outlined action-icon" style="color:var(--secondary-text)">videocam</span>
+								<span class="action-label">Video</span>
+							</button>
+	{#if videoProvider || !streamLink}
+							<button
+								class="collapsed-action"
+								type="button"
+								disabled={!videoProvider}
+								title={videoProvider ? undefined : $t(I18nTags.gatherings.needs_provider)}
+								onclick={startGathering}
+							>
+								<span class="material-symbols-outlined action-icon" style="color:{videoProvider ? 'var(--area-gatherings)' : 'var(--secondary-text)'}">video_call</span>
+								<span class="action-label">{$t(I18nTags.gatherings.start)}</span>
+							</button>
+							{/if}
+							{#if streamLink}
+								<button class="collapsed-action" type="button" onclick={announceStream}>
+									<span class="material-symbols-outlined action-icon" style="color:var(--area-gatherings)">live_tv</span>
+									<span class="action-label">{$t(I18nTags.gatherings.announce_stream)}</span>
+								</button>
+							{/if}
+							{#if placesAvailable}
+								<button class="collapsed-action" type="button" onclick={openPlaceSearch}>
+									<span class="material-symbols-outlined action-icon" style="color:var(--area-places)">place</span>
+									<span class="action-label">{$t(I18nTags.places.title)}</span>
+								</button>
+							{/if}
+						</div>
 					</div>
 				</div>
-			</div>
 
-			{#each renderStatuses as status (status.id)}
-				<div class="status-card-container {spanClass(status)}" style={cardStyle} use:trackResize>
-					<div class:post-enter={status.id === justPostedId}>
-						{#if detectEventStatus(status.reblog ?? status)}
-							<EventCard {status} />
-						{:else}
-							<StatusCard {status} />
-						{/if}
+				{#each renderStatuses as status (status.id)}
+					<div class="status-card-container {spanClass(status)}" style={cardStyle} use:trackResize>
+						<div class:post-enter={status.id === justPostedId}>
+							{#if detectEventStatus(status.reblog ?? status)}
+								<EventCard {status} />
+							{:else}
+								<StatusCard {status} />
+							{/if}
+						</div>
 					</div>
-				</div>
-			{/each}
-		</div>
-		<!--
-			End-of-feed sentinel. Deliberately OUTSIDE .status-cards-container and
-			without the .status-card-container class, masonry picks every
-			`.status-card-container` up as an item, and an absolutely-positioned
-			placeholder tile would break the waterfall. `aria-live` announces the
-			hint (paging in / end of feed / failed) as it changes.
-		-->
-		<div class="load-more-sentinel" aria-live="polite" use:observeLoadMore>
-			{#if loadingMore}
-				<p class="status-hint">{labels[kind].loading}</p>
-			{:else if loadMoreError}
-				<p class="status-hint error">{loadMoreError}</p>
-				<button class="load-more-retry" type="button" onclick={retryLoadMore}>
-					{$t(I18nTags.timeLines.load_more_retry)}
-				</button>
-			{:else if atEndOfFeed}
-				<p class="status-hint">{$t(I18nTags.timeLines.no_load_more_status_notice)}</p>
-			{/if}
-		</div>
+				{/each}
+			</div>
+			<!--
+				End-of-feed sentinel. Deliberately OUTSIDE .status-cards-container and
+				without the .status-card-container class, masonry picks every
+				`.status-card-container` up as an item, and an absolutely-positioned
+				placeholder tile would break the waterfall. `aria-live` announces the
+				hint (paging in / end of feed / failed) as it changes.
+			-->
+			<div class="load-more-sentinel" aria-live="polite" use:observeLoadMore>
+				{#if loadingMore}
+					<p class="status-hint">{labels[kind].loading}</p>
+				{:else if loadMoreError}
+					<p class="status-hint error">{loadMoreError}</p>
+					<button class="load-more-retry" type="button" onclick={retryLoadMore}>
+						{$t(I18nTags.timeLines.load_more_retry)}
+					</button>
+				{:else if atEndOfFeed}
+					<p class="status-hint">{$t(I18nTags.timeLines.no_load_more_status_notice)}</p>
+				{/if}
+			</div>
+		{/if}
 	{/if}
 </main>
 
@@ -785,11 +803,11 @@
 <style>
 	/*
 	 * Timeline waterfall: mock tokens from Ref/mocks/stream.
-	 * bg #f5f5f5, gutter 20px, cards #fff 1px #e5e5e5.
+	 * page/token surfaces, 24px gutter, cards var(--card-bg) + 1px var(--border-color).
 	 */
 	.timeline {
 		padding: 0 20px;
-		background: #f5f5f5;
+		background: var(--background);
 		min-height: 100vh; /* fallback: no svh support */
 		min-height: 100svh;
 		transition: background-color 260ms ease;
@@ -797,10 +815,15 @@
 	/* Sharebox open: only the page dims, the feed cards stay white (video 00:33) */
 	.timeline.composing,
 	:global(body.composing) {
-		background-color: #e5e5e5;
+		background-color: color-mix(in srgb, var(--background) 90%, var(--shade));
 	}
 	:global(body) {
 		transition: background-color 260ms ease;
+	}
+
+	.timeline :global(.page-header) {
+		padding-top: 20px;
+		margin-bottom: 0;
 	}
 
 	.status-cards-container {
@@ -825,18 +848,18 @@
 
 	/* Collapsed composer card (masonry item), per Ref/mocks/stream mock */
 	.collapsed-composer {
-		background: #fff;
-		border: 1px solid #e5e5e5;
+		background: var(--card-bg);
+		border: 1px solid var(--border-color);
 		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+		box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
 		cursor: pointer;
-		transition: box-shadow 0.2s;
+		transition: box-shadow var(--motion-fast) var(--ease-out);
 	}
 	.collapsed-composer:hover {
 		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
 	}
 	.collapsed-composer:focus-visible {
-		outline: 2px solid #4285f4;
+		outline: 2px solid var(--secondary);
 		outline-offset: 1px;
 	}
 
@@ -846,8 +869,8 @@
 	}
 
 	.collapsed-input {
-		background: #fff;
-		border: 1px solid #c2c6d5;
+		background: var(--dialog-bg);
+		border: 1px solid var(--track);
 		border-radius: 2px;
 		padding: 10px 14px;
 		min-height: 42px;
@@ -857,7 +880,7 @@
 
 	.collapsed-placeholder {
 		font-size: 13px;
-		color: #727785;
+		color: var(--secondary-text);
 	}
 
 	/* Speech-bubble tail, double border trick (from mock) */
@@ -869,7 +892,7 @@
 		height: 0;
 		border-left: 8px solid transparent;
 		border-right: 8px solid transparent;
-		border-top: 8px solid #fff;
+		border-top: 8px solid var(--dialog-bg);
 	}
 	.collapsed-tail-border {
 		position: absolute;
@@ -879,12 +902,12 @@
 		height: 0;
 		border-left: 9px solid transparent;
 		border-right: 9px solid transparent;
-		border-top: 9px solid #c2c6d5;
+		border-top: 9px solid var(--track);
 	}
 
 	.collapsed-actions {
 		display: flex;
-		border-top: 1px solid #e5e5e5;
+		border-top: 1px solid var(--border-color);
 		padding: 4px 0 0;
 	}
 
@@ -898,18 +921,18 @@
 		border: none;
 		background: none;
 		cursor: pointer;
-		color: #5f6368;
-		transition: color 0.16s;
+		color: var(--secondary-text);
+		transition: color var(--motion-fast) var(--ease-out);
 	}
 	.collapsed-action:not(:last-child) {
-		border-right: 1px solid #e5e5e5;
+		border-right: 1px solid var(--border-color);
 	}
 	.collapsed-action:disabled {
 		opacity: 0.5;
 		cursor: default;
 	}
 	.collapsed-action:hover {
-		color: #1a73e8;
+		color: var(--primary);
 	}
 
 	.action-icon {
@@ -1002,7 +1025,7 @@
 	.welcome-btn {
 		display: inline-block;
 		padding: 10px 24px;
-		color: #fff;
+		color: var(--alternate-text);
 		font-weight: 600;
 	}
 	.welcome-btn:hover {

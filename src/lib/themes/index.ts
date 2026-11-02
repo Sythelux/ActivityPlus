@@ -95,7 +95,26 @@ export function resolveThemeVariables(name: ThemeName): Record<string, string> {
 		'--border-color': colors.border,
 		'--brand-mark': colors.brandMark,
 		'--accent-purple': colors.accentPurple,
-		'--accent-orange': colors.accentOrange
+		'--accent-orange': colors.accentOrange,
+		// Area identities: the Waffle item and the local primary action read the
+		// same family; the fill label is white in both themes.
+		'--area-people': colors.areaPeople,
+		'--area-groups': colors.areaGroups,
+		'--area-notifications': colors.areaNotifications,
+		'--area-whats-hot': colors.areaWhatsHot,
+		'--area-gatherings': colors.areaGatherings,
+		'--area-places': colors.areaPlaces,
+		'--area-settings': colors.areaSettings,
+		'--area-on-fill': colors.areaOnFill,
+		'--composer-submit': colors.composerSubmit,
+		'--composer-on-fill': colors.composerOnFill,
+		// The darken endpoint for `color-mix` steps (the same in both themes).
+		'--shade': colors.shade,
+		// Chrome surfaces
+		'--topbar-bg': colors.topbarBackground,
+		'--menubar-bg': colors.menubarBackground,
+		'--surface-hover': colors.surfaceHover,
+		'--input-bg': colors.inputBackground
 	};
 }
 

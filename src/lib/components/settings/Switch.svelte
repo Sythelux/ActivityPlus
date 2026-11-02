@@ -64,7 +64,7 @@
 		inset: 0;
 		border-radius: 10px;
 		background: var(--track);
-		transition: background 0.2s;
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.knob {
 		position: absolute;
@@ -75,7 +75,7 @@
 		border-radius: 50%;
 		background: var(--dialog-bg);
 		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-		transition: transform 0.2s;
+		transition: transform var(--motion-fast) var(--ease-out);
 	}
 	input:checked + .track {
 		background: var(--secondary);

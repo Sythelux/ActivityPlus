@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Entity } from 'megalodon';
-	import AudienceSelect from '$lib/components/AudienceSelect.svelte';
+	import SelectMenu from '$lib/components/SelectMenu.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { getSettingsPage } from '$lib/settings/settingsPage.svelte';
@@ -22,6 +22,32 @@
 	// `indexable` defaults to true and `hide_collections` to false.
 	const indexable = $derived(account?.indexable !== false);
 	const showCollections = $derived(account?.hide_collections !== true);
+
+	/** The four Mastodon status visibilities, each with the 2013 icon. */
+	const visibilityOptions = $derived<
+		{ value: Entity.StatusVisibility; label: string; icon: string }[]
+	>([
+		{
+			value: 'public',
+			icon: 'public',
+			label: $t(I18nTags.common.status_visibility_public)
+		},
+		{
+			value: 'unlisted',
+			icon: 'lock_open',
+			label: $t(I18nTags.common.status_visibility_unlisted)
+		},
+		{
+			value: 'private',
+			icon: 'group',
+			label: $t(I18nTags.common.status_visibility_private)
+		},
+		{
+			value: 'direct',
+			icon: 'alternate_email',
+			label: $t(I18nTags.common.status_visibility_direct)
+		}
+	]);
 </script>
 
 <SettingsGroup groupId="posting.posting">
@@ -30,12 +56,14 @@
 		label={$t(I18nTags.settings.default_visibility)}
 		hint={$t(I18nTags.settings.default_visibility_hint)}
 	>
-		{#snippet control()}
-			<AudienceSelect
+		{#snippet control({ labelId, describedBy })}
+			<SelectMenu
 				value={privacy}
+				options={visibilityOptions}
 				onchange={(next) => void page.saveAccount('posting.default_visibility', { privacy: next })}
 				disabled={!account}
-				ariaLabel={$t(I18nTags.settings.default_visibility)}
+				labelledby={labelId}
+				describedby={describedBy}
 			/>
 		{/snippet}
 	</SettingRow>

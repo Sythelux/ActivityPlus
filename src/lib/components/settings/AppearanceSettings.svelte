@@ -3,6 +3,7 @@
 	import { t, setLocale, locale } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { LOCALE_LABELS, SUPPORTED_LOCALES, type LocaleCode } from '$lib/i18n/locales';
+	import SelectMenu from '$lib/components/SelectMenu.svelte';
 	import { ThemeNames, type ThemeName } from '$lib/themes';
 	import { SHOW_THEME_PICKER } from '$lib/search/settingsSearch';
 	import { getSettingsPage } from '$lib/settings/settingsPage.svelte';
@@ -20,9 +21,13 @@
 		{ value: ThemeNames.SYSTEM as ThemeName, label: $t(I18nTags.settings.theme_system) }
 	]);
 
-	function changeLocale(event: Event): void {
+	/** Native language names, so the list reads the same in every locale. */
+	const localeOptions = $derived(
+		SUPPORTED_LOCALES.map((code) => ({ value: code, label: LOCALE_LABELS[code] }))
+	);
+
+	function changeLocale(code: LocaleCode): void {
 		const previous = $locale;
-		const code = (event.currentTarget as HTMLSelectElement).value as LocaleCode;
 		setLocale(code);
 		page.notify(() => setLocale(previous));
 	}
@@ -46,17 +51,13 @@
 		hint={$t(I18nTags.settings.language_sub)}
 	>
 		{#snippet control({ labelId, describedBy })}
-			<select
-				class="select"
+			<SelectMenu
 				value={$locale}
+				options={localeOptions}
 				onchange={changeLocale}
-				aria-labelledby={labelId}
-				aria-describedby={describedBy || undefined}
-			>
-				{#each SUPPORTED_LOCALES as code (code)}
-					<option value={code}>{LOCALE_LABELS[code]}</option>
-				{/each}
-			</select>
+				labelledby={labelId}
+				describedby={describedBy}
+			/>
 		{/snippet}
 	</SettingRow>
 
@@ -89,20 +90,3 @@
 		{/snippet}
 	</SettingRow>
 </SettingsGroup>
-
-<style>
-	.select {
-		min-width: 200px;
-		padding: 8px 10px;
-		border: 1px solid var(--border-color);
-		border-radius: 4px;
-		background: var(--dialog-bg);
-		color: var(--text);
-		font-family: var(--font-family);
-		font-size: 0.875rem;
-	}
-	.select:focus-visible {
-		outline: 2px solid var(--secondary);
-		outline-offset: 1px;
-	}
-</style>

@@ -72,15 +72,15 @@
 		background: transparent;
 		border-radius: 50%;
 		cursor: pointer;
-		color: #5f6368;
-		transition: background 0.16s;
+		color: var(--secondary-text);
+		transition: background var(--motion-fast) var(--ease-out);
 	}
 	.popup-btn:hover {
-		background: #f1f3f4;
+		background: var(--surface-hover);
 	}
 	.popup-btn.active {
-		color: #4285f4;
-		background: rgba(66, 133, 244, 0.08);
+		color: var(--secondary);
+		background: color-mix(in srgb, var(--secondary) 8%, transparent);
 	}
 	.popup-btn .material-symbols-outlined {
 		font-size: 24px;
@@ -93,8 +93,8 @@
 		min-width: 14px;
 		height: 14px;
 		padding: 0 3px;
-		background: #db4437;
-		color: #fff;
+		background: var(--error);
+		color: var(--alternate-text);
 		font-size: 10px;
 		font-weight: 700;
 		line-height: 14px;

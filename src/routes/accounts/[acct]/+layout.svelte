@@ -17,6 +17,7 @@
 	import { forgetGroup } from '$lib/stores/groups';
 	import ListPicker from '$lib/components/ListPicker.svelte';
 	import Notice from '$lib/components/Notice.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import PhotoPickerDialog from '$lib/components/PhotoPickerDialog.svelte';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -265,11 +266,11 @@
 
 <main class="profile">
 	{#if !isAuthenticated}
-		<div class="status-hint">{$t(I18nTags.profile.sign_in)}</div>
+		<EmptyState tone="signedOut" title={$t(I18nTags.profile.sign_in)} />
 	{:else if loading}
-		<p class="status-hint">{$t(I18nTags.profile.loading, { acct })}</p>
+		<EmptyState tone="loading" title={$t(I18nTags.profile.loading, { acct })} />
 	{:else if error}
-		<p class="status-hint error">{error}</p>
+		<EmptyState tone="error" title={$t(I18nTags.common.error)} description={error} />
 	{:else if account}
 		<header class="profile-cover" bind:this={coverEl}>
 			{#if account.header}
@@ -452,7 +453,7 @@
 		justify-content: center;
 		gap: 2px;
 		opacity: 0;
-		transition: opacity 0.16s;
+		transition: opacity var(--motion-fast) var(--ease-out);
 		text-align: center;
 		padding: 8px;
 	}
@@ -498,9 +499,7 @@
 	}
 	.badge {
 		font-size: 0.7rem;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-		color: #fff;
+		color: var(--alternate-text);
 		background: var(--primary);
 		border-radius: 4px;
 		padding: 2px 6px;
@@ -559,7 +558,9 @@
 		transform: translateY(-120%);
 		opacity: 0;
 		pointer-events: none;
-		transition: transform 160ms ease, opacity 160ms ease;
+		transition:
+			transform var(--motion-fast) var(--ease-out),
+			opacity var(--motion-fast) var(--ease-out);
 	}
 	.collapsed-strip.visible {
 		transform: translateY(0);
@@ -618,13 +619,6 @@
 	.strip-btn:disabled {
 		opacity: 0.6;
 		cursor: default;
-	}
-
-	.status-hint {
-		color: var(--secondary-text);
-	}
-	.status-hint.error {
-		color: var(--error);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

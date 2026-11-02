@@ -7,10 +7,12 @@
 	import { settings, columnCeiling } from '$lib/stores/settings';
 	import { waterfallCardWidth, waterfallColumnCount } from '$lib/waterfall';
 	import { auth } from '$lib/stores/auth';
-	import { getHotStream, isDiscoveryPaused, type DiscoverySource } from '$lib/api/discovery';
+	import { getHotStream, isDiscoveryPaused } from '$lib/api/discovery';
 	import { readHotCache } from '$lib/discovery/rank';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -21,14 +23,12 @@
 	 * skip the network entirely until the rank TTL expires; if the discovery
 	 * circuit breaker is open (429 cooldown), serve stale/empty with a
 	 * non-blocking notice; otherwise probe/synthesize pool → rank context →
-	 * `rankHot` → write cache → render (single-flight inside `getHotStream`).
-	 * Source hint discloses server trends vs client-side synthesis
-	 * (PROBE FIRST, SYNTHESIZE SECOND).
+	 * `rankHot` → write cache → render (single-flight inside `getHotStream`,
+	 * PROBE FIRST, SYNTHESIZE SECOND).
 	 */
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
 	let statuses = $state<Entity.Status[]>([]);
-	let source = $state<DiscoverySource | null>(null);
 	// Start as loading: the `$effect` below resolves cache/rate-limit/network
 	// after first paint, starting at `false` flashed the empty state first.
 	let loading = $state(true);
@@ -145,8 +145,6 @@
 				// hands expired/small entries to allowStale readers.
 				if (result.statuses.length > 0) {
 					statuses = result.statuses;
-					// Cache-only results pass `source: null`, keep any prior hint.
-					if (result.source) source = result.source;
 				}
 				// Never surface a raw error page when rate-limited, the notice
 				// covers it and we keep whatever we already rendered.
@@ -176,20 +174,9 @@
 
 <main class="hot-page" bind:this={rootEl}>
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.explore.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
-		<header class="page-header">
-			<span class="page-eyebrow primary-text-color">{$t(I18nTags.explore.title)}</span>
-			<h1 class="page-title">{$t(I18nTags.explore.hot_title)}</h1>
-			<p class="page-sub secondary-read-text-color">{$t(I18nTags.explore.hot_sub)}</p>
-			{#if source}
-				<p class="source-hint secondary-read-text-color">
-					{source === 'server'
-						? $t(I18nTags.explore.hot_source_server)
-						: $t(I18nTags.explore.hot_source_synth)}
-				</p>
-			{/if}
-		</header>
+		<PageHeader description={$t(I18nTags.explore.hot_sub)} />
 
 		{#if rateLimited}
 			<!-- Non-blocking bail-out: show what we have (or explain the pause), never a dead spinner. -->
@@ -197,12 +184,16 @@
 		{/if}
 
 		{#if loading}
-			<p class="status-hint">{$t(I18nTags.explore.hot_loading)}</p>
+			<EmptyState tone="loading" title={$t(I18nTags.explore.hot_loading)} />
 		{:else if error && !rateLimited}
-			<p class="status-hint error">{error}</p>
+			<EmptyState tone="error" title={$t(I18nTags.common.error)} description={error} />
 		{:else if statuses.length === 0}
 			{#if !rateLimited}
-				<p class="status-hint">{$t(I18nTags.explore.hot_empty)}</p>
+				<EmptyState
+					icon="local_fire_department"
+					title={$t(I18nTags.pageCopy.empty_nothing_hot_title)}
+					description={$t(I18nTags.explore.hot_empty)}
+				/>
 			{/if}
 		{:else}
 			<div
@@ -223,40 +214,6 @@
 <style>
 	.hot-page {
 		padding-top: 8px;
-	}
-
-	.page-header {
-		margin-bottom: 16px;
-		max-width: 720px;
-	}
-	.page-eyebrow {
-		display: block;
-		font-size: 11px;
-		font-weight: 700;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		margin-bottom: 4px;
-	}
-	.page-title {
-		margin: 0;
-		font-size: 28px;
-		font-weight: 700;
-		color: var(--text);
-	}
-	.page-sub {
-		margin: 4px 0 0;
-		font-size: 14px;
-	}
-	.source-hint {
-		margin: 8px 0 0;
-		font-size: 12px;
-	}
-
-	.status-hint {
-		color: var(--secondary-text);
-	}
-	.status-hint.error {
-		color: var(--error);
 	}
 
 	.status-cards-container {

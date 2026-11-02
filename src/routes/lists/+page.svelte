@@ -14,6 +14,8 @@
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import ListEditor from '$lib/components/ListEditor.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
@@ -137,16 +139,11 @@
 
 <main class="circles-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.lists.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.lists.sign_in)} />
 	{:else}
-		<header class="page-header">
-			<h1 class="page-title">{$t(I18nTags.lists.title)}</h1>
-			<p class="page-sub secondary-read-text-color">
-				{$t(I18nTags.lists.page_sub)}
-			</p>
-		</header>
+		<PageHeader description={$t(I18nTags.lists.page_sub)} />
 
-		<form class="create-row dialog-theme-bg-color" onsubmit={(e) => { e.preventDefault(); void createCircle(); }}>
+		<form class="create-row card-surface" onsubmit={(e) => { e.preventDefault(); void createCircle(); }}>
 			<span class="material-icons create-icon secondary-read-text-color">group_work</span>
 			<input
 				class="create-input"
@@ -155,7 +152,7 @@
 				aria-label={$t(I18nTags.lists.new_list_aria)}
 				bind:value={newCircleTitle}
 			/>
-			<button class="create-btn primary-theme-bg-color" type="submit" disabled={creating || !newCircleTitle.trim()}>
+			<button class="create-btn area-places-bg-color" type="submit" disabled={creating || !newCircleTitle.trim()}>
 				{creating ? '…' : $t(I18nTags.lists.create_btn)}
 			</button>
 		</form>
@@ -170,13 +167,13 @@
 		{/if}
 
 		{#if loading}
-			<p class="status-hint">{$t(I18nTags.lists.loading)}</p>
+			<EmptyState tone="loading" title={$t(I18nTags.lists.loading)} />
 		{:else if lists.length === 0}
-			<div class="empty-state">
-				<span class="material-icons empty-icon">group_work</span>
-				<p class="empty-text primary-read-text-color">{$t(I18nTags.lists.empty_title)}</p>
-				<p class="empty-sub secondary-read-text-color">{$t(I18nTags.lists.empty_sub)}</p>
-			</div>
+			<EmptyState
+				icon="group_work"
+				title={$t(I18nTags.lists.empty_title)}
+				description={$t(I18nTags.lists.empty_sub)}
+			/>
 		{:else}
 			<ul class="circles-list">
 				{#each lists as circle (circle.id)}
@@ -185,7 +182,7 @@
 					{@const memberLabel = accounts.length === 1
 						? $t(I18nTags.lists.member_one, { count: accounts.length })
 						: $t(I18nTags.lists.member_many, { count: accounts.length })}
-					<li class="circle-card dialog-theme-bg-color">
+					<li class="circle-card card-surface card-surface--interactive">
 						<button class="circle-open" type="button" onclick={() => openCircle(circle)}>
 							<span class="circle-badge primary-theme-bg-color">
 								{#if displayedAvatars.length > 0}
@@ -274,34 +271,20 @@
 </main>
 
 <style>
+	/* Lists use the wide card-lake role (#105). */
 	.circles-page {
-		max-width: 1080px;
+		max-width: var(--content-max-width);
 		margin: 0 auto;
 		padding: 20px;
 	}
 
-	.page-header {
-		margin-bottom: 16px;
-	}
-	.page-title {
-		margin: 0;
-		font-size: 24px;
-		font-weight: 600;
-		color: var(--text);
-	}
-	.page-sub {
-		margin: 4px 0 0;
-		font-size: 14px;
-	}
-
+	/* Card chrome is `.card-surface` (#105); the create row keeps its own
+	   rhythm so the input and button sit on the shared hairline. */
 	.create-row {
 		display: flex;
 		align-items: center;
 		gap: 12px;
 		padding: 12px 16px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		margin-bottom: 24px;
 	}
 	.create-icon {
@@ -322,7 +305,7 @@
 		border: none;
 		border-radius: 4px;
 		padding: 8px 16px;
-		color: var(--alternate-text);
+		color: var(--area-on-fill);
 		font-family: var(--font-family);
 		font-size: 14px;
 		font-weight: 600;
@@ -334,27 +317,6 @@
 		cursor: default;
 	}
 
-	.empty-state {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		padding: 48px 24px;
-		text-align: center;
-	}
-	.empty-icon {
-		font-size: 64px;
-		color: var(--disabled);
-		margin-bottom: 16px;
-	}
-	.empty-text {
-		font-size: 16px;
-		font-weight: 600;
-		margin: 0;
-	}
-	.empty-sub {
-		font-size: 14px;
-		margin: 8px 0 0;
-	}
 
 	.circles-list {
 		list-style: none;
@@ -365,17 +327,14 @@
 		gap: 8px;
 	}
 
+	/* A list row is a card you can open: `.card-surface` owns hairline/radius/
+	   fill/rest shadow and the hover lift (#105). The lift is now the shared
+	   `0 3px 6px .15`; this row used to drift to `0 1px 6px .22`. */
 	.circle-card {
 		display: flex;
 		align-items: center;
 		gap: 8px;
 		padding: 8px 12px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
-	}
-	.circle-card:hover {
-		box-shadow: 0 1px 6px 0 rgba(0, 0, 0, 0.22);
 	}
 
 	.circle-open {

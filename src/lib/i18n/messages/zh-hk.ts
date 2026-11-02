@@ -23,7 +23,12 @@ const common: Record<string, string> = {
 	common_status_visibility_private_desc: '只有關注你用戶能看到',
 	common_status_visibility_direct_desc: '只有提及的用戶能看到',
 	common_drag_and_drop_to_upload: '將檔案拖放至此上載',
-	common_write_your_warning_here: '敏感警告訊息'
+	common_write_your_warning_here: '敏感警告訊息',
+	common_sign_in: '登入',
+	common_retry: '重試',
+	common_loading: '正在載入…',
+	common_sign_in_to_view: '登入後即可查看此頁面。',
+	common_error: '發生了一些問題。'
 };
 
 const statusCard: Record<string, string> = {
@@ -120,6 +125,21 @@ const notifications: Record<string, string> = {
 const notificationsNew: Record<string, string> = {
 	notifications_reposted_your_status: '轉推你的文章',
 	notifications_plussed_your_status: '收藏了你的文章',
+	notifications_filter_all: '全部',
+	notifications_filter_mentions: '提及',
+	notifications_filter_faved: '收藏',
+	notifications_filter_boosted: '轉推',
+	notifications_empty_mentions: '還沒有提及。',
+	notifications_empty_mentions_hint: '有人提及你時，對應的文章會出現在這裡。',
+	notifications_empty_faved: '還沒有收藏。',
+	notifications_empty_faved_hint: '有人收藏你的文章時，它會出現在這裡。',
+	notifications_empty_boosted: '還沒有轉推。',
+	notifications_empty_boosted_hint: '有人轉推你的文章時，它會出現在這裡。',
+};
+
+// Shell navigation words added by the rewrite (issue #105).
+const shellNavNew: Record<string, string> = {
+	nav_admin: '管理',
 };
 
 // Groups: Fediverse group actors.
@@ -206,7 +226,7 @@ const communities: Record<string, string> = {
 
 // Admin panel: English fallback until translated.
 const admin: Record<string, string> = {
-	admin_title: 'Admin Panel',
+	admin_title: 'Admin panel',
 	admin_forbidden: 'Access denied: admin only.',
 	admin_forbidden_hint: 'Your account does not have admin privileges on this instance.',
 	admin_sign_in_hint: 'Sign in with an admin account to manage this instance.',
@@ -224,14 +244,14 @@ const admin: Record<string, string> = {
 	admin_accounts_loading: 'Loading accounts…',
 	admin_accounts_empty: 'No accounts found.',
 	admin_accounts_failed: 'Failed to load accounts.',
-	admin_instance_title: 'Instance Settings',
+	admin_instance_title: 'Instance settings',
 	admin_instance_registrations: 'Allow registrations',
 	admin_instance_approval: 'Require approval for new accounts',
 	admin_instance_save: 'Save',
 	admin_instance_saved: 'Instance settings saved.',
 	admin_instance_failed: 'Failed to save instance settings.',
 	admin_instance_loading: 'Loading instance…',
-	admin_features_title: 'Feature Toggles',
+	admin_features_title: 'Feature toggles',
 	admin_features_hint: 'Toggle instance features. Changes are applied via the admin API.',
 	admin_features_failed: 'Failed to update feature toggle.',
 	admin_locked_toggle: 'Lock account (require approval for new followers)',
@@ -291,6 +311,60 @@ const explore: Record<string, string> = {
 	explore_rate_limited_empty: '伺服器正在限制請求頻率。暫時冇嘢可以顯示，請一分鐘後再試。'
 };
 
+/**
+ * Page descriptions and empty-state copy (issue #105). English for now: the
+ * shape is what a translation pass needs.
+ */
+/**
+ * Page descriptions and empty-state copy (issue #105). English for now: the
+ * shape is what a translation pass needs.
+ */
+const pageCopy: Record<string, string> = {
+	// Page descriptions (issue #105): one line per route, sentence case.
+	page_local_sub: 'Posts from people on this server.',
+	page_public_sub: 'Posts from every instance this server knows about.',
+	page_notifications_sub: 'Mentions, boosts, favourites and new followers.',
+	page_groups_sub: 'The groups you have joined, wherever they are hosted.',
+	page_groups_servers_sub: 'Every server you have a group on.',
+	page_groups_server_sub: 'The groups you have joined on {domain}.',
+	page_gatherings_sub: 'Private conversations and video calls with people you follow.',
+	page_events_your_events_sub: 'Events you saved with ★ Interested, kept in this browser.',
+	page_events_groups_sub: 'Public events from the event servers you added in settings.',
+	page_events_past_sub: 'Events that have already ended.',
+	page_lists_manage_sub: 'Rename this list and choose who is in it.',
+	page_lists_timeline_sub: 'Posts from the people in this list.',
+	page_admin_sub: 'Manage accounts, instance settings and features.',
+
+	// Empty-state titles and descriptions (issue #105).
+	page_empty_no_saved_events_title: 'No saved events.',
+	page_empty_no_group_events_title: 'No group events.',
+	page_empty_no_past_events_title: 'No past events.',
+	page_empty_no_members_title: 'No members yet.',
+	page_empty_add_member_hint: 'Search for a handle above to add someone.',
+	page_empty_no_places_title: 'No places yet.',
+	page_empty_no_posts_title: 'No posts yet.',
+	page_empty_no_reviews_title: 'No reviews yet.',
+	page_empty_server_hint: 'Join a group and its server appears here.',
+	page_empty_group_server_hint: 'Join a group on this server and it appears here.',
+	page_empty_notifications_hint: 'New activity on your posts and profile shows up here.',
+	page_empty_nothing_hot_title: 'Nothing hot yet.',
+	page_empty_no_tags_title: 'No trending tags.',
+	page_empty_no_links_title: 'No trending links.',
+	page_empty_no_people_title: 'No people to suggest.',
+	page_empty_no_group_suggestions_title: 'No group suggestions.',
+	page_empty_no_tag_posts_title: 'Nothing tagged yet.',
+	page_empty_conversations_hint:
+		'Send a private message to someone you follow to start one.',
+	page_empty_account_posts_hint: 'Posts this account shares appear here.',
+	page_empty_people_hint: 'Accounts appear here once this profile follows or is followed by someone.',
+	page_empty_photos_hint: 'Photos this account shared appear here.',
+	page_empty_videos_hint: 'Videos this account shared appear here.',
+	page_empty_accounts_hint: 'Try a different search term.',
+	page_empty_no_videos_title: 'No videos yet.',
+	page_empty_no_people_here_title: 'No people yet.',
+	page_empty_place_photos_hint: 'Photos from posts about this place appear here.'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -303,5 +377,7 @@ export default {
 	...notificationsNew,
 	...communities,
 	...admin,
-	...explore
+	...explore,
+	...pageCopy,
+	...shellNavNew
 };

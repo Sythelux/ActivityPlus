@@ -17,6 +17,7 @@
 	import { groupCoverGradient } from '$lib/colors';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
+	import EventCardShell from './EventCardShell.svelte';
 
 	/**
 	 * The event card rendered in place of a plain `StatusCard` for a detected
@@ -24,6 +25,9 @@
 	 * design and the real the old network frames in `Ref/the old network Events - third-party/`
 	 * (era caveat: those frames inform the *event content* layout only, not
 	 * page chrome; Activity+ keeps its own Topbar/Menubar).
+	 *
+	 * The frame itself is `EventCardShell`, shared with `EventSummaryCard` so
+	 * the Upcoming/Past and Groups' events grids line up (issue #105).
 	 */
 	let { status }: { status: Entity.Status } = $props();
 
@@ -101,23 +105,22 @@
 </script>
 
 {#if event}
-	<div class="event-card dialog-theme-bg-color" class:ended>
-		<a class="event-header" href={detailHref} style={headerStyle}>
+	<EventCardShell
+		title={event.name}
+		href={detailHref}
+		{headerStyle}
+		{dayTile}
+		dimmed={ended}
+	>
+		{#snippet ribbon()}
 			{#if cancelled}
 				<span class="ribbon">{$t(I18nTags.events.cancelled)}</span>
 			{:else if ended}
 				<span class="ribbon ended-ribbon">{$t(I18nTags.events.ended)}</span>
 			{/if}
-			{#if dayTile}
-				<span class="day-tile">
-					<span class="day-month">{dayTile.month}</span>
-					<span class="day-num">{dayTile.day}</span>
-				</span>
-			{/if}
-		</a>
+		{/snippet}
 
-		<div class="event-body">
-			<a class="event-title primary-read-text-color" href={detailHref}>{event.name}</a>
+		{#snippet meta()}
 			{#if timeRange}
 				<p class="event-meta secondary-read-text-color">{timeRange}</p>
 			{/if}
@@ -134,103 +137,47 @@
 			{#if event.participantCount !== null}
 				<p class="event-going secondary-read-text-color">{$t(I18nTags.events.going_count, { count: event.participantCount })}</p>
 			{/if}
+		{/snippet}
 
-			<div class="event-actions">
-				{#if rsvp}
-					{#if rsvp.href}
-						<a class="event-action primary" href={rsvp.href} target="_blank" rel="noopener noreferrer">{rsvpLabel(rsvp)}</a>
-					{:else}
-						<span class="event-action disabled">{rsvpLabel(rsvp)}</span>
-					{/if}
+		{#snippet actions()}
+			{#if rsvp}
+				{#if rsvp.href}
+					<a class="event-action primary" href={rsvp.href} target="_blank" rel="noopener noreferrer">{rsvpLabel(rsvp)}</a>
+				{:else}
+					<span class="event-action disabled">{rsvpLabel(rsvp)}</span>
 				{/if}
-				{#if icsHref}
-					<a class="event-action" href={icsHref} download="{event.name}.ics">{$t(I18nTags.events.add_calendar)}</a>
-				{/if}
-				<button
-					type="button"
-					class="event-action interested-toggle"
-					class:active={isInterested}
-					onclick={toggleInterested}
-					title={$t(I18nTags.events.interested_note)}
-				>
-					{$t(isInterested ? I18nTags.events.interested_added : I18nTags.events.interested)}
-				</button>
-			</div>
-		</div>
-	</div>
+			{/if}
+			{#if icsHref}
+				<a class="event-action" href={icsHref} download="{event.name}.ics">{$t(I18nTags.events.add_calendar)}</a>
+			{/if}
+			<button
+				type="button"
+				class="event-action interested-toggle"
+				class:active={isInterested}
+				onclick={toggleInterested}
+				title={$t(I18nTags.events.interested_note)}
+			>
+				{$t(isInterested ? I18nTags.events.interested_added : I18nTags.events.interested)}
+			</button>
+		{/snippet}
+	</EventCardShell>
 {/if}
 
 <style>
-	.event-card {
-		border-radius: 8px;
-		overflow: hidden;
-		border: 1px solid var(--border-subtle, #e0e0e0);
-	}
-	.event-card.ended {
-		opacity: 0.65;
-	}
-	.event-header {
-		display: block;
-		position: relative;
-		height: 140px;
-		background-size: cover;
-		background-position: center;
-	}
-	.day-tile {
-		position: absolute;
-		left: 12px;
-		bottom: -16px;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		width: 44px;
-		border-radius: 4px;
-		overflow: hidden;
-		box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-		background: #fff;
-	}
-	.day-month {
-		background: #d23f31;
-		color: #fff;
-		font-size: 10px;
-		font-weight: 700;
-		letter-spacing: 0.04em;
-		padding: 2px 0;
-		text-align: center;
-	}
-	.day-num {
-		color: #1b1c1c;
-		font-size: 18px;
-		font-weight: 600;
-		padding: 2px 0;
-		text-align: center;
-	}
 	.ribbon {
 		position: absolute;
 		top: 10px;
 		right: -28px;
-		background: #d23f31;
-		color: #fff;
+		background: var(--error);
+		color: var(--alternate-text);
 		font-size: 11px;
 		font-weight: 700;
 		padding: 3px 32px;
 		transform: rotate(35deg);
 	}
 	.ended-ribbon {
-		background: #5f6368;
-	}
-	.event-body {
-		padding: 22px 14px 14px;
-	}
-	.event-title {
-		display: block;
-		font-size: 16px;
-		font-weight: 600;
-		text-decoration: none;
-		margin-bottom: 4px;
-	}
-	.event-title:hover {
-		text-decoration: underline;
+		background: var(--area-settings);
+		color: var(--area-on-fill);
 	}
 	.event-meta {
 		margin: 2px 0;
@@ -247,18 +194,12 @@
 		font-size: 13px;
 		font-weight: 600;
 	}
-	.event-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin-top: 12px;
-	}
 	.event-action {
 		display: inline-flex;
 		align-items: center;
 		padding: 6px 12px;
 		border-radius: 2px;
-		border: 1px solid var(--border-subtle, #c2c6d5);
+		border: 1px solid var(--track);
 		font-size: 12px;
 		font-weight: 600;
 		text-decoration: none;
@@ -268,16 +209,16 @@
 		font-family: inherit;
 	}
 	.event-action.primary {
-		background: #0058bd;
-		border-color: #0058bd;
-		color: #fff;
+		background: var(--primary);
+		border-color: var(--primary);
+		color: var(--alternate-text);
 	}
 	.event-action.disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
 	}
 	.event-action.interested-toggle.active {
-		background: #fef7e0;
-		border-color: #f9ab00;
+		background: color-mix(in srgb, var(--warning) 18%, var(--dialog-bg));
+		border-color: var(--warning);
 	}
 </style>

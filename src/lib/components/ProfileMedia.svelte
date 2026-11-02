@@ -5,6 +5,9 @@
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { getProfileState } from '$lib/profile/context';
+	import EmptyState from '$lib/components/EmptyState.svelte';
+	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
+	import { TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
 
 	/**
 	 * Profile → Photos / Videos tab. Both are the account's media statuses
@@ -13,9 +16,11 @@
 	 * docs/research/reference-2013-2013-profile.md §5). "Load more" pages older
 	 * media with `max_id`.
 	 *
-	 * Videos render as a poster with a play overlay linking to the post: a
-	 * `<video controls>` cannot sit inside an `<a>` (invalid HTML, and play
-	 * would navigate).
+	 * Photos are packed by the shared newspaper packer at their natural aspect
+	 * ratio (no crop, no border), the 2013 photo wall. Videos keep their poster
+	 * grid: a `<video controls>` cannot sit inside an `<a>` (invalid HTML, and
+	 * play would navigate), so each tile is a poster with a play overlay
+	 * linking to the post.
 	 */
 	let { kind }: { kind: 'photos' | 'videos' } = $props();
 
@@ -118,33 +123,46 @@
 	{:else if error}
 		<p class="status-hint error">{error}</p>
 	{:else if items.length === 0}
-		<p class="status-hint">
-			{kind === 'photos' ? $t(I18nTags.profile.no_photos) : $t(I18nTags.profile.no_videos)}
-		</p>
+		<EmptyState
+			icon={kind === 'photos' ? 'photo_library' : 'video_library'}
+			title={kind === 'photos' ? $t(I18nTags.profile.no_photos) : $t(I18nTags.profile.no_videos)}
+			description={kind === 'photos'
+				? $t(I18nTags.pageCopy.empty_photos_hint)
+				: $t(I18nTags.pageCopy.empty_videos_hint)}
+		/>
+	{:else if kind === 'photos'}
+		<MasonryGrid
+			itemCount={items.length}
+			minColumnWidth={200}
+			maxColumns={5}
+			gutter={TIMELINE_WATER_FALL_GUTTER}
+		>
+			{#each items as item (item.key)}
+				<a class="masonry-item photo-tile" href={item.detailHref} title={item.alt}>
+					<img src={item.poster ?? item.src} alt={item.alt} loading="lazy" />
+				</a>
+			{/each}
+		</MasonryGrid>
 	{:else}
 		<div class="media-grid">
 			{#each items as item (item.key)}
-				<a class="media-tile" href={item.detailHref} title={item.alt}>
-					{#if kind === 'videos'}
-						{#if item.poster}
-							<img src={item.poster} alt={item.alt} loading="lazy" />
-						{:else}
-							<span class="video-fallback"></span>
-						{/if}
-						<span class="play-badge material-symbols-outlined">play_circle</span>
+				<a class="media-tile card-surface card-surface--interactive" href={item.detailHref} title={item.alt}>
+					{#if item.poster}
+						<img src={item.poster} alt={item.alt} loading="lazy" />
 					{:else}
-						<img src={item.poster ?? item.src} alt={item.alt} loading="lazy" />
+						<span class="video-fallback"></span>
 					{/if}
+					<span class="play-badge material-symbols-outlined">play_circle</span>
 				</a>
 			{/each}
 		</div>
-		{#if hasMore}
-			<div class="load-more">
-				<button class="load-more-btn" type="button" disabled={loadingMore} onclick={loadMore}>
-					{loadingMore ? '…' : $t(I18nTags.profile.load_more)}
-				</button>
-			</div>
-		{/if}
+	{/if}
+	{#if hasMore}
+		<div class="load-more">
+			<button class="load-more-btn" type="button" disabled={loadingMore} onclick={loadMore}>
+				{loadingMore ? '…' : $t(I18nTags.profile.load_more)}
+			</button>
+		</div>
 	{/if}
 </main>
 
@@ -152,22 +170,36 @@
 	.profile-media {
 		margin-top: 20px;
 	}
+	/* --- Photos: the 2013 photo wall, packed by `MasonryGrid` --------------- */
+	/* No frame, no crop: each tile is its own photograph at its real aspect
+	 * ratio, clipped to the shared 2px surface corner. Vertical rhythm belongs
+	 * to the packer (`.masonry-item`), never to the tile. */
+	.photo-tile {
+		display: block;
+		border-radius: 2px;
+		overflow: hidden;
+		background: var(--dialog-bg);
+	}
+	.photo-tile img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	/* --- Videos: poster grid with a play overlay --------------------------- */
 	.media-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 		gap: 12px;
 	}
+	/* A video is a card you can open: `.card-surface` owns hairline/radius/rest
+	   shadow and the hover lift (#105). The black fill is the letterbox behind a
+	   poster that has not loaded, not a surface colour, so it stays here. */
 	.media-tile {
 		position: relative;
 		display: block;
-		border: 1px solid var(--border-color, #e5e5e5);
-		border-radius: 2px;
 		overflow: hidden;
 		background: #000;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-	}
-	.media-tile:hover {
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
 	}
 	.media-tile img,
 	.video-fallback {

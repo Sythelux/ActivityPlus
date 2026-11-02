@@ -3,7 +3,7 @@ import generator from 'megalodon';
 import type { Entity, MegalodonInterface, WebSocketInterface } from 'megalodon';
 import { auth } from '$lib/stores/auth';
 import { getSNSSync, detectSNS, type SNSType } from './detect';
-import { guardAppCall, noteAppError } from './http';
+import { gateFetch, guardAppCall, noteAppError } from './http';
 import { readAcctCache, writeAcctCache, clearAcctCache } from './acctCache';
 
 export { clearAcctCache };
@@ -808,7 +808,7 @@ export async function getFamiliarFollowers(accountId: string): Promise<Entity.Ac
 		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/familiar_followers`
 	);
 	url.searchParams.append('id[]', accountId);
-	const res = await fetch(url, {
+	const res = await gateFetch(url.toString(), {
 		headers: { Authorization: `Bearer ${accessToken}` }
 	});
 	if (!res.ok) {
@@ -837,10 +837,11 @@ export async function updateProfileImages(images: {
 	if (images.avatar) form.append('avatar', images.avatar, 'avatar.jpg');
 	if (images.header) form.append('header', images.header, 'header.jpg');
 
-	const res = await fetch(
+	const res = await gateFetch(
 		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/update_credentials`,
 		{
 			method: 'PATCH',
+			priority: 'user',
 			headers: { Authorization: `Bearer ${accessToken}` },
 			body: form
 		}
@@ -931,10 +932,11 @@ export async function updateAccountSettings(
 	if (patch.sensitive !== undefined) source.sensitive = patch.sensitive;
 	if (Object.keys(source).length > 0) body.source = source;
 
-	const res = await fetch(
+	const res = await gateFetch(
 		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/update_credentials`,
 		{
 			method: 'PATCH',
+			priority: 'user',
 			headers: {
 				Authorization: `Bearer ${accessToken}`,
 				'Content-Type': 'application/json'
@@ -968,7 +970,7 @@ export async function getCredentialAccount(): Promise<CredentialAccount> {
 	if (!mastodonServerUri) throw new Error('No server configured. Sign in to continue.');
 	if (!accessToken) throw new Error('You are not signed in. Sign in to continue.');
 
-	const res = await fetch(
+	const res = await gateFetch(
 		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/accounts/verify_credentials`,
 		{ headers: { Authorization: `Bearer ${accessToken}` } }
 	);
@@ -997,10 +999,11 @@ export async function updatePreferences(
 	if (!mastodonServerUri) throw new Error('No server configured. Sign in to continue.');
 	if (!accessToken) throw new Error('You are not signed in. Sign in to continue.');
 
-	const res = await fetch(
+	const res = await gateFetch(
 		`${mastodonServerUri.replace(/\/$/, '')}/api/v1/preferences`,
 		{
 			method: 'PATCH',
+			priority: 'user',
 			headers: {
 				Authorization: `Bearer ${accessToken}`,
 				'Content-Type': 'application/json'

@@ -232,7 +232,7 @@
 		font-size: 13px;
 		font-weight: 700;
 		cursor: pointer;
-		transition: background-color 120ms cubic-bezier(0.2, 0, 0, 1);
+		transition: background-color var(--motion-fast) var(--ease-out);
 	}
 
 	.primary-btn {

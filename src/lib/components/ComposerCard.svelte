@@ -40,7 +40,13 @@
 
 	const STATUS_MAX_LENGTH = 500;
 	const EXPANDED_SHADOW = '0 8px 24px rgba(0,0,0,.18)';
-	const COLLAPSED_SHADOW = '0 1px 2px rgba(0,0,0,.1)';
+	/** Card rest shadow (#105): one ordinary resting-card recipe. */
+	const COLLAPSED_SHADOW = '0 1px 4px rgba(0,0,0,.14)';
+	/** Border colours the flight animates between, read from the live theme. */
+	function cssVar(name: string): string {
+		if (typeof document === 'undefined') return '';
+		return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+	}
 	/** Matches `.expanded-card { margin-top }`, the spacer must stand in for it too. */
 	const CARD_MARGIN_TOP = 20;
 
@@ -131,15 +137,15 @@
 	let visibility = $state<Entity.StatusVisibility | null>(null);
 	const audience = $derived(audiences.find((a) => a.visibility === visibility) ?? null);
 	let audienceOpen = $state(false);
-	let circles = $state<Entity.List[] | null>(null);
+	let lists = $state<Entity.List[] | null>(null);
 
 	async function openAudience() {
 		audienceOpen = true;
-		if (circles === null) {
+		if (lists === null) {
 			try {
-				circles = await getLists();
+				lists = await getLists();
 			} catch {
-				circles = [];
+				lists = [];
 			}
 		}
 	}
@@ -326,7 +332,7 @@
 				{ top: start.top, left: start.left, width: start.width },
 				{ top: end.top, left: end.left, width: end.width },
 				[COLLAPSED_SHADOW, EXPANDED_SHADOW],
-				['#e5e5e5', '#c2c6d5']
+				[cssVar('--border-color'), cssVar('--track')]
 			);
 			spacerHeight = null;
 		}
@@ -395,7 +401,7 @@
 			{ top: from.top, left: from.left, width: from.width, height: from.height },
 			to,
 			[EXPANDED_SHADOW, COLLAPSED_SHADOW],
-			['#c2c6d5', '#e5e5e5']
+			[cssVar('--track'), cssVar('--border-color')]
 		);
 		cardVisible = false;
 		slotHidden = false;
@@ -652,6 +658,9 @@
 						{:else}
 							<span class="attach-label">Attach:</span>
 							<button class="attach-btn" type="button" onclick={() => fileInputEl?.click()}>
+								<!-- Decorative option colours, not roles: the four attach choices keep
+								their fixed identities, and the two unavailable ones read as disabled
+								through `.attach-btn:disabled` opacity, not through a greyed hue. -->
 								<span class="material-symbols-outlined" style="color:#4285f4">photo_camera</span> Photos
 							</button>
 							<button class="attach-btn" type="button" onclick={() => fileInputEl?.click()}>
@@ -769,9 +778,9 @@
 												</button>
 											</li>
 										{/each}
-										{#if circles && circles.length > 0}
+										{#if lists && lists.length > 0}
 											<li class="audience-divider" role="separator"></li>
-											{#each circles as circle (circle.id)}
+											{#each lists as list (list.id)}
 												<!-- Grey, not hidden: Mastodon has no post-to-list audience -->
 												<li>
 													<button
@@ -784,7 +793,7 @@
 														title="Your server can't limit a post to one list"
 													>
 														<span class="material-symbols-outlined">radio_button_unchecked</span>
-														<span class="audience-label">{circle.title}</span>
+														<span class="audience-label">{list.title}</span>
 													</button>
 												</li>
 											{/each}
@@ -797,10 +806,15 @@
 				</div>
 			</div>
 			<div class="expanded-footer">
-				<button class="share-btn-submit" type="button" disabled={!canPost} onclick={() => void submit()}>
+				<button
+					class="share-btn-submit primary-action composer-submit-bg-color"
+					type="button"
+					disabled={!canPost}
+					onclick={() => void submit()}
+				>
 					{posting ? 'Posting...' : 'Share'}
 				</button>
-				<button class="cancel-btn" type="button" onclick={() => void close()}>Cancel</button>
+				<button class="cancel-btn secondary-action" type="button" onclick={() => void close()}>Cancel</button>
 				{#if error}
 					<span class="compose-error">{error}</span>
 				{/if}
@@ -833,8 +847,8 @@
 		max-width: 720px;
 		/* top margin = the gap under the menubar; counted inside the wrapper height */
 		margin: 20px auto 0;
-		background: #fff;
-		border: 1px solid #c2c6d5;
+		background: var(--card-bg);
+		border: 1px solid var(--track);
 		border-radius: 2px;
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 		position: relative;
@@ -850,14 +864,14 @@
 	.expanded-card.topbar-open {
 		transform: scale(0.97);
 		transition:
-			opacity 200ms ease,
+			opacity var(--motion-fast) var(--ease-out),
 			transform 420ms cubic-bezier(0.2, 0, 0, 1),
-			visibility 0s 200ms;
+			visibility 0s var(--motion-fast);
 	}
 	.expanded-card.topbar-open.visible {
 		transform: scale(1);
 		transition:
-			opacity 200ms ease,
+			opacity var(--motion-fast) var(--ease-out),
 			transform 420ms cubic-bezier(0.2, 0, 0, 1),
 			visibility 0s;
 	}
@@ -872,7 +886,7 @@
 	/* Reverse morph: the content fades first, a blank card shrinks into the slot */
 	.expanded-body,
 	.expanded-footer {
-		transition: opacity 150ms ease;
+		transition: opacity var(--motion-fast) var(--ease-out);
 	}
 	.content-hidden .expanded-body,
 	.content-hidden .expanded-footer {
@@ -894,8 +908,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: #fbf9f9;
-		color: #5f6368;
+		background: var(--topbar-bg);
+		color: var(--secondary-text);
 	}
 
 	.expanded-editor {
@@ -908,16 +922,16 @@
 	}
 	/* Drag-over (video 00:36): yellow frame around the whole editor */
 	.expanded-editor.dragging {
-		outline-color: #f4c20d;
+		outline-color: var(--warning);
 	}
 	.drop-hint {
 		position: absolute;
 		left: 50%;
 		top: 50%;
 		transform: translate(-50%, -50%);
-		background: #fff8c4;
-		border: 1px solid #f4c20d;
-		color: #1b1c1c;
+		background: color-mix(in srgb, var(--warning) 22%, var(--dialog-bg));
+		border: 1px solid var(--warning);
+		color: var(--text);
 		font-size: 12px;
 		font-weight: 600;
 		padding: 4px 12px;
@@ -929,9 +943,9 @@
 
 	.expanded-textarea-wrap {
 		position: relative;
-		border: 1px solid #c2c6d5;
+		border: 1px solid var(--track);
 		border-radius: 2px;
-		background: #fff;
+		background: var(--dialog-bg);
 	}
 	.expanded-tail {
 		position: absolute;
@@ -939,9 +953,9 @@
 		top: 16px;
 		width: 14px;
 		height: 14px;
-		background: #fff;
-		border-left: 1px solid #c2c6d5;
-		border-bottom: 1px solid #c2c6d5;
+		background: var(--dialog-bg);
+		border-left: 1px solid var(--track);
+		border-bottom: 1px solid var(--track);
 		transform: rotate(45deg);
 	}
 	.expanded-textarea {
@@ -951,7 +965,7 @@
 		border: none;
 		padding: 12px 14px;
 		background: transparent;
-		color: #1b1c1c;
+		color: var(--text);
 		font-size: 14px;
 		line-height: 1.5;
 		resize: none;
@@ -972,7 +986,7 @@
 	.media-tile {
 		position: relative;
 		height: 220px;
-		background: #eee;
+		background: var(--background);
 		border-radius: 2px;
 		overflow: hidden;
 	}
@@ -984,13 +998,13 @@
 		height: 100%;
 		object-fit: contain;
 		opacity: 0;
-		transition: opacity 120ms ease;
+		transition: opacity var(--motion-fast) var(--ease-out);
 	}
 	.media-tile.done .media-img {
 		opacity: 1;
 	}
 	.media-tile.failed {
-		outline: 2px solid #db4437;
+		outline: 2px solid var(--error);
 	}
 	.media-progress {
 		position: absolute;
@@ -998,14 +1012,14 @@
 		right: 35%;
 		top: 50%;
 		height: 4px;
-		background: #d8d8d8;
+		background: var(--track);
 		overflow: hidden;
 	}
 	/* The API reports no progress: ease toward 90% and let completion finish it */
 	.media-progress-bar {
 		height: 100%;
 		width: 0;
-		background: #4285f4;
+		background: var(--secondary);
 		animation: upload-progress 2.4s cubic-bezier(0.2, 0, 0, 1) forwards;
 	}
 	@keyframes upload-progress {
@@ -1052,7 +1066,7 @@
 	}
 	.attach-label {
 		font-weight: 600;
-		color: #1b1c1c;
+		color: var(--text);
 	}
 	.attach-btn {
 		display: flex;
@@ -1061,20 +1075,20 @@
 		border: none;
 		background: none;
 		cursor: pointer;
-		color: #5f6368;
+		color: var(--secondary-text);
 		font-size: 14px;
 		padding: 4px 0;
 	}
 	.attach-btn:hover:not(:disabled) {
-		color: #1a73e8;
+		color: var(--primary);
 	}
 	.attach-btn:disabled {
 		opacity: 0.4;
 		cursor: not-allowed;
 	}
 	.attach-btn.boxed {
-		border: 1px solid #dadce0;
-		background: #f8f9fa;
+		border: 1px solid var(--track);
+		background: var(--dialog-bg);
 		padding: 4px 12px;
 		border-radius: 2px;
 		font-size: 12px;
@@ -1091,7 +1105,7 @@
 	}
 	.to-label {
 		font-weight: 600;
-		color: #1b1c1c;
+		color: var(--text);
 	}
 	.to-anchor {
 		position: relative;
@@ -1102,22 +1116,22 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		border: 1px solid #c2c6d5;
+		border: 1px solid var(--track);
 		border-radius: 2px;
 		padding: 3px 4px 3px 6px;
-		background: #fff;
+		background: var(--dialog-bg);
 		min-height: 32px;
 		cursor: text;
 	}
 	.to-field:focus-visible {
-		outline: 2px solid #4285f4;
+		outline: 2px solid var(--secondary);
 	}
 	.to-pill {
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		background: #4285f4;
-		color: #fff;
+		background: var(--secondary);
+		color: var(--alternate-text);
 		border-radius: 999px;
 		padding: 2px 4px 2px 8px;
 		font-size: 12px;
@@ -1130,7 +1144,7 @@
 		display: flex;
 		border: none;
 		background: none;
-		color: #fff;
+		color: var(--alternate-text);
 		cursor: pointer;
 		padding: 0;
 		opacity: 0.85;
@@ -1146,14 +1160,14 @@
 		background: none;
 		font-family: inherit;
 		font-size: 13px;
-		color: #1b1c1c;
+		color: var(--text);
 	}
 	.to-input::placeholder {
-		color: #727785;
+		color: var(--secondary-text);
 	}
 	.to-caret {
 		margin-left: auto;
-		color: #727785;
+		color: var(--secondary-text);
 		font-size: 20px;
 	}
 	.audience-menu {
@@ -1165,13 +1179,13 @@
 		margin: 0;
 		padding: 4px 0;
 		list-style: none;
-		background: #fff;
-		border: 1px solid #c2c6d5;
+		background: var(--card-bg);
+		border: 1px solid var(--track);
 		border-top: none;
-		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
 		max-height: 220px;
 		overflow-y: auto;
-		animation: dropdown-in var(--fade) ease-out;
+		animation: dropdown-in var(--motion-fast) var(--ease-out);
 	}
 	@keyframes dropdown-in {
 		from {
@@ -1189,10 +1203,10 @@
 		text-align: left;
 		cursor: pointer;
 		font-size: 13px;
-		color: #1b1c1c;
+		color: var(--text);
 	}
 	.audience-item:hover:not(:disabled) {
-		background: #f1f3f4;
+		background: var(--surface-hover);
 	}
 	.audience-item:disabled {
 		opacity: 0.4;
@@ -1200,7 +1214,7 @@
 	}
 	.audience-item .material-symbols-outlined {
 		font-size: 18px;
-		color: #727785;
+		color: var(--secondary-text);
 	}
 	.audience-avatar {
 		width: 20px;
@@ -1212,15 +1226,15 @@
 	.audience-desc {
 		margin-left: auto;
 		font-size: 11px;
-		color: #727785;
+		color: var(--secondary-text);
 	}
 	.audience-divider {
 		height: 1px;
-		background: #e3e2e2;
+		background: var(--border-color);
 		margin: 4px 0;
 	}
 	.to-pill-person {
-		background: #5f6368;
+		background: var(--secondary-text);
 	}
 	.to-pill-avatar {
 		width: 16px;
@@ -1232,7 +1246,7 @@
 	.audience-empty-hint {
 		padding: 8px 12px;
 		font-size: 12px;
-		color: #727785;
+		color: var(--secondary-text);
 	}
 
 	/* --- Footer bar --- */
@@ -1241,44 +1255,14 @@
 		align-items: center;
 		gap: 12px;
 		padding: 12px 20px;
-		background: #f8f8f8;
-		border-top: 1px solid #c2c6d5;
+		background: var(--background);
+		border-top: 1px solid var(--track);
 	}
-	.share-btn-submit {
-		background: #0f9d58;
-		color: #fff;
-		border: none;
-		border-radius: 2px;
-		padding: 6px 24px;
-		font-size: 14px;
-		font-weight: 600;
-		cursor: pointer;
-		transition: background 0.16s;
-	}
-	.share-btn-submit:hover:not(:disabled) {
-		background: #0b8043;
-	}
-	.share-btn-submit:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-	.cancel-btn {
-		background: #fff;
-		border: 1px solid #c2c6d5;
-		border-radius: 2px;
-		padding: 6px 24px;
-		font-size: 14px;
-		font-weight: 600;
-		cursor: pointer;
-		color: #1b1c1c;
-		transition: background 0.16s;
-	}
-	.cancel-btn:hover {
-		background: #f5f3f3;
-	}
+	/* The submit/cancel pair takes the shared button box (`.primary-action` /
+	   `.secondary-action`); only the composer's fill role is decided here. */
 	.compose-error {
 		font-size: 13px;
-		color: #db4437;
+		color: var(--error);
 		margin-left: auto;
 	}
 

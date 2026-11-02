@@ -21,7 +21,7 @@
 	} = $props();
 </script>
 
-<section class="info-card tone-{tone}">
+<section class="info-card card-surface tone-{tone}">
 	<header class="info-head">
 		<h2 class="info-title">{title}</h2>
 		{#if action}{@render action()}{/if}
@@ -31,12 +31,11 @@
 
 <style>
 	.info-card {
-		border: 1px solid var(--border-color);
+		/* `.card-surface` owns the rest chrome (#105); this card's role adds the
+		   tone rule and keeps a square top under it. */
 		border-top: 3px solid var(--rule);
 		/* Square top under the coloured rule (frames show a flat rule edge); 2px only at the bottom. */
 		border-radius: 0 0 2px 2px;
-		background: var(--card-bg);
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		padding: 16px 20px 20px;
 	}
 	.tone-green {

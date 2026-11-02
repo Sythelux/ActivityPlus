@@ -115,7 +115,7 @@
 	.map-embed {
 		position: relative;
 		overflow: hidden;
-		border-radius: 6px;
+		border-radius: 2px;
 		background: #e5e3e0;
 	}
 	.reveal-btn {
@@ -129,7 +129,7 @@
 		border: none;
 		background: #e5e3e0;
 		cursor: pointer;
-		color: #5f6368;
+		color: var(--secondary-text);
 		font-family: inherit;
 	}
 	.reveal-icon {
@@ -156,7 +156,7 @@
 		top: 50%;
 		left: 50%;
 		transform: translate(-50%, -100%);
-		color: #d23f31;
+		color: var(--area-places);
 		font-size: 32px;
 		font-variation-settings: 'FILL' 1;
 		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);

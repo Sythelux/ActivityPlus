@@ -2,8 +2,10 @@
 	import '$lib/styles/theme.css';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
+	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
+	import { announceSharedPost } from '$lib/stores/sharedPost';
 	import { loadAdminConfig } from '$lib/stores/adminConfig';
 	import { lists, loadLists } from '$lib/stores/lists';
 	import { groups, loadGroups } from '$lib/stores/groups';
@@ -11,6 +13,7 @@
 	import { applyTheme, ThemeNames } from '$lib/themes';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
+	import { isHomePath, matchesPath } from '$lib/navigation';
 	import Topbar from '$lib/components/Topbar.svelte';
 	import Menubar from '$lib/components/Menubar.svelte';
 	import { getDetectedSNS } from '$lib/api';
@@ -18,6 +21,11 @@
 	import ComposerCard from '$lib/components/ComposerCard.svelte';
 	import Notice from '$lib/components/Notice.svelte';
 	import { groupServersOf, homeServerHost, planGroupServerTabs } from '$lib/api/groups';
+	import { SETTINGS_CATEGORIES, settingsCategoryHref } from '$lib/search/settingsSearch';
+	import {
+		NOTIFICATION_FILTERS,
+		notificationFilterHref
+	} from '$lib/notificationFilters';
 
 	let { children } = $props();
 
@@ -26,10 +34,13 @@
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
 	// Pages without a timeline have no stream for a new post to appear in, so
-	// the layout's fallback composer confirms a share with a short toast.
+	// the layout's fallback composer confirms a share with a short toast. It
+	// also announces the post (`sharedPost`) so a page that shows its own feed
+	// (the profile's Posts tab) can refresh instead of going stale.
 	let sharedToast = $state<{ id: string } | null>(null);
 	let sharedTimer: ReturnType<typeof setTimeout> | undefined;
-	function flashShared(status: { id: string }): void {
+	function flashShared(status: Entity.Status): void {
+		announceSharedPost(status);
 		sharedToast = { id: status.id };
 		clearTimeout(sharedTimer);
 		sharedTimer = setTimeout(() => (sharedToast = null), 5000);
@@ -211,7 +222,7 @@
 		...groupsMoreTab
 	]);
 
-	const isHome = $derived(path === '/' || path.startsWith('/lists') || path.startsWith('/local') || path.startsWith('/public'));
+	const isHome = $derived(isHomePath(path));
 	const isExplore = $derived(path.startsWith('/explore'));
 	const isGroups = $derived(path.startsWith('/groups'));
 
@@ -234,17 +245,51 @@
 		{ label: $t(I18nTags.events.tab_past), href: '/events/past' }
 	]);
 
-	// On Settings the sub bar shows a single "⚙ Settings" label, not stream
-	// filters (docs/research/reference-2013-2013-settings.md §1). This mirrors
-	// the profile's per-route sub bar.
+	// Settings is a Waffle-only area, so its Menubar carries the categories
+	// themselves: the bar is the section's navigation, not a filter over one
+	// list. The tabs come from `SETTINGS_CATEGORIES` (the same source the
+	// in-page menu renders), so order, labels and hrefs cannot drift apart. The
+	// in-page category card stays on purpose: it is the category index and the
+	// search surface, a deliberate exception to "the Menubar owns the sub-nav"
+	// (issue #105).
+	//
+	// `/settings` is the category index (and, on desktop, a forward to the first
+	// category), so no tab is active there; `/settings/muted` is the muted-list
+	// manager, not a category, so it lights nothing rather than falsely
+	// selecting the nearest prefix.
 	const isSettings = $derived(path.startsWith('/settings'));
-	const settingsTabs = $derived<TabItem[]>([
-		{
-			label: $t(I18nTags.drawer.settings),
-			href: '/settings',
-			icon: 'settings',
-			title: $t(I18nTags.settings.page_sub)
-		}
+	const settingsTabs = $derived<TabItem[]>(
+		SETTINGS_CATEGORIES.map((category) => ({
+			label: $t(category.titleTag),
+			href: settingsCategoryHref(category.id),
+			title: $t(category.subTag)
+		}))
+	);
+
+	// Notifications is a Waffle-only area whose Menubar is the four classic
+	// verbs. The tabs are query params on the one page (see
+	// `$lib/notificationFilters`), so `activeHref` has to keep the query: the
+	// selected tab is the exact href, never the path prefix. Without that, every
+	// `/notifications*` URL would light `All`.
+	const isNotifications = $derived(matchesPath(path, '/notifications'));
+	const notificationsTabs = $derived<TabItem[]>(
+		NOTIFICATION_FILTERS.map((filter) => ({
+			label: $t(filter.labelTag),
+			href: notificationFilterHref(filter.id)
+		}))
+	);
+
+	// Gatherings and Admin have one page each and no sub-nav of their own. They
+	// keep a single area tab: the 48px bar stays, names the area, and the
+	// content offset below it never changes. They must not fall through to the
+	// home tabs, which is what used to happen on every route without a branch.
+	const isGatherings = $derived(matchesPath(path, '/gatherings'));
+	const gatheringsTabs = $derived<TabItem[]>([
+		{ label: $t(I18nTags.gatherings.title), href: '/gatherings', icon: 'videocam' }
+	]);
+	const isAdmin = $derived(matchesPath(path, '/admin'));
+	const adminTabs = $derived<TabItem[]>([
+		{ label: $t(I18nTags.nav.admin), href: '/admin', icon: 'admin_panel_settings' }
 	]);
 
 	// On a profile the sub bar shows the profile's own tabs, not stream filters
@@ -288,13 +333,30 @@
 							? eventsTabs
 							: isPlaces
 								? placesTabs
-								: homeTabs
+								: isNotifications
+									? notificationsTabs
+									: isGatherings
+										? gatheringsTabs
+										: isAdmin
+											? adminTabs
+											: homeTabs
 	);
 
-	/** Longest tab href the current path matches (exact or as a subpath). */
-	function activeHrefFor(tabs: TabItem[], pathname: string): string {
+	/**
+	 * Longest tab href the current path matches (exact or as a subpath).
+	 *
+	 * A tab whose href carries a query (`/notifications?filter=mentions`) is
+	 * identified by that query, so it can only ever be an exact hit of the whole
+	 * URL. Its path-only sibling (`/notifications`, the default tab) keeps
+	 * prefix-matching and would otherwise stay lit on every filtered URL.
+	 */
+	function activeHrefFor(tabs: TabItem[], pathname: string, search: string): string {
 		let best = '';
 		for (const tab of tabs) {
+			if (tab.href.includes('?')) {
+				if (tab.href === `${pathname}${search}`) return tab.href;
+				continue;
+			}
 			if (tab.href === '/') {
 				if (pathname === '/') return '/';
 				continue;
@@ -307,7 +369,7 @@
 	}
 
 	const menubarActive = $derived.by(() => {
-		const match = activeHrefFor(menubarTabs, path);
+		const match = activeHrefFor(menubarTabs, path, page.url.search);
 		// The About tab's href is the profile base, so it prefix-matches every
 		// profile sub-page. Only the base itself and its `/about` alias are
 		// About; other sub-pages (followers, following) would otherwise light

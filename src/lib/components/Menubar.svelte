@@ -49,7 +49,9 @@
 </nav>
 
 <style>
-	/* Menubar: 48px #f5f3f3, Ref/mocks/stream/index.html subnav */
+	/* Menubar: 48px contextual filter bar. Unlike the viewport-anchored Topbar,
+	   its tabs align with the centred content they filter (issue #105
+	   decision 8): same cap and same 20px gutter as the lake. */
 	.menubar {
 		position: fixed;
 		top: 64px;
@@ -57,8 +59,8 @@
 		right: 0;
 		height: 48px;
 		z-index: 40;
-		background: #f5f3f3;
-		border-bottom: 1px solid #e3e2e2;
+		background: var(--menubar-bg);
+		border-bottom: 1px solid var(--border-color);
 		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 	}
 
@@ -67,8 +69,8 @@
 		align-items: center;
 		gap: 24px;
 		height: 100%;
-		padding: 0 32px;
-		max-width: 1200px;
+		padding: 0 20px;
+		max-width: var(--content-max-width);
 		margin: 0 auto;
 		overflow-x: auto;
 		/* Hide scrollbar on Chrome/Safari/Edge */
@@ -87,20 +89,20 @@
 		font-size: 13px;
 		font-weight: 600;
 		line-height: 18px;
-		color: #454747;
+		color: var(--secondary-text);
 		text-decoration: none;
 		white-space: nowrap;
-		transition: color 0.16s;
+		transition: color var(--motion-fast) var(--ease-out);
 		border-bottom: 3px solid transparent;
 		margin-bottom: -1px;
 	}
 	.tab:hover {
-		color: #0058bd;
+		color: var(--primary);
 		text-decoration: none;
 	}
 	.tab.active {
-		color: #0058bd;
-		border-bottom-color: #0058bd;
+		color: var(--primary);
+		border-bottom-color: var(--primary);
 	}
 	.tab-icon {
 		font-size: 16px;

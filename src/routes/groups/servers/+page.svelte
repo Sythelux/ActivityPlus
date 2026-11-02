@@ -3,6 +3,8 @@
 	import { auth } from '$lib/stores/auth';
 	import { groups, loadGroups } from '$lib/stores/groups';
 	import { groupServersOf, homeServerHost } from '$lib/api/groups';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -39,21 +41,20 @@
 
 <main class="servers-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.groups.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.groups.sign_in)} />
 	{:else if loading && $groups.length === 0}
-		<p class="section-sub secondary-read-text-color">{$t(I18nTags.groups.mine_loading)}</p>
+		<EmptyState tone="loading" title={$t(I18nTags.groups.mine_loading)} />
 	{:else}
-		<!-- Reached from a tab labelled only "More", so it names itself. -->
-		<header class="discover-head">
-			<h1 class="discover-title">{$t(I18nTags.groups.servers_head)}</h1>
-		</header>
+		<!-- Reached from a tab labelled only "More", so the description names it. -->
+		<PageHeader description={$t(I18nTags.pageCopy.groups_servers_sub)} />
 		{#if servers.length === 0}
-			<p class="section-sub secondary-read-text-color">{$t(I18nTags.groups.mine_empty)}</p>
-			<p class="section-sub">
-				<a class="back-link secondary-read-text-color" href="/groups/suggested">
-					{$t(I18nTags.groups.mine_browse_suggested)}
-				</a>
-			</p>
+			<EmptyState
+				icon="dns"
+				title={$t(I18nTags.groups.mine_empty)}
+				description={$t(I18nTags.pageCopy.empty_server_hint)}
+				actionLabel={$t(I18nTags.groups.mine_browse_suggested)}
+				actionHref="/groups/suggested"
+			/>
 		{:else}
 			<ul class="server-list">
 				{#each servers as server (server.domain)}
@@ -77,36 +78,13 @@
 		padding: 20px 0;
 	}
 
-	.discover-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		flex-wrap: wrap;
-		gap: 12px;
-		margin-bottom: 4px;
-	}
-	.discover-title {
-		margin: 0;
-		font-size: 22px;
-		font-weight: 300;
-		color: var(--text);
-	}
-
-	.status-hint {
-		color: var(--secondary-text);
-	}
-	.section-sub {
-		margin: 0 0 12px;
-		font-size: 13px;
-	}
-
 	.server-list {
 		list-style: none;
 		margin: 12px 0 0;
 		padding: 0;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
-		background: #fff;
+		background: var(--dialog-bg);
 		overflow: hidden;
 	}
 	.server-item + .server-item {

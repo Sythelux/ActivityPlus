@@ -3,6 +3,7 @@
 	import { browser } from '$app/environment';
 	import { getPeoplePage } from '$lib/api';
 	import Notice from '$lib/components/Notice.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 	import { getProfileState } from '$lib/profile/context';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -94,17 +95,31 @@
 </script>
 
 <div class="people-page">
-	<div class="people-toggle" role="tablist">
-		<a href={followingHref} role="tab" aria-selected={kind === 'following'} class:active={kind === 'following'}>
-			{$t(I18nTags.profile.following)} <span class="toggle-count">({followingCount})</span>
+	<!--
+		Two links between two real routes, so they are links, not ARIA tabs: the
+		tablist/tab pattern needs a tabpanel and arrow-key roving focus, and this
+		control has neither: it navigates. `aria-current` carries the active
+		state, matching the Menubar's tab language (issue #105).
+	-->
+	<div class="people-tabs">
+		<a
+			href={followingHref}
+			aria-current={kind === 'following' ? 'page' : undefined}
+			class:active={kind === 'following'}
+		>
+			<span class="tab-label">{$t(I18nTags.profile.following)}</span> <span class="tab-count">({followingCount})</span>
 		</a>
-		<a href={followersHref} role="tab" aria-selected={kind === 'followers'} class:active={kind === 'followers'}>
-			{$t(I18nTags.profile.followers)} <span class="toggle-count">({followersCount})</span>
+		<a
+			href={followersHref}
+			aria-current={kind === 'followers' ? 'page' : undefined}
+			class:active={kind === 'followers'}
+		>
+			<span class="tab-label">{$t(I18nTags.profile.followers)}</span> <span class="tab-count">({followersCount})</span>
 		</a>
 	</div>
 
 	{#if !profile.isCurrentUser}
-		<section class="explainer dialog-theme-bg-color">
+		<section class="explainer card-surface">
 			<h2 class="explainer-title">{$t(I18nTags.profile.people_explainer_title)}</h2>
 			<p class="explainer-body secondary-read-text-color">{$t(I18nTags.profile.people_explainer_body)}</p>
 		</section>
@@ -115,7 +130,11 @@
 	{:else if hidden}
 		<Notice tone="info">{$t(I18nTags.profile.people_hidden)}</Notice>
 	{:else if accounts.length === 0}
-		<p class="status-hint secondary-read-text-color">{$t(I18nTags.profile.people_empty)}</p>
+		<EmptyState
+			icon="people"
+			title={$t(I18nTags.profile.people_empty)}
+			description={$t(I18nTags.pageCopy.empty_people_hint)}
+		/>
 	{:else}
 		<div class="people-grid">
 			{#each accounts as person (person.id)}
@@ -138,41 +157,53 @@
 		display: block;
 		margin: 20px auto 0;
 	}
-	.people-toggle {
+	/*
+	 * Following/Followers are tabs in the app's tab language, not a segmented
+	 * pill (issue #105, maintainer decision): inline, 13px/600, neutral until
+	 * active, with the same 3px `--primary` underline the Menubar uses.
+	 */
+	.people-tabs {
 		display: inline-flex;
-		gap: 4px;
+		align-items: stretch;
+		gap: 24px;
 		margin-bottom: 16px;
-		padding: 3px;
-		border: 1px solid var(--border-color);
-		border-radius: 20px;
-		background: var(--dialog-bg);
+		border-bottom: 1px solid var(--border-color);
 	}
-	.people-toggle a {
-		padding: 6px 16px;
-		border-radius: 16px;
+	.people-tabs a {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		padding: 8px 2px;
 		font-size: 13px;
 		font-weight: 600;
+		line-height: 18px;
 		color: var(--secondary-text);
 		text-decoration: none;
+		white-space: nowrap;
+		border-bottom: 3px solid transparent;
+		margin-bottom: -1px;
+		transition: color var(--motion-fast) var(--ease-out);
 	}
-	.people-toggle a:hover {
+	.people-tabs a:hover {
 		text-decoration: none;
-		color: var(--text);
+		color: var(--primary);
 	}
-	.people-toggle a.active {
-		background: var(--primary);
-		color: var(--alternate-text, #fff);
+	.people-tabs a.active {
+		color: var(--primary);
+		border-bottom-color: var(--primary);
 	}
-	.toggle-count {
+	.people-tabs a:focus-visible {
+		outline: 2px solid var(--secondary);
+		outline-offset: 2px;
+	}
+	.tab-count {
 		font-weight: 400;
 		opacity: 0.85;
 	}
+	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105). */
 	.explainer {
 		max-width: 640px;
 		margin-bottom: 20px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		padding: 16px;
 	}
 	.explainer-title {

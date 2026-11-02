@@ -19,6 +19,8 @@
 	import { sanitizeHtml } from '$lib/sanitize';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
 
 	// Reached only from `/lists`; the list's timeline is `/lists/[id]`.
 	const circleId = $derived(page.params.id ?? '');
@@ -158,13 +160,13 @@
 
 <main class="circle-page">
 	{#if !isAuthenticated}
-		<p class="status-hint">{$t(I18nTags.lists.sign_in)}</p>
+		<EmptyState tone="signedOut" title={$t(I18nTags.lists.sign_in)} />
 	{:else if loading}
-		<p class="status-hint">{$t(I18nTags.lists.loading_list)}</p>
+		<EmptyState tone="loading" title={$t(I18nTags.lists.loading_list)} />
 	{:else if error && !circle}
-		<p class="status-hint error">{error}</p>
+		<EmptyState tone="error" title={$t(I18nTags.common.error)} description={error} />
 	{:else if circle}
-		<header class="circle-header dialog-theme-bg-color">
+		<header class="circle-header card-surface">
 			<a class="back-link secondary-read-text-color" href="/lists" title={$t(I18nTags.lists.back_to_lists)}>
 				<span class="material-icons">arrow_back</span>
 			</a>
@@ -215,11 +217,13 @@
 			</span>
 		</header>
 
+		<PageHeader description={$t(I18nTags.pageCopy.lists_manage_sub)} />
+
 		{#if error}
 			<p class="status-hint error">{error}</p>
 		{/if}
 
-		<section class="members-section dialog-theme-bg-color">
+		<section class="members-section card-surface">
 			<h2 class="section-title">{$t(I18nTags.lists.members_section)}</h2>
 
 			<form class="add-row" onsubmit={(e) => { e.preventDefault(); void addMember(); }}>
@@ -231,7 +235,7 @@
 					aria-label={$t(I18nTags.lists.add_handle_aria)}
 					bind:value={addHandle}
 				/>
-				<button class="add-btn primary-theme-bg-color" type="submit" disabled={adding || !addHandle.trim()}>
+				<button class="add-btn area-places-bg-color" type="submit" disabled={adding || !addHandle.trim()}>
 					{adding ? '…' : $t(I18nTags.lists.add_btn)}
 				</button>
 			</form>
@@ -240,7 +244,12 @@
 			{/if}
 
 			{#if accounts.length === 0}
-				<p class="status-hint">{$t(I18nTags.lists.no_members)}</p>
+				<EmptyState
+					icon="person_add"
+					title={$t(I18nTags.pageCopy.empty_no_members_title)}
+					description={$t(I18nTags.pageCopy.empty_add_member_hint)}
+					compact
+				/>
 			{:else}
 				<div class="members-grid">
 					{#each accounts as account (account.id)}
@@ -269,20 +278,19 @@
 </main>
 
 <style>
+	/* Lists use the wide card-lake role (#105). */
 	.circle-page {
-		max-width: 1080px;
+		max-width: var(--content-max-width);
 		margin: 0 auto;
 		padding: 20px;
 	}
 
+	/* Card chrome is `.card-surface` (#105); the header row keeps its padding. */
 	.circle-header {
 		display: flex;
 		align-items: center;
 		gap: 12px;
 		padding: 16px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		margin-bottom: 16px;
 	}
 	.back-link {
@@ -352,10 +360,8 @@
 		cursor: default;
 	}
 
+	/* Card chrome is `.card-surface` (#105). */
 	.members-section {
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 		padding: 16px;
 		margin-bottom: 24px;
 	}
@@ -394,7 +400,7 @@
 		border: none;
 		border-radius: 4px;
 		padding: 7px 16px;
-		color: var(--alternate-text);
+		color: var(--area-on-fill);
 		font-family: var(--font-family);
 		font-size: 13px;
 		font-weight: 600;

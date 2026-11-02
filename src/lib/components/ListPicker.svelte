@@ -256,24 +256,27 @@
 		min-width: 110px;
 		justify-content: center;
 		padding: 6px 14px;
-		border: 1px solid #dadce0;
+		border: 1px solid var(--track);
 		border-radius: 2px;
-		background: #f8f8f8;
-		color: #1b1c1c;
+		background: var(--dialog-bg);
+		color: var(--text);
 		font-family: inherit;
 		font-size: 13px;
 		font-weight: 700;
 		cursor: pointer;
 	}
 	.picker-btn:hover {
-		border-color: #c6c6c6;
+		border-color: var(--secondary-text);
 		box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
 	}
-	/* In a circle: green with the circle's name (switches in one frame, video 00:10.25) */
+	/* In a list: shows the list name (switches in one frame, video 00:10.25).
+	   Membership is a selected state, not the Lists section action, so it takes
+	   the global selected role: the section CTA would read as a second action
+	   beside the real one (issue #105). */
 	.picker-btn.in-circles {
-		background: #53a93f;
-		border-color: #3e8e2f;
-		color: #fff;
+		background: var(--primary);
+		border-color: var(--primary);
+		color: var(--alternate-text);
 	}
 	.picker-btn .material-symbols-outlined {
 		font-size: 16px;
@@ -292,10 +295,10 @@
 		left: 0;
 		z-index: 50;
 		min-width: 220px;
-		background: #fff;
-		border: 1px solid #c2c6d5;
+		background: var(--card-bg);
+		border: 1px solid var(--track);
 		border-radius: 2px;
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
 		padding: 4px 0;
 	}
 	.picker-row {
@@ -308,7 +311,7 @@
 		transition: background-color 900ms ease;
 	}
 	.picker-row:hover {
-		background: #f1f3f4;
+		background: var(--surface-hover);
 		transition: none;
 	}
 	.picker-row.muted {
@@ -316,7 +319,7 @@
 	}
 	/* The circle you just created flashes yellow, then fades back */
 	.picker-row.flash {
-		background: #fff3a8;
+		background: color-mix(in srgb, var(--warning) 28%, var(--dialog-bg));
 		transition: none;
 	}
 	.picker-title {
@@ -327,7 +330,7 @@
 		text-overflow: ellipsis;
 	}
 	.picker-create {
-		border-top: 1px solid #e3e2e2;
+		border-top: 1px solid var(--border-color);
 		margin-top: 4px;
 		padding: 6px 12px 4px;
 	}
@@ -335,7 +338,7 @@
 		border: none;
 		background: none;
 		padding: 0;
-		color: #4285f4;
+		color: var(--primary);
 		font-family: inherit;
 		font-size: 13px;
 		cursor: pointer;
@@ -351,7 +354,7 @@
 	.create-input {
 		flex: 1;
 		min-width: 0;
-		border: 1px solid #4d90fe;
+		border: 1px solid var(--secondary);
 		border-radius: 2px;
 		padding: 4px 6px;
 		font-family: inherit;
@@ -359,9 +362,9 @@
 		outline: none;
 	}
 	.create-btn {
-		background: #4d90fe;
-		border: 1px solid #3079ed;
-		color: #fff;
+		background: var(--area-places);
+		border: 1px solid var(--area-places);
+		color: var(--area-on-fill);
 		border-radius: 2px;
 		padding: 4px 10px;
 		font-family: inherit;
@@ -377,8 +380,8 @@
 		width: 16px;
 		height: 16px;
 		margin: 0 12px;
-		border: 2px solid #c2c6d5;
-		border-top-color: #4285f4;
+		border: 2px solid var(--track);
+		border-top-color: var(--secondary);
 		border-radius: 50%;
 		animation: spin 700ms linear infinite;
 	}
@@ -390,6 +393,6 @@
 	.picker-error {
 		margin: 4px 12px;
 		font-size: 12px;
-		color: #db4437;
+		color: var(--error);
 	}
 </style>

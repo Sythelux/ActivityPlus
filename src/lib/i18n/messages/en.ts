@@ -6,7 +6,7 @@
  */
 const oauth: Record<string, string> = {
 	oauth_form_brand: 'Activity+',
-	oauth_login_hint: 'Authorize Login',
+	oauth_login_hint: 'Authorize login',
 	oauth_server_input_label: 'Mastodon URL',
 	oauth_please_input_server_url: 'please input Mastodon URL',
 	oauth_please_input_correct_server_url: 'check your Mastodon URL',
@@ -26,7 +26,12 @@ const common: Record<string, string> = {
 	common_drag_and_drop_to_upload: 'Drag & Drop to upload',
 	common_write_your_warning_here: 'Write your warning here',
 	common_cancel: 'Cancel',
-	common_save: 'Save'
+	common_save: 'Save',
+	common_sign_in: 'Sign in',
+	common_retry: 'Try again',
+	common_loading: 'Loading…',
+	common_sign_in_to_view: 'Sign in to view this page.',
+	common_error: 'Something went wrong.'
 };
 
 const statusCard: Record<string, string> = {
@@ -34,11 +39,11 @@ const statusCard: Record<string, string> = {
 	statusCard_reply_to_main_status: 'Add a comment...',
 	statusCard_reply_to_replier: 'REPLY',
 	statusCard_cancel_post: 'CANCEL',
-	statusCard_submit_post: 'POST',
+	statusCard_submit_post: 'Post',
 	statusCard_show_content: 'SHOW MORE',
 	statusCard_hide_content: 'SHOW LESS',
-	statusCard_mute_status: 'Mute Post',
-	statusCard_mute_user: 'Mute User',
+	statusCard_mute_status: 'Mute post',
+	statusCard_mute_user: 'Mute user',
 	statusCard_delete_status: 'Delete',
 	statusCard_delete_status_confirm: 'Are you sure you want to delete the post?',
 	statusCard_do_delete_status_btn: 'DELETE',
@@ -52,8 +57,8 @@ const statusCard: Record<string, string> = {
 	statusCard_originally_shared_by:
 		'Originally shared by {displayName}<span class="at-name">@{atName}</span>',
 	statusCard_sensitive_media_alert: 'Hide content <br/> Click to view',
-	statusCard_change_visibility: 'Change Visibility',
-	statusCard_add_photos: 'Add Photos'
+	statusCard_change_visibility: 'Change visibility',
+	statusCard_add_photos: 'Add photos'
 };
 
 const drawer: Record<string, string> = {
@@ -68,7 +73,7 @@ const drawer: Record<string, string> = {
 	drawer_do_logout_message_confirm: 'Are you sure you want to Logout?',
 	drawer_do_logout_message_yes: 'Yes',
 	drawer_do_logout_message_no: 'No',
-	drawer_to_host_instance: 'Open Current Instance Site',
+	drawer_to_host_instance: 'Open current instance site',
 	drawer_search_input_placeholder: 'Search',
 	drawer_search_result_people_label: 'People',
 	drawer_search_result_hashtag_label: 'HashTag'
@@ -76,12 +81,12 @@ const drawer: Record<string, string> = {
 
 const settings: Record<string, string> = {
 	settings_general_label: 'General',
-	settings_choose_theme: 'Choose Theme:',
+	settings_choose_theme: 'Choose theme:',
 	settings_export_theme_color_set: 'export',
 	settings_import_theme_color_set: 'import',
 	settings_edit_theme_color_set: 'edit',
 	settings_delete_theme_color_set: 'delete',
-	settings_choose_language: 'Choose Language:',
+	settings_choose_language: 'Choose language:',
 	settings_use_multi_line_mode: 'Use multi-column layout mode:',
 	settings_maximum_number_of_columns_in_multi_line_mode: 'Maximum number of columns in multi-column layout mode:',
 	settings_show_sensitive_media_files: 'Always show media marked as sensitive:',
@@ -121,12 +126,12 @@ const notifications: Record<string, string> = {
 const listsLegacy: Record<string, string> = {
 	lists_title: 'Lists',
 	lists_members: 'members',
-	lists_create: 'Create List',
-	lists_createFirst: 'Create Your First List',
-	lists_createNew: 'Create New List',
-	lists_listName: 'List Name',
-	lists_editList: 'Edit List',
-	lists_delete: 'Delete List',
+	lists_create: 'Create list',
+	lists_createFirst: 'Create your first list',
+	lists_createNew: 'Create new list',
+	lists_listName: 'List name',
+	lists_editList: 'Edit list',
+	lists_delete: 'Delete list',
 	lists_empty: 'No lists yet. Create a list to organize your contacts.',
 	lists_dropHere: 'Drop here to create a list',
 	lists_addToList: 'Add to List',
@@ -151,7 +156,7 @@ const profile: Record<string, string> = {
 	profile_pinned_posts: 'Pinned posts',
 	profile_joined: 'Joined',
 	profile_verify_identity: 'Verify linked accounts on Keyoxide',
-	profile_edit_profile: 'Edit Profile'
+	profile_edit_profile: 'Edit profile'
 };
 
 /* ------------------------------------------------------------------ */
@@ -409,7 +414,7 @@ const settingsNew: Record<string, string> = {
 	settings_photos_sub: 'Defaults for the photos and videos you upload.',
 	settings_sensitive_default: 'Mark my media as sensitive by default',
 	settings_sensitive_default_hint: 'New media is hidden behind a warning until people choose to view it.',
-	settings_auto_backup: 'Auto Backup',
+	settings_auto_backup: 'Auto backup',
 	settings_auto_backup_hint: 'Not available for this server.',
 	settings_section_accessibility: 'Accessibility',
 	settings_accessibility_sub: 'Make Activity+ easier to use.',
@@ -588,7 +593,18 @@ const notificationsNew: Record<string, string> = {
 	notifications_blocked_hint:
 		'Blocked by your browser, enable notifications in its settings.',
 	notifications_see_all: 'See all',
-	notifications_sign_in_to_view: 'Sign in to view your notifications.'
+	notifications_sign_in_to_view: 'Sign in to view your notifications.',
+	// Menubar filters and their empty states (issue #105).
+	notifications_filter_all: 'All',
+	notifications_filter_mentions: 'Mentions',
+	notifications_filter_faved: 'Faved',
+	notifications_filter_boosted: 'Boosted',
+	notifications_empty_mentions: 'No mentions yet.',
+	notifications_empty_mentions_hint: 'When someone @mentions you, their post shows up here.',
+	notifications_empty_faved: 'Nothing faved yet.',
+	notifications_empty_faved_hint: 'When someone favourites one of your posts, it shows up here.',
+	notifications_empty_boosted: 'Nothing boosted yet.',
+	notifications_empty_boosted_hint: 'When someone boosts one of your posts, it shows up here.'
 };
 
 const listsNew: Record<string, string> = {
@@ -776,7 +792,7 @@ const communitiesNew: Record<string, string> = {
 	groups_post_placeholder: 'Post to this group…',
 	groups_no_providers_hint: 'Add group providers in Settings to see suggestions here.',
 	groups_loading_suggestions: 'Loading suggestions…',
-	groups_open_settings: 'Open Settings',
+	groups_open_settings: 'Open settings',
 	groups_no_matches: 'No groups match “{term}”.',
 	groups_loading_more: 'Loading more…',
 	groups_load_more_failed: 'Could not load more suggestions.',
@@ -834,7 +850,7 @@ const communitiesNew: Record<string, string> = {
 };
 
 const adminNew: Record<string, string> = {
-	admin_title: 'Admin Panel',
+	admin_title: 'Admin panel',
 	admin_forbidden: 'Access denied, admin only.',
 	admin_forbidden_hint: 'Your account does not have admin privileges on this instance.',
 	admin_sign_in_hint: 'Sign in with an admin account to manage this instance.',
@@ -852,14 +868,14 @@ const adminNew: Record<string, string> = {
 	admin_accounts_loading: 'Loading accounts…',
 	admin_accounts_empty: 'No accounts found.',
 	admin_accounts_failed: 'Failed to load accounts.',
-	admin_instance_title: 'Instance Settings',
+	admin_instance_title: 'Instance settings',
 	admin_instance_registrations: 'Allow registrations',
 	admin_instance_approval: 'Require approval for new accounts',
 	admin_instance_save: 'Save',
 	admin_instance_saved: 'Instance settings saved.',
 	admin_instance_failed: 'Failed to save instance settings.',
 	admin_instance_loading: 'Loading instance…',
-	admin_features_title: 'Feature Toggles',
+	admin_features_title: 'Feature toggles',
 	admin_features_hint: 'Toggle instance features. Changes are applied via the admin API.',
 	admin_features_failed: 'Failed to update feature toggle.',
 	admin_locked_toggle: 'Lock account (require approval for new followers)',
@@ -905,7 +921,7 @@ const exploreNew: Record<string, string> = {
 	explore_groups_title: 'Suggested groups',
 	explore_groups_sub: 'Groups from your providers, join the conversation.',
 	explore_groups_empty: 'No group suggestions yet. Add group providers in Settings.',
-	explore_groups_open_settings: 'Open Settings',
+	explore_groups_open_settings: 'Open settings',
 	explore_links_title: 'Trending links',
 	explore_links_sub: 'Stories people are sharing across the Fediverse.',
 	explore_links_loading: 'Loading trending links…',
@@ -939,7 +955,8 @@ const eventsNew: Record<string, string> = {
 	events_tab_groups_events: "Groups' events",
 	events_tab_past: 'Past',
 	events_your_events_empty: 'Mark an event ★ Interested to see it here.',
-	events_groups_events_empty: 'Follow a group that hosts events to see them here.',
+	events_groups_events_empty:
+		'Events hosted by your groups and event servers show up here, straight from the server that runs them. Add an event server in settings, or follow a group that hosts events.',
 	events_past_empty: 'Past events will appear here once they end.',
 	events_going_count: '{count} going',
 	events_rsvp_participate: 'Participate on {host} ↗',
@@ -1039,7 +1056,8 @@ const placesNew: Record<string, string> = {
 
 const navNew: Record<string, string> = {
 	nav_profile_sign_in: 'Sign in to view your profile',
-	nav_coming_soon: 'Coming soon'
+	nav_coming_soon: 'Coming soon',
+	nav_admin: 'Admin'
 };
 
 const gatheringsNew: Record<string, string> = {
@@ -1059,6 +1077,52 @@ const gatheringsNew: Record<string, string> = {
 	gatherings_open_new_tab: 'Open in new tab',
 	gatherings_failed: 'Could not load conversations.',
 	gatherings_sign_in: 'Sign in to see your gatherings.'
+};
+
+const pageCopy: Record<string, string> = {
+	// Page descriptions (issue #105): one line per route, sentence case.
+	page_local_sub: 'Posts from people on this server.',
+	page_public_sub: 'Posts from every instance this server knows about.',
+	page_notifications_sub: 'Mentions, boosts, favourites and new followers.',
+	page_groups_sub: 'The groups you have joined, wherever they are hosted.',
+	page_groups_servers_sub: 'Every server you have a group on.',
+	page_groups_server_sub: 'The groups you have joined on {domain}.',
+	page_gatherings_sub: 'Private conversations and video calls with people you follow.',
+	page_events_your_events_sub: 'Events you saved with ★ Interested, kept in this browser.',
+	page_events_groups_sub: 'Public events from the event servers you added in settings.',
+	page_events_past_sub: 'Events that have already ended.',
+	page_lists_manage_sub: 'Rename this list and choose who is in it.',
+	page_lists_timeline_sub: 'Posts from the people in this list.',
+	page_admin_sub: 'Manage accounts, instance settings and features.',
+
+	// Empty-state titles and descriptions (issue #105).
+	page_empty_no_saved_events_title: 'No saved events.',
+	page_empty_no_group_events_title: 'No group events.',
+	page_empty_no_past_events_title: 'No past events.',
+	page_empty_no_members_title: 'No members yet.',
+	page_empty_add_member_hint: 'Search for a handle above to add someone.',
+	page_empty_no_places_title: 'No places yet.',
+	page_empty_no_posts_title: 'No posts yet.',
+	page_empty_no_reviews_title: 'No reviews yet.',
+	page_empty_server_hint: 'Join a group and its server appears here.',
+	page_empty_group_server_hint: 'Join a group on this server and it appears here.',
+	page_empty_notifications_hint: 'New activity on your posts and profile shows up here.',
+	page_empty_nothing_hot_title: 'Nothing hot yet.',
+	page_empty_no_tags_title: 'No trending tags.',
+	page_empty_no_links_title: 'No trending links.',
+	page_empty_no_people_title: 'No people to suggest.',
+	page_empty_no_group_suggestions_title: 'No group suggestions.',
+	page_empty_no_tag_posts_title: 'Nothing tagged yet.',
+	page_empty_conversations_hint:
+		'Send a private message to someone you follow to start one.',
+	page_empty_account_posts_hint: 'Posts this account shares appear here.',
+	page_empty_people_hint: 'Accounts appear here once this profile follows or is followed by someone.',
+	page_empty_photos_hint: 'Photos this account shared appear here.',
+	page_empty_videos_hint: 'Videos this account shared appear here.',
+	page_empty_accounts_hint: 'Try a different search term.',
+	page_empty_no_videos_title: 'No videos yet.',
+	page_empty_no_people_here_title: 'No people yet.',
+	page_empty_place_photos_hint: 'Photos from posts about this place appear here.'
 };
 
 export default {
@@ -1086,5 +1150,6 @@ export default {
 	...eventsNew,
 	...placesNew,
 	...navNew,
-	...gatheringsNew
+	...gatheringsNew,
+	...pageCopy
 };

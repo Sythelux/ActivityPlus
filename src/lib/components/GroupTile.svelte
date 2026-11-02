@@ -200,7 +200,7 @@
 	}
 </script>
 
-<article class="group-tile" use:lazyHydrate>
+<article class="group-tile card-surface card-surface--interactive" use:lazyHydrate>
 	<div class="tile-cover" style={coverStyle}></div>
 	<div class="tile-body">
 		<span class="tile-name" title={group?.display_name || suggestion.name || acct}>
@@ -247,21 +247,15 @@
 
 <style>
 	.group-tile {
-		background: #fff;
-		border: 1px solid #e5e5e5;
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+		/* Chrome (border, 2px corner, card fill, rest/hover shadow) comes from
+		   `.card-surface` / `.card-surface--interactive` in theme.css (#105). */
 		overflow: hidden;
-		transition: box-shadow 0.2s;
-	}
-	.group-tile:hover {
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
 	}
 
 	/* Image on top in a rounded rect (clipped by the card). No text overlay. */
 	.tile-cover {
 		height: 140px;
-		background-color: #dfe1e5;
+		background-color: var(--track);
 		background-size: cover;
 		background-position: center;
 	}
@@ -329,7 +323,7 @@
 	.tile-view {
 		padding: 4px 12px;
 		border: 1px solid var(--border-color);
-		background: #fff;
+		background: var(--dialog-bg);
 		color: var(--text);
 	}
 	.tile-view:hover {
@@ -338,11 +332,13 @@
 	.tile-join {
 		padding: 4px 16px;
 		border: none;
-		background: var(--success);
-		color: var(--alternate-text);
+		/* The Groups area's local primary action (issue #105): same family as
+		   the Waffle's Groups item, white label in both themes. */
+		background: var(--area-groups);
+		color: var(--area-on-fill);
 	}
 	.tile-join:hover {
-		background: color-mix(in srgb, var(--success) 88%, #000);
+		background: color-mix(in srgb, var(--area-groups) 88%, #000);
 	}
 	.tile-view:disabled,
 	.tile-join:disabled {
