@@ -3,15 +3,18 @@
 	import { I18nTags } from '$lib/i18n/tags';
 	import { groupByKind } from '$lib/search/execute';
 	import type { QueryProblem } from '$lib/search/query';
-	import type {
-		PrefixName,
-		SearchKind,
-		SearchProfile,
-		SearchResult
+	import {
+		SEARCH_KINDS,
+		type PrefixName,
+		type SearchKind,
+		type SearchProfile,
+		type SearchResult
 	} from '$lib/search/types';
 	import Notice from '$lib/components/Notice.svelte';
 	import SearchLake from '$lib/components/SearchLake.svelte';
 	import OperatorPanel from '$lib/components/OperatorPanel.svelte';
+	import { SIGIL_BY_KIND } from '$lib/search/operators';
+	import { DROPDOWN_FADE_MS, EASE_OUT } from '$lib/motion';
 
 	/**
 	 * The panel under the box (issues #78, #80).
@@ -23,7 +26,8 @@
 	 * opens the sheet, so the lake keeps its card width instead of squeezing.
 	 *
 	 * The rail is never blank while results are shown: a clean query gets the
-	 * catalogue, a broken one gets the fix-up card.
+	 * catalogue SCOPED TO ITS KIND (`!person sam` is not offered `has:media`),
+	 * a broken one gets the fix-up card (#80).
 	 */
 	let {
 		results,
@@ -46,7 +50,8 @@
 		results: SearchResult[];
 		loading: boolean;
 		failed: boolean;
-		truncated: boolean;
+		/** Kinds the server had more of than the panel shows (#136). */
+		truncated: SearchKind[];
 		ready: boolean;
 		problems?: QueryProblem[];
 		profile?: SearchProfile | null;
@@ -75,15 +80,43 @@
 	const groupPaused = $derived(kinds.includes('group'));
 	const empty = $derived(query.trim().length === 0);
 
+	/**
+	 * One line per kind the server had more of (#136). The kind's name comes
+	 * from the sigil catalogue, so the panel does not keep a second label table.
+	 */
+	const truncationNotes = $derived(
+		truncated.map((kind) => ({
+			kind,
+			labelTag: SIGIL_BY_KIND.get(kind)?.labelTag ?? I18nTags.search.kind_all
+		}))
+	);
+
 	/** Narrow windows: the rail is behind an affordance rather than squeezing. */
 	let sheetOpen = $state(false);
 
-	/** Reasons this server cannot answer the kinds the query asked for. */
-	const capabilityNotes = $derived(
-		kinds
-			.map((kind) => profile?.kinds[kind])
-			.filter((capability) => capability && !capability.available && capability.reasonTag)
-			.map((capability) => capability!.reasonTag!)
+	/**
+	 * Reasons this server cannot answer the kinds the query asked for. Deduped:
+	 * one reason can cover several kinds (signed out, or a server with no post
+	 * search at all), and repeating the same sentence per kind is noise.
+	 *
+	 * `kinds` is empty for an unscoped query, which is every plain search: the
+	 * reasons then come from the kinds actually in play rather than from none.
+	 */
+	const kindsInPlay = $derived(kinds.length > 0 ? kinds : [...SEARCH_KINDS]);
+	const capabilityNotes = $derived([
+		...new Set(
+			kindsInPlay
+				.map((kind) => profile?.kinds[kind])
+				.filter((capability) => capability && !capability.available && capability.reasonTag)
+				.map((capability) => capability!.reasonTag!)
+		)
+	]);
+	/**
+	 * Nothing could be asked at all (signed out, say). "Nothing found. Try
+	 * another word" is then a lie: no word would have helped (#84).
+	 */
+	const nothingAskable = $derived(
+		kindsInPlay.every((kind) => profile?.kinds[kind]?.available === false)
 	);
 
 </script>
@@ -91,13 +124,15 @@
 <div
 	class="search-panel"
 	class:no-motion={reduceMotion}
+	style:--panel-fade="{DROPDOWN_FADE_MS}ms"
+	style:--panel-ease={EASE_OUT}
 	role="region"
 	aria-label={$t(I18nTags.search.panel_label)}
 	aria-busy={loading}
 >
 	{#if empty}
 		<div class="sheet">
-			<OperatorPanel presentation="sheet" {profile} {problems} {activePrefix} {oninsert} />
+			<OperatorPanel presentation="sheet" {profile} {problems} {activePrefix} {kinds} {oninsert} />
 			{#if recent.length > 0}
 				<section class="recent" aria-label={$t(I18nTags.search.recent_title)}>
 					<div class="recent-head">
@@ -151,15 +186,19 @@
 				{:else if loading && results.length === 0}
 					<p class="hint">{$t(I18nTags.search.searching)}</p>
 				{:else if groups.length === 0}
-					<p class="hint">{$t(I18nTags.search.no_results)}</p>
+					{#if !nothingAskable}
+						<p class="hint">{$t(I18nTags.search.no_results)}</p>
+					{/if}
 					{#each capabilityNotes as noteTag (noteTag)}
 						<p class="hint">{$t(noteTag)}</p>
 					{/each}
 				{:else}
 					<SearchLake {results} />
-					{#if truncated}
-						<p class="hint">{$t(I18nTags.search.truncated)}</p>
-					{/if}
+					{#each truncationNotes as note (note.kind)}
+						<p class="hint">
+							{$t(I18nTags.search.truncated_kind, { kind: $t(note.labelTag) })}
+						</p>
+					{/each}
 					{#each hints as problem, index (index)}
 						<p class="hint">{$t(problem.hintTag)}</p>
 					{/each}
@@ -170,7 +209,7 @@
 
 				{#if sheetOpen}
 					<div class="rail-sheet">
-						<OperatorPanel presentation="sheet" {profile} {problems} {activePrefix} {oninsert} />
+						<OperatorPanel presentation="sheet" {profile} {problems} {activePrefix} {kinds} {oninsert} />
 					</div>
 				{/if}
 			</div>
@@ -181,6 +220,7 @@
 					{profile}
 					{problems}
 					{activePrefix}
+					{kinds}
 					{oninsert}
 				/>
 			</aside>
@@ -203,7 +243,9 @@
 		border-top: none;
 		border-radius: 0 0 2px 2px;
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-		animation: search-panel-fade 130ms cubic-bezier(0.2, 0, 0, 1);
+		/* Both values are motion tokens (DROPDOWN_FADE_MS / EASE_OUT), not
+		   numbers typed into a component. */
+		animation: search-panel-fade var(--panel-fade) var(--panel-ease);
 	}
 	@keyframes search-panel-fade {
 		from {
@@ -281,8 +323,6 @@
 		margin: 0 0 6px;
 		font-size: 12px;
 		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
 		color: var(--secondary-text);
 	}
 	.rail-toggle {

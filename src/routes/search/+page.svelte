@@ -58,7 +58,8 @@
 
 	let results = $state<SearchResult[]>([]);
 	let status = $state<Partial<Record<SearchKind, KindStatus>>>({});
-	let truncated = $state(false);
+	/** Kinds the server had more of than one page shows (#136). */
+	let truncated = $state<SearchKind[]>([]);
 	let noticed = $state<string[]>([]);
 	let loading = $state(false);
 	let sequence = 0;
@@ -152,7 +153,10 @@
 		const wanted = text;
 		const wantedKinds = kinds;
 		const offset = (pageNumber - 1) * PAGE_LIMITS[scopedKind ?? 'post'];
-		if (!ready || (wanted.length < 2 && !browseOnly)) {
+		// Signed out, nothing can be searched: the search endpoint needs a token,
+		// so a request here could only fail and read as "check your connection"
+		// (#84). The page says it needs a sign-in instead.
+		if (!loggedIn || !ready || (wanted.length < 2 && !browseOnly)) {
 			results = [];
 			status = {};
 			noticed = [];
@@ -239,9 +243,7 @@
 
 	{#if !loggedIn}
 		<Notice tone="info">{$t(I18nTags.search.sign_in)}</Notice>
-	{/if}
-
-	{#if fixes.length > 0}
+	{:else if fixes.length > 0}
 		<Notice tone="warning">
 			<ul class="fixups">
 				{#each fixes as problem, index (index)}
@@ -282,7 +284,7 @@
 			</p>
 			<SearchLake {results} />
 
-			{#if truncated}
+			{#if truncated.length > 0}
 				<p class="status-hint">{$t(I18nTags.search.truncated)}</p>
 			{/if}
 
@@ -294,7 +296,7 @@
 						</a>
 					{/if}
 					<span class="pager-position">{$t(I18nTags.search.page_number, { page: pageNumber })}</span>
-					{#if truncated}
+					{#if truncated.includes(scopedKind)}
 						<a class="pager-link" href={href({ page: pageNumber + 1 })}>
 							{$t(I18nTags.search.page_next)}
 						</a>

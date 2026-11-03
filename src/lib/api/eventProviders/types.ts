@@ -1,5 +1,5 @@
 /**
- * Event-provider facade (issue #63 follow-up). Mirrors the adapter pattern
+ * Event-provider facade. Mirrors the adapter pattern
  * already in `$lib/api/detect.ts` (Mastodon-family differences behind
  * `getAdminSNS()`): one `EventProviderBackend` per event-server software,
  * dispatched through `getEventProviderBackend()` in `./index`, so callers
@@ -36,18 +36,27 @@ export interface EventProviderBackend {
 	readonly software: EventSoftware;
 
 	/** List `domain`'s public upcoming events, paginated. Never throws: a failure is an empty page. */
-	listPublicEvents(domain: string, page: number, limit: number): Promise<PublicEventPage>;
+	listPublicEvents(
+		domain: string,
+		page: number,
+		limit: number,
+		signal?: AbortSignal
+	): Promise<PublicEventPage>;
 
 	/**
 	 * Search `domain`'s public events by term, when the software has a search
 	 * query. Absent means the caller filters the listing instead, and says so
-	 * (a bounded filter is not the same thing as a search).
+	 * (a bounded filter is not the same thing as a search). A provider that
+	 * answers with an error, or with a payload this backend cannot read,
+	 * rejects: a failed provider must not read as "nothing found".
+	 * `signal` cancels a superseded search at the gate.
 	 */
 	searchPublicEvents?(
 		domain: string,
 		term: string,
 		page: number,
-		limit: number
+		limit: number,
+		signal?: AbortSignal
 	): Promise<PublicEventPage>;
 
 	/** Fetch one public event by its instance-local id (Mobilizon: the `uuid`). `null` when not found/not supported. */

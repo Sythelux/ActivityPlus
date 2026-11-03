@@ -1,5 +1,5 @@
 /**
- * The search executor (issues #76/#78, extended by #79-#83).
+ * The search executor.
  *
  * Takes what a query MEANS (the parser's `text` plus its `kinds`) and a set of
  * injected backends, dispatches each requested kind to the backend that
@@ -61,16 +61,15 @@ export interface SearchBackends {
 /**
  * Kinds the panel requests for one keystroke or one submission.
  *
- * While typing, only the home server's own search runs (issue #76
- * "Execution": "only the general search runs while typing"). The three kinds
+ * While typing, only the home server's own search runs. The three kinds
  * that need a second provider each wait for an explicit submit:
  *
- * - places, because the maps provider forbids per-keystroke load (#81),
+ * - places, because the maps provider forbids per-keystroke load,
  * - events, because that is one provider request per keystroke for a search
  *   the person has not finished typing,
  * - groups, because a full handle resolves through the home server and the
- *   remote instance, and a keyword filters every configured directory (#83,
- *   story 37: unknown handles are resolved on Enter, never per keystroke).
+ *   remote instance, and a keyword filters every configured directory (unknown handles are resolved on Enter,
+ *   never per keystroke).
  *
  * The rail says why each one waits instead of letting the pause read as a
  * stall, and Enter opens the results page, which runs all of them.
@@ -99,6 +98,15 @@ export interface ExecuteSearchOptions {
 
 function isRateLimited(error: unknown): boolean {
 	return error instanceof Error && error.name === 'RateLimitedError';
+}
+
+/**
+ * A superseded run was cancelled on purpose. Its rejection is not
+ * a fact about the server, so it must not become an `error` status: the caller
+ * already has a newer query to show.
+ */
+function isAborted(error: unknown): boolean {
+	return error instanceof Error && error.name === 'AbortError';
 }
 
 /** Requested kinds, de-duplicated and in canonical order; empty input means all. */
@@ -136,12 +144,20 @@ export async function executeSearch(
 
 	/** Per-kind hits, still unsliced, so `truncated` can be told from the raw count. */
 	const raw = new Map<SearchKind, SearchResult[]>();
+	/**
+	 * Per-kind: how many hits the backend was ASKED for. "More available" is
+	 * measured against this, never against the display cap: a kind capped at 4
+	 * but requested with 6 (the unscoped three-kind call) answering 4 is
+	 * complete, and reading it as truncated was the hashtag false positive.
+	 */
+	const requested = new Map<SearchKind, number>();
 
 	const fediverseKinds = FEDIVERSE_KINDS.filter((kind) => asked.has(kind));
 	const tasks: Array<Promise<void>> = [];
 
 	if (fediverseKinds.length > 0 && text) {
 		const limit = Math.max(...fediverseKinds.map(limitOf));
+		for (const kind of fediverseKinds) requested.set(kind, limit);
 		tasks.push(
 			backends
 				.fediverse(text, fediverseKinds, limit)
@@ -166,6 +182,7 @@ export async function executeSearch(
 					}
 				})
 				.catch((error: unknown) => {
+					if (isAborted(error)) return;
 					for (const kind of fediverseKinds) {
 						status[kind] = isRateLimited(error) ? 'rate-limited' : 'error';
 					}
@@ -181,6 +198,7 @@ export async function executeSearch(
 	if (asked.has('event')) {
 		if (!eventBackend) status.event = 'unsupported';
 		else {
+			requested.set('event', limitOf('event'));
 			tasks.push(
 				eventBackend(text, limitOf('event'))
 					.then((events) => {
@@ -190,6 +208,7 @@ export async function executeSearch(
 						);
 					})
 					.catch((error: unknown) => {
+						if (isAborted(error)) return;
 						status.event = isRateLimited(error) ? 'rate-limited' : 'error';
 					})
 			);
@@ -200,6 +219,7 @@ export async function executeSearch(
 	if (asked.has('place') && text) {
 		if (!placeBackend) status.place = 'unsupported';
 		else {
+			requested.set('place', limitOf('place'));
 			tasks.push(
 				placeBackend(text, limitOf('place'))
 					.then((places) => {
@@ -209,6 +229,7 @@ export async function executeSearch(
 						);
 					})
 					.catch((error: unknown) => {
+						if (isAborted(error)) return;
 						status.place = isRateLimited(error) ? 'rate-limited' : 'error';
 					})
 			);
@@ -219,6 +240,7 @@ export async function executeSearch(
 	if (asked.has('group')) {
 		if (!groupBackend) status.group = 'unsupported';
 		else {
+			requested.set('group', limitOf('group'));
 			tasks.push(
 				groupBackend(text, limitOf('group'))
 					.then((groups) => {
@@ -231,6 +253,7 @@ export async function executeSearch(
 						);
 					})
 					.catch((error: unknown) => {
+						if (isAborted(error)) return;
 						status.group = isRateLimited(error) ? 'rate-limited' : 'error';
 					})
 			);
@@ -239,14 +262,27 @@ export async function executeSearch(
 
 	await Promise.allSettled(tasks);
 
-	let truncated = false;
+	const truncated: SearchKind[] = [];
 	const results: SearchResult[] = [];
 	for (const kind of SEARCH_KINDS) {
 		if (status[kind] !== 'ok') continue;
 		const hits = raw.get(kind);
 		if (!hits || hits.length === 0) continue;
-		if (hits.length >= limitOf(kind)) truncated = true;
-		results.push(...hits.slice(0, limitOf(kind)));
+		const cap = limitOf(kind);
+		// Measured against what the backend was ASKED for, never against the cap:
+		// the panel asks 6 for three kinds and shows at most 4 hashtags, so 4
+		// hashtags back is a complete answer, not a truncation.
+		//
+		// A quiet answer is the only proof there is nothing more. A SATURATED one
+		// (the backend returned everything it was asked for) is not a guarantee,
+		// but it is the only signal the protocol gives, and it is what lets the
+		// results page offer Next: comparing against `hits > cap` instead would
+		// never fire for a kind whose cap equals the request, which is every kind
+		// on the page (24 asked, 24 shown) and people/posts in the panel (6/6).
+		if (hits.length >= (requested.get(kind) ?? cap)) {
+			truncated.push(kind);
+		}
+		results.push(...hits.slice(0, cap));
 	}
 
 	return { results, status, truncated };

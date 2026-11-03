@@ -81,13 +81,14 @@ export function groupAcctKey(acct: string | null | undefined, homeHost: string |
  * Resolve a group by handle. Primary path is the home server's account
  * search (the existing `getAccountByAcct`); when that misses, fall back to a
  * raw RFC 7033 WebFinger lookup on the home server domain for a Group actor.
+ * `signal` cancels a superseded search (issue #78).
  */
-export async function resolveGroupAcct(acct: string): Promise<Entity.Account> {
+export async function resolveGroupAcct(acct: string, signal?: AbortSignal): Promise<Entity.Account> {
 	try {
 		return await getAccountByAcct(acct);
 	} catch (primaryErr) {
 		try {
-			return await resolveGroupViaWebFinger(acct);
+			return await resolveGroupViaWebFinger(acct, signal);
 		} catch {
 			throw primaryErr;
 		}

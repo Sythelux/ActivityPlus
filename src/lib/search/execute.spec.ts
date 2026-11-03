@@ -1,6 +1,5 @@
 /**
- * Executor seam (issue #76 "Testing Decisions", landed with #78, extended as
- * #79-#83 add kinds).
+ * Executor seam.
  *
  * These assert EXTERNAL behaviour: which backend is asked with which
  * arguments, what the merged set says about each kind, and that one failing
@@ -88,14 +87,89 @@ describe('executeSearch', () => {
 		});
 
 		expect(outcome.results).toHaveLength(2);
-		expect(outcome.truncated).toBe(true);
+		expect(outcome.truncated).toEqual(['person']);
 	});
 
 	it('does not report truncation when a kind came back short', async () => {
 		const { backends } = fakeBackends();
 		const outcome = await executeSearch({ text: 'cats', kinds: [] }, backends);
 
-		expect(outcome.truncated).toBe(false);
+		expect(outcome.truncated).toEqual([]);
+	});
+
+	it('does not call a capped hashtag list truncated when the server had no more', async () => {
+		// The panel asks one three-kind request for 6, then shows at most 4
+		// hashtags: 4 back is a complete answer, not a truncation.
+		const { backends } = fakeBackends({
+			fediverse: () =>
+				Promise.resolve({
+					accounts: [],
+					statuses: [],
+					hashtags: [tag('a'), tag('b'), tag('c'), tag('d')]
+				})
+		});
+		const outcome = await executeSearch({ text: 'cat', kinds: [] }, backends);
+
+		expect(outcome.results.filter((result) => result.kind === 'tag')).toHaveLength(4);
+		expect(outcome.truncated).toEqual([]);
+	});
+
+	it('names the kinds that were cut, and only those', async () => {
+		const { backends } = fakeBackends({
+			fediverse: () =>
+				Promise.resolve({
+					accounts: [account('a1'), account('a2'), account('a3')],
+					statuses: [status('s1')],
+					hashtags: [tag('a'), tag('b'), tag('c')]
+				})
+		});
+		const outcome = await executeSearch({ text: 'cat', kinds: [] }, backends, {
+			limits: { person: 2, post: 2, tag: 2 }
+		});
+
+		// People and hashtags were cut; the single post was not.
+		expect(outcome.truncated).toEqual(['person', 'tag']);
+		expect(outcome.results.filter((result) => result.kind === 'person')).toHaveLength(2);
+		expect(outcome.results.filter((result) => result.kind === 'post')).toHaveLength(1);
+	});
+
+	it('does not call a kind truncated when the server answered fewer than it was asked for', async () => {
+		// One request serves three kinds, so it asks for the highest cap (6 here)
+		// while people are shown at 2: three accounts back is everything there is.
+		const { backends } = fakeBackends({
+			fediverse: () =>
+				Promise.resolve({
+					accounts: [account('a1'), account('a2'), account('a3')],
+					statuses: [],
+					hashtags: [tag('a'), tag('b'), tag('c'), tag('d'), tag('e'), tag('f')]
+				})
+		});
+		const outcome = await executeSearch({ text: 'cat', kinds: [] }, backends, {
+			limits: { person: 2, tag: 4 }
+		});
+
+		expect(outcome.truncated).toEqual(['tag']);
+		expect(outcome.results.filter((result) => result.kind === 'person')).toHaveLength(2);
+	});
+
+	it('reports truncation for a full page, which is what lets the page offer Next', async () => {
+		// A real backend never returns more than it was asked for, so a saturated
+		// answer is the only evidence of "there is more": the results page asks 24
+		// and shows 24, and must still say so or its pager can never appear.
+		const { backends } = fakeBackends({
+			fediverse: (_text, _kinds, limit) =>
+				Promise.resolve({
+					accounts: Array.from({ length: limit }, (_, index) => account(`a${index}`)),
+					statuses: [],
+					hashtags: []
+				})
+		});
+		const outcome = await executeSearch({ text: 'sam', kinds: ['person'] }, backends, {
+			limits: { person: 2 }
+		});
+
+		expect(outcome.results).toHaveLength(2);
+		expect(outcome.truncated).toEqual(['person']);
 	});
 
 	it('marks a kind the profile cannot answer as unsupported without calling it', async () => {
@@ -130,6 +204,24 @@ describe('executeSearch', () => {
 		const outcome = await executeSearch({ text: 'cats', kinds: ['post'] }, backends);
 
 		expect(outcome.status.post).toBe('rate-limited');
+	});
+
+	it('does not report a superseded run as a failed one', async () => {
+		// A cancelled run is not a fact about the server: the caller has a
+		// newer query and this answer is discarded, so it must not read as
+		// "search failed".
+		const aborted = new Error('The search was superseded.');
+		aborted.name = 'AbortError';
+		const { backends } = fakeBackends({
+			fediverse: () => Promise.reject(aborted),
+			events: () => Promise.reject(aborted)
+		});
+
+		const outcome = await executeSearch({ text: 'cats', kinds: ['post', 'event'] }, backends);
+
+		expect(outcome.status.post).toBe('ok');
+		expect(outcome.status.event).toBe('ok');
+		expect(outcome.results).toHaveLength(0);
 	});
 
 	it('never asks a backend for an empty text', async () => {
@@ -183,7 +275,7 @@ describe('executeSearch request discipline', () => {
 	});
 });
 
-describe('panelKinds (issues #81, #82, #83)', () => {
+describe('panelKinds', () => {
 	it('never asks for places while typing', () => {
 		expect(panelKinds([], false)).not.toContain('place');
 		expect(panelKinds(['place'], false)).toEqual([]);
@@ -205,7 +297,7 @@ describe('panelKinds (issues #81, #82, #83)', () => {
 	it('waits for Enter for every provider-backed kind', () => {
 		// Events cost one provider request per keystroke; groups filter every
 		// directory, or resolve a handle through the home server and the remote
-		// instance. Both wait for an explicit submit (#76 Execution, story 37).
+		// instance. Both wait for an explicit submit.
 		expect(panelKinds(['event'], false)).toEqual([]);
 		expect(panelKinds(['group'], false)).toEqual([]);
 		expect(panelKinds(['group'], true)).toEqual(['group']);
@@ -213,7 +305,7 @@ describe('panelKinds (issues #81, #82, #83)', () => {
 	});
 });
 
-describe('group hits (issue #83)', () => {
+describe('group hits', () => {
 	it('carries the resolved Group actor so the tile can link to the group page', async () => {
 		const { backends } = fakeBackends({
 			groups: () =>

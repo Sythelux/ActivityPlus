@@ -75,6 +75,7 @@ const drawer: Record<string, string> = {
 	drawer_do_logout_message_no: 'Nein',
 	drawer_to_host_instance: 'Aktuelle Instanzseite öffnen',
 	drawer_search_input_placeholder: 'Suchen',
+	drawer_search_placeholder: 'Fediverse durchsuchen',
 	drawer_search_result_people_label: 'Leute',
 	drawer_search_result_hashtag_label: 'Hashtag'
 };
@@ -736,6 +737,8 @@ const searchNewDe: Record<string, string> = {
 	search_no_results: 'Nichts gefunden. Anderes Wort oder einen Mastodon-Operator versuchen.',
 	search_failed: 'Suche fehlgeschlagen. Verbindung prüfen und erneut versuchen.',
 	search_truncated: 'Mehr Ergebnisse, als hier Platz haben. Enter öffnet die vollständige Suche.',
+	search_truncated_kind:
+		'Mehr {kind}, als hier Platz haben. Enter öffnet die vollständige Suche.',
 	search_clear: 'Suche leeren',
 	search_close: 'Suche schließen',
 	search_result_count: '1 Ergebnis | {count} Ergebnisse',
@@ -756,7 +759,7 @@ const searchOperatorsDe: Record<string, string> = {
 	search_op_after: 'after',
 	search_op_after_desc: 'Nur Beiträge neuer als ein Datum.',
 	search_op_during: 'during',
-	search_op_during_desc: 'Nur Beiträge in einem Monat, oder zwischen zwei Daten mit Schrägstrich.',
+	search_op_during_desc: 'Nur Beiträge an einem Tag, in einem Monat oder in einem Jahr.',
 	search_op_in: 'in',
 	search_op_in_desc: 'Index wählen: alles, nur eigene Interaktionen oder der öffentliche Index.',
 	search_group_content: 'Was ein Beitrag enthält',
@@ -803,7 +806,8 @@ const searchOperatorsDe: Record<string, string> = {
 	search_page_results_for: 'Ergebnisse für „{query}“',
 	search_kind_all: 'Alles',
 	search_scope_label: 'Ergebnisse auf eine Art begrenzen',
-	search_sign_in: 'Anmelden zum Suchen. Ohne Anmeldung erreicht die Suche nur, was der Server öffentlich zeigt.',
+	search_sign_in: 'Die Suche braucht ein angemeldetes Konto auf diesem Server. Melde dich an, um Leute, Beiträge und Hashtags zu suchen.',
+	search_reason_sign_in: 'Zum Suchen anmelden.',
 	search_pager_label: 'Ergebnisseiten',
 	search_page_previous: 'Zurück',
 	search_page_next: 'Weiter',

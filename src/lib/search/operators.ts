@@ -1,5 +1,5 @@
 /**
- * The operator catalogue (issue #79).
+ * The operator catalogue.
  *
  * One table of every prefix and sigil: its label, its description, its group,
  * the values it accepts and the capability it needs. The parser validates
@@ -171,6 +171,26 @@ export function operatorsByGroup(): Array<{ group: OperatorGroup; operators: Ope
 		group,
 		operators: OPERATORS.filter((operator) => operator.group === group)
 	})).filter((entry) => entry.operators.length > 0);
+}
+
+/**
+ * The operator table scoped to the kinds a query narrowed to: the
+ * operators narrow POSTS, so a query that asked for people, hashtags, events,
+ * places or groups has no use for them and offering them is noise. No kinds
+ * means every kind, which keeps the full table for an empty or unscoped query.
+ */
+export function operatorsForKinds(
+	kinds: readonly SearchKind[]
+): Array<{ group: OperatorGroup; operators: OperatorDef[] }> {
+	if (kinds.length === 0 || kinds.includes('post')) return operatorsByGroup();
+	return [];
+}
+
+/** The sigil rows scoped to the kinds a query narrowed to. */
+export function sigilsForKinds(kinds: readonly SearchKind[]): SigilDef[] {
+	if (kinds.length === 0) return [...SIGILS];
+	const wanted = new Set(kinds);
+	return SIGILS.filter((sigil) => wanted.has(sigil.kind));
 }
 
 /**

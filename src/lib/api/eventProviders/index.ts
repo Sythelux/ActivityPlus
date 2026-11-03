@@ -1,5 +1,5 @@
 /**
- * The event-provider facade (issue #63 follow-up): one place that knows which
+ * The event-provider facade: one place that knows which
  * backend serves which software, so callers never branch on `EventSoftware`
  * themselves. See `./types.ts` for why this exists and what's tested.
  */
@@ -92,13 +92,19 @@ export function clearEventSearchCache(): void {
 const SEARCH_EVENTS_LIMIT = 12;
 
 /**
- * Search the user's event providers by term (issues #76/#82).
+ * Search the user's event providers by term.
  *
  * A provider with a search query is searched through it. One without (Gancio)
  * has its public listing fetched once and filtered locally, and the result says
  * so, because a bounded directory filter is not a search and must not pretend
- * to be. Bounded: one request per provider (cached for a minute), never a paged
- * crawl while the user types.
+ * to be. An empty term asks the listing on every provider: a bare `!event`
+ * browses recent events rather than searching for the word "". Bounded:
+ * one request per provider (cached for a minute), never a paged crawl while the
+ * user types.
+ *
+ * A provider that rejects (a GraphQL error, a refused request, a payload this
+ * backend cannot read) rejects this call: the executor reports that kind as
+ * failed instead of showing it as an empty result.
  *
  * `backendFor` is injectable so the choice can be tested without a network.
  */
@@ -109,6 +115,8 @@ export async function searchProviderEvents(
 		limit?: number;
 		/** 1-based page, for the results page's scoped paging. */
 		page?: number;
+		/** Cancels a superseded search at the gate. */
+		signal?: AbortSignal;
 		backendFor?: (software: EventSoftware) => EventProviderBackend;
 		/** Which software a domain runs; injectable so the choice is testable. */
 		softwareFor?: (domain: string) => Promise<EventSoftware | null>;
@@ -152,10 +160,16 @@ export async function searchProviderEvents(
 
 			const backend = backendFor(software);
 			const needle = term.trim().toLowerCase();
-			const answer = backend.searchPublicEvents
-				? await backend.searchPublicEvents(domain, term, page, limit)
-				: await backend.listPublicEvents(domain, page, limit);
-			const filteredListing = !backend.searchPublicEvents;
+			// An empty term is a BROWSE (a bare `!event`), not a search for "": the
+			// provider's recent listing answers that, even on a provider that can
+			// search.
+			const searched = Boolean(backend.searchPublicEvents) && needle.length > 0;
+			const answer =
+				searched && backend.searchPublicEvents
+					? await backend.searchPublicEvents(domain, term, page, limit, options.signal)
+					: await backend.listPublicEvents(domain, page, limit, options.signal);
+			// Only a keyword over a listing was filtered; browsing filtered nothing.
+			const filteredListing = !searched && needle.length > 0;
 			const events = filteredListing
 				? answer.events.filter((event) => event.title.toLowerCase().includes(needle))
 				: answer.events;

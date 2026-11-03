@@ -1,5 +1,5 @@
 /**
- * The search feature's shared vocabulary (issue #76, built up by #78-#85).
+ * The search feature's shared vocabulary.
  *
  * Pure types only: the parser, the executor, the capability profile and every
  * surface agree on these shapes, and none of them imports Svelte or the
@@ -80,13 +80,15 @@ export type SearchResult =
 	| GroupResult;
 
 /**
- * What the executor returns: the merged hits, one status per kind, and whether
- * any kind hit its cap (so the panel can say "more on the results page").
+ * What the executor returns: the merged hits, one status per kind, and WHICH
+ * kinds the server had more of than fit here (so the panel can say "more
+ * people on the results page" rather than one vague line for everything).
  */
 export interface SearchResultSet {
 	results: SearchResult[];
 	status: Record<SearchKind, KindStatus>;
-	truncated: boolean;
+	/** Kinds that were cut because more were available; empty when nothing was. */
+	truncated: SearchKind[];
 }
 
 /** Mastodon's eight operators. The catalogue defines what each accepts. */

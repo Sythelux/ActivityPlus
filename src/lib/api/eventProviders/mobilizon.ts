@@ -1,5 +1,5 @@
 /**
- * Mobilizon backend for the event-provider facade (issue #63 follow-up).
+ * Mobilizon backend for the event-provider facade.
  *
  * Mobilizon's GraphQL API (`POST https://<domain>/api`) is public and
  * unauthenticated for public events, and CORS-open (`Access-Control-Allow-Origin: *`,
@@ -17,12 +17,18 @@ interface GraphQLResponse<T> {
 	errors?: Array<{ message: string }>;
 }
 
-async function graphql<T>(domain: string, query: string, variables?: Record<string, unknown>): Promise<T> {
+async function graphql<T>(
+	domain: string,
+	query: string,
+	variables?: Record<string, unknown>,
+	signal?: AbortSignal
+): Promise<T> {
 	const res = await gateFetch(`https://${domain}/api`, {
 		method: 'POST',
 		priority: 'view',
 		headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-		body: JSON.stringify({ query, variables })
+		body: JSON.stringify({ query, variables }),
+		signal
 	});
 	noteBudgetHeaders(res, domain);
 	if (!res.ok) throw new Error(`Mobilizon API ${domain} responded ${res.status}`);
@@ -32,17 +38,33 @@ async function graphql<T>(domain: string, query: string, variables?: Record<stri
 	return json.data;
 }
 
+/** One row of a Mobilizon event list; both queries answer with the same shape. */
+interface EventElement {
+	uuid: string;
+	title: string;
+	beginsOn: string | null;
+	endsOn: string | null;
+	url: string;
+	picture: { url?: string | null } | null;
+}
+
+/** The `events(page, limit)` answer: a single `events` field. */
 interface ListEventsResult {
 	events: {
 		total: number;
-		elements: Array<{
-			uuid: string;
-			title: string;
-			beginsOn: string | null;
-			endsOn: string | null;
-			url: string;
-			picture: { url?: string | null } | null;
-		}>;
+		elements: EventElement[];
+	};
+}
+
+/**
+ * The `searchEvents(term, page, limit)` answer. Deliberately NOT
+ * `ListEventsResult`: that query answers under `searchEvents`, so reading
+ * `data.events` here parsed `undefined` and threw.
+ */
+interface SearchEventsResult {
+	searchEvents: {
+		total: number;
+		elements: EventElement[];
 	};
 }
 
@@ -55,7 +77,7 @@ const LIST_QUERY = `
 	}
 `;
 
-function mapSummary(e: ListEventsResult['events']['elements'][number]): PublicEventSummary {
+function mapSummary(e: EventElement): PublicEventSummary {
 	return {
 		uuid: e.uuid,
 		uri: e.url,
@@ -67,9 +89,14 @@ function mapSummary(e: ListEventsResult['events']['elements'][number]): PublicEv
 	};
 }
 
-async function listPublicEvents(domain: string, page: number, limit: number): Promise<PublicEventPage> {
+async function listPublicEvents(
+	domain: string,
+	page: number,
+	limit: number,
+	signal?: AbortSignal
+): Promise<PublicEventPage> {
 	try {
-		const data = await graphql<ListEventsResult>(domain, LIST_QUERY, { page, limit });
+		const data = await graphql<ListEventsResult>(domain, LIST_QUERY, { page, limit }, signal);
 		return { events: data.events.elements.map(mapSummary), total: data.events.total };
 	} catch {
 		return { events: [], total: 0 };
@@ -85,18 +112,28 @@ const SEARCH_QUERY = `
 	}
 `;
 
+/**
+ * Search `domain`'s public events.
+ *
+ * Unlike the listing, this does NOT swallow a failure: the previous version
+ * caught the parse error its own field mismatch produced and answered "no
+ * events", which is how a broken query shipped as a working search. A
+ * GraphQL error or a payload without `searchEvents` is a provider failure and
+ * is thrown as one, so the caller reports a failed event search rather than an
+ * empty one.
+ */
 async function searchPublicEvents(
 	domain: string,
 	term: string,
 	page: number,
-	limit: number
+	limit: number,
+	signal?: AbortSignal
 ): Promise<PublicEventPage> {
-	try {
-		const data = await graphql<ListEventsResult>(domain, SEARCH_QUERY, { term, page, limit });
-		return { events: data.events.elements.map(mapSummary), total: data.events.total };
-	} catch {
-		return { events: [], total: 0 };
+	const data = await graphql<SearchEventsResult>(domain, SEARCH_QUERY, { term, page, limit }, signal);
+	if (!data.searchEvents?.elements) {
+		throw new Error(`Mobilizon ${domain} answered a search without a searchEvents list`);
 	}
+	return { events: data.searchEvents.elements.map(mapSummary), total: data.searchEvents.total };
 }
 
 interface GetEventResult {

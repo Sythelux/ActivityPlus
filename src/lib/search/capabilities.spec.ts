@@ -1,5 +1,5 @@
 /**
- * Capability seam (issue #76 "Testing Decisions", landed with #79).
+ * Capability seam.
  *
  * The probe is an input to the parser and the executor, so it is tested here
  * through a fake transport: each interesting outcome maps to one capability
@@ -15,6 +15,7 @@ import {
 	type FullTextCache
 } from './capabilities';
 import { I18nTags } from '$lib/i18n/tags';
+import { SEARCH_KINDS } from './types';
 
 function memoryCache(): FullTextCache & { writes: Array<[string, boolean]> } {
 	const map = new Map<string, boolean>();
@@ -143,7 +144,12 @@ describe('detectFullText', () => {
 });
 
 describe('buildProfile', () => {
-	const providers = { eventProviders: false, groupProviders: false, mapsProvider: false };
+	const providers = {
+		eventProviders: false,
+		groupProviders: false,
+		mapsProvider: false,
+		loggedIn: true
+	};
 
 	it('offers every operator on Mastodon with full text', () => {
 		const profile = buildProfile({ software: 'mastodon', fullText: true, ...providers });
@@ -203,7 +209,8 @@ describe('buildProfile', () => {
 			fullText: true,
 			eventProviders: true,
 			groupProviders: true,
-			mapsProvider: true
+			mapsProvider: true,
+			loggedIn: true
 		});
 		expect(profile.kinds.event.available).toBe(true);
 		expect(profile.kinds.place.available).toBe(true);
@@ -214,5 +221,18 @@ describe('buildProfile', () => {
 		const profile = buildProfile({ software: 'something-new', fullText: null, ...providers });
 		expect(profile.syntax).toBe('mastodon');
 		expect(profile.forwardedPrefixes).toHaveLength(8);
+	});
+
+	it('refuses every kind with the sign-in reason when nobody is signed in', () => {
+		// The search endpoint needs a token: a logged-out visitor must be told that
+		// instead of being sent a request that can only fail.
+		const profile = buildProfile({ software: 'mastodon', fullText: null, ...providers, loggedIn: false });
+
+		for (const kind of SEARCH_KINDS) {
+			expect(profile.kinds[kind], kind).toEqual({
+				available: false,
+				reasonTag: I18nTags.search.reason_sign_in
+			});
+		}
 	});
 });

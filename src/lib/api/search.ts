@@ -9,6 +9,10 @@
  *
  * Server variance is megalodon's job here, not ours: the adapters pick
  * `/api/v1/search` or `/api/v2/search` per detected software.
+ *
+ * A superseded run passes a signal in (issue #78): the request is never
+ * started when it has already been cancelled, and a cancelled caller stops
+ * waiting instead of queueing behind an answer nobody will show.
  */
 import type { Entity } from 'megalodon';
 import { createClient } from './index';
@@ -26,6 +30,38 @@ export interface FediverseSearchOptions {
 	 * the breaker or surface as a failure.
 	 */
 	silent?: boolean;
+	/**
+	 * Cancels a superseded search (issue #78). An already-aborted signal sends
+	 * nothing at all; one aborted mid-flight rejects with an `AbortError` named
+	 * error instead of making the caller wait for an answer it will discard.
+	 */
+	signal?: AbortSignal;
+}
+
+/** The rejection a superseded search produces. Named so callers can ignore it. */
+export function searchAbortedError(): Error {
+	const error = new Error('The search was superseded.');
+	error.name = 'AbortError';
+	return error;
+}
+
+/** Settle `promise` early with an `AbortError` when `signal` aborts. */
+function untilAborted<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+	if (!signal) return promise;
+	return new Promise<T>((resolve, reject) => {
+		const onAbort = () => reject(searchAbortedError());
+		signal.addEventListener('abort', onAbort, { once: true });
+		promise.then(
+			(value) => {
+				signal.removeEventListener('abort', onAbort);
+				resolve(value);
+			},
+			(error: unknown) => {
+				signal.removeEventListener('abort', onAbort);
+				reject(error);
+			}
+		);
+	});
 }
 
 export interface FediverseSearchPage {
@@ -45,15 +81,25 @@ export async function searchFediverse(
 ): Promise<FediverseSearchPage> {
 	const trimmed = query.trim();
 	if (!trimmed) return { accounts: [], statuses: [], hashtags: [] };
+	// Checked before the client is built: a query already superseded must not
+	// spend a request at all.
+	if (options.signal?.aborted) throw searchAbortedError();
 	guardAppCall();
 	try {
 		const client = createClient();
-		const res = await client.search(trimmed, {
-			type: options.type,
-			limit: options.limit ?? 20,
-			resolve: Boolean(options.resolve),
-			offset: options.offset
-		});
+		// megalodon exposes no per-request cancellation, so the HTTP call this
+		// starts cannot be stopped once it is out. The signal still stops the
+		// caller waiting on an answer it has already discarded, and the check
+		// above stops a dead query from ever leaving.
+		const res = await untilAborted(
+			client.search(trimmed, {
+				type: options.type,
+				limit: options.limit ?? 20,
+				resolve: Boolean(options.resolve),
+				offset: options.offset
+			}),
+			options.signal
+		);
 		return {
 			accounts: res.data.accounts ?? [],
 			statuses: res.data.statuses ?? [],

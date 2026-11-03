@@ -4,8 +4,8 @@
 	import {
 		OPERATOR_GROUP_TAGS,
 		operatorValues,
-		operatorsByGroup,
-		SIGILS,
+		operatorsForKinds,
+		sigilsForKinds,
 		type OperatorDef
 	} from '$lib/search/operators';
 	import { blockingProblems, type QueryProblem } from '$lib/search/query';
@@ -29,6 +29,7 @@
 		profile = null,
 		problems = [],
 		activePrefix = null,
+		kinds = [],
 		oninsert
 	}: {
 		presentation?: 'sheet' | 'rail';
@@ -39,13 +40,20 @@
 		/** The prefix the caret sits inside, for the value list. */
 		activePrefix?: PrefixName | null;
 		/**
+		 * The kinds the query narrowed to (issue #80). A clean query shows the
+		 * catalogue scoped to its kind; empty means every kind, so the empty-field
+		 * sheet still teaches the whole language.
+		 */
+		kinds?: SearchKind[];
+		/**
 		 * Insert text at the caret (the box owns the field). Omitted on the
 		 * reference page, where the same catalogue is read rather than clicked.
 		 */
 		oninsert?: (text: string) => void;
 	} = $props();
 
-	const groups = $derived(operatorsByGroup());
+	const groups = $derived(operatorsForKinds(kinds));
+	const sigils = $derived(sigilsForKinds(kinds));
 	const blocking = $derived(blockingProblems(problems));
 	const hints = $derived(problems.filter((problem) => problem.severity === 'hint'));
 	const values = $derived(activePrefix ? operatorValues(activePrefix) : []);
@@ -153,29 +161,30 @@
 			</div>
 		{/each}
 
-		<div class="group">
-			<h5 class="section-title">{$t(I18nTags.search.kind_group)}</h5>
-			<ul class="entries">
-				{#each SIGILS as sigil (sigil.kind)}
-					{@const reason = sigilReason(sigil.kind)}
-					{@const note = sigilNote(sigil.kind)}
-					<li class="entry">
-						{#if oninsert}
-							<button
-								class="entry-button"
-								type="button"
-								disabled={reason !== null}
-								aria-describedby={reason ? `sigil-reason-${sigil.kind}` : undefined}
-								onclick={() => oninsert?.(sigil.sigil)}
-							>
-								<span class="entry-name">{sigil.sigil}</span>
-								<span class="entry-desc">{$t(sigil.descriptionTag)}</span>
-							</button>
-						{:else}
-							<span class="entry-button static">
-								<span class="entry-name">{sigil.sigil}</span>
-								<span class="entry-desc">{$t(sigil.descriptionTag)}</span>
-							</span>
+		{#if sigils.length > 0}
+			<div class="group">
+				<h5 class="section-title">{$t(I18nTags.search.kind_group)}</h5>
+				<ul class="entries">
+					{#each sigils as sigil (sigil.kind)}
+						{@const reason = sigilReason(sigil.kind)}
+						{@const note = sigilNote(sigil.kind)}
+						<li class="entry">
+							{#if oninsert}
+								<button
+									class="entry-button"
+									type="button"
+									disabled={reason !== null}
+									aria-describedby={reason ? `sigil-reason-${sigil.kind}` : undefined}
+									onclick={() => oninsert?.(sigil.sigil)}
+								>
+									<span class="entry-name">{sigil.sigil}</span>
+									<span class="entry-desc">{$t(sigil.descriptionTag)}</span>
+								</button>
+							{:else}
+								<span class="entry-button static">
+									<span class="entry-name">{sigil.sigil}</span>
+									<span class="entry-desc">{$t(sigil.descriptionTag)}</span>
+								</span>
 						{/if}
 						{#if reason}
 							<p class="reason" id={`sigil-reason-${sigil.kind}`}>{$t(reason)}</p>
@@ -186,6 +195,7 @@
 				{/each}
 			</ul>
 		</div>
+		{/if}
 
 		{#if hints.length > 0}
 			<div class="hints">
@@ -213,8 +223,6 @@
 		margin: 0 0 6px;
 		font-size: 12px;
 		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
 		color: var(--secondary-text);
 	}
 	.group + .group {

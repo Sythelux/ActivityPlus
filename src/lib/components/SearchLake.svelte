@@ -76,8 +76,6 @@
 		margin: 0 0 10px;
 		font-size: 13px;
 		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
 		color: var(--secondary-text);
 	}
 </style>

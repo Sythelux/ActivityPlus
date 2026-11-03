@@ -118,7 +118,7 @@
 	});
 </script>
 
-<a class="tile" {href} title={title}>
+<a class="tile card-surface card-surface--interactive" {href} title={title}>
 	<span class="tile-cover" style={coverStyle}>
 		{#if dayTile}
 			<span class="tile-day" aria-hidden="true">
@@ -140,22 +140,15 @@
 </a>
 
 <style>
-	/* Shared card tokens: 1px border, 2px corners, ambient shadow lifting one
-	   step on hover (STYLE_GUIDE "Card tokens"). */
+	/* Chrome comes from the shared card recipe (`.card-surface` /
+	   `.card-surface--interactive`, STYLE_GUIDE "Card tokens"); only this
+	   component's own role lives here. */
 	.tile {
 		display: flex;
 		flex-direction: column;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		background: var(--card-bg);
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 		color: var(--text);
 		text-decoration: none;
 		overflow: hidden;
-		transition: box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
-	}
-	.tile:hover {
-		box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16);
 	}
 	.tile:focus-visible {
 		outline: 2px solid var(--primary);
@@ -182,7 +175,6 @@
 	.tile-day-month {
 		font-size: 10px;
 		font-weight: 700;
-		letter-spacing: 0.04em;
 		color: var(--secondary-text);
 	}
 	.tile-day-number {

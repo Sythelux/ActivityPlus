@@ -1,5 +1,5 @@
 /**
- * The search query language (issue #79).
+ * The search query language.
  *
  * One table, one parser. The catalogue in `operators.ts` is the single source
  * for every list any surface renders (the sheet, the rail, the wiki page and
@@ -77,22 +77,24 @@ function tokenize(raw: string): string[] {
 	return tokens;
 }
 
-/** True when the token is a real calendar date (or year / year-month / range). */
+/**
+ * True when the token is a real calendar date: a year, a year-month or a day.
+ *
+ * No range form: the server parses these values with `DateTime.iso8601`, which
+ * cannot read a slash, so `before:2026-01-01/2026-02-01` is answered with a 422.
+ * A range is refused here, with a reason, instead of being sent.
+ */
 export function isValidDateValue(value: string): boolean {
-	const parts = value.split('/');
-	if (parts.length > 2) return false;
-	return parts.every((part) => {
-		if (!DATE_RE.test(part)) return false;
-		const [year, month, day] = part.split('-').map(Number);
-		if (year === undefined || Number.isNaN(year)) return false;
-		if (month !== undefined && (month < 1 || month > 12)) return false;
-		if (day !== undefined) {
-			if (month === undefined) return false;
-			const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
-			if (day < 1 || day > daysInMonth) return false;
-		}
-		return true;
-	});
+	if (!DATE_RE.test(value)) return false;
+	const [year, month, day] = value.split('-').map(Number);
+	if (year === undefined || Number.isNaN(year)) return false;
+	if (month !== undefined && (month < 1 || month > 12)) return false;
+	if (day !== undefined) {
+		if (month === undefined) return false;
+		const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+		if (day < 1 || day > daysInMonth) return false;
+	}
+	return true;
 }
 
 function stripNegation(token: string): { negated: boolean; rest: string } {

@@ -49,7 +49,8 @@
 
 	let results = $state<SearchResult[]>([]);
 	let loading = $state(false);
-	let truncated = $state(false);
+	/** Kinds the server had more of than the panel shows (#136). */
+	let truncated = $state<SearchKind[]>([]);
 	let lastStatus = $state<Partial<Record<SearchKind, KindStatus>>>({});
 	let lastKinds = $state<SearchKind[]>([]);
 	/** Facts about this run the person should see (a filtered listing, say). */
@@ -105,6 +106,7 @@
 	$effect(() => {
 		if (!browser) return;
 		const server = $auth.mastodonServerUri ?? '';
+		const loggedIn = Boolean($auth.accessToken);
 		const providers = {
 			eventProviders: $settings.eventProviders.length > 0,
 			groupProviders: $settings.groupProviders.length > 0,
@@ -116,7 +118,7 @@
 			server ? detectFullText(server, { loggedIn: Boolean($auth.accessToken) }) : Promise.resolve(null)
 		]).then(([software, fullText]) => {
 			if (cancelled) return;
-			profile = buildProfile({ software, fullText, ...providers });
+			profile = buildProfile({ software, fullText, loggedIn, ...providers });
 		});
 		return () => {
 			cancelled = true;
@@ -146,7 +148,8 @@
 
 	// One request per debounce. A new keystroke clears the pending timer, bumps
 	// the sequence (so a response already in flight is stale from that moment,
-	// not only once the next request starts), and schedules the new query.
+	// not only once the next request starts), and ABORTS the run it superseded,
+	// so a dead query cannot keep spending the server's request budget (#78).
 	$effect(() => {
 		if (!browser) return;
 		// Reading `text` makes this effect re-run on every keystroke. Every run
@@ -154,17 +157,23 @@
 		// query can never paint over a field that already holds a newer one.
 		const wanted = text;
 		sequence += 1;
+		const controller = new AbortController();
 		if (!wanted || !open || !ready || typingKinds.length === 0) {
+			controller.abort();
 			results = [];
 			lastStatus = {};
 			lastKinds = [];
 			notices = [];
-			truncated = false;
+			truncated = [];
 			loading = false;
 			return;
 		}
-		const timer = setTimeout(() => void run(), DEBOUNCE_MS);
-		return () => clearTimeout(timer);
+		const timer = setTimeout(() => void run(controller.signal), DEBOUNCE_MS);
+		return () => {
+			clearTimeout(timer);
+			// Superseded by the next keystroke, or the panel closed.
+			controller.abort();
+		};
 	});
 
 	// Closing the panel (Escape, a click outside, a route change) must not leave
@@ -178,8 +187,8 @@
 		return () => document.removeEventListener('pointerdown', onPointerDown);
 	});
 
-	async function run(): Promise<void> {
-		if (!ready) return;
+	async function run(signal: AbortSignal): Promise<void> {
+		if (!ready || signal.aborted) return;
 		const id = ++sequence;
 		const kinds = typingKinds;
 		loading = true;
@@ -188,12 +197,13 @@
 			eventProviders: $settings.eventProviders,
 			groupProviders: $settings.groupProviders,
 			mapsProvider: $settings.mapsSearchProvider,
+			signal,
 			onNotice: (tag) => {
 				if (!collected.includes(tag)) collected.push(tag);
 			}
 		});
 		const outcome = await executeSearch({ text, kinds }, backends, { profile });
-		if (id !== sequence) return;
+		if (id !== sequence || signal.aborted) return;
 		notices = collected;
 		results = outcome.results;
 		lastStatus = outcome.status;
@@ -371,7 +381,7 @@
 		min-width: 0;
 		height: 32px;
 		padding: 0 12px;
-		background: var(--search-field-bg, #f1f1f1);
+		background: var(--input-bg);
 		border: 1px solid transparent;
 		border-right: none;
 		font-size: 13px;

@@ -1,5 +1,5 @@
 /**
- * Nominatim-backed place lookups (issue #67). Nominatim is the "Maps search
+ * Nominatim-backed place lookups. Nominatim is the "Maps search
  * provider" (Settings → Providers → Maps, `settings.mapsSearchProvider`,
  * off by default like every other provider in this app (Jitsi, Keyoxide,
  * streams, event servers): CORS is open, confirmed live against
@@ -14,7 +14,7 @@
  * (per tab), independent of `gateFetch`'s per-origin concurrency queue
  * (which allows bursts of 4, too fast for Nominatim on its own).
  *
- * `places.pub` (`docs/research/places-local.md` §2) is used only as an
+ * `places.pub` is used only as an
  * **identifier scheme** (`placesPubUrl` in `geolinks.ts`): every request
  * against it 500'd when tested live, so its data is never fetched; all
  * actual place data comes from Nominatim, keyed by the same OSM
@@ -183,8 +183,12 @@ function addressFrom(place: NominatimPlace): string | null {
 	return parts.join(', ') || null;
 }
 
-async function fetchJson(url: string): Promise<unknown> {
-	const res = await gateFetch(url, { priority: 'view', headers: { Accept: 'application/json' } });
+async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
+	const res = await gateFetch(url, {
+		priority: 'view',
+		headers: { Accept: 'application/json' },
+		signal
+	});
 	noteBudgetHeaders(res);
 	if (!res.ok) throw new Error(`Nominatim responded ${res.status}`);
 	return res.json();
@@ -193,14 +197,19 @@ async function fetchJson(url: string): Promise<unknown> {
 /**
  * Free-text search. Per the usage policy this must be triggered on submit
  * (Enter / a button), never as the user types; callers must not call this
- * per keystroke.
+ * per keystroke. `signal` cancels a superseded search at the gate.
  */
-export async function searchPlaces(searchProvider: string, query: string, limit = 8): Promise<PlaceSearchResult[]> {
+export async function searchPlaces(
+	searchProvider: string,
+	query: string,
+	limit = 8,
+	signal?: AbortSignal
+): Promise<PlaceSearchResult[]> {
 	const trimmed = query.trim();
 	if (!trimmed) return [];
 	return paced(async () => {
 		const url = `${nominatimBase(searchProvider)}/search?q=${encodeURIComponent(trimmed)}&format=jsonv2&addressdetails=1&limit=${limit}`;
-		const data = (await fetchJson(url)) as NominatimPlace[];
+		const data = (await fetchJson(url, signal)) as NominatimPlace[];
 		return data.map(mapResult).filter((r): r is PlaceSearchResult => r !== null);
 	});
 }
@@ -280,8 +289,7 @@ export async function lookupPlace(searchProvider: string, ref: OsmObjectRef): Pr
 }
 
 /**
- * The composer's "📍 Place" plain-text block (issue #67 §3 "Composer:
- * '📍 Place'"): the short `📍 Name, City` line + the OSM object URL on its
+ * The composer's "📍 Place" plain-text block: the short `📍 Name, City` line + the OSM object URL on its
  * own line, so every fediverse app shows it correctly, not just Activity+.
  * The full address stays out of the post: the link carries the exact place.
  */

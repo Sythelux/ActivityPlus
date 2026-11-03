@@ -1,5 +1,5 @@
 /**
- * What THIS server can answer (issue #79).
+ * What THIS server can answer.
  *
  * Two halves:
  *
@@ -26,7 +26,7 @@ import type {
 	SearchProfile,
 	SearchSyntax
 } from './types';
-import { ALL_PREFIXES } from './types';
+import { ALL_PREFIXES, SEARCH_KINDS } from './types';
 import { I18nTags } from '$lib/i18n/tags';
 
 export const FULL_TEXT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -70,6 +70,12 @@ export interface ProfileInputs {
 	eventProviders: boolean;
 	groupProviders: boolean;
 	mapsProvider: boolean;
+	/**
+	 * Signed in on this server. The search endpoint needs a token, so a
+	 * signed-out visitor is told that, per kind, instead of being sent a request
+	 * that can only fail.
+	 */
+	loggedIn: boolean;
 }
 
 function kind(available: boolean, reasonTag?: string, noteTag?: string): KindCapability {
@@ -79,6 +85,21 @@ function kind(available: boolean, reasonTag?: string, noteTag?: string): KindCap
 /** Build the profile for one server variant and one set of provider settings. */
 export function buildProfile(inputs: ProfileInputs): SearchProfile {
 	const variant = variantFor(inputs.software);
+
+	if (!inputs.loggedIn) {
+		// Nothing can be searched without a token. Every kind carries the reason
+		// (grey-not-hide), so no surface promises a result it cannot get, and the
+		// executor asks no backend at all.
+		const signedOut = {} as Record<SearchKind, KindCapability>;
+		for (const name of SEARCH_KINDS) signedOut[name] = kind(false, I18nTags.search.reason_sign_in);
+		return {
+			software: inputs.software,
+			fullText: inputs.fullText,
+			syntax: variant.syntax,
+			forwardedPrefixes: variant.forwardedPrefixes,
+			kinds: signedOut
+		};
+	}
 
 	let post: KindCapability;
 	switch (variant.statusSearch) {

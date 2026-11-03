@@ -1,5 +1,5 @@
 /**
- * The profile loader shared by the box and the results page (issues #79, #84).
+ * The profile loader shared by the box and the results page.
  *
  * Kept apart from `capabilities.ts` so the pure profile/probe rules stay
  * importable by tests without pulling the transport (and `megalodon`) in.
@@ -31,7 +31,12 @@ export async function loadSearchProfile(request: ProfileRequest): Promise<Search
 		server ? detectSNS(server).catch(() => 'mastodon') : Promise.resolve('mastodon'),
 		server ? detectFullText(server, { loggedIn: Boolean(request.accessToken) }) : Promise.resolve(null)
 	]);
-	return buildProfile({ software, fullText, ...request.providers });
+	return buildProfile({
+		software,
+		fullText,
+		loggedIn: Boolean(request.accessToken),
+		...request.providers
+	});
 }
 
 /**
@@ -48,7 +53,12 @@ export function cachedSearchProfile(request: ProfileRequest): SearchProfile | nu
 	if (!server) return null;
 	const software = getCachedSNS(server);
 	if (!software) return null;
-	return buildProfile({ software, fullText: fullTextCache.read(server), ...request.providers });
+	return buildProfile({
+		software,
+		fullText: fullTextCache.read(server),
+		loggedIn: Boolean(request.accessToken),
+		...request.providers
+	});
 }
 
 /** True when two profiles answer identically, so assigning one is a no-op. */

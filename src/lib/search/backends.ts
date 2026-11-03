@@ -1,5 +1,5 @@
 /**
- * The real backends behind the search executor (issues #78-#83).
+ * The real backends behind the search executor.
  *
  * Everything here is a small adapter over an existing facade, so the executor
  * stays free of transport and the request rules live in one place:
@@ -17,7 +17,12 @@
  * server cannot answer before these run.
  */
 import type { Entity } from 'megalodon';
-import { accountToGroupSuggestion, discoverGroups, resolveGroupAcct } from '$lib/api/groups';
+import {
+	accountToGroupSuggestion,
+	discoverGroups,
+	probeGroupCandidates,
+	resolveGroupAcct
+} from '$lib/api/groups';
 import type { PlaceSearchResult } from '$lib/api/places';
 import type { PublicEventSummary } from '$lib/api/eventProviders';
 import type { GroupSuggestion } from '$lib/api/groups';
@@ -51,11 +56,18 @@ export interface BackendOptions {
 	 */
 	onNotice?: (tag: string) => void;
 	/**
-	 * Results already shown, for the scoped paging on the results page (#84).
+	 * Results already shown, for the scoped paging on the results page.
 	 * Only a single-kind search can offset: the protocol ignores `offset` on an
 	 * unscoped query, which is why the page scopes before it pages.
 	 */
 	offset?: number;
+	/**
+	 * Cancels a superseded run. Every backend that can honour it gets the
+	 * same signal, so a keystroke that has already been replaced sends nothing:
+	 * the raw `gateFetch` paths abort in flight, and the fediverse search is
+	 * refused before it starts (megalodon cannot cancel a call once made).
+	 */
+	signal?: AbortSignal;
 }
 
 /**
@@ -68,11 +80,12 @@ async function fediverse(
 	kinds: readonly FediverseKind[],
 	limit: number,
 	resolve: boolean,
-	offset: number
+	offset: number,
+	signal?: AbortSignal
 ): Promise<{ accounts: Entity.Account[]; statuses: Entity.Status[]; hashtags: Entity.Tag[] }> {
 	const ordered = FEDIVERSE_KINDS.filter((kind) => kinds.includes(kind));
 	const type = ordered.length === 1 ? TYPE_OF_KIND[ordered[0]!] : undefined;
-	return searchFediverse(text, { type, limit, resolve, offset: offset > 0 ? offset : undefined });
+	return searchFediverse(text, { type, limit, resolve, offset: offset > 0 ? offset : undefined, signal });
 }
 
 /** Directory listings, shared across runs for five minutes (one request per provider). */
@@ -102,14 +115,18 @@ export function clearGroupDirectoryCache(): void {
 export function serverBackends(options: BackendOptions = {}): SearchBackends {
 	const backends: SearchBackends = {
 		fediverse: (text, kinds, limit) =>
-			fediverse(text, kinds, limit, Boolean(options.resolve), options.offset ?? 0)
+			fediverse(text, kinds, limit, Boolean(options.resolve), options.offset ?? 0, options.signal)
 	};
 
 	const eventProviders = options.eventProviders ?? [];
 	if (eventProviders.length > 0) {
 		backends.events = async (term, limit): Promise<PublicEventSummary[]> => {
 			const page = Math.floor((options.offset ?? 0) / Math.max(1, limit)) + 1;
-			const results = await searchProviderEvents(eventProviders, term, { limit, page });
+			const results = await searchProviderEvents(eventProviders, term, {
+				limit,
+				page,
+				signal: options.signal
+			});
 			if (results.some((result) => result.filteredListing)) {
 				options.onNotice?.(I18nTags.search.note_event_listing);
 			}
@@ -120,7 +137,7 @@ export function serverBackends(options: BackendOptions = {}): SearchBackends {
 	if (options.mapsProvider) {
 		const provider = options.mapsProvider;
 		backends.places = async (term, limit): Promise<PlaceSearchResult[]> =>
-			searchPlaces(provider, term, limit);
+			searchPlaces(provider, term, limit, options.signal);
 	}
 
 	const groupProviders = options.groupProviders ?? [];
@@ -130,10 +147,28 @@ export function serverBackends(options: BackendOptions = {}): SearchBackends {
 			// handle can land on the Group actor itself.
 			if (looksLikeHandle(term)) {
 				try {
-					const account = await resolveGroupAcct(term);
-					if (account.group === false) {
-						options.onNotice?.(I18nTags.search.note_not_a_group);
-						return [];
+					const account = await resolveGroupAcct(term, options.signal);
+					// `account.group` is a HINT, not a gate: many servers leave it null
+					// and Mastodon always does, so reading `undefined` as a group showed
+					// a person as one. Only the actor document decides, and only
+					// when the hint does not already say yes. Submitting a full handle
+					// is the documented moment to pay for that extra lookup.
+					if (account.group !== true) {
+						const probe = await probeGroupCandidates([account.acct || term], options.signal);
+						if (probe.confirmedNotGroup.length > 0) {
+							options.onNotice?.(I18nTags.search.note_not_a_group);
+							return [];
+						}
+						if (probe.found.length === 0) {
+							// Could not tell (WebFinger down, authorised-fetch-only actor):
+							// not the same answer as "a person", so it is reported as one.
+							options.onNotice?.(I18nTags.search.note_group_unresolved);
+							return [];
+						}
+						return probe.found.map((actor) => ({
+							group: accountToGroupSuggestion(actor),
+							account: actor
+						}));
 					}
 					return [{ group: accountToGroupSuggestion(account), account }];
 				} catch {

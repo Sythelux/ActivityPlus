@@ -1,9 +1,10 @@
 /**
- * Event-provider search choice (issue #82).
+ * Event-provider search choice.
  *
  * A provider with a search query is searched through it; one without has its
  * listing filtered and says so. Both paths are asserted through injected
- * backends, so nothing here touches the network.
+ * backends, so nothing here touches the network. An empty term is a browse,
+ * whatever the provider can do.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearEventSearchCache, searchProviderEvents } from './index';
@@ -48,7 +49,8 @@ describe('searchProviderEvents', () => {
 			softwareFor
 		});
 
-		expect(searchPublicEvents).toHaveBeenCalledWith('events.example', 'climate', 1, 12);
+		// The 4th argument is the run's cancellation signal (absent here).
+		expect(searchPublicEvents).toHaveBeenCalledWith('events.example', 'climate', 1, 12, undefined);
 		expect(listPublicEvents).not.toHaveBeenCalled();
 		expect(result!.filteredListing).toBe(false);
 		expect(result!.events.map((event) => event.title)).toEqual(['Climate march']);
@@ -90,5 +92,34 @@ describe('searchProviderEvents', () => {
 		});
 
 		expect(result!.events).toHaveLength(2);
+	});
+
+	it('browses the listing for a bare sigil even on a provider that can search', async () => {
+		// A bare `!event` browses recent events; it must not search for "".
+		const searchPublicEvents = vi.fn(() => Promise.resolve(page([])));
+		const listPublicEvents = vi.fn(() => Promise.resolve(page(['Climate march', 'Book club'])));
+
+		const [result] = await searchProviderEvents(['events.example'], '', {
+			backendFor: () => backend({ searchPublicEvents, listPublicEvents }),
+			softwareFor
+		});
+
+		expect(listPublicEvents).toHaveBeenCalledWith('events.example', 1, 12, undefined);
+		expect(searchPublicEvents).not.toHaveBeenCalled();
+		expect(result!.events.map((event) => event.title)).toEqual(['Climate march', 'Book club']);
+		// Nothing was filtered: there was no keyword to filter by.
+		expect(result!.filteredListing).toBe(false);
+	});
+
+	it('rejects when a provider answers the search with a failure, rather than reporting no events', async () => {
+		await expect(
+			searchProviderEvents(['events.example'], 'climate', {
+				backendFor: () =>
+					backend({
+						searchPublicEvents: () => Promise.reject(new Error('Mobilizon answered garbage'))
+					}),
+				softwareFor
+			})
+		).rejects.toThrow(/garbage/);
 	});
 });

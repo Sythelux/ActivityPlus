@@ -133,8 +133,8 @@ describe('parseQuery: local refusals', () => {
 });
 
 describe('isValidDateValue', () => {
-	it('accepts a year, a month, a day and a range', () => {
-		for (const value of ['2026', '2026-01', '2026-01-31', '2025-12-01/2026-01-31']) {
+	it('accepts a year, a month and a day', () => {
+		for (const value of ['2026', '2026-01', '2026-01-31']) {
 			expect(isValidDateValue(value), value).toBe(true);
 		}
 	});
@@ -142,6 +142,25 @@ describe('isValidDateValue', () => {
 	it('rejects a nonexistent day, month or an unparseable value', () => {
 		for (const value of ['2026-13', '2025-02-29', '31-01-2026', 'yesterday', '2026-01-01/']) {
 			expect(isValidDateValue(value), value).toBe(false);
+		}
+	});
+
+	it('rejects a range, which the server cannot parse', () => {
+		for (const value of ['2025-12-01/2026-01-31', '2026/2027']) {
+			expect(isValidDateValue(value), value).toBe(false);
+		}
+	});
+});
+
+describe('parseQuery: date values', () => {
+	it('refuses a range on before, after and during and never sends it', () => {
+		for (const prefix of ['before', 'after', 'during']) {
+			const parsed = parseQuery(`cats ${prefix}:2026-01-01/2026-02-01`);
+			expect(blockingProblems(parsed.problems).map((problem) => problem.kind), prefix).toEqual([
+				'invalid-date'
+			]);
+			expect(parsed.text, prefix).toBe('cats');
+			expect(isSendable(parsed), prefix).toBe(false);
 		}
 	});
 });
