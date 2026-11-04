@@ -1241,6 +1241,19 @@
 					</Popover>
 				{/if}
 			</div>
+			{#if bandageTag}
+				<button
+					class="bandage"
+					type="button"
+					bind:this={bandageEl}
+					aria-expanded={flipped}
+					aria-label={$t(I18nTags.statusCard.hashtag_flip_aria, { tag: bandageTag })}
+					title={$t(I18nTags.statusCard.hashtag_flip_aria, { tag: bandageTag })}
+					onclick={flipToHashtag}
+				>
+					#{bandageTag}
+				</button>
+			{/if}
 			<div class="menu-wrap">
 				<button
 					class="menu-btn"
@@ -1326,19 +1339,6 @@
 				{/if}
 			</div>
 		</div>
-		{#if bandageTag}
-			<button
-				class="bandage"
-				type="button"
-				bind:this={bandageEl}
-				aria-expanded={flipped}
-				aria-label={$t(I18nTags.statusCard.hashtag_flip_aria, { tag: bandageTag })}
-				title={$t(I18nTags.statusCard.hashtag_flip_aria, { tag: bandageTag })}
-				onclick={flipToHashtag}
-			>
-				#{bandageTag}
-			</button>
-		{/if}
 	</header>
 
 	{#if cardNotice}
@@ -1998,14 +1998,20 @@
 	}
 
 	/* ---- header ----
-	   Two rows: top row = [person-hit][⋯ menu], second row = hashtag
-	   bandage flush to the right edge. Keeping them on separate rows is
-	   what stops the bandage from colliding with the menu (issue #22). */
+	   One row, as in the 2013 card (Reading and responding, 0:40): the
+	   menu sits in the card's top-right corner and the hashtag bandage
+	   hangs on the name row directly under it, bleeding past the right
+	   border. The bandage is a flex child of that row (not absolute), so a
+	   long name shrinks around it instead of running underneath, and the
+	   menu is lifted out of flow into the corner so the two never share
+	   a slot (issue #22). */
 	.status-header {
 		/* The inline padding is referenced by .bandage below, which cancels it
 		   to sit flush on the card's right border. Keep both sides on this
 		   token so they can never drift apart. */
 		--status-header-pad-x: 16px;
+		/* width kept free for the corner menu at the end of the name row */
+		--status-menu-clear: 20px;
 		display: flex;
 		flex-direction: column;
 		align-items: stretch;
@@ -2015,8 +2021,10 @@
 	}
 	.status-header-top {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		gap: 8px;
+		/* room for the corner menu when there is no bandage on the row */
+		padding-right: var(--status-menu-clear);
 	}
 
 	/* Avatar + name are one click target that opens the account popover. */
@@ -2117,19 +2125,20 @@
 	/* Positioning context for the non-portalled fallback; the dropdown itself
 	   is portalled to <body> (see `use:anchored`) so it can clear the card. */
 	.menu-wrap {
-		position: relative;
-		flex-shrink: 0;
-		/* The ⋯ button lives in the card's top-right corner. */
-		margin-left: auto;
-		align-self: center;
+		/* Out of flow, in the card's top-right corner (where 2013 put the
+		   chevron), so the bandage can take the end of the name row below it. */
+		position: absolute;
+		/* 28px button from 0 ends exactly where the bandage starts (28px) */
+		top: 0;
+		right: 2px;
 	}
 	.menu-btn {
 		display: flex;
 		align-self: center;
 		align-items: center;
 		justify-content: center;
-		width: 32px;
-		height: 32px;
+		width: 28px;
+		height: 28px;
 		border: none;
 		background: transparent;
 		border-radius: 50%;
@@ -2217,36 +2226,46 @@
 
 	/* ---- bandage (hashtag; right edge of the row BELOW the ⋯ menu, with
 	     the classic 2013 overhang, issue #22) ---- */
+	/* The 2013 bandage, measured from Reading and responding (0:40 rest,
+	   0:41.5 hover): a flat grey tab, no border, square corners, its top
+	   ~28px below the card's top edge, overhanging the right border by a
+	   few px. Hover fills it with the link blue and turns the text white. */
 	.bandage {
-		align-self: flex-end;
-		/* align-self: flex-end resolves against the header's CONTENT box, so
-		   the chip still sits inset by the header's right padding. Cancel that
-		   padding, then push 1px further so the chip bleeds past the card's
-		   right border (the card is overflow: visible, so it isn't clipped). */
-		margin-right: calc(-1 * var(--status-header-pad-x) - 1px);
-		margin-top: 2px;
-		background: color-mix(in srgb, var(--text) 6%, transparent);
+		flex-shrink: 1;
+		min-width: 0;
+		max-width: 45%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		/* 16px header pad + 12px = the measured ~28px from the card top */
+		margin-top: 12px;
+		/* Cancel the header's right padding and the menu clearance, then
+		   hang 4px past the card border (the card is overflow: visible). */
+		margin-right: calc(-1 * (var(--status-header-pad-x) + var(--status-menu-clear)) - 4px);
+		margin-left: auto;
+		padding: 3px 12px 3px 8px;
+		background: color-mix(in srgb, var(--text) 4%, var(--card-bg, transparent));
 		color: var(--secondary-text);
-		border: 1px solid var(--border-color);
-		border-right: none;
+		border: none;
+		border-radius: 0;
+		font-family: var(--font-family);
 		font-size: var(--type-small-size);
 		font-weight: 400;
-		letter-spacing: 0.01em;
-		padding: 2px 10px 3px;
-		/* Left corners rounded only, the right edge is cut off. */
-		border-radius: 2px 0 0 2px;
-		cursor: pointer;
 		line-height: var(--type-small-leading);
 		white-space: nowrap;
+		cursor: pointer;
 		transition:
 			background var(--motion-fast) var(--ease-out),
-			color var(--motion-fast) var(--ease-out),
-			border-color var(--motion-fast) var(--ease-out);
+			color var(--motion-fast) var(--ease-out);
 	}
-	.bandage:hover {
+	.bandage:hover,
+	.bandage:focus-visible,
+	.bandage[aria-expanded='true'] {
 		background: var(--secondary);
 		color: var(--alternate-text);
-		border-color: var(--secondary);
+	}
+	.bandage:focus-visible {
+		outline: 2px solid var(--secondary);
+		outline-offset: 2px;
 	}
 
 	/* ---- spoiler ---- */

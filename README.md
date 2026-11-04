@@ -42,9 +42,10 @@ bun run preview   # preview the production build
 ```
 
 Copy `.env.example` to `.env.local` for local overrides (`.env`/`.env.local` are
-gitignored). There is no test runner wired up yet. To click through the app without a
-server, run the mocked-API recorder: `Scripts/.venv/bin/python Scripts/mock_record.py --headed`
-(with `bun run dev --port 5199` running).
+gitignored). `bun run test` runs the Vitest suite (413 tests / 43 files at v0.9.0). To click
+through the app without a server, run the mocked-API recorder:
+`Scripts/.venv/bin/python Scripts/mock_record.py --headed` (with `bun run dev --port 5199`
+running).
 
 ## Deployment (container)
 
