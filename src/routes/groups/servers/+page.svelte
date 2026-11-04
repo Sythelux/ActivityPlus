@@ -10,7 +10,7 @@
 
 	/**
 	 * Every server the user has groups on: the overflow target of the `/groups*`
-	 * tabbar (issue #61). The bar caps the per-server tabs so the row never runs
+	 * tabbar. The bar caps the per-server tabs so the row never runs
 	 * off the screen; this page is the uncapped list behind **More**. It exists
 	 * partly so that `More` has a href of its own: "My groups" already owns
 	 * `/groups`, and `Menubar.svelte` keys its `{#each}` on `tab.href`, so a
@@ -39,15 +39,16 @@
 	<title>{$t(I18nTags.groups.servers_title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="servers-page">
+<div class="page-frame page-frame--lake">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.groups.sign_in)} />
-	{:else if loading && $groups.length === 0}
-		<EmptyState tone="loading" title={$t(I18nTags.groups.mine_loading)} />
 	{:else}
-		<!-- Reached from a tab labelled only "More", so the description names it. -->
+		<!-- Reached from a tab labelled only "More", so the description names the
+		     page; it renders once, above every state. -->
 		<PageHeader description={$t(I18nTags.pageCopy.groups_servers_sub)} />
-		{#if servers.length === 0}
+		{#if loading && $groups.length === 0}
+			<EmptyState tone="loading" title={$t(I18nTags.groups.mine_loading)} />
+		{:else if servers.length === 0}
 			<EmptyState
 				icon="dns"
 				title={$t(I18nTags.groups.mine_empty)}
@@ -63,7 +64,7 @@
 							class="server-link"
 							href={`/groups/server/${encodeURIComponent(server.domain)}`}
 						>
-							<span class="server-globe material-icons" aria-hidden="true">public</span>
+							<span class="server-globe material-symbols-outlined" aria-hidden="true">public</span>
 							<span class="server-name">{$t(I18nTags.groups.server_title, { domain: server.domain })}</span>
 						</a>
 					</li>
@@ -71,13 +72,9 @@
 			</ul>
 		{/if}
 	{/if}
-</main>
+</div>
 
 <style>
-	.servers-page {
-		padding: 20px 0;
-	}
-
 	.server-list {
 		list-style: none;
 		margin: 12px 0 0;
@@ -96,7 +93,7 @@
 		gap: 10px;
 		padding: 12px 16px;
 		color: var(--text);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		text-decoration: none;
 	}
 	.server-link:hover {
@@ -104,7 +101,7 @@
 		text-decoration: none;
 	}
 	.server-globe {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 		color: var(--secondary-text);
 	}
 	.server-name {

@@ -22,7 +22,7 @@
 	<title>{$t(I18nTags.gatherings.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="call">
+<div class="call">
 	{#if url}
 		<iframe
 			title={$t(I18nTags.gatherings.title)}
@@ -35,14 +35,16 @@
 	{:else}
 		<p>{$t(I18nTags.gatherings.failed)}</p>
 	{/if}
-</main>
+</div>
 
 <style>
 	.call {
 		display: flex;
 		flex-direction: column;
-		height: calc(100vh - 80px); /* fallback: no dvh support */
-		height: calc(100dvh - 80px);
+		/* The one page that must fill the viewport: it subtracts the fixed chrome
+		   (`--shell-offset`) instead of a hand-written number (theme.css). */
+		height: calc(100vh - var(--shell-offset)); /* fallback: no dvh support */
+		height: calc(100dvh - var(--shell-offset));
 		padding: 8px;
 	}
 	iframe {
@@ -53,6 +55,6 @@
 	.new-tab {
 		align-self: flex-end;
 		margin-top: 6px;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 </style>

@@ -1,0 +1,61 @@
+[
+ {
+  "route": "/statuses/904",
+  "selector": ".status-card .content",
+  "width": 502,
+  "fontSize": "13px",
+  "cap": 502,
+  "maxInlineSize": "501.566px",
+  "binds": true
+ },
+ {
+  "route": "/statuses/904",
+  "selector": ".status-card.detail .content",
+  "width": 502,
+  "fontSize": "13px",
+  "cap": 502,
+  "maxInlineSize": "501.566px",
+  "binds": true
+ },
+ {
+  "route": "/statuses/904",
+  "selector": ".status-card.detail .content-body",
+  "width": 470,
+  "fontSize": "13px",
+  "cap": 502,
+  "maxInlineSize": "none",
+  "binds": true
+ },
+ {
+  "route": "/accounts/syd",
+  "selector": ".story",
+  "missing": true
+ },
+ {
+  "route": "/groups/suggested",
+  "selector": ".explainer-body",
+  "width": 502,
+  "fontSize": "13px",
+  "cap": 502,
+  "maxInlineSize": "501.566px",
+  "binds": true
+ },
+ {
+  "route": "/places/node/240109189",
+  "selector": ".description",
+  "width": 347,
+  "fontSize": "13px",
+  "cap": 502,
+  "maxInlineSize": "501.566px",
+  "binds": true
+ },
+ {
+  "route": "/events/https%3A%2F%2Fevents.example%2Fevents%2Fabc-123",
+  "selector": ".description-block",
+  "width": 502,
+  "fontSize": "13px",
+  "cap": 502,
+  "maxInlineSize": "501.566px",
+  "binds": true
+ }
+]

@@ -100,7 +100,7 @@
 	<title>{$t(I18nTags.drawer.notifications)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="notifications">
+<div class="page-frame page-frame--reading">
 	{#if !isAuthenticated}
 		<EmptyState
 			tone="signedOut"
@@ -132,15 +132,10 @@
 			</div>
 		{/if}
 	{/if}
-</main>
+</div>
 
 <style>
 	/* The global top bar (layout) replaces the old per-page header. */
-	.notifications {
-		max-width: 720px;
-		margin: 0 auto;
-		padding: 20px;
-	}
 	.notification-list {
 		max-width: 640px;
 	}

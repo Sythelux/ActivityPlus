@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { APP_NAME } from '$lib/constants';
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 	import type { Entity } from 'megalodon';
@@ -24,7 +23,7 @@
 	import { setProfileState } from '$lib/profile/context';
 
 	/**
-	 * Profile shell for `/accounts/[acct]` (docs/research/reference-2013-2013-profile.md).
+	 * Profile shell for `/accounts/[acct]`.
 	 *
 	 * The 2013 profile moved its tabs into the grey sub bar (our `Menubar`,
 	 * wired in the root layout) and put one large cover photo at the top with
@@ -35,6 +34,10 @@
 	 *
 	 * The owner can change the avatar (hover the avatar) and the cover; both
 	 * open the shared `PhotoPickerDialog` and update the account in place.
+	 *
+	 * Titles belong to the tab pages, not here: a title tag in a
+	 * layout `svelte:head` is appended, not replaced, so a second one would
+	 * leave two title elements and the layout's would win the browser tab.
 	 */
 	let { children } = $props();
 
@@ -256,15 +259,7 @@
 	});
 </script>
 
-<svelte:head>
-	<title
-		>{account
-			? `${account.display_name || account.username} - ${APP_NAME}`
-			: `${$t(I18nTags.drawer.profile)} - ${APP_NAME}`}</title
-	>
-</svelte:head>
-
-<main class="profile">
+<div class="page-frame page-frame--lake page-frame--flush profile">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.profile.sign_in)} />
 	{:else if loading}
@@ -369,7 +364,7 @@
 
 		{@render children()}
 	{/if}
-</main>
+</div>
 
 {#if saved}
 	<Notice tone="success" placement="floating">
@@ -458,12 +453,12 @@
 		padding: 8px;
 	}
 	.avatar-overlay .material-symbols-outlined {
-		font-size: 26px;
+		font-size: var(--icon-standard);
 	}
 	.avatar-label {
-		font-size: 11px;
-		font-weight: 600;
-		line-height: 1.2;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
+		line-height: var(--type-meta-leading);
 	}
 	.cover-avatar-btn:hover .avatar-overlay,
 	.cover-avatar-btn:focus-visible .avatar-overlay {
@@ -479,9 +474,9 @@
 	}
 	.cover-name {
 		margin: 0;
-		font-size: 32px;
+		font-size: var(--type-display-size);
 		font-weight: 400;
-		line-height: 1.2;
+		line-height: var(--type-display-leading);
 		color: #fff;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -494,11 +489,11 @@
 	}
 	.cover-handle,
 	.cover-stats {
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		color: rgba(255, 255, 255, 0.85);
 	}
 	.badge {
-		font-size: 0.7rem;
+		font-size: var(--type-meta-size);
 		color: var(--alternate-text);
 		background: var(--primary);
 		border-radius: 4px;
@@ -519,7 +514,7 @@
 		border-radius: 4px;
 		padding: 8px 18px;
 		font-family: var(--font-family);
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		cursor: pointer;
 	}
@@ -538,7 +533,7 @@
 		position: absolute;
 		right: 24px;
 		top: 16px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: #fff;
 		background: rgba(217, 48, 37, 0.9);
 		padding: 4px 8px;
@@ -548,7 +543,8 @@
 	/* --- Collapsing strip (theme-aware dark/light bar) -------------------- */
 	.collapsed-strip {
 		position: fixed;
-		top: 112px; /* 64px Topbar + 48px Menubar */
+		/* Directly under the two bars, from the same tokens the shell sums. */
+		top: calc(var(--topbar-height) + var(--menubar-height));
 		left: 0;
 		right: 0;
 		height: 48px;
@@ -587,10 +583,10 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		line-height: 1.25;
+		line-height: 1.4;
 	}
 	.strip-name {
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		color: var(--background);
 		overflow: hidden;
@@ -598,7 +594,7 @@
 		white-space: nowrap;
 	}
 	.strip-stats {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: color-mix(in srgb, var(--background) 75%, transparent);
 	}
 	.strip-actions {
@@ -609,7 +605,7 @@
 		border-radius: 4px;
 		padding: 6px 14px;
 		font-family: var(--font-family);
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		cursor: pointer;
 	}
@@ -632,7 +628,7 @@
 			height: 72px;
 		}
 		.cover-name {
-			font-size: 22px;
+			font-size: var(--type-title-size);
 		}
 		.cover-content {
 			padding: 12px 14px;

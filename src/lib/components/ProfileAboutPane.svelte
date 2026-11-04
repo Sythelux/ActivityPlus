@@ -11,7 +11,9 @@
 	import ProfilePeopleGrid from '$lib/components/ProfilePeopleGrid.svelte';
 	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
 	import Notice from '$lib/components/Notice.svelte';
-	import { APP_NAME, STATUS_CARD_MAX_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
+	import { STATUS_CARD_MAX_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
+	import { profileCanonicalUrl, profileTabTitle } from '$lib/profile/head';
+	import { page } from '$app/state';
 	import type { Entity } from 'megalodon';
 	import { findKeyoxideId } from '$lib/api/identity';
 	import {
@@ -52,6 +54,13 @@
 	const profile = getProfileState();
 
 	const account = $derived(profile.account);
+	// One title for both URLs (issue #119): this pane renders on the base and on
+	// the `/about` alias, so it owns the title tag, and the alias points its
+	// canonical at the base.
+	const titleName = $derived(account?.display_name || account?.username);
+	const canonicalHref = $derived(
+		account ? profileCanonicalUrl(page.url.origin, account.acct) : null
+	);
 	const followingHref = $derived(`/accounts/${encodeURIComponent(account?.acct ?? '')}/following`);
 	const followersHref = $derived(`/accounts/${encodeURIComponent(account?.acct ?? '')}/followers`);
 	const note = $derived(account ? sanitizeHtml(account.note) : '');
@@ -186,7 +195,10 @@
 </script>
 
 <svelte:head>
-	<title>{$t(I18nTags.profile.about)}, {account?.display_name || account?.username || ''}, {APP_NAME}</title>
+	<title>{profileTabTitle(titleName, $t(I18nTags.profile.about))}</title>
+	{#if canonicalHref}
+		<link rel="canonical" href={canonicalHref} />
+	{/if}
 </svelte:head>
 
 <div
@@ -409,9 +421,11 @@
 		gap: 14px;
 	}
 	.story {
-		font-size: 14px;
-		line-height: 1.5;
+		font-size: var(--type-button-size);
+		line-height: 1.4;
 		color: var(--text);
+		/* Running copy, so it takes the prose measure (issue #133)… */
+		max-inline-size: var(--measure-prose);
 		/* Bios carry unbroken tokens (hashes, OpenPGP fingerprints, long
 		 * URLs); without this they run out of the card. */
 		overflow-wrap: anywhere;
@@ -432,7 +446,7 @@
 		gap: 8px;
 	}
 	.fact dt {
-		font-weight: 600;
+		font-weight: 400;
 		color: var(--text);
 		min-width: 96px;
 	}
@@ -450,7 +464,7 @@
 		margin-bottom: 16px;
 	}
 	.link-verified {
-		font-size: 16px;
+		font-size: var(--icon-inline);
 		vertical-align: -3px;
 		color: var(--success);
 	}
@@ -463,7 +477,7 @@
 		padding: 1px 8px;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 	.interests,
 	.identities {
@@ -491,7 +505,7 @@
 	}
 	.service {
 		min-width: 96px;
-		font-weight: 600;
+		font-weight: 400;
 		color: var(--text);
 	}
 	.identities a {
@@ -500,7 +514,7 @@
 	}
 	.claim-state {
 		margin-left: auto;
-		font-size: 18px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 	.claim-state.ok {
@@ -511,9 +525,9 @@
 		align-items: center;
 		gap: 4px;
 		margin-top: 10px;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 	.keyoxide .material-symbols-outlined {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 	}
 </style>

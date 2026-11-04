@@ -66,7 +66,7 @@
 	<title>{$t(I18nTags.explore.links_title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="links-page">
+<div class="page-frame page-frame--tight">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
@@ -118,13 +118,9 @@
 			</ul>
 		{/if}
 	{/if}
-</main>
+</div>
 
 <style>
-	.links-page {
-		padding-top: 8px;
-	}
-
 	.notice-row {
 		margin-bottom: 16px;
 		max-width: 720px;
@@ -169,9 +165,9 @@
 		min-width: 0;
 	}
 	.link-title {
-		font-size: 15px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
-		line-height: 1.35;
+		line-height: 1.4;
 		display: -webkit-box;
 		line-clamp: 2;
 		-webkit-line-clamp: 2;
@@ -179,7 +175,7 @@
 		overflow: hidden;
 	}
 	.link-desc {
-		font-size: 13px;
+		font-size: var(--type-small-size);
 		line-height: 1.4;
 		display: -webkit-box;
 		line-clamp: 3;
@@ -192,7 +188,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px;
-		font-size: 12px;
+		font-size: var(--type-meta-size);
 		margin-top: auto;
 		padding-top: 4px;
 	}

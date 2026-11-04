@@ -11,6 +11,8 @@
 	import { serverBackends } from '$lib/search/backends';
 	import { executeSearch, panelKinds } from '$lib/search/execute';
 	import { blockingProblems, parseQuery } from '$lib/search/query';
+	import { SEARCH_ENTRY_QUERY, searchEntryFor, type SearchEntry } from '$lib/search/entry';
+	import { searchHref, searchPrefillHref } from '$lib/search/urlQuery';
 	import { isKnownPrefix } from '$lib/search/operators';
 	import { buildProfile, detectFullText } from '$lib/search/capabilities';
 	import { recentSearches } from '$lib/search/recentSearches';
@@ -23,6 +25,7 @@
 		type SearchResult
 	} from '$lib/search/types';
 	import SearchPanel from '$lib/components/SearchPanel.svelte';
+	import SearchField from '$lib/components/SearchField.svelte';
 
 	/**
 	 * The Topbar's "Search the Fediverse" box (issues #76, #78, #79, #80).
@@ -46,6 +49,41 @@
 	let open = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let wrapperEl = $state<HTMLDivElement | null>(null);
+
+	/**
+	 * Which entry this width gets (issue #135). Below 481px the bar spends no
+	 * width on search: the magnifier is a link to `/search`, whose first row is
+	 * the field. Above it the field stays here and keeps opening the panel.
+	 *
+	 * Decided from the viewport rather than from CSS alone, so the split has one
+	 * answer a test can hold; the stylesheet carries the same 480px and the
+	 * helper builds the query from the same number. The width read is the root
+	 * element's client width, the layout viewport a media query asks about
+	 * and not `innerWidth`, which adds the scrollbar: with one, a 490px window
+	 * would call itself "field" while the stylesheet had already hidden the
+	 * field, and the leftover button opens a panel with nowhere to type. The
+	 * wide answer is the pre-hydration one, so a phone renders the slot's 40px
+	 * magnifier and swaps it for the link without moving anything.
+	 */
+	let entry = $state<SearchEntry>('field');
+	$effect(() => {
+		if (!browser) return;
+		const media = window.matchMedia(SEARCH_ENTRY_QUERY);
+		const apply = () =>
+			untrack(() => {
+				const next = searchEntryFor(document.documentElement.clientWidth);
+				if (next === entry) return;
+				entry = next;
+				// The panel is a surface the field opens. A window that narrows
+				// with it open would leave results hanging over a slot that is now
+				// only a link, so the split closes what it can no longer host
+				// (issue #135).
+				if (next === 'page' && open) close();
+			});
+		apply();
+		media.addEventListener('change', apply);
+		return () => media.removeEventListener('change', apply);
+	});
 
 	let results = $state<SearchResult[]>([]);
 	let loading = $state(false);
@@ -136,6 +174,14 @@
 		if (token === 0 || token === lastFocusToken) return;
 		lastFocusToken = token;
 		const prefill = untrack(() => $searchSurface.query);
+		// On a phone this component's whole entry is the page, and the panel has
+		// no field of its own, so opening it here would be exactly the
+		// surface-without-a-field the rule forbids (issue #135). Land on `/search`
+		// instead, prefill intact, so the caller's query still reaches a field.
+		if (entry === 'page') {
+			void goto(searchPrefillHref(prefill));
+			return;
+		}
 		query = prefill;
 		open = true;
 		void tick().then(() => {
@@ -281,30 +327,31 @@
 		});
 	}
 
+	/**
+	 * Escape is the only key this placement adds. Enter is the control's own
+	 * form submit (issue #127), so the key, the magnifier and a phone keyboard's
+	 * Search key all reach `submit` by one path instead of three.
+	 */
 	function onKeydown(event: KeyboardEvent): void {
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			if (query) clear();
-			else {
-				close();
-				inputEl?.blur();
-			}
-			return;
-		}
-		if (event.key === 'Enter') {
-			event.preventDefault();
-			if (ready) submit();
+		if (event.key !== 'Escape') return;
+		event.preventDefault();
+		if (query) clear();
+		else {
+			close();
+			inputEl?.blur();
 		}
 	}
 
 	/**
 	 * Enter opens the full, shareable results page (issue #84): the query lives
-	 * in the URL, so the search can be bookmarked, shared and reloaded.
+	 * in the URL, so the search can be bookmarked, shared and reloaded. The URL
+	 * itself is `urlQuery.ts`'s, shared with `/search`'s own submission, so the
+	 * two entries cannot encode a query differently (issue #127).
 	 */
 	function submit(): void {
 		recentSearches.remember(query);
 		close();
-		void goto(`/search?q=${encodeURIComponent(query)}`);
+		void goto(searchHref(query));
 	}
 
 	function syncCaret(): void {
@@ -313,33 +360,25 @@
 </script>
 
 <div class="search-surface" bind:this={wrapperEl}>
-	<div class="search-box">
-		<input
-			class="search-input"
-			type="search"
-			bind:this={inputEl}
-			bind:value={query}
-			placeholder={$t(I18nTags.drawer.search_placeholder)}
-			aria-label={$t(I18nTags.drawer.search_placeholder)}
-			onfocus={openPanel}
-			oninput={() => {
-				syncCaret();
-				searchSurface.setQuery(query);
-				if (!open) openPanel();
-			}}
-			onclick={syncCaret}
-			onkeyup={syncCaret}
-			onkeydown={onKeydown}
-		/>
-		<button
-			class="search-btn"
-			type="button"
-			aria-label={$t(I18nTags.drawer.search_placeholder)}
-			onclick={() => (ready ? submit() : openPanel())}
-		>
-			<span class="material-symbols-outlined search-btn-icon">search</span>
-		</button>
-	</div>
+	<SearchField
+		variant={entry === 'page' ? 'entry' : 'bar'}
+		bind:value={query}
+		bind:inputEl
+		onfocus={openPanel}
+		oninput={() => {
+			syncCaret();
+			searchSurface.setQuery(query);
+			if (!open) openPanel();
+		}}
+		onclear={() => {
+			syncCaret();
+			searchSurface.setQuery('');
+		}}
+		onclick={syncCaret}
+		onkeyup={syncCaret}
+		onkeydown={onKeydown}
+		onsubmit={() => (ready ? submit() : openPanel())}
+	/>
 
 	{#if open}
 		<SearchPanel
@@ -372,50 +411,6 @@
 	.search-surface {
 		width: 100%;
 	}
-	.search-box {
-		display: flex;
-		width: 100%;
-	}
-	.search-input {
-		flex: 1;
-		min-width: 0;
-		height: 32px;
-		padding: 0 12px;
-		background: var(--input-bg);
-		border: 1px solid transparent;
-		border-right: none;
-		font-size: 13px;
-		font-family: inherit;
-		outline: none;
-		color: var(--text);
-	}
-	.search-input:focus {
-		background: var(--card-bg);
-		border-color: var(--primary);
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-	}
-	.search-input::placeholder {
-		color: var(--secondary-text);
-	}
-	.search-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 40px;
-		height: 32px;
-		background: var(--primary);
-		border: none;
-		cursor: pointer;
-		transition: filter 0.16s;
-		flex-shrink: 0;
-	}
-	.search-btn:hover {
-		filter: brightness(0.88);
-	}
-	.search-btn-icon {
-		font-size: 16px;
-		color: var(--alternate-text);
-	}
 	.sr-only {
 		position: absolute;
 		width: 1px;
@@ -426,17 +421,5 @@
 		clip: rect(0, 0, 0, 0);
 		white-space: nowrap;
 		border: 0;
-	}
-	/* Last rung, matched with the Topbar's `max-width: 480px` slot rule: below
-	   it the bar has no room for a field beside five destinations and four
-	   actions, so the box is its icon, the 40px button that opens the panel.
-	   Every wider width keeps the field. */
-	@media (max-width: 480px) {
-		.search-input {
-			display: none;
-		}
-		.search-btn {
-			border-radius: 2px;
-		}
 	}
 </style>

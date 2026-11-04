@@ -88,12 +88,12 @@
 		align-items: center;
 		gap: 6px;
 		margin: 0 0 4px;
-		font-size: 0.8125rem;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		color: var(--secondary-text);
 	}
 	.admin-lead .material-symbols-outlined {
-		font-size: 1rem;
+		font-size: var(--icon-nav);
 	}
 	.admin-block .entry {
 		border-top: none;
@@ -113,7 +113,7 @@
 		border-radius: 2px;
 		padding: 6px 8px;
 		font-family: inherit;
-		font-size: 0.875rem;
+		font-size: var(--type-button-size);
 		color: var(--text);
 		background: var(--card-bg);
 	}
@@ -142,16 +142,16 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 0.875rem;
+		font-size: var(--type-button-size);
 		color: var(--text);
 	}
 	.compact {
 		padding: 4px 14px;
-		font-size: 0.8125rem;
+		font-size: var(--type-body-size);
 	}
 	.footnote {
 		margin: 4px 0 0;
-		font-size: 0.8125rem;
+		font-size: var(--type-body-size);
 		color: var(--secondary-text);
 	}
 </style>

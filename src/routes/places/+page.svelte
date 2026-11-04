@@ -14,36 +14,31 @@
 	} from '$lib/api/placesFeed';
 	import { aggregatePlaceScore } from '$lib/api/placeReviews';
 	import { CATEGORY_ORDER, distanceKm, placeCategory, type PlaceCategory } from '$lib/places/categories';
+	import { matchesQuery, searchHaystack } from '$lib/search/liveFilter';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import PlaceTile from '$lib/components/PlaceTile.svelte';
 	import RecommendedPlaces from '$lib/components/RecommendedPlaces.svelte';
-	import { searchSurface } from '$lib/stores/searchSurface';
+	import AreaFilter from '$lib/components/AreaFilter.svelte';
+	import Notice from '$lib/components/Notice.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * `/places`: Discover (issue #67), the 2014 Local landing
-	 * (`Scripts/.out/specs/local-mid2013-local-tab-place-page/` 0008/0009):
+	 * `/places`: Discover, the 2014 Local landing:
 	 * "Recommended places near {home area}", a "Your places" card and
 	 * category rows. Places come from `#PlaceReview`, your Following scan
 	 * (home + direct conversations) and your own posts, grouped by place,
 	 * ranked by review count × average, resolved in rank order (Nominatim
 	 * paces itself at 1 req/s, cached 24h) and, with a home area set, kept
-	 * within 25 km of it. Place search itself lives in the global box (issue
-	 * #85): this page only links to it, prefilled with the `!place` sigil, so
-	 * the app has exactly one search interaction. Frame-verified design
-	 * (`docs/research/places-local.md` §3, 2026-10-08 addendum): the real the old network
-	 * Local landing page had no tabs, just featured/circles/own sections;
-	 * our four-tab shape (Discover/Following/Your reviews/Marketplace)
-	 * covers the same ground with fediverse-appropriate scope.
+	 * within 25 km of it. Searching the whole planet stays the global box's job, so
+	 * the page carries the *area's* filter instead, the
+	 * strip's magnifier narrows the places it already resolved. The
+	 * original Local landing page had no tabs, just featured/circles/own sections; our
+	 * four-tab shape (Discover/Following/Your reviews/Marketplace) covers the
+	 * same ground with fediverse-appropriate scope.
 	 */
 	const searchProvider = $derived($settings.mapsSearchProvider);
-
-	/** Open the global box on this page's own kind, prefilled and focused. */
-	function openGlobalSearch(): void {
-		searchSurface.open('!place ');
-	}
 
 	const RADIUS_KM = 25;
 	const MAX_RESOLVE = 18;
@@ -54,6 +49,10 @@
 	let ownReviewCount = $state(0);
 	let resolved = $state<Record<string, PlaceDetails | null>>({});
 	let expanded = $state<Partial<Record<PlaceCategory, boolean>>>({});
+
+	// The area's filter: the strip's magnifier opens the row, and
+	// this page narrows the places it already resolved from it.
+	let query = $state('');
 
 	const homeArea = $derived($settings.mapsHomeArea);
 
@@ -99,13 +98,6 @@
 			return [{ group, place }];
 		})
 	);
-	const recommended = $derived(nearby.filter(({ group }) => group.posts.some((p) => p.review !== null)).slice(0, 8));
-	const rows = $derived(
-		CATEGORY_ORDER.map((category) => ({
-			category,
-			items: nearby.filter(({ place }) => placeCategory(place.category, place.type) === category)
-		})).filter((row) => row.items.length > 0)
-	);
 	const categoryLabel: Record<PlaceCategory, string> = {
 		food: I18nTags.places.category_food,
 		culture: I18nTags.places.category_culture,
@@ -114,14 +106,52 @@
 		shopping: I18nTags.places.category_shopping,
 		other: I18nTags.places.category_other
 	};
+
+	/**
+	 * Every place the page resolved, narrowed by the strip's filter row. The
+	 * haystack is the place's name, its address and locality, its OSM category
+	 * and type (`restaurant`, `cafe`, the words a place's own data carries) and
+	 * the category row's label, so typing what the row says finds its tiles too.
+	 */
+	function matchesFilter(item: { group: PlaceGroup; place: PlaceDetails }): boolean {
+		const term = query.trim();
+		if (!term) return true;
+		const category = placeCategory(item.place.category, item.place.type);
+		return matchesQuery(
+			searchHaystack(
+				item.place.name,
+				item.place.address,
+				item.place.locality,
+				item.place.category,
+				item.place.type,
+				$t(categoryLabel[category])
+			),
+			term
+		);
+	}
+
+	const matching = $derived(nearby.filter(matchesFilter));
+	const recommended = $derived(matching.filter(({ group }) => group.posts.some((p) => p.review !== null)).slice(0, 8));
+	const rows = $derived(
+		CATEGORY_ORDER.map((category) => ({
+			category,
+			items: matching.filter(({ place }) => placeCategory(place.category, place.type) === category)
+		})).filter((row) => row.items.length > 0)
+	);
 </script>
 
 <svelte:head>
 	<title>{$t(I18nTags.places.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="places-page">
+<div class="page-frame page-frame--tight">
 	<PageHeader description={$t(I18nTags.places.page_sub)} />
+
+	<!-- The one filter row: opened by the strip's magnifier, above what it
+	     narrows. Searching the whole planet is the Topbar box's job. It renders
+	     before the provider check too, so the strip's action always opens a
+	     surface instead of doing nothing on a first run. -->
+	<AreaFilter area="places" bind:query />
 
 	{#if !searchProvider}
 		<EmptyState
@@ -132,11 +162,6 @@
 			actionHref="/settings/services"
 		/>
 	{:else}
-		<button class="places-search-link" type="button" onclick={openGlobalSearch}>
-			<span class="material-symbols-outlined" aria-hidden="true">search</span>
-			{$t(I18nTags.places.search_global)}
-		</button>
-
 		{#if loading}
 			<EmptyState tone="loading" title={$t(I18nTags.places.loading_places)} />
 		{:else if groups.length === 0}
@@ -166,6 +191,12 @@
 				</a>
 			</div>
 
+			{#if query.trim() && matching.length === 0}
+				<Notice tone="info" placement="inline">
+					{$t(I18nTags.places.no_matches, { term: query.trim() })}
+				</Notice>
+			{/if}
+
 			{#each rows as row (row.category)}
 				<section class="category-row">
 					<header class="row-head">
@@ -185,33 +216,9 @@
 			{/each}
 		{/if}
 	{/if}
-</main>
+</div>
 
 <style>
-	.places-page {
-		padding-top: 8px;
-	}
-	.places-search-link {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		margin-bottom: 16px;
-		padding: 6px 12px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		background: var(--dialog-bg);
-		color: var(--primary);
-		font-family: var(--font-family);
-		font-size: 13px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.places-search-link:hover {
-		border-color: var(--primary);
-	}
-	.places-search-link .material-symbols-outlined {
-		font-size: 18px;
-	}
 	.landing {
 		display: grid;
 		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
@@ -220,7 +227,7 @@
 		margin-bottom: 24px;
 	}
 	/* A card you can open: `.card-surface` owns hairline/radius/fill/rest shadow
-	   and the hover lift (#105). */
+	   and the hover lift. */
 	.your-places {
 		display: flex;
 		flex-direction: column;
@@ -233,13 +240,13 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		font-size: 13px;
+		font-size: var(--type-meta-size);
 		color: var(--secondary-text);
 	}
 	.card-title {
 		margin: 0;
-		font-size: 18px;
-		font-weight: 400;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 	}
 	.category-row {
@@ -256,7 +263,7 @@
 		background: none;
 		color: var(--primary);
 		font-family: var(--font-family);
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		cursor: pointer;
 	}
 	.row-tiles {
@@ -266,7 +273,7 @@
 	}
 	.small {
 		margin-top: 8px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 	@media (max-width: 900px) {
 		.landing,

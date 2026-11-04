@@ -11,7 +11,7 @@
 		type SearchResult
 	} from '$lib/search/types';
 	import Notice from '$lib/components/Notice.svelte';
-	import SearchLake from '$lib/components/SearchLake.svelte';
+	import GroupedSearchResults from '$lib/components/GroupedSearchResults.svelte';
 	import OperatorPanel from '$lib/components/OperatorPanel.svelte';
 	import { SIGIL_BY_KIND } from '$lib/search/operators';
 	import { DROPDOWN_FADE_MS, EASE_OUT } from '$lib/motion';
@@ -193,7 +193,7 @@
 						<p class="hint">{$t(noteTag)}</p>
 					{/each}
 				{:else}
-					<SearchLake {results} />
+					<GroupedSearchResults {results} />
 					{#each truncationNotes as note (note.kind)}
 						<p class="hint">
 							{$t(I18nTags.search.truncated_kind, { kind: $t(note.labelTag) })}
@@ -285,7 +285,7 @@
 		background: none;
 		color: var(--primary);
 		font-family: var(--font-family);
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		cursor: pointer;
 		padding: 0;
 	}
@@ -307,7 +307,7 @@
 		border-radius: 2px;
 		background: none;
 		font-family: var(--font-family);
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		color: var(--text);
 		text-align: left;
 		cursor: pointer;
@@ -316,12 +316,12 @@
 		background: color-mix(in srgb, var(--text) 6%, transparent);
 	}
 	.recent-entry .material-symbols-outlined {
-		font-size: 16px;
+		font-size: var(--icon-nav);
 		color: var(--secondary-text);
 	}
 	.section-title {
 		margin: 0 0 6px;
-		font-size: 12px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		color: var(--secondary-text);
 	}
@@ -335,12 +335,12 @@
 		border-radius: 2px;
 		background: var(--dialog-bg);
 		font-family: var(--font-family);
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--text);
 		cursor: pointer;
 	}
 	.rail-toggle .material-symbols-outlined {
-		font-size: 16px;
+		font-size: var(--icon-inline);
 	}
 	.rail-sheet {
 		margin-top: 12px;
@@ -350,7 +350,7 @@
 	.hint {
 		margin: 0;
 		padding: 8px 0;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		color: var(--secondary-text);
 	}
 	.fixups {

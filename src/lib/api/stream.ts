@@ -21,13 +21,24 @@
  *   per attempt.
  * - Streaming stays best-effort: a failed connection never rejects, never
  *   throws, and never blocks the fetched feed.
+ * - A socket that closes *without* an `error` (network change, server restart,
+ *   laptop sleep) goes through the same failure path: the hub listens for
+ *   `close` too (issue #124). See the library notes below for the part it
+ *   cannot see.
  *
- * Not owned here: megalodon also reconnects on its own when a socket *closes*
- * without an `error` event (server-side idle close). This hub cannot see that
- * and cannot cancel the retry megalodon has already armed (see
- * `learnings/servers.md`), so such a connection heals on megalodon's fixed 10s
- * loop rather than the backoff schedule below. Delivery stays correct: events
- * from a socket this hub no longer holds are dropped.
+ * Not owned, but contained: megalodon reconnects on its own fixed 10s loop when
+ * a socket closes with a code other than 1000, and `stop()` does not cancel a
+ * reconnect that is already armed (`learnings/servers.md`). Two consequences
+ * and what this hub does about them:
+ *
+ * - that close emits no event at all, so the hub cannot report it: delivery
+ *   still works (megalodon rebinds the same emitter, which is the one this hub
+ *   holds) but the state stays `open`. Nothing in the public API exposes it.
+ * - `stop()` cannot cancel the armed retry, which will open a socket nobody
+ *   holds. Every stop therefore arms a leash: one late `stop()` after the
+ *   library's own interval, which closes whatever it resurrected. A 1000 close
+ *   (the one the hub can see, and the one its own `stop()` causes) is not
+ *   retried by the library, so the leash always has the last word.
  */
 import type { Entity } from 'megalodon';
 
@@ -52,6 +63,21 @@ export const STREAM_BACKOFF_MS: readonly number[] = [1_000, 2_000, 5_000, 10_000
 
 /** How many times a failing stream is retried (one per backoff step) before giving up. */
 export const STREAM_MAX_ATTEMPTS = STREAM_BACKOFF_MS.length;
+
+/**
+ * megalodon's own reconnect interval, in milliseconds (issue #124). Private to
+ * the library (`_reconnectInterval = 10000`, `_reconnectMaxAttempts =
+ * Infinity`), read from `node_modules/megalodon/lib/esm/mastodon/web_socket.js`
+ * rather than from its types. It matters here only because `stop()` cannot
+ * cancel a reconnect that interval has already armed.
+ */
+export const LIBRARY_RECONNECT_MS = 10_000;
+
+/**
+ * When to sweep a stopped socket, in milliseconds: just past the library's
+ * reconnect, so the late `stop()` lands after any resurrection it planned.
+ */
+export const STOP_LEASH_MS = LIBRARY_RECONNECT_MS + 500;
 
 /**
  * Wait before retry number `attempt` (1-based), or `null` once the schedule is
@@ -90,6 +116,8 @@ class StreamConnection {
 	private subscribers = 0;
 	private attempts = 0;
 	private timer: ReturnType<typeof setTimeout> | null = null;
+	/** Late stops owed to sockets the library may reopen (#124). Self-clearing. */
+	private readonly leashes = new Set<ReturnType<typeof setTimeout>>();
 	private disposed = false;
 
 	constructor(
@@ -181,6 +209,13 @@ class StreamConnection {
 				socket.on('error', (error: unknown) => {
 					if (current()) this.handleFailure(error);
 				});
+				// The fix for #124: a server-side close (code 1000) is reported as
+				// `close`, never as `error`, so an error-only listener left the
+				// hub waiting on a socket that was already gone. Same failure
+				// path: our backoff, our ceiling, our "fall back to REST" state.
+				socket.on('close', () => {
+					if (current()) this.handleFailure('the socket closed');
+				});
 				socket.start();
 			})
 			.catch((error: unknown) => this.handleFailure(error));
@@ -224,8 +259,35 @@ class StreamConnection {
 
 	private stopSocket(): void {
 		if (!this.socket) return;
-		this.socket.stop();
+		const socket = this.socket;
+		// Detach BEFORE stopping: megalodon's own `stop()` closes the raw socket
+		// with code 1000, and 1000 is the one close code it reports as `close`.
+		// A close this hub caused is not a failure, and must not buy a retry.
 		this.socket = null;
+		socket.stop();
+		// megalodon may have a reconnect armed that `stop()` does not cancel.
+		this.leash(socket);
+	}
+
+	/**
+	 * Close a socket again after the library's own reconnect window (#124).
+	 *
+	 * `stop()` sets `_connectionClosed`, but an already-armed `_reconnect`
+	 * callback never reads it: it reopens the socket ~10s later, unowned. A late
+	 * `stop()` is the only lever the public interface offers, and it is
+	 * enough: the resurrected socket is closed with code 1000, which the library
+	 * does not retry, so one sweep ends it.
+	 */
+	private leash(socket: StreamSocket): void {
+		const timer = setTimeout(() => {
+			this.leashes.delete(timer);
+			try {
+				socket.stop();
+			} catch {
+				// already gone
+			}
+		}, STOP_LEASH_MS);
+		this.leashes.add(timer);
 	}
 
 	private release(): void {

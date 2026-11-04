@@ -82,6 +82,7 @@ export const I18nTags = {
 		attach_media_coming_soon: 'statusCard_attach_media_coming_soon',
 		attach_media_aria: 'statusCard_attach_media_aria',
 		add_content_warning: 'statusCard_add_content_warning',
+		favourites_count: 'statusCard_favourites_count',
 
 		// Issue #53 polish: visibility, comments, media, menu, flip, people.
 		visibility_public: 'statusCard_visibility_public',
@@ -141,7 +142,8 @@ export const I18nTags = {
 		action_failed: 'statusCard_action_failed',
 
 		// Visual-review fixes (#53 round 3).
-		boosted_by: 'statusCard_boosted_by',
+		/** Booster facepile label (#101): the line reads "Boosted by:" + faces. */
+		boosted_by_prefix: 'statusCard_boosted_by_prefix',
 		menu_unmute: 'statusCard_menu_unmute',
 		menu_copy_link: 'statusCard_menu_copy_link',
 		menu_bookmark: 'statusCard_menu_bookmark',
@@ -262,6 +264,10 @@ export const I18nTags = {
 		muted_posts: 'settings_muted_posts',
 		no_muted_users: 'settings_no_muted_users',
 		no_muted_posts: 'settings_no_muted_posts',
+		// The server cannot enumerate muted posts (#116), so the view states
+		// what it does not know instead of showing a list that reads complete.
+		muted_posts_partial: 'settings_muted_posts_partial',
+		unmute_failed: 'settings_unmute_failed',
 		user_id_label: 'settings_user_id_label',
 		post_id_label: 'settings_post_id_label',
 		unmute: 'settings_unmute',
@@ -377,6 +383,7 @@ export const I18nTags = {
 		search_placeholder: 'settings_search_placeholder',
 		search_aria: 'settings_search_aria',
 		search_clear: 'settings_search_clear',
+		search_close: 'settings_search_close',
 		search_no_matches: 'settings_search_no_matches',
 		search_count: 'settings_search_count',
 		search_section_interact: 'settings_search_section_interact',
@@ -708,8 +715,6 @@ export const I18nTags = {
 		// New keys: "My groups" + the /groups tab set (issue #61).
 		mine_title: 'groups_mine_title',
 		mine_loading: 'groups_mine_loading',
-		mine_filter_placeholder: 'groups_mine_filter_placeholder',
-		mine_filter_aria: 'groups_mine_filter_aria',
 		mine_empty: 'groups_mine_empty',
 		mine_empty_hint: 'groups_mine_empty_hint',
 		mine_browse_suggested: 'groups_mine_browse_suggested',
@@ -998,8 +1003,9 @@ export const I18nTags = {
 		tab_following: 'places_tab_following',
 		tab_your_reviews: 'places_tab_your_reviews',
 		search_placeholder: 'places_search_placeholder',
-		search_global: 'places_search_global',
 		search_button: 'places_search_button',
+		/** The area filter removed every place the page had (issue #147). */
+		no_matches: 'places_no_matches',
 		no_maps_provider: 'places_no_maps_provider',
 		no_maps_provider_hint: 'places_no_maps_provider_hint',
 		recent_reviews: 'places_recent_reviews',
@@ -1232,6 +1238,25 @@ export const I18nTags = {
 		open_new_tab: 'gatherings_open_new_tab',
 		failed: 'gatherings_failed',
 		sign_in: 'gatherings_sign_in'
+	},
+
+	// A status page owns one Menubar tab (issue #128 Step 2): the thread you
+	// followed the link into. No area, no Topbar destination.
+	statuses: {
+		thread: 'statuses_thread'
+	},
+
+	// The area filter (issue #147): the Menubar's trailing magnifier and the one
+	// row it opens. These three strings belong to the *control*, not to the area
+	// that renders it, a page never labels its own filter, so the idiom cannot
+	// drift into five different vocabularies (`SearchField.svelte` reads them).
+	filter: {
+		/** The field's placeholder and accessible name, and the magnifier's label. */
+		label: 'filter_label',
+		/** The one button while the field holds text. */
+		clear: 'filter_clear',
+		/** The same button once the field is empty: it closes the row. */
+		close: 'filter_close'
 	}
 } as const;
 

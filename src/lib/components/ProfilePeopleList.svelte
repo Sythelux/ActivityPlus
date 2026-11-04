@@ -11,10 +11,9 @@
 
 	/**
 	 * `/accounts/<acct>/following` and `/accounts/<acct>/followers`: the
-	 * facepile's "View all" target (docs/research/reference-2013-2013-profile.md
-	 * §8). Both routes render this with a different `kind`; a small toggle at
-	 * the top moves between them, matching the research doc's "no profile tab
-	 * active, small toggle instead" recommendation.
+	 * facepile's "View all" target. Both routes render this with a different `kind`; a small toggle at
+	 * the top moves between them, matching the 2013 profile's "no profile tab
+	 * active, small toggle instead" pattern.
 	 *
 	 * The explainer banner (same shape as Suggested's "How groups work") only
 	 * shows for someone else's profile: for your own account this app talks
@@ -99,7 +98,7 @@
 		Two links between two real routes, so they are links, not ARIA tabs: the
 		tablist/tab pattern needs a tabpanel and arrow-key roving focus, and this
 		control has neither: it navigates. `aria-current` carries the active
-		state, matching the Menubar's tab language (issue #105).
+		state, matching the Menubar's tab language.
 	-->
 	<div class="people-tabs">
 		<a
@@ -159,7 +158,7 @@
 	}
 	/*
 	 * Following/Followers are tabs in the app's tab language, not a segmented
-	 * pill (issue #105, maintainer decision): inline, 13px/600, neutral until
+	 * pill: inline, 13px/600, neutral until
 	 * active, with the same 3px `--primary` underline the Menubar uses.
 	 */
 	.people-tabs {
@@ -174,9 +173,9 @@
 		align-items: center;
 		gap: 4px;
 		padding: 8px 2px;
-		font-size: 13px;
-		font-weight: 600;
-		line-height: 18px;
+		font-size: var(--type-body-size);
+		font-weight: 400;
+		line-height: var(--type-body-leading);
 		color: var(--secondary-text);
 		text-decoration: none;
 		white-space: nowrap;
@@ -200,7 +199,7 @@
 		font-weight: 400;
 		opacity: 0.85;
 	}
-	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105). */
+	/* `.card-surface` owns hairline/radius/fill/rest shadow. */
 	.explainer {
 		max-width: 640px;
 		margin-bottom: 20px;
@@ -208,17 +207,19 @@
 	}
 	.explainer-title {
 		margin: 0 0 8px;
-		font-size: 15px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 	}
 	.explainer-body {
 		margin: 0;
-		font-size: 13px;
-		line-height: 1.5;
+		font-size: var(--type-body-size);
+		line-height: 1.4;
+		/* running copy: the prose measure */
+		max-inline-size: var(--measure-prose);
 	}
 	.status-hint {
-		font-size: 13px;
+		font-size: var(--type-small-size);
 	}
 	.people-grid {
 		display: grid;

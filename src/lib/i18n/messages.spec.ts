@@ -62,6 +62,17 @@ describe('catalog consistency', () => {
 		}
 	});
 
+	it('names the booster facepile in all six catalogs, without an em dash', () => {
+		// The label sits on every boosted card, so it is not allowed to fall back
+		// to English in five locales, and the copy rule holds for it too.
+		const key = I18nTags.statusCard.boosted_by_prefix;
+		for (const [locale, catalog] of Object.entries(messages)) {
+			const label = catalog[key];
+			expect(label, locale).toBeTruthy();
+			expect(label, locale).not.toContain('\u2014');
+		}
+	});
+
 	it('every I18nTags key resolves to a string in every locale', () => {
 		const tagKeys: string[] = [];
 		const walk = (obj: Record<string, unknown>): void => {

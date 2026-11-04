@@ -38,14 +38,10 @@ export type SettingsScope = 'server' | 'browser';
 export interface SettingsCategoryDef {
 	id: SettingsCategoryId;
 	titleTag: string;
-	/** One line under the title in the nav (mobile) and the pane. */
+	/** One line under the title, rendered by the pane header. */
 	subTag: string;
-	/** Material Symbols icon for the nav entry. */
-	icon: string;
 	/** Extra search words that should keep the whole category. */
 	keywordsTag: string;
-	/** Listed under the "Advanced" label at the end of the nav. */
-	advanced?: boolean;
 }
 
 export interface SettingsGroupDef {
@@ -78,57 +74,48 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategoryDef[] = [
 		id: 'account',
 		titleTag: I18nTags.settings.cat_account,
 		subTag: I18nTags.settings.cat_account_sub,
-		icon: 'account_circle',
 		keywordsTag: I18nTags.settings.search_cat_account
 	},
 	{
 		id: 'posting',
 		titleTag: I18nTags.settings.cat_posting,
 		subTag: I18nTags.settings.cat_posting_sub,
-		icon: 'lock',
 		keywordsTag: I18nTags.settings.search_cat_posting
 	},
 	{
 		id: 'appearance',
 		titleTag: I18nTags.settings.appearance,
 		subTag: I18nTags.settings.cat_appearance_sub,
-		icon: 'palette',
 		keywordsTag: I18nTags.settings.search_section_appearance
 	},
 	{
 		id: 'timeline',
 		titleTag: I18nTags.settings.timeline,
 		subTag: I18nTags.settings.cat_timeline_sub,
-		icon: 'view_quilt',
 		keywordsTag: I18nTags.settings.search_section_timeline
 	},
 	{
 		id: 'notifications',
 		titleTag: I18nTags.settings.section_notifications,
 		subTag: I18nTags.settings.cat_notifications_sub,
-		icon: 'notifications',
 		keywordsTag: I18nTags.settings.search_section_notifications
 	},
 	{
 		id: 'lists',
 		titleTag: I18nTags.settings.cat_lists,
 		subTag: I18nTags.settings.cat_lists_sub,
-		icon: 'label',
 		keywordsTag: I18nTags.settings.search_cat_lists
 	},
 	{
 		id: 'services',
 		titleTag: I18nTags.settings.cat_services,
 		subTag: I18nTags.settings.cat_services_sub,
-		icon: 'dns',
-		keywordsTag: I18nTags.settings.search_section_providers,
-		advanced: true
+		keywordsTag: I18nTags.settings.search_section_providers
 	},
 	{
 		id: 'about',
 		titleTag: I18nTags.settings.cat_about,
 		subTag: I18nTags.settings.cat_about_sub,
-		icon: 'info',
 		keywordsTag: I18nTags.settings.search_cat_about
 	}
 ];

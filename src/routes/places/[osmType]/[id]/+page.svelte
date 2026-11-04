@@ -9,8 +9,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Place page: About tab (mid-2013 layout, `Scripts/.out/frames/
-	 * local-mid2013-place-page-layouts/` 0004/0012/0014): three columns of
+	 * Place page: About tab (mid-2013 layout): three columns of
 	 * top-ruled cards: Contact information (map on top on a merged page) |
 	 * Review summary | Photos + People. Street View has no free source, so it
 	 * is left out.
@@ -218,11 +217,11 @@
 	.muted {
 		margin: 0;
 		color: var(--secondary-text);
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 	.small {
 		margin-top: 8px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 	.contact-map {
 		margin: -4px 0 12px;
@@ -232,10 +231,10 @@
 		grid-template-columns: 20px 1fr;
 		gap: 6px 8px;
 		margin: 0;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 	.contact dt {
-		font-size: 16px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 	.contact dd {
@@ -258,7 +257,7 @@
 	.week {
 		margin-top: 6px;
 		border-collapse: collapse;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 	.week th {
 		padding: 1px 12px 1px 0;
@@ -268,9 +267,11 @@
 	}
 	.description {
 		margin: 12px 0 0;
-		font-size: 13px;
-		font-weight: 700;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		color: var(--text);
+		/* running copy: the prose measure */
+		max-inline-size: var(--measure-prose);
 	}
 	.text-btn {
 		display: inline-flex;
@@ -282,11 +283,11 @@
 		background: var(--dialog-bg);
 		color: var(--text);
 		font-family: var(--font-family);
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		cursor: pointer;
 	}
 	.text-btn .material-symbols-outlined {
-		font-size: 14px;
+		font-size: var(--icon-inline);
 	}
 	.text-btn:hover {
 		background: var(--background);
@@ -302,7 +303,7 @@
 		align-items: flex-start;
 	}
 	.score-value {
-		font-size: 36px;
+		font-size: var(--type-display-size);
 		line-height: 1;
 		color: var(--warning);
 	}
@@ -312,7 +313,7 @@
 		color: var(--warning);
 	}
 	.summary-stars .material-symbols-outlined {
-		font-size: 14px;
+		font-size: var(--icon-inline);
 	}
 	.summary-stars .filled {
 		font-variation-settings: 'FILL' 1;
@@ -330,7 +331,7 @@
 	}
 	.histogram-label {
 		width: 40px;
-		font-size: 11px;
+		font-size: var(--type-meta-size);
 	}
 	.histogram-track {
 		flex: 1;
@@ -343,11 +344,11 @@
 	}
 	.talk {
 		margin: 12px 0 0;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		color: var(--text);
 	}
 	.keyword {
-		font-weight: 700;
+		font-weight: 400;
 		color: var(--text);
 		text-decoration: none;
 	}
@@ -373,7 +374,7 @@
 		display: inline-block;
 		margin-top: 8px;
 		color: var(--primary);
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 	.people {
 		display: flex;
@@ -389,7 +390,7 @@
 		gap: 10px;
 		color: var(--text);
 		text-decoration: none;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 	.person-avatar {
 		width: 32px;

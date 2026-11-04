@@ -130,7 +130,7 @@
 	<title>{$t(I18nTags.explore.people_title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="people-page">
+<div class="page-frame page-frame--tight">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
@@ -249,14 +249,11 @@
 			{/if}
 		</section>
 	{/if}
-</main>
+</div>
 
 <style>
-	/* Same width, header and card tokens as Discover (/explore). */
-	.people-page {
-		padding-top: 8px;
-	}
-
+	/* Same header and card tokens as Discover (/explore); the frame already
+	   gives this page Discovery's measure (#128). */
 	.notice-row {
 		margin-bottom: 20px;
 	}
@@ -274,13 +271,13 @@
 	}
 	.widget-title {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		color: var(--text);
 	}
 	.widget-more {
-		font-size: 12px;
-		font-weight: 600;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		color: var(--primary);
 		text-decoration: none;
 		flex-shrink: 0;
@@ -290,7 +287,7 @@
 	}
 	.widget-sub {
 		margin: 0 0 8px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 
 	/* Same columns as the group tiles so every section lines up. */
@@ -329,7 +326,7 @@
 	.group-avatar-fallback {
 		display: grid;
 		place-items: center;
-		font-size: 24px;
+		font-size: var(--icon-feature);
 	}
 	.group-body {
 		display: flex;
@@ -338,21 +335,21 @@
 		flex: 1;
 	}
 	.group-name {
-		font-size: 14px;
-		font-weight: 700;
+		font-size: var(--type-button-size);
+		font-weight: 600;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.group-sub {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		margin-top: 2px;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.group-chevron {
-		font-size: 20px;
+		font-size: var(--icon-nav);
 		flex-shrink: 0;
 	}
 

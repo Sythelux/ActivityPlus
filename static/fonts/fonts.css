@@ -1,0 +1,105 @@
+/*
+ * The two faces the app sets its type and its glyphs in, served from our own
+ * origin.
+ *
+ * Both binaries are vendored in this directory, not fetched at build time and
+ * not linked from a font CDN: a client whose point is that the reader picks who
+ * they federate with does not announce every page load to a third party. This
+ * file is the whole delivery path, one local stylesheet, two local files.
+ *
+ * Licences are in `NOTICE.md`.
+ */
+
+/*
+ * Roboto Flex, latin subset, variable (opsz 8-144, wght 100-1000). 84 KB.
+ *
+ * `unicode-range` is the range Google publishes for this subset, kept so the
+ * latin file is not asked for Greek or Cyrillic copy, that text falls through
+ * to `'Roboto Flex Fallback'` with its metric overrides instead of rendering
+ * .notdef from a file that never carried those glyphs.
+ */
+@font-face {
+	font-family: 'Roboto Flex';
+	font-style: normal;
+	font-weight: 400 700;
+	font-stretch: 100%;
+	font-display: swap;
+	src: url('./roboto-flex-latin.woff2') format('woff2');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+		U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * The metric-compatible fallback for the paragraph above.
+ *
+ * Without it, `font-display: swap` trades a CDN request for a reflow: Arial is
+ * the closest thing a reader is guaranteed to have, but it is taller on the
+ * ascent and shorter on the descent than Roboto Flex, so a swapped line would
+ * be re-set a beat after it was drawn. The overrides pin the two faces to the
+ * same line box, `1900/2048` ascent, `500/2048` descent, no line gap, which is
+ * Roboto Flex's own hhea metric, and that is the part that moves card heights
+ * and the masonry pack, so it is the part that has to be exact. Measured: a
+ * 100px line box is 117px for both faces, 115px for bare Arial.
+ *
+ * `size-adjust` is the weaker claim on purpose. Roboto Flex is variable on
+ * `opsz` as well as `wght`, so it narrows as it grows: against Arial its advance
+ * width is 1.02× at 11px and 0.91× at 32px, and no single multiplier can be
+ * right at both ends. 100.2% is the fit at the sizes this app renders body text
+ * at (11-15px), where the residual is under 2%, one ragged edge, not a jump.
+ *
+ * `local()` only: nothing is downloaded to render the fallback.
+ */
+@font-face {
+	font-family: 'Roboto Flex Fallback';
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	src:
+		local('Arial'), local('Liberation Sans'), local('Helvetica Neue'), local('Helvetica'),
+		local('Arimo');
+	size-adjust: 100.2%;
+	ascent-override: 92.77%;
+	descent-override: 24.41%;
+	line-gap-override: 0%;
+}
+
+/*
+ * Material Symbols Outlined, variable (wght 100-700, FILL 0-1). 1.1 MB, the
+ * whole icon set, the same file, and the same bytes, the app used to download
+ * from a Google host on every load.
+ *
+ * It is the *only* icon face. The legacy Material Icons face it replaced was a
+ * second copy of most of these glyphs, 356 KB, and nothing needs both.
+ */
+@font-face {
+	font-family: 'Material Symbols Outlined';
+	font-style: normal;
+	font-weight: 100 700;
+	font-display: swap;
+	src: url('./material-symbols-outlined.woff2') format('woff2');
+}
+
+/*
+ * The icon class, unchanged from the face's own published rules apart from the
+ * size: `--icon-standard` is the 24px step of the icon ladder, declared in
+ * `src/lib/styles/theme.css` like every other icon size. A glyph keeps its
+ * @font-face metrics, `line-height: 1` here is the icons' own leading form, not
+ * a type role's.
+ */
+.material-symbols-outlined {
+	font-family: 'Material Symbols Outlined';
+	font-weight: normal;
+	font-style: normal;
+	font-size: var(--icon-standard);
+	line-height: 1;
+	letter-spacing: normal;
+	text-transform: none;
+	display: inline-block;
+	white-space: nowrap;
+	word-wrap: normal;
+	direction: ltr;
+	font-feature-settings: 'liga' 1, 'rlig' 1;
+	-webkit-font-feature-settings: 'liga' 1, 'rlig' 1;
+	-webkit-font-smoothing: antialiased;
+}

@@ -18,7 +18,7 @@ import {
 } from './settingsSearch';
 
 /**
- * Structure and search behaviour of the Settings page (issue #107).
+ * Structure and search behaviour of the Settings page.
  *
  * These guard the mapping the panes rely on: a row in an unknown group, or a
  * category that renders no rows, is a silent dead pane. The tag catalog is
@@ -39,11 +39,6 @@ describe('categories', () => {
 			'services',
 			'about'
 		]);
-	});
-
-	it('marks only Services as advanced', () => {
-		const advanced = SETTINGS_CATEGORIES.filter((category) => category.advanced);
-		expect(advanced.map((category) => category.id)).toEqual(['services']);
 	});
 
 	it('recognises its own ids and nothing else', () => {

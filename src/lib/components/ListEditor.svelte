@@ -8,7 +8,7 @@
 	import { loadMyFollowing } from '$lib/stores/connections';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
-	import { BIRTH, CIRCLE_GROW_SCALE, DROP, EASE_OUT, prefersReducedMotion } from '$lib/motion';
+	import { BIRTH, CIRCLE_GROW_SCALE, DROP, EASE_OUT, MENU_MS, prefersReducedMotion } from '$lib/motion';
 
 	/**
 	 * ListEditor: the circle editor from the "About circles" reference video
@@ -493,7 +493,8 @@
 		<div
 			class="dialog-scrim"
 			role="presentation"
-			transition:fade={{ duration: 200 }}
+			in:fade={{ duration: MENU_MS }}
+			out:fade={{ duration: 0 }}
 			onclick={(e) => {
 				if (e.target === e.currentTarget && !dialogBusy) dialogOpen = false;
 			}}
@@ -560,17 +561,17 @@
 	}
 	.editor-title {
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 	}
 	.editor-count {
-		font-size: 13px;
+		font-size: var(--type-meta-size);
 		color: var(--primary);
-		font-weight: 600;
+		font-weight: 400;
 	}
 	.editor-hint {
 		margin: 12px 16px;
-		font-size: 13px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 	.editor-hint.error {
@@ -622,8 +623,8 @@
 		display: flex;
 		align-items: center;
 		padding: 0 10px;
-		font-size: 12px;
-		font-weight: 700;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		color: var(--text);
 		white-space: nowrap;
 		overflow: hidden;
@@ -662,8 +663,8 @@
 		border-radius: 14px;
 		background: var(--text);
 		color: var(--background);
-		font-size: 14px;
-		font-weight: 700;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -766,15 +767,15 @@
 		pointer-events: none;
 	}
 	.circle-title {
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		max-width: 100%;
 	}
 	.circle-count {
-		font-size: 13px;
+		font-size: var(--type-meta-size);
 		opacity: 0.8;
 	}
 
@@ -783,13 +784,13 @@
 		color: var(--secondary-text);
 	}
 	.create-plus {
-		font-size: 44px;
+		font-size: var(--icon-hero);
 	}
 	.create-text {
 		display: none;
-		font-size: 11px;
+		font-size: var(--type-meta-size);
 		text-align: center;
-		line-height: 1.3;
+		line-height: var(--type-meta-leading);
 	}
 	.create-circle:hover .create-plus,
 	.create-circle.grown .create-plus {
@@ -868,8 +869,8 @@
 		border-radius: 50%;
 		background: var(--primary);
 		color: var(--alternate-text);
-		font-size: 13px;
-		font-weight: 700;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -916,7 +917,9 @@
 		border-radius: 2px;
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 		padding: 20px 20px 0;
-		animation: dialog-in 250ms var(--ease-out);
+		/* Settles out of the control that opened it (its transform-origin is the
+		   click point) over the 130ms menu step (#131); leaving is instant. */
+		animation: dialog-in var(--motion-menu) var(--ease-out);
 	}
 	@keyframes dialog-in {
 		from {
@@ -930,7 +933,7 @@
 		border: 1px solid var(--secondary);
 		border-radius: 2px;
 		padding: 8px;
-		font-size: 16px;
+		font-size: var(--type-button-size);
 		font-family: inherit;
 		outline: none;
 	}
@@ -951,8 +954,8 @@
 		background: var(--dialog-bg);
 		border: 1px solid var(--border-color);
 		padding: 2px 8px 2px 2px;
-		font-size: 12px;
-		font-weight: 600;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 	}
 	.dialog-chip img {
 		width: 24px;
@@ -970,8 +973,8 @@
 		border: 1px solid var(--area-places);
 		border-radius: 2px;
 		padding: 6px 16px;
-		font-weight: 700;
-		font-size: 13px;
+		font-weight: 400;
+		font-size: var(--type-body-size);
 		font-family: inherit;
 		cursor: pointer;
 	}
@@ -984,7 +987,7 @@
 		border: 1px solid var(--track);
 		border-radius: 2px;
 		padding: 6px 16px;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		font-family: inherit;
 		cursor: pointer;
 	}

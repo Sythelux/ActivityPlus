@@ -10,9 +10,9 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * "Your events" (issue #63): the local ★ Interested list only; Mastodon
-	 * has no real join/leave without a linked Mobilizon account (#64), so
-	 * this tab is honest about being browser-only (research doc: "Only saved
+	 * "Your events": the local ★ Interested list only; Mastodon
+	 * has no real join/leave without a linked Mobilizon account, so
+	 * this tab is honest about being browser-only ("Only saved
 	 * in Activity+"). Each entry already carries what it needs (name,
 	 * start/end, image) from when it was starred, no re-fetch required.
 	 */
@@ -59,7 +59,7 @@
 	<title>{$t(I18nTags.events.tab_your_events)} · {$t(I18nTags.events.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="events-page">
+<div class="page-frame page-frame--grid">
 	<PageHeader description={$t(I18nTags.pageCopy.events_your_events_sub)} />
 
 	{#if $interestedEvents.length === 0}
@@ -104,7 +104,7 @@
 			{/each}
 		</ul>
 	{/if}
-</main>
+</div>
 
 <style>
 	.bulk-export {
@@ -116,7 +116,7 @@
 		padding: 6px 12px;
 		border-radius: 2px;
 		border: 1px solid var(--track);
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		text-decoration: none;
 		color: var(--text);
@@ -151,7 +151,7 @@
 	}
 	.row-title {
 		display: block;
-		font-weight: 600;
+		font-weight: 400;
 		text-decoration: none;
 	}
 	.row-title:hover {
@@ -159,7 +159,7 @@
 	}
 	.row-meta {
 		margin: 2px 0 0;
-		font-size: 13px;
+		font-size: var(--type-meta-size);
 	}
 	.row-remove {
 		background: none;

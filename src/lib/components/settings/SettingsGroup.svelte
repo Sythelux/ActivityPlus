@@ -6,8 +6,7 @@
 	import { getSettingsPage } from '$lib/settings/settingsPage.svelte';
 
 	/**
-	 * One settings group as its own tile in the right-hand column (issue #107
-	 * rework). The tile carries the group title, its one-line description and
+	 * One settings group as its own tile in the right-hand column. The tile carries the group title, its one-line description and
 	 * its storage-scope chip, the way the stacked cards on Explore > Tags each
 	 * carry their own header.
 	 *
@@ -124,15 +123,15 @@
 		margin: 0;
 		flex: 1 1 auto;
 		min-width: 0;
-		font-size: 0.9375rem;
-		line-height: 1.25rem;
+		font-size: var(--type-section-size);
+		line-height: var(--type-section-leading);
 		font-weight: 700;
 		color: var(--text);
 	}
 	.tile-sub {
 		margin: 2px 0 0;
-		font-size: 0.8125rem;
-		line-height: 1.125rem;
+		font-size: var(--type-small-size);
+		line-height: var(--type-small-leading);
 		color: var(--secondary-text);
 	}
 	/* Storage scope: a status pill on the header, not a control. */
@@ -144,13 +143,13 @@
 		padding: 1px 8px 1px 6px;
 		border: 1px solid var(--border-color);
 		border-radius: 9999px;
-		font-size: 0.75rem;
-		line-height: 1.125rem;
+		font-size: var(--type-small-size);
+		line-height: var(--type-small-leading);
 		color: var(--secondary-text);
 		white-space: nowrap;
 	}
 	.scope .material-symbols-outlined {
-		font-size: 0.875rem;
+		font-size: var(--icon-inline);
 	}
 	.tile-body {
 		margin-top: 6px;
@@ -171,7 +170,7 @@
 		outline-offset: 2px;
 	}
 	.chevron {
-		font-size: 1.25rem;
+		font-size: var(--icon-nav);
 		color: var(--secondary-text);
 		flex-shrink: 0;
 		transition: transform var(--motion-fast) var(--ease-out);
@@ -186,8 +185,8 @@
 		min-width: 0;
 	}
 	.summary-line {
-		font-size: 0.8125rem;
-		line-height: 1.125rem;
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
 		color: var(--secondary-text);
 	}
 	.collapsible-body {

@@ -265,8 +265,8 @@
 <style>
 	.lead {
 		margin: 0 0 8px;
-		font-size: 0.8125rem;
-		line-height: 1.25rem;
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
 		color: var(--secondary-text);
 	}
 	.text-input {
@@ -276,7 +276,7 @@
 		border-radius: 2px;
 		padding: 6px 8px;
 		font-family: inherit;
-		font-size: 0.875rem;
+		font-size: var(--type-button-size);
 		color: var(--text);
 		background: var(--card-bg);
 	}

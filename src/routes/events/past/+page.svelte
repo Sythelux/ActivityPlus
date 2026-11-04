@@ -42,7 +42,7 @@
 	<title>{$t(I18nTags.events.tab_past)} · {$t(I18nTags.events.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="events-page">
+<div class="page-frame page-frame--grid">
 	<PageHeader description={$t(I18nTags.pageCopy.events_past_sub)} />
 
 	{#if loading}
@@ -62,4 +62,4 @@
 			{/each}
 		</EventsGrid>
 	{/if}
-</main>
+</div>

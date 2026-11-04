@@ -155,7 +155,7 @@
 			onclick={togglePlay}
 		>
 			<span class="play" aria-hidden="true">
-				<span class="material-icons">play_arrow</span>
+				<span class="material-symbols-outlined">play_arrow</span>
 			</span>
 			{#if metaDuration > 0}
 				<span class="duration">{formatDuration(metaDuration)}</span>
@@ -170,7 +170,7 @@
 				title={$t(paused ? I18nTags.statusCard.video_play : I18nTags.statusCard.video_pause)}
 				onclick={togglePlay}
 			>
-				<span class="material-icons">{paused ? 'play_arrow' : 'pause'}</span>
+				<span class="material-symbols-outlined">{paused ? 'play_arrow' : 'pause'}</span>
 			</button>
 			<input
 				class="seek"
@@ -191,7 +191,7 @@
 				title={$t(muted ? I18nTags.statusCard.video_unmute : I18nTags.statusCard.video_mute)}
 				onclick={toggleMute}
 			>
-				<span class="material-icons">
+				<span class="material-symbols-outlined">
 					{muted || volume === 0 ? 'volume_off' : volume < 0.5 ? 'volume_down' : 'volume_up'}
 				</span>
 			</button>
@@ -216,7 +216,7 @@
 				title={$t(fullscreen ? I18nTags.statusCard.video_exit_fullscreen : I18nTags.statusCard.video_fullscreen)}
 				onclick={toggleFullscreen}
 			>
-				<span class="material-icons">{fullscreen ? 'fullscreen_exit' : 'fullscreen'}</span>
+				<span class="material-symbols-outlined">{fullscreen ? 'fullscreen_exit' : 'fullscreen'}</span>
 			</button>
 		</div>
 	{/if}
@@ -272,8 +272,8 @@
 		color: #fff;
 		transition: background var(--motion-fast) var(--ease-out);
 	}
-	.play .material-icons {
-		font-size: 24px;
+	.play .material-symbols-outlined {
+		font-size: var(--icon-standard);
 	}
 	.poster-play:hover .play,
 	.poster-play:focus-visible .play {
@@ -289,8 +289,8 @@
 		bottom: 6px;
 		background: rgba(0, 0, 0, 0.78);
 		color: #fff;
-		font-size: 11px;
-		font-weight: 600;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		line-height: 1;
 		padding: 3px 5px;
 		border-radius: 2px;
@@ -309,7 +309,7 @@
 		padding: 18px 8px 4px;
 		background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
 		color: #fff;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		transition: opacity var(--motion-fast) var(--ease-out);
 	}
 	.controls.hidden {
@@ -330,8 +330,8 @@
 		cursor: pointer;
 		flex-shrink: 0;
 	}
-	.ctl .material-icons {
-		font-size: 20px;
+	.ctl .material-symbols-outlined {
+		font-size: var(--icon-standard);
 	}
 	.ctl:hover {
 		background: rgba(255, 255, 255, 0.14);

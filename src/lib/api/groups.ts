@@ -1,8 +1,8 @@
 /**
  * Groups facade.
  *
- * megalodon has NO groups API (verified against v10.3.0: see the research
- * comment on issue #2). A group is an ActivityPub actor of type `Group`, so
+ * megalodon has NO groups API (verified against v10.3.0).
+ * A group is an ActivityPub actor of type `Group`, so
  * the whole feature is built on the Account + Follow primitives plus one tiny
  * raw fetch (WebFinger). Groups work on ANY server: there is no
  * `/api/v1/groups` nav gate (that endpoint 404s on Mastodon/Akkoma). The
@@ -30,7 +30,7 @@ import { get } from 'svelte/store';
 import type { Entity } from 'megalodon';
 import { auth } from '$lib/stores/auth';
 import {
-	createClient,
+	appCall,
 	getAccountByAcct,
 	getAccountStatuses,
 	getRelationship,
@@ -81,7 +81,7 @@ export function groupAcctKey(acct: string | null | undefined, homeHost: string |
  * Resolve a group by handle. Primary path is the home server's account
  * search (the existing `getAccountByAcct`); when that misses, fall back to a
  * raw RFC 7033 WebFinger lookup on the home server domain for a Group actor.
- * `signal` cancels a superseded search (issue #78).
+ * `signal` cancels a superseded search.
  */
 export async function resolveGroupAcct(acct: string, signal?: AbortSignal): Promise<Entity.Account> {
 	try {
@@ -318,10 +318,8 @@ export function getMembership(accountId: string): Promise<Entity.Relationship> {
 }
 
 /** Fetch some member accounts of a group (the group's followers). */
-export async function getGroupMembers(accountId: string): Promise<Entity.Account[]> {
-	const client = createClient();
-	const res = await client.getAccountFollowers(accountId, { limit: 40 });
-	return res.data;
+export function getGroupMembers(accountId: string): Promise<Entity.Account[]> {
+	return appCall(async (client) => (await client.getAccountFollowers(accountId, { limit: 40 })).data);
 }
 
 /**
@@ -575,7 +573,7 @@ export function uniqueSuggestions(suggestions: readonly GroupSuggestion[]): Grou
 	});
 }
 
-// --- Local filtering ("My groups" + the provider grid, issue #61) ---
+// --- Local filtering ("My groups" + the provider grid) ---
 
 /**
  * Normalise a filter box value once: trimmed and search-folded (lowercased,
@@ -591,7 +589,7 @@ export function groupFilterTerm(raw: string): string {
  * (`acct`). Shared by the Suggested grid and "My groups" so both filter
  * identically rather than keeping a private copy of the same ten lines.
  *
- * Issue #69 moved the rule set into `$lib/search/liveFilter` so Settings uses
+ * The rule set moved into `$lib/search/liveFilter` so Settings uses
  * the exact same one: every whitespace-separated query token must prefix-match
  * a word in the haystack (`@`/`.` split handles into words). This is stricter
  * than the old `includes()` rule: a mid-word substring no longer matches,
@@ -653,7 +651,7 @@ export function deriveMyGroupsState({
 	return 'list';
 }
 
-// --- Per-server grouping + the /groups tab set (issue #61, slice 3) ---
+// --- Per-server grouping + the /groups tab set (slice 3) ---
 //
 // A Pleroma instance hosts many groups at `/c/<name>`, so the tab granularity
 // is the **domain**, not the individual group. Following `@gamedev@pawb.social`
@@ -754,7 +752,7 @@ export function planGroupServerTabs(
 	return { shown, overflow, overflowed: overflow.length > 0 };
 }
 
-// --- Tier 3: the manual "Re-check" escape hatch (issue #61) ---
+// --- Tier 3: the manual "Re-check" escape hatch ---
 //
 // The only way to find a Group actor the home server does not flag is to ask
 // the group's own server. That is one cross-origin request per candidate
@@ -847,7 +845,7 @@ export async function probeGroupCandidates(
 	return { found, confirmedNotGroup, inconclusive };
 }
 
-// --- Lemmy peer enrichment (issue #57, read-only) ---
+// --- Lemmy peer enrichment (read-only) ---
 //
 // Cold Lemmy communities are relay-bot Group actors whose Mastodon-side
 // outbox is empty until a local user follows them, so `getGroupTimeline`
@@ -1006,7 +1004,7 @@ export function lemmyPostToStatus(view: LemmyPostView, domain: string): LemmySou
 	const linkUrl = typeof post.url === 'string' ? resolveHref(post.url, `https://${domain}`) : null;
 
 	// Embed fields are read before the body so the "does this become a card?"
-	// decision can gate the trailing-URL paragraph (issue #60).
+	// decision can gate the trailing-URL paragraph.
 	const embedTitle = typeof post.embed_title === 'string' ? post.embed_title : '';
 	const embedDescription = typeof post.embed_description === 'string' ? post.embed_description : '';
 	const thumbnail = typeof post.thumbnail_url === 'string' ? post.thumbnail_url : null;

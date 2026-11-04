@@ -12,8 +12,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * The mid-2013 place page's header band (`Scripts/.out/frames/
-	 * local-mid2013-place-page-layouts/`): one card, two halves. Left: round
+	 * The mid-2013 place page's header band : one card, two halves. Left: round
 	 * picture, name, address, phone, website, category, today's hours, a
 	 * (greyed) Follow, and the flat icon row (write review · directions ·
 	 * add photo · share · open in OSM). Right: the cover photo on a "merged"
@@ -123,7 +122,7 @@
 </section>
 
 <style>
-	/* Chrome is `.card-surface` (#105). The cover band on the right is a real
+	/* Chrome is `.card-surface`. The cover band on the right is a real
 	   full-bleed image, so the card keeps its own clipping: `overflow: hidden`
 	   trims it to the shared 2px corner. */
 	.place-header {
@@ -152,23 +151,23 @@
 		align-items: center;
 		justify-content: center;
 		background-size: cover;
-		/* On a cover image: fixed white in both themes (#105). */
+		/* On a cover image: fixed white in both themes. */
 		color: #fff;
 	}
 	.avatar-fallback .material-symbols-outlined {
-		font-size: 36px;
+		font-size: var(--icon-feature);
 	}
 	.name {
 		margin: 8px 0 2px;
-		font-size: 22px;
-		font-weight: 400;
+		font-size: var(--type-title-size);
+		font-weight: 600;
 		color: var(--text);
 	}
 	.facts {
 		display: flex;
 		flex-direction: column;
-		font-size: 12px;
-		line-height: 1.5;
+		font-size: var(--type-small-size);
+		line-height: 1.4;
 	}
 	.facts a {
 		color: inherit;
@@ -181,8 +180,8 @@
 		background: var(--dialog-bg);
 		color: var(--text);
 		font-family: var(--font-family);
-		font-size: 13px;
-		font-weight: 700;
+		font-size: var(--type-button-size);
+		font-weight: 600;
 	}
 	/* Grey, not hidden: there is no place actor to follow yet (places.pub 500s). */
 	.follow-btn:disabled {
@@ -217,7 +216,7 @@
 		outline-offset: 2px;
 	}
 	.icon-btn .material-symbols-outlined {
-		font-size: 20px;
+		font-size: var(--icon-standard);
 	}
 	.right {
 		position: relative;

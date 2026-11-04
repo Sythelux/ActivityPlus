@@ -6,7 +6,7 @@
 	import MapEmbed from '$lib/components/MapEmbed.svelte';
 
 	/**
-	 * The place card (issue #67 §3 "Rendering in Activity+"): renders a
+	 * The place card: renders a
 	 * detected OSM/geo link as name + address + a click-to-load map instead
 	 * of a plain link. Resolves against Nominatim (`$lib/api/places`) via the
 	 * user's configured Maps search provider; an OSM link's id is used
@@ -113,7 +113,7 @@
 	}
 	.place-hint {
 		padding: 10px 12px;
-		font-size: 13px;
+		font-size: var(--type-small-size);
 	}
 	.place-info {
 		display: flex;
@@ -123,7 +123,7 @@
 	}
 	.place-icon {
 		color: var(--area-places);
-		font-size: 22px;
+		font-size: var(--icon-inline);
 		font-variation-settings: 'FILL' 1;
 	}
 	.place-text {
@@ -131,12 +131,12 @@
 	}
 	.place-name {
 		font-weight: 600;
-		font-size: 14px;
+		font-size: var(--type-title-size);
 	}
 	.place-soft-badge {
 		display: inline-block;
-		font-size: 10px;
-		font-weight: 700;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		color: var(--text);
 		background: color-mix(in srgb, var(--warning) 18%, var(--dialog-bg));
 		border-radius: 2px;
@@ -144,14 +144,14 @@
 		margin-bottom: 3px;
 	}
 	.place-address {
-		font-size: 13px;
+		font-size: var(--type-small-size);
 		margin-top: 2px;
 	}
 	.place-links {
 		display: flex;
 		gap: 12px;
 		margin-top: 6px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 	.place-links a {
 		color: var(--primary);

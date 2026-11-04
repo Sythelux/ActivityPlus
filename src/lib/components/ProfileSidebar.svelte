@@ -174,19 +174,19 @@
 		flex-direction: column;
 		gap: 16px;
 	}
-	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105). */
+	/* `.card-surface` owns hairline/radius/fill/rest shadow. */
 	.side-card {
 		padding: 14px 16px;
 	}
 	.complete-title {
 		margin: 0 0 2px;
-		font-size: 15px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		color: var(--text);
 	}
 	.complete-percent {
 		margin: 0 0 12px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 	.complete-body {
@@ -214,12 +214,12 @@
 		gap: 4px;
 	}
 	.step-title {
-		font-size: 14px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 	}
 	.step-sub {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 	.step-btn {
@@ -229,7 +229,7 @@
 		border-radius: 4px;
 		padding: 7px 14px;
 		font-family: var(--font-family);
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		cursor: pointer;
 		text-decoration: none;

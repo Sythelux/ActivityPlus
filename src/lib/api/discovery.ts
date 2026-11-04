@@ -32,7 +32,7 @@ import { get } from 'svelte/store';
 import type { Entity } from 'megalodon';
 import { auth } from '$lib/stores/auth';
 import { locale } from '$lib/i18n';
-import { createClient, getPublicTimeline, getLocalTimeline, getFollowing } from './index';
+import { appCall, getPublicTimeline, getLocalTimeline, getFollowing } from './index';
 import { gateFetch, noteBudgetHeaders } from './http';
 import type { SNSType } from './detect';
 import { rankHot, readHotCache, writeHotCache, type RankContext } from '$lib/discovery/rank';
@@ -321,7 +321,7 @@ export async function getTrendingLinks(
 export async function getTrendingTags(limit = 20): Promise<Entity.Tag[]> {
 	if (isDiscoveryPaused()) return [];
 	try {
-		const res = await createClient().getInstanceTrends(limit);
+		const res = await appCall((client) => client.getInstanceTrends(limit), { silent: true });
 		noteDiscoveryOk();
 		return res.data ?? [];
 	} catch (err: unknown) {
@@ -339,7 +339,7 @@ export async function getTagDetail(name: string): Promise<Entity.Tag | null> {
 	if (isDiscoveryPaused()) return null;
 	const clean = name.replace(/^#/, '');
 	try {
-		const res = await createClient().getTag(clean);
+		const res = await appCall((client) => client.getTag(clean), { silent: true });
 		noteDiscoveryOk();
 		return res.data;
 	} catch (err: unknown) {
@@ -355,7 +355,7 @@ export async function getTagTimeline(tag: string, limit = 40): Promise<Entity.St
 	if (isDiscoveryPaused()) return [];
 	const clean = tag.replace(/^#/, '');
 	try {
-		const res = await createClient().getTagTimeline(clean, { limit });
+		const res = await appCall((client) => client.getTagTimeline(clean, { limit }), { silent: true });
 		noteDiscoveryOk();
 		return res.data ?? [];
 	} catch (err: unknown) {
@@ -377,11 +377,15 @@ export async function getTagTimeline(tag: string, limit = 40): Promise<Entity.St
 export async function getDirectoryAccounts(limit = 20): Promise<Entity.Account[]> {
 	if (isDiscoveryPaused()) return [];
 	try {
-		const res = await createClient().getInstanceDirectory({
-			local: true,
-			order: 'active',
-			limit
-		});
+		const res = await appCall(
+			(client) =>
+				client.getInstanceDirectory({
+					local: true,
+					order: 'active',
+					limit
+				}),
+			{ silent: true }
+		);
 		noteDiscoveryOk();
 		return res.data ?? [];
 	} catch (err: unknown) {
@@ -414,7 +418,7 @@ export async function getSuggestedPeople(
 	const notMe = (account: Entity.Account): boolean => !me || account.id !== me.id;
 
 	try {
-		const res = await createClient().getSuggestions(limit);
+		const res = await appCall((client) => client.getSuggestions(limit), { silent: true });
 		noteDiscoveryOk();
 		const accounts = (res.data ?? []).filter(notMe);
 		if (accounts.length > 0) return { accounts, source: 'suggestions', rateLimited: false };
@@ -498,63 +502,64 @@ export async function getPeopleYouMightKnow(
 	return people.slice(0, limit);
 }
 
-async function lookupPeople(
+function lookupPeople(
 	meId: string,
 	knownFollowing?: Entity.Account[]
 ): Promise<PersonSuggestion[]> {
-	const client = createClient();
-	const soft = async <T>(load: () => Promise<{ data: T }>, empty: T): Promise<T> => {
-		if (isDiscoveryPaused()) return empty;
-		try {
-			const res = await load();
-			noteDiscoveryOk();
-			return res.data ?? empty;
-		} catch (err: unknown) {
-			noteDiscoveryError(err);
-			return empty;
+	return appCall(async (client) => {
+		const soft = async <T>(load: () => Promise<{ data: T }>, empty: T): Promise<T> => {
+			if (isDiscoveryPaused()) return empty;
+			try {
+				const res = await load();
+				noteDiscoveryOk();
+				return res.data ?? empty;
+			} catch (err: unknown) {
+				noteDiscoveryError(err);
+				return empty;
+			}
+		};
+
+		const [following, followers, myStatuses, favourites] = await Promise.all([
+			knownFollowing ?? safeFollowing(meId),
+			soft(() => client.getAccountFollowers(meId, { limit: 80 }), [] as Entity.Account[]),
+			soft(() => client.getAccountStatuses(meId, { exclude_replies: false, limit: 40 }), [] as Entity.Status[]),
+			soft(() => client.getFavourites({ limit: 40 }), [] as Entity.Status[])
+		]);
+
+		const scores = interactionScores(myStatuses, favourites, meId);
+		const seedFollowing = new Map<string, Entity.Account[]>();
+		for (const seed of pickSeeds(following, followers, scores, PEOPLE_SEED_COUNT)) {
+			if (isDiscoveryPaused()) break;
+			seedFollowing.set(
+				seed.id,
+				await soft(() => client.getAccountFollowing(seed.id, { limit: 80 }), [] as Entity.Account[])
+			);
 		}
-	};
 
-	const [following, followers, myStatuses, favourites] = await Promise.all([
-		knownFollowing ?? safeFollowing(meId),
-		soft(() => client.getAccountFollowers(meId, { limit: 80 }), [] as Entity.Account[]),
-		soft(() => client.getAccountStatuses(meId, { exclude_replies: false, limit: 40 }), [] as Entity.Status[]),
-		soft(() => client.getFavourites({ limit: 40 }), [] as Entity.Status[])
-	]);
-
-	const scores = interactionScores(myStatuses, favourites, meId);
-	const seedFollowing = new Map<string, Entity.Account[]>();
-	for (const seed of pickSeeds(following, followers, scores, PEOPLE_SEED_COUNT)) {
-		if (isDiscoveryPaused()) break;
-		seedFollowing.set(
-			seed.id,
-			await soft(() => client.getAccountFollowing(seed.id, { limit: 80 }), [] as Entity.Account[])
+		// `following` is only the first page (80), so people past it would rank as
+		// strangers. Over-fetch, then confirm with one relationships call and drop
+		// anyone already followed or requested.
+		const ranked = rankPeopleYouMightKnow(
+			{ meId, following, followers, myStatuses, favourites, seedFollowing },
+			PEOPLE_CACHE_SIZE * 2
 		);
-	}
-
-	// `following` is only the first page (80), so people past it would rank as
-	// strangers. Over-fetch, then confirm with one relationships call and drop
-	// anyone already followed or requested.
-	const ranked = rankPeopleYouMightKnow(
-		{ meId, following, followers, myStatuses, favourites, seedFollowing },
-		PEOPLE_CACHE_SIZE * 2
-	);
-	if (ranked.length === 0) return ranked;
-	const relationships = await soft(
-		() => client.getRelationships(ranked.map((s) => s.account.id)),
-		[] as Entity.Relationship[]
-	);
-	const known = new Set(
-		relationships.filter((r) => r.following || r.requested).map((r) => r.id)
-	);
-	return ranked.filter((s) => !known.has(s.account.id)).slice(0, PEOPLE_CACHE_SIZE);
+		if (ranked.length === 0) return ranked;
+		const relationships = await soft(
+			() => client.getRelationships(ranked.map((s) => s.account.id)),
+			[] as Entity.Relationship[]
+		);
+		const known = new Set(
+			relationships.filter((r) => r.following || r.requested).map((r) => r.id)
+		);
+		return ranked.filter((s) => !known.has(s.account.id)).slice(0, PEOPLE_CACHE_SIZE);
+	}, { silent: true }).catch(() => []);
 }
 
 /** Hashtags the viewer follows (`GET /api/v1/followed_tags`); empty when the adapter rejects it. */
 export async function getFollowedTags(): Promise<Entity.Tag[]> {
 	if (isDiscoveryPaused()) return [];
 	try {
-		const res = await createClient().getFollowedTags();
+		const res = await appCall((client) => client.getFollowedTags(), { silent: true });
 		noteDiscoveryOk();
 		return res.data ?? [];
 	} catch (err: unknown) {

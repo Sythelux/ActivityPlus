@@ -2,10 +2,9 @@
 	import type { Snippet } from 'svelte';
 
 	/**
-	 * A place-page card with the mid-2013 coloured top rule (`Scripts/.out/
-	 * frames/local-mid2013-place-page-layouts/` 0004/0014: Contact information
+	 * A place-page card with the mid-2013 coloured top rule (Contact information
 	 * green, Review summary orange-red, Photos / People blue). Square 2px
-	 * card per DESIGN.md; the rule colour comes from theme tokens.
+	 * card; the rule colour comes from theme tokens.
 	 */
 	let {
 		title,
@@ -31,7 +30,7 @@
 
 <style>
 	.info-card {
-		/* `.card-surface` owns the rest chrome (#105); this card's role adds the
+		/* `.card-surface` owns the rest chrome; this card's role adds the
 		   tone rule and keeps a square top under it. */
 		border-top: 3px solid var(--rule);
 		/* Square top under the coloured rule (frames show a flat rule edge); 2px only at the bottom. */
@@ -56,8 +55,8 @@
 	}
 	.info-title {
 		margin: 0;
-		font-size: 18px;
-		font-weight: 400;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 	}
 </style>

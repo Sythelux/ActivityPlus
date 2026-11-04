@@ -37,7 +37,7 @@
 
 <style>
 	.value {
-		font-size: 0.875rem;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		color: var(--text);
 	}
@@ -48,8 +48,8 @@
 		margin: 8px 0 0;
 		padding-top: 10px;
 		border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
-		font-size: 0.8125rem;
-		line-height: 1.25rem;
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
 	}
 	dt {
 		color: var(--secondary-text);

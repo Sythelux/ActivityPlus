@@ -74,7 +74,7 @@
 	<title>#{tag}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="tag-page">
+<div class="page-frame page-frame--tight">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
@@ -116,13 +116,9 @@
 			</div>
 		{/if}
 	{/if}
-</main>
+</div>
 
 <style>
-	.tag-page {
-		padding-top: 8px;
-	}
-
 	.notice-row {
 		margin-bottom: 16px;
 		max-width: 720px;
@@ -138,12 +134,12 @@
 
 	.tag-title {
 		margin: 0;
-		font-size: 22px;
-		font-weight: 700;
+		font-size: var(--type-title-size);
+		font-weight: 600;
 	}
 
 	.tag-meta {
-		font-size: 12px;
+		font-size: var(--type-meta-size);
 		margin-top: 4px;
 	}
 
@@ -156,11 +152,11 @@
 	}
 
 	.related-label {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 
 	.related-pill {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary);
 		text-decoration: none;
 	}

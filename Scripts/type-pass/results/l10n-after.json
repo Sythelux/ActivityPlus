@@ -1,0 +1,828 @@
+{
+ "home-1x": {
+  "labels": [
+   {
+    "text": "Home",
+    "german": "Startseite",
+    "current": 38.6,
+    "germanWidth": 62.2,
+    "room": 82.6,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Profile",
+    "german": "Profil",
+    "current": 41.1,
+    "germanWidth": 33.4,
+    "room": 61.1,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Explore",
+    "german": "Entdecken",
+    "current": 48.1,
+    "germanWidth": 67.7,
+    "room": 68.2,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Events",
+    "german": "Veranstaltungen",
+    "current": 42.5,
+    "germanWidth": 105.9,
+    "room": 62.5,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Groups",
+    "german": "Gruppen",
+    "current": 46.5,
+    "germanWidth": 55.3,
+    "room": 66.5,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "+ Share",
+    "german": null,
+    "current": 48.1,
+    "germanWidth": null,
+    "room": 77.8,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "Following",
+    "german": "Folge ich",
+    "current": 63,
+    "germanWidth": 58.6,
+    "room": 79,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Local",
+    "german": "Lokal",
+    "current": 35.2,
+    "germanWidth": 35,
+    "room": 51.3,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Public",
+    "german": "\u00d6ffentlich",
+    "current": 40,
+    "germanWidth": 62.2,
+    "room": 56,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Family",
+    "german": "Familie",
+    "current": 42.5,
+    "germanWidth": 46.9,
+    "room": 58.5,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Circles",
+    "german": "Kreise",
+    "current": 44.3,
+    "germanWidth": 40.2,
+    "room": 60.3,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "More",
+    "german": "Mehr",
+    "current": 33.5,
+    "germanWidth": 33.4,
+    "room": 49.5,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Text",
+    "german": "Text",
+    "current": 24.4,
+    "germanWidth": 24.4,
+    "room": 61.2,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Photos",
+    "german": "Fotos",
+    "current": 41.5,
+    "germanWidth": 33.3,
+    "room": 61.2,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Link",
+    "german": "Link",
+    "current": 24.5,
+    "germanWidth": 24.5,
+    "room": 61.2,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Video",
+    "german": "Video",
+    "current": 33.8,
+    "germanWidth": 33.8,
+    "room": 61.2,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Treffen",
+    "german": null,
+    "current": 41.5,
+    "germanWidth": null,
+    "room": 61.2,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "Places",
+    "german": null,
+    "current": 40,
+    "germanWidth": null,
+    "room": 60.2,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+1",
+    "german": null,
+    "current": 15.3,
+    "germanWidth": null,
+    "room": 41.3,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+7",
+    "german": null,
+    "current": 15.3,
+    "germanWidth": null,
+    "room": 41.3,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+14",
+    "german": null,
+    "current": 23.2,
+    "germanWidth": null,
+    "room": 49.2,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+21",
+    "german": null,
+    "current": 23.2,
+    "germanWidth": null,
+    "room": 49.2,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+28",
+    "german": null,
+    "current": 23.2,
+    "germanWidth": null,
+    "room": 49.2,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+35",
+    "german": null,
+    "current": 23.2,
+    "germanWidth": null,
+    "room": 49.2,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+42",
+    "german": null,
+    "current": 23.2,
+    "germanWidth": null,
+    "room": 49.2,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+49",
+    "german": null,
+    "current": 23.2,
+    "germanWidth": null,
+    "room": 49.2,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+56",
+    "german": null,
+    "current": 23.2,
+    "germanWidth": null,
+    "room": 49.2,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+63",
+    "german": null,
+    "current": 23.2,
+    "germanWidth": null,
+    "room": 49.2,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+70",
+    "german": null,
+    "current": 23.2,
+    "germanWidth": null,
+    "room": 49.2,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+77",
+    "german": null,
+    "current": 23.2,
+    "germanWidth": null,
+    "room": 49.2,
+    "clipsToday": false,
+    "germanFits": null
+   }
+  ],
+  "germanTooWide": [
+   {
+    "text": "Events",
+    "german": "Veranstaltungen",
+    "current": 42.5,
+    "germanWidth": 105.9,
+    "room": 62.5,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Public",
+    "german": "\u00d6ffentlich",
+    "current": 40,
+    "germanWidth": 62.2,
+    "room": 56,
+    "clipsToday": false,
+    "germanFits": false
+   }
+  ],
+  "clipsToday": [],
+  "strip": {
+   "scrollWidth": 1200,
+   "clientWidth": 1200,
+   "scrolls": false
+  },
+  "docScrolls": false
+ },
+ "status-1x": {
+  "labels": [
+   {
+    "text": "Home",
+    "german": "Startseite",
+    "current": 38.6,
+    "germanWidth": 62.2,
+    "room": 58.6,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Profile",
+    "german": "Profil",
+    "current": 41.1,
+    "germanWidth": 33.4,
+    "room": 61.1,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Explore",
+    "german": "Entdecken",
+    "current": 48.1,
+    "germanWidth": 67.7,
+    "room": 68.2,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Events",
+    "german": "Veranstaltungen",
+    "current": 42.5,
+    "germanWidth": 105.9,
+    "room": 62.5,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Groups",
+    "german": "Gruppen",
+    "current": 46.5,
+    "germanWidth": 55.3,
+    "room": 66.5,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "+ Share",
+    "german": null,
+    "current": 48.1,
+    "germanWidth": null,
+    "room": 77.8,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "Thread",
+    "german": "Thread",
+    "current": 45.2,
+    "germanWidth": 45.2,
+    "room": 61.2,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "+28",
+    "german": null,
+    "current": 23.2,
+    "germanWidth": null,
+    "room": 49.2,
+    "clipsToday": false,
+    "germanFits": null
+   }
+  ],
+  "germanTooWide": [
+   {
+    "text": "Home",
+    "german": "Startseite",
+    "current": 38.6,
+    "germanWidth": 62.2,
+    "room": 58.6,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Events",
+    "german": "Veranstaltungen",
+    "current": 42.5,
+    "germanWidth": 105.9,
+    "room": 62.5,
+    "clipsToday": false,
+    "germanFits": false
+   }
+  ],
+  "clipsToday": [],
+  "strip": {
+   "scrollWidth": 1200,
+   "clientWidth": 1200,
+   "scrolls": false
+  },
+  "docScrolls": false
+ },
+ "home-2x": {
+  "labels": [
+   {
+    "text": "Home",
+    "german": "Startseite",
+    "current": 74.1,
+    "germanWidth": 120.6,
+    "room": 138.1,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Profile",
+    "german": "Profil",
+    "current": 79.4,
+    "germanWidth": 64.6,
+    "room": 99.4,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Explore",
+    "german": "Entdecken",
+    "current": 92.4,
+    "germanWidth": 130.4,
+    "room": 112.4,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Events",
+    "german": "Veranstaltungen",
+    "current": 82.3,
+    "germanWidth": 204.4,
+    "room": 102.3,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Groups",
+    "german": "Gruppen",
+    "current": 89.7,
+    "germanWidth": 106.5,
+    "room": 109.7,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "+ Share",
+    "german": null,
+    "current": 93.3,
+    "germanWidth": null,
+    "room": 123.1,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "Following",
+    "german": "Folge ich",
+    "current": 120.7,
+    "germanWidth": 112.2,
+    "room": 136.7,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Local",
+    "german": "Lokal",
+    "current": 67.6,
+    "germanWidth": 67.4,
+    "room": 83.6,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Public",
+    "german": "\u00d6ffentlich",
+    "current": 77,
+    "germanWidth": 120.2,
+    "room": 93,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Family",
+    "german": "Familie",
+    "current": 81.6,
+    "germanWidth": 89.8,
+    "room": 97.6,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Circles",
+    "german": "Kreise",
+    "current": 85.4,
+    "germanWidth": 77.5,
+    "room": 101.4,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "More",
+    "german": "Mehr",
+    "current": 64.9,
+    "germanWidth": 64.9,
+    "room": 80.9,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Text",
+    "german": "Text",
+    "current": 24.4,
+    "germanWidth": 24.4,
+    "room": 52,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Photos",
+    "german": "Fotos",
+    "current": 41.5,
+    "germanWidth": 33.3,
+    "room": 69.5,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Link",
+    "german": "Link",
+    "current": 24.5,
+    "germanWidth": 24.5,
+    "room": 52,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Video",
+    "german": "Video",
+    "current": 33.8,
+    "germanWidth": 33.8,
+    "room": 56.9,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Treffen",
+    "german": null,
+    "current": 41.5,
+    "germanWidth": null,
+    "room": 69.5,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "Places",
+    "german": null,
+    "current": 40,
+    "germanWidth": null,
+    "room": 66,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+1",
+    "german": null,
+    "current": 30.1,
+    "germanWidth": null,
+    "room": 56.1,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+7",
+    "german": null,
+    "current": 30.1,
+    "germanWidth": null,
+    "room": 56.1,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+14",
+    "german": null,
+    "current": 45.5,
+    "germanWidth": null,
+    "room": 71.5,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+21",
+    "german": null,
+    "current": 45.5,
+    "germanWidth": null,
+    "room": 71.5,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+28",
+    "german": null,
+    "current": 45.5,
+    "germanWidth": null,
+    "room": 71.5,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+35",
+    "german": null,
+    "current": 45.5,
+    "germanWidth": null,
+    "room": 71.5,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+42",
+    "german": null,
+    "current": 45.5,
+    "germanWidth": null,
+    "room": 71.5,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+49",
+    "german": null,
+    "current": 45.5,
+    "germanWidth": null,
+    "room": 71.5,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+56",
+    "german": null,
+    "current": 45.5,
+    "germanWidth": null,
+    "room": 71.5,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+63",
+    "german": null,
+    "current": 45.5,
+    "germanWidth": null,
+    "room": 71.5,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+70",
+    "german": null,
+    "current": 45.5,
+    "germanWidth": null,
+    "room": 71.5,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "+77",
+    "german": null,
+    "current": 45.5,
+    "germanWidth": null,
+    "room": 71.5,
+    "clipsToday": false,
+    "germanFits": null
+   }
+  ],
+  "germanTooWide": [
+   {
+    "text": "Explore",
+    "german": "Entdecken",
+    "current": 92.4,
+    "germanWidth": 130.4,
+    "room": 112.4,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Events",
+    "german": "Veranstaltungen",
+    "current": 82.3,
+    "germanWidth": 204.4,
+    "room": 102.3,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Public",
+    "german": "\u00d6ffentlich",
+    "current": 77,
+    "germanWidth": 120.2,
+    "room": 93,
+    "clipsToday": false,
+    "germanFits": false
+   }
+  ],
+  "clipsToday": [],
+  "strip": {
+   "scrollWidth": 1200,
+   "clientWidth": 1200,
+   "scrolls": false
+  },
+  "docScrolls": false
+ },
+ "status-2x": {
+  "labels": [
+   {
+    "text": "Home",
+    "german": "Startseite",
+    "current": 74.1,
+    "germanWidth": 120.6,
+    "room": 94.1,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Profile",
+    "german": "Profil",
+    "current": 79.4,
+    "germanWidth": 64.6,
+    "room": 99.4,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "Explore",
+    "german": "Entdecken",
+    "current": 92.4,
+    "germanWidth": 130.4,
+    "room": 112.4,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Events",
+    "german": "Veranstaltungen",
+    "current": 82.3,
+    "germanWidth": 204.4,
+    "room": 102.3,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Groups",
+    "german": "Gruppen",
+    "current": 89.7,
+    "germanWidth": 106.5,
+    "room": 109.7,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "+ Share",
+    "german": null,
+    "current": 93.3,
+    "germanWidth": null,
+    "room": 123.1,
+    "clipsToday": false,
+    "germanFits": null
+   },
+   {
+    "text": "Thread",
+    "german": "Thread",
+    "current": 87.3,
+    "germanWidth": 87.3,
+    "room": 103.3,
+    "clipsToday": false,
+    "germanFits": true
+   },
+   {
+    "text": "+28",
+    "german": null,
+    "current": 45.5,
+    "germanWidth": null,
+    "room": 71.5,
+    "clipsToday": false,
+    "germanFits": null
+   }
+  ],
+  "germanTooWide": [
+   {
+    "text": "Home",
+    "german": "Startseite",
+    "current": 74.1,
+    "germanWidth": 120.6,
+    "room": 94.1,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Explore",
+    "german": "Entdecken",
+    "current": 92.4,
+    "germanWidth": 130.4,
+    "room": 112.4,
+    "clipsToday": false,
+    "germanFits": false
+   },
+   {
+    "text": "Events",
+    "german": "Veranstaltungen",
+    "current": 82.3,
+    "germanWidth": 204.4,
+    "room": 102.3,
+    "clipsToday": false,
+    "germanFits": false
+   }
+  ],
+  "clipsToday": [],
+  "strip": {
+   "scrollWidth": 1200,
+   "clientWidth": 1200,
+   "scrolls": false
+  },
+  "docScrolls": false
+ }
+}

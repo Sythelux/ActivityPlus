@@ -1,6 +1,10 @@
 <script lang="ts">
 	import type { Entity } from 'megalodon';
-	import { getAccount } from '$lib/api';
+	import {
+		getAccounts,
+		muteStatus as muteStatusOnServer,
+		unmuteStatus as unmuteStatusOnServer
+	} from '$lib/api';
 	import { getSettingsPage } from '$lib/settings/settingsPage.svelte';
 	import { settings } from '$lib/stores/settings';
 	import { sanitizeHtml } from '$lib/sanitize';
@@ -8,9 +12,12 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Muted accounts and posts (issue #107): the management view the Lists,
-	 * tags and filters category links to. Mutes are stored in this browser,
-	 * so both lists are local and every entry can be unmuted (with Undo).
+	 * Muted accounts and posts. The server
+	 * owns mute state, and Mastodon publishes no list of muted posts. So the
+	 * posts section renders what this browser muted (recorded when the server
+	 * mute call succeeded) and states out loud that anything muted elsewhere is
+	 * still muted but unknowable here. Muting a post is always a server call;
+	 * the local entry only tracks it.
 	 */
 	const page = getSettingsPage();
 
@@ -18,6 +25,9 @@
 	const mutedStatusIds = $derived($settings.mutedStatusIds);
 
 	// Resolve muted user ids to accounts (avatar + name) for a friendlier list.
+	// One batched request per 40 ids, not one request per id: a
+	// list of muted people is exactly the fan-out that turns a settings visit
+	// into a rate-limit event on a small server.
 	let accounts = $state<Record<string, Entity.Account | null>>({});
 
 	$effect(() => {
@@ -27,18 +37,18 @@
 			return;
 		}
 		let cancelled = false;
-		Promise.all(
-			ids.map(async (id) => {
-				try {
-					return { id, account: await getAccount(id) };
-				} catch {
-					return { id, account: null };
-				}
+		getAccounts(ids)
+			.then((resolved) => {
+				if (cancelled) return;
+				const next: Record<string, Entity.Account | null> = {};
+				ids.forEach((id, index) => {
+					next[id] = resolved[index] ?? null;
+				});
+				accounts = next;
 			})
-		).then((results) => {
-			if (cancelled) return;
-			accounts = Object.fromEntries(results.map((r) => [r.id, r.account]));
-		});
+			.catch(() => {
+				if (!cancelled) accounts = {};
+			});
 		return () => {
 			cancelled = true;
 		};
@@ -49,9 +59,25 @@
 		page.notify(() => settings.muteUser(id));
 	}
 
-	function unmuteStatus(id: string): void {
+	async function unmutePost(id: string): Promise<void> {
+		try {
+			await unmuteStatusOnServer(id);
+		} catch {
+			page.notify(undefined, $t(I18nTags.settings.unmute_failed));
+			return;
+		}
 		settings.unmuteStatus(id);
-		page.notify(() => settings.muteStatus(id));
+		page.notify(() => void remutePost(id));
+	}
+
+	/** Undo of an unmute: mute on the server again and keep the record. */
+	async function remutePost(id: string): Promise<void> {
+		try {
+			await muteStatusOnServer(id);
+			settings.muteStatus(id);
+		} catch {
+			page.notify(undefined, $t(I18nTags.settings.unmute_failed));
+		}
 	}
 </script>
 
@@ -91,6 +117,7 @@
 
 <section class="muted-block" aria-labelledby="muted-posts">
 	<h3 class="muted-heading" id="muted-posts">{$t(I18nTags.settings.muted_posts)}</h3>
+	<p class="partial-note">{$t(I18nTags.settings.muted_posts_partial)}</p>
 	{#if mutedStatusIds.length === 0}
 		<p class="footnote">{$t(I18nTags.settings.no_muted_posts)}</p>
 	{:else}
@@ -98,7 +125,7 @@
 			{#each mutedStatusIds as id (id)}
 				<li class="muted-row">
 					<span class="muted-id">{$t(I18nTags.settings.post_id_label, { id })}</span>
-					<button type="button" class="secondary-action compact" onclick={() => unmuteStatus(id)}>
+					<button type="button" class="secondary-action compact" onclick={() => unmutePost(id)}>
 						{$t(I18nTags.settings.unmute)}
 					</button>
 				</li>
@@ -113,14 +140,14 @@
 	}
 	.pane-title {
 		margin: 0;
-		font-size: 18px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		color: var(--text);
 	}
 	.pane-sub {
 		margin: 4px 0 8px;
-		font-size: 13px;
-		line-height: 1.25rem;
+		font-size: var(--type-small-size);
+		line-height: var(--type-small-leading);
 		color: var(--secondary-text);
 	}
 	.back {
@@ -128,13 +155,13 @@
 		align-items: center;
 		gap: 2px;
 		margin-bottom: 8px;
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		color: var(--secondary);
 		text-decoration: none;
 	}
 	.back .material-symbols-outlined {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 	}
 	.back:hover {
 		text-decoration: underline;
@@ -150,8 +177,8 @@
 	}
 	.muted-heading {
 		margin: 0 0 6px;
-		font-size: 14px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 	}
 	.muted-list {
@@ -176,7 +203,7 @@
 		flex-shrink: 0;
 	}
 	.muted-name {
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		color: var(--text);
 		min-width: 0;
@@ -185,7 +212,7 @@
 		white-space: nowrap;
 	}
 	.muted-handle {
-		font-size: 13px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 		min-width: 0;
 		overflow: hidden;
@@ -194,7 +221,7 @@
 		flex: 1;
 	}
 	.muted-id {
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		color: var(--text);
 		flex: 1;
 		min-width: 0;
@@ -204,12 +231,18 @@
 	}
 	.compact {
 		padding: 4px 14px;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		flex-shrink: 0;
 	}
 	.footnote {
 		margin: 4px 0 0;
-		font-size: 13px;
+		font-size: var(--type-body-size);
+		color: var(--secondary-text);
+	}
+	.partial-note {
+		margin: 0 0 8px;
+		font-size: var(--type-small-size);
+		line-height: var(--type-small-leading);
 		color: var(--secondary-text);
 	}
 </style>

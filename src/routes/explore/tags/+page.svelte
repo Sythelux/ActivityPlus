@@ -121,7 +121,7 @@
 	<title>{$t(I18nTags.explore.tags_title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="tags-page">
+<div class="page-frame page-frame--tight">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
@@ -237,13 +237,9 @@
 			</section>
 		</div>
 	{/if}
-</main>
+</div>
 
 <style>
-	.tags-page {
-		padding-top: 8px;
-	}
-
 	.notice-row {
 		margin-bottom: 16px;
 		max-width: 720px;
@@ -266,7 +262,7 @@
 	.list-pane {
 		padding: 8px 0;
 		position: sticky;
-		top: 124px; /* below Topbar + Menubar */
+		top: var(--shell-offset); /* below Topbar + Menubar, from the one sum */
 		max-height: calc(100vh - 148px); /* fallback: no dvh support */
 		max-height: calc(100dvh - 148px);
 		overflow-y: auto;
@@ -300,8 +296,8 @@
 		background: color-mix(in srgb, var(--primary) 8%, transparent);
 	}
 	.tag-name {
-		font-size: 14px;
-		font-weight: 700;
+		font-size: var(--type-button-size);
+		font-weight: 600;
 		flex: 1;
 		min-width: 0;
 		overflow: hidden;
@@ -315,10 +311,10 @@
 		flex-shrink: 0;
 	}
 	.tag-uses {
-		font-size: 11px;
+		font-size: var(--type-meta-size);
 	}
 	.tag-arrow {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 		flex-shrink: 0;
 	}
 
@@ -329,8 +325,8 @@
 	}
 	.tag-detail-title {
 		margin: 0;
-		font-size: 20px;
-		font-weight: 700;
+		font-size: var(--type-title-size);
+		font-weight: 600;
 		color: var(--text);
 	}
 	.tag-detail-meta {
@@ -340,6 +336,6 @@
 		margin-top: 6px;
 	}
 	.history-empty {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 </style>

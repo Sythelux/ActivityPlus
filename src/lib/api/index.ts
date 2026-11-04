@@ -3,7 +3,7 @@ import generator from 'megalodon';
 import type { Entity, MegalodonInterface, WebSocketInterface } from 'megalodon';
 import { auth } from '$lib/stores/auth';
 import { getSNSSync, detectSNS, type SNSType } from './detect';
-import { gateFetch, guardAppCall, noteAppError } from './http';
+import { gateFetch, guardAppCall, noteAppError, RateLimitedError } from './http';
 import { readAcctCache, writeAcctCache, clearAcctCache } from './acctCache';
 import { StreamHub } from './stream';
 import type { StreamHandle, TimelineStreamKind } from './stream';
@@ -37,6 +37,47 @@ export async function createClientAsync(): Promise<MegalodonInterface> {
 	return generator(sns, mastodonServerUri, accessToken);
 }
 
+export interface AppCallOptions {
+	/**
+	 * Do not feed a failure into the shared breaker. Only for callers that run
+	 * their own breaker (discovery) or treat the rejection as an answer (a
+	 * capability probe): everywhere else the note is what trips the breaker on a
+	 * 429, so leaving it off is the thing that makes a throttled server keep
+	 * getting requests.
+	 */
+	silent?: boolean;
+}
+
+/**
+ * The one gate every megalodon request goes through (issue #118).
+ *
+ * `guardAppCall` / `noteAppError` used to be copy-pasted into each wrapper,
+ * which meant a new wrapper could be written without them and nothing noticed:
+ * 31 of the builders had drifted that way. This factory is the only place that
+ * builds a client for a request, so:
+ *
+ * - the breaker is checked BEFORE the request (fail fast, no network while a
+ *   server is throttled), and
+ * - a rejected request feeds the breaker (`noteAppError`), which is the only
+ *   way a megalodon 429 becomes visible: the status hides inside the error.
+ *
+ * `src/lib/api/http.spec.ts` fails when a builder calls `createClient()` on its
+ * own, so forgetting the guard is not a silent option any more.
+ */
+export async function appCall<T>(
+	fn: (client: MegalodonInterface) => Promise<T>,
+	options: AppCallOptions = {}
+): Promise<T> {
+	guardAppCall();
+	const client = createClient();
+	try {
+		return await fn(client);
+	} catch (e) {
+		if (!options.silent) noteAppError(e);
+		throw e;
+	}
+}
+
 export function getDetectedSNS(): SNSType {
 	const { mastodonServerUri } = get(auth);
 	return getSNSSync(mastodonServerUri);
@@ -65,62 +106,43 @@ function acctServer(): string {
 }
 
 /** Convenience: fetch the authenticated user's home timeline, newest first. */
-export async function getHomeTimeline(page: TimelinePage = {}): Promise<Entity.Status[]> {
-	guardAppCall();
-	try {
-		const client = createClient();
+export function getHomeTimeline(page: TimelinePage = {}): Promise<Entity.Status[]> {
+	return appCall(async (client) => {
 		const res = await client.getHomeTimeline({ limit: TIMELINE_PAGE_SIZE, max_id: page.max_id });
 		return res.data;
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+	});
 }
 
 /** The last status of each recent direct conversation (megalodon `getConversationTimeline`), newest first. */
-export async function getDirectConversationStatuses(limit = 40): Promise<Entity.Status[]> {
-	guardAppCall();
-	try {
-		const client = createClient();
+export function getDirectConversationStatuses(limit = 40): Promise<Entity.Status[]> {
+	return appCall(async (client) => {
 		const res = await client.getConversationTimeline({ limit });
 		return res.data.map((c) => c.last_status).filter((s): s is Entity.Status => s !== null);
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+	});
 }
 
 /** Convenience: fetch the federated public timeline, newest first. */
-export async function getPublicTimeline(page: TimelinePage = {}): Promise<Entity.Status[]> {
-	guardAppCall();
-	try {
-		const client = createClient();
+export function getPublicTimeline(page: TimelinePage = {}): Promise<Entity.Status[]> {
+	return appCall(async (client) => {
 		const res = await client.getPublicTimeline({ limit: TIMELINE_PAGE_SIZE, max_id: page.max_id });
 		return res.data;
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+	});
 }
 
 /** Convenience: fetch the local (same-instance) timeline, newest first. */
-export async function getLocalTimeline(page: TimelinePage = {}): Promise<Entity.Status[]> {
-	guardAppCall();
-	try {
-		const client = createClient();
+export function getLocalTimeline(page: TimelinePage = {}): Promise<Entity.Status[]> {
+	return appCall(async (client) => {
 		const res = await client.getLocalTimeline({ limit: TIMELINE_PAGE_SIZE, max_id: page.max_id });
 		return res.data;
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+	});
 }
 
 /** Convenience: fetch the authenticated user's notifications, newest first. */
-export async function getNotifications(): Promise<Entity.Notification[]> {
-	const client = createClient();
-	const res = await client.getNotifications({ limit: 40 });
-	return res.data;
+export function getNotifications(): Promise<Entity.Notification[]> {
+	return appCall(async (client) => {
+		const res = await client.getNotifications({ limit: 40 });
+		return res.data;
+	});
 }
 
 /**
@@ -129,49 +151,45 @@ export async function getNotifications(): Promise<Entity.Notification[]> {
  * remote handles are looked up across the network. Picks the exact acct match
  * when the search returns several candidates, falling back to the first hit.
  */
-export async function getAccountByAcct(acct: string): Promise<Entity.Account> {
+export function getAccountByAcct(acct: string): Promise<Entity.Account> {
 	const normalized = acct.startsWith('@') ? acct.slice(1) : acct;
 	const server = acctServer();
 	const cached = readAcctCache(server, normalized);
-	if (cached) return cached;
-	guardAppCall();
-	// GoToSocial has no searchAccount, fall back to lookupAccount
+	if (cached) return Promise.resolve(cached);
 	const sns = getDetectedSNS();
-	if (sns === 'gotosocial') {
-		try {
-			const client = createClient();
-			const res = await client.lookupAccount(normalized);
-			writeAcctCache(server, normalized, res.data);
-			return res.data;
-		} catch {
-			// try search as last resort (some proxies), failure counting
-			// happens once, on the final throw below, not per attempt
-		}
-	}
-	const client = createClient();
-	try {
-		const res = await client.searchAccount(normalized, { resolve: true, limit: 10 });
-		const matches = res.data;
-		if (!matches || matches.length === 0) throw new Error(`Account @${normalized} was not found.`);
-		const exact = matches.find((a) => a.acct.toLowerCase() === normalized.toLowerCase());
-		const account = exact ?? matches[0];
-		writeAcctCache(server, normalized, account);
-		return account;
-	} catch (e) {
-		// GTS fallback: lookupAccount
-		if (sns === 'gotosocial' || (e instanceof Error && e.message.includes('does not support searchAccount'))) {
+	return appCall(async (client) => {
+		// GoToSocial has no searchAccount, fall back to lookupAccount
+		if (sns === 'gotosocial') {
 			try {
-				const res2 = await createClient().lookupAccount(normalized);
-				writeAcctCache(server, normalized, res2.data);
-				return res2.data;
-			} catch (e2) {
-				noteAppError(e2);
-				throw e2;
+				const res = await client.lookupAccount(normalized);
+				writeAcctCache(server, normalized, res.data);
+				return res.data;
+			} catch {
+				// try search as last resort (some proxies), failure counting
+				// happens once, on the final throw below, not per attempt
 			}
 		}
-		noteAppError(e);
-		throw e;
-	}
+		try {
+			const res = await client.searchAccount(normalized, { resolve: true, limit: 10 });
+			const matches = res.data;
+			if (!matches || matches.length === 0) throw new Error(`Account @${normalized} was not found.`);
+			const exact = matches.find((a) => a.acct.toLowerCase() === normalized.toLowerCase());
+			const account = exact ?? matches[0];
+			writeAcctCache(server, normalized, account);
+			return account;
+		} catch (e) {
+			// GTS fallback: lookupAccount
+			if (
+				sns === 'gotosocial' ||
+				(e instanceof Error && e.message.includes('does not support searchAccount'))
+			) {
+				const res2 = await client.lookupAccount(normalized);
+				writeAcctCache(server, normalized, res2.data);
+				return res2.data;
+			}
+			throw e;
+		}
+	});
 }
 
 /**
@@ -183,24 +201,19 @@ export async function getAccountByAcct(acct: string): Promise<Entity.Account> {
  * for an explicit action (e.g. the user pressing Enter on a full handle the
  * local search didn't find), never from a live-typing callback.
  */
-export async function searchAccounts(
+export function searchAccounts(
 	query: string,
 	options: { limit?: number; resolve?: boolean } = {}
 ): Promise<Entity.Account[]> {
 	const normalized = query.replace(/^[+@]/, '').trim();
-	if (!normalized) return [];
-	guardAppCall();
-	try {
-		const client = createClient();
+	if (!normalized) return Promise.resolve([]);
+	return appCall(async (client) => {
 		const res = await client.searchAccount(normalized, {
 			resolve: Boolean(options.resolve),
 			limit: options.limit ?? 6
 		});
 		return res.data;
-	} catch (e) {
-		noteAppError(e);
-		return [];
-	}
+	}).catch(() => []);
 }
 
 /**
@@ -208,13 +221,11 @@ export async function searchAccounts(
  * `onlyMedia` backs the profile Photos/Videos tabs (`only_media=true`);
  * `maxId` pages older results (Load more).
  */
-export async function getAccountStatuses(
+export function getAccountStatuses(
 	accountId: string,
 	options: { onlyMedia?: boolean; maxId?: string; limit?: number } = {}
 ): Promise<Entity.Status[]> {
-	guardAppCall();
-	try {
-		const client = createClient();
+	return appCall(async (client) => {
 		const res = await client.getAccountStatuses(accountId, {
 			exclude_replies: false,
 			limit: options.limit ?? 40,
@@ -222,52 +233,107 @@ export async function getAccountStatuses(
 			max_id: options.maxId
 		});
 		return res.data;
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+	});
 }
 
 /** Fetch a single account by id (used to resolve muted-user entries on the settings page). */
-export async function getAccount(id: string): Promise<Entity.Account> {
-	guardAppCall();
-	try {
-		const client = createClient();
-		const res = await client.getAccount(id);
-		return res.data;
-	} catch (e) {
-		noteAppError(e);
-		throw e;
+export function getAccount(id: string): Promise<Entity.Account> {
+	return appCall(async (client) => (await client.getAccount(id)).data);
+}
+
+/**
+ * How many ids one `GET /api/v1/accounts?id[]=…` may carry. Mastodon does not
+ * document a hard cap; 40 is the page size the rest of this module asks for,
+ * so a batch costs the same as one timeline page.
+ */
+const ACCOUNT_BATCH_SIZE = 40;
+
+/**
+ * Ids resolved one-by-one when the server has no batch endpoint (issue #120).
+ * Sequential, and capped: this path is the rate-limit risk the batch exists to
+ * remove, so it must never fan out over a whole list.
+ */
+const ACCOUNT_SINGLE_FALLBACK_CAP = 20;
+
+/**
+ * Resolve several accounts by id in one request per 40 (issue #120).
+ *
+ * The muted-accounts view used to call `getAccount()` per id: 40 muted people
+ * was 40 requests against the user's own server the moment Settings opened,
+ * outside any queue. Mastodon answers `GET /api/v1/accounts?id[]=…` with the
+ * account records ("view information about multiple profiles"), which
+ * megalodon (10.3.0) does not wrap, so this is a `gateFetch` call: queued,
+ * deduped, breaker-checked like every other raw request.
+ *
+ * Every supported server that lacks that endpoint (Pleroma and GoToSocial keep
+ * only `/accounts/:id`) falls back to the single-account call, sequentially and
+ * capped at `ACCOUNT_SINGLE_FALLBACK_CAP`; the rest come back `null` and the
+ * caller renders the id it already has. A 429 never falls back: the breaker is
+ * open, so the answer is "not now", not "try 40 more".
+ *
+ * Order follows `ids` exactly, duplicates included (the caller zips the result
+ * against its own list); unknown ids yield `null`; empty in, empty out.
+ */
+export async function getAccounts(ids: string[]): Promise<(Entity.Account | null)[]> {
+	const order = ids.filter(Boolean);
+	const clean = [...new Set(order)];
+	if (clean.length === 0) return [];
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri || !accessToken) return order.map(() => null);
+	const base = mastodonServerUri.replace(/\/+$/, '');
+	const byId = new Map<string, Entity.Account>();
+	let batchSupported = true;
+
+	const chunks: string[][] = [];
+	for (let i = 0; i < clean.length; i += ACCOUNT_BATCH_SIZE) {
+		chunks.push(clean.slice(i, i + ACCOUNT_BATCH_SIZE));
 	}
+
+	for (const chunk of chunks) {
+		const url = new URL(`${base}/api/v1/accounts`);
+		for (const id of chunk) url.searchParams.append('id[]', id);
+		try {
+			const res = await gateFetch(url.toString(), {
+				headers: { Authorization: `Bearer ${accessToken}` }
+			});
+			if (!res.ok) {
+				// 404/400/422/501 → no such endpoint or no usable `id[]` there.
+				batchSupported = false;
+				break;
+			}
+			const data = (await res.json()) as Entity.Account[] | null;
+			for (const account of Array.isArray(data) ? data : []) byId.set(account.id, account);
+		} catch (e) {
+			if (e instanceof RateLimitedError) return order.map((id) => byId.get(id) ?? null);
+			batchSupported = false;
+			break;
+		}
+	}
+
+	if (batchSupported) return order.map((id) => byId.get(id) ?? null);
+
+	const missing = clean.filter((id) => !byId.has(id)).slice(0, ACCOUNT_SINGLE_FALLBACK_CAP);
+	for (const id of missing) {
+		try {
+			byId.set(id, await getAccount(id));
+		} catch {
+			// unresolved, the caller shows the id
+		}
+	}
+	return order.map((id) => byId.get(id) ?? null);
 }
 
 /** Fetch a single status by id (the status detail page entry point). */
-export async function getStatus(id: string): Promise<Entity.Status> {
-	guardAppCall();
-	try {
-		const client = createClient();
-		const res = await client.getStatus(id);
-		return res.data;
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+export function getStatus(id: string): Promise<Entity.Status> {
+	return appCall(async (client) => (await client.getStatus(id)).data);
 }
 
 /**
  * Fetch a status's thread context: `ancestors` (older replies leading up to
  * the status) and `descendants` (replies to it, newest-first from the API).
  */
-export async function getStatusContext(id: string): Promise<Entity.Context> {
-	guardAppCall();
-	try {
-		const client = createClient();
-		const res = await client.getStatusContext(id);
-		return res.data;
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+export function getStatusContext(id: string): Promise<Entity.Context> {
+	return appCall(async (client) => (await client.getStatusContext(id)).data);
 }
 
 /**
@@ -278,85 +344,102 @@ export async function getStatusContext(id: string): Promise<Entity.Context> {
  * page reload has no in-memory `Entity.Status` to read from the timeline.
  * `null` when nothing resolves (private, deleted, or an unreachable origin).
  */
-export async function resolveStatusByUrl(url: string): Promise<Entity.Status | null> {
-	guardAppCall();
-	try {
-		const client = createClient();
+export function resolveStatusByUrl(url: string): Promise<Entity.Status | null> {
+	return appCall(async (client) => {
 		const res = await client.search(url, { type: 'statuses', resolve: true, limit: 1 });
 		return res.data.statuses[0] ?? null;
-	} catch (e) {
-		noteAppError(e);
-		return null;
-	}
+	}).catch(() => null);
 }
 
 /** Boost (reblog) a status. Returns the updated status. */
-export async function reblogStatus(id: string): Promise<Entity.Status> {
-	const client = createClient();
-	const res = await client.reblogStatus(id);
-	return res.data;
+export function reblogStatus(id: string): Promise<Entity.Status> {
+	return appCall(async (client) => (await client.reblogStatus(id)).data);
 }
 
 /** Undo a boost (reblog). Returns the updated status. */
-export async function unreblogStatus(id: string): Promise<Entity.Status> {
-	const client = createClient();
-	const res = await client.unreblogStatus(id);
-	return res.data;
+export function unreblogStatus(id: string): Promise<Entity.Status> {
+	return appCall(async (client) => (await client.unreblogStatus(id)).data);
+}
+
+/**
+ * Who boosted a status, one page of accounts (issue #101).
+ *
+ * Megalodon's `getStatusRebloggedBy` takes no options and hardcodes the path,
+ * so this asks the endpoint directly, through the same gate as every other
+ * builder (issue #118): `appCall` refuses while the breaker is open and feeds a
+ * rejection back into it, `gateFetch` does the HTTP (queue, dedupe, budget
+ * headers). `background` priority, because a feed of boosts is the first thing
+ * that should be shed when a server's budget runs low.
+ *
+ * `[]` is not "nobody boosted this": Mastodon filters out accounts the reader
+ * blocks, mutes or that are suspended, Akkoma/Pleroma answer an unimplemented
+ * endpoint with an empty 200, and GoToSocial ignores `limit`. Callers render
+ * the faces they have and never a count (learnings/servers.md).
+ *
+ * A rate-limited or failed request also resolves `[]`: the booster pile is a
+ * nicety on top of the timeline, and the timeline already named the boosters it
+ * saw. The next card for the same post does not ask again in this session.
+ */
+export async function getStatusRebloggedBy(
+	statusId: string,
+	limit = 40
+): Promise<Entity.Account[]> {
+	const { mastodonServerUri, accessToken } = get(auth);
+	if (!mastodonServerUri || !accessToken) return [];
+	const base = mastodonServerUri.replace(/\/+$/, '');
+	const url = new URL(`${base}/api/v1/statuses/${encodeURIComponent(statusId)}/reblogged_by`);
+	url.searchParams.set('limit', String(limit));
+	return appCall(async () => {
+		const res = await gateFetch(url.toString(), {
+			priority: 'background',
+			headers: { Authorization: `Bearer ${accessToken}` }
+		});
+		if (!res.ok) return [];
+		const data: unknown = await res.json();
+		return Array.isArray(data) ? (data as Entity.Account[]) : [];
+	}).catch(() => []);
 }
 
 /** Favourite a status. Returns the updated status. */
-export async function favouriteStatus(id: string): Promise<Entity.Status> {
-	const client = createClient();
-	const res = await client.favouriteStatus(id);
-	return res.data;
+export function favouriteStatus(id: string): Promise<Entity.Status> {
+	return appCall(async (client) => (await client.favouriteStatus(id)).data);
 }
 
 /** Undo a favourite. Returns the updated status. */
-export async function unfavouriteStatus(id: string): Promise<Entity.Status> {
-	const client = createClient();
-	const res = await client.unfavouriteStatus(id);
-	return res.data;
+export function unfavouriteStatus(id: string): Promise<Entity.Status> {
+	return appCall(async (client) => (await client.unfavouriteStatus(id)).data);
 }
 
 /** Bookmark a status (`POST /api/v1/statuses/:id/bookmark`). Returns the updated status. */
-export async function bookmarkStatus(id: string): Promise<Entity.Status> {
-	const client = createClient();
-	const res = await client.bookmarkStatus(id);
-	return res.data;
+export function bookmarkStatus(id: string): Promise<Entity.Status> {
+	return appCall(async (client) => (await client.bookmarkStatus(id)).data);
 }
 
 /** Remove a bookmark. Returns the updated status. */
-export async function unbookmarkStatus(id: string): Promise<Entity.Status> {
-	const client = createClient();
-	const res = await client.unbookmarkStatus(id);
-	return res.data;
+export function unbookmarkStatus(id: string): Promise<Entity.Status> {
+	return appCall(async (client) => (await client.unbookmarkStatus(id)).data);
 }
 
 /** Delete a status (own posts only). */
-export async function deleteStatus(id: string): Promise<void> {
-	const client = createClient();
-	await client.deleteStatus(id);
+export function deleteStatus(id: string): Promise<void> {
+	return appCall(async (client) => {
+		await client.deleteStatus(id);
+	});
 }
 
 /** Mute a status so its notifications stop (`POST /api/v1/statuses/:id/mute`). */
-export async function muteStatus(id: string): Promise<Entity.Status> {
-	const client = createClient();
-	const res = await client.muteStatus(id);
-	return res.data;
+export function muteStatus(id: string): Promise<Entity.Status> {
+	return appCall(async (client) => (await client.muteStatus(id)).data);
 }
 
 /** Undo a status mute (`POST /api/v1/statuses/:id/unmute`). */
-export async function unmuteStatus(id: string): Promise<Entity.Status> {
-	const client = createClient();
-	const res = await client.unmuteStatus(id);
-	return res.data;
+export function unmuteStatus(id: string): Promise<Entity.Status> {
+	return appCall(async (client) => (await client.unmuteStatus(id)).data);
 }
 
 /** Block an account (`POST /api/v1/accounts/:id/block`). */
-export async function blockAccount(id: string): Promise<Entity.Relationship> {
-	const client = createClient();
-	const res = await client.blockAccount(id);
-	return res.data;
+export function blockAccount(id: string): Promise<Entity.Relationship> {
+	return appCall(async (client) => (await client.blockAccount(id)).data);
 }
 
 /**
@@ -364,7 +447,7 @@ export async function blockAccount(id: string): Promise<Entity.Relationship> {
  * Ported from the old `postStatus` Vuex action (src.bak/store/actions.ts),
  * the compose dialog calls this with the drafted text + visibility.
  */
-export async function postStatus(params: {
+export function postStatus(params: {
 	status: string;
 	visibility: Entity.StatusVisibility;
 	spoiler_text?: string;
@@ -372,22 +455,21 @@ export async function postStatus(params: {
 	media_ids?: string[];
 	in_reply_to_id?: string;
 }): Promise<Entity.Status> {
-	const client = createClient();
-	const res = await client.postStatus(params.status, {
-		visibility: params.visibility,
-		spoiler_text: params.spoiler_text,
-		sensitive: params.sensitive,
-		media_ids: params.media_ids,
-		in_reply_to_id: params.in_reply_to_id
+	return appCall(async (client) => {
+		const res = await client.postStatus(params.status, {
+			visibility: params.visibility,
+			spoiler_text: params.spoiler_text,
+			sensitive: params.sensitive,
+			media_ids: params.media_ids,
+			in_reply_to_id: params.in_reply_to_id
+		});
+		return res.data as Entity.Status;
 	});
-	return res.data as Entity.Status;
 }
 
 /** Fetch the relationship between the signed-in user and an account. */
-export async function getRelationship(accountId: string): Promise<Entity.Relationship> {
-	const client = createClient();
-	const res = await client.getRelationship(accountId);
-	return res.data;
+export function getRelationship(accountId: string): Promise<Entity.Relationship> {
+	return appCall(async (client) => (await client.getRelationship(accountId)).data);
 }
 
 /**
@@ -396,33 +478,24 @@ export async function getRelationship(accountId: string): Promise<Entity.Relatio
  * calls for account pages, group tiles and popovers. Order follows `ids`
  * (unknown ids yield `null`); empty in, empty out: never throws for empty.
  */
-export async function getRelationships(ids: string[]): Promise<(Entity.Relationship | null)[]> {
+export function getRelationships(ids: string[]): Promise<(Entity.Relationship | null)[]> {
 	const clean = [...new Set(ids.filter(Boolean))];
-	if (clean.length === 0) return [];
-	guardAppCall();
-	try {
-		const client = createClient();
+	if (clean.length === 0) return Promise.resolve([]);
+	return appCall(async (client) => {
 		const res = await client.getRelationships(clean);
 		const byId = new Map((res.data ?? []).map((r) => [r.id, r]));
 		return clean.map((id) => byId.get(id) ?? null);
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+	});
 }
 
 /** Follow an account. Returns the updated relationship. */
-export async function followAccount(accountId: string): Promise<Entity.Relationship> {
-	const client = createClient();
-	const res = await client.followAccount(accountId);
-	return res.data;
+export function followAccount(accountId: string): Promise<Entity.Relationship> {
+	return appCall(async (client) => (await client.followAccount(accountId)).data);
 }
 
 /** Unfollow an account. Returns the updated relationship. */
-export async function unfollowAccount(accountId: string): Promise<Entity.Relationship> {
-	const client = createClient();
-	const res = await client.unfollowAccount(accountId);
-	return res.data;
+export function unfollowAccount(accountId: string): Promise<Entity.Relationship> {
+	return appCall(async (client) => (await client.unfollowAccount(accountId)).data);
 }
 
 // --- Lists ---
@@ -432,71 +505,47 @@ function isNotImplemented(e: unknown): boolean {
 }
 
 /** Fetch all of the authenticated user's lists. */
-export async function getLists(): Promise<Entity.List[]> {
+export function getLists(): Promise<Entity.List[]> {
 	const sns = getDetectedSNS();
-	if (sns === 'pixelfed') return [];
-	guardAppCall();
-	const client = createClient();
-	try {
-		const res = await client.getLists();
-		return res.data;
-	} catch (e) {
+	if (sns === 'pixelfed') return Promise.resolve([]);
+	return appCall(async (client) => (await client.getLists()).data).catch((e) => {
 		if (isNotImplemented(e)) return [];
-		noteAppError(e);
 		throw e;
-	}
+	});
 }
 
 /** Fetch a single list by id. */
-export async function getList(id: string): Promise<Entity.List> {
-	guardAppCall();
-	try {
-		const client = createClient();
-		const res = await client.getList(id);
-		return res.data;
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+export function getList(id: string): Promise<Entity.List> {
+	return appCall(async (client) => (await client.getList(id)).data);
 }
 
 /** Create a new list with the given title. Returns the created list. */
-export async function createList(title: string): Promise<Entity.List> {
-	const client = createClient();
-	const res = await client.createList(title);
-	return res.data;
+export function createList(title: string): Promise<Entity.List> {
+	return appCall(async (client) => (await client.createList(title)).data);
 }
 
 /** Rename a list. Returns the updated list. */
-export async function updateList(id: string, title: string): Promise<Entity.List> {
-	const client = createClient();
-	const res = await client.updateList(id, title);
-	return res.data;
+export function updateList(id: string, title: string): Promise<Entity.List> {
+	return appCall(async (client) => (await client.updateList(id, title)).data);
 }
 
 /** Delete a list by id. */
-export async function deleteList(id: string): Promise<void> {
-	const client = createClient();
-	await client.deleteList(id);
+export function deleteList(id: string): Promise<void> {
+	return appCall(async (client) => {
+		await client.deleteList(id);
+	});
 }
 
 /** Fetch the accounts (members) in a list. */
-export async function getAccountsInList(id: string): Promise<Entity.Account[]> {
-	guardAppCall();
-	try {
-		const client = createClient();
-		const res = await client.getAccountsInList(id, { limit: 200 });
-		return res.data;
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+export function getAccountsInList(id: string): Promise<Entity.Account[]> {
+	return appCall(async (client) => (await client.getAccountsInList(id, { limit: 200 })).data);
 }
 
 /** Add an account to a list by id. */
-export async function addAccountToList(listId: string, accountId: string): Promise<void> {
-	const client = createClient();
-	await client.addAccountsToList(listId, [accountId]);
+export function addAccountToList(listId: string, accountId: string): Promise<void> {
+	return appCall(async (client) => {
+		await client.addAccountsToList(listId, [accountId]);
+	});
 }
 
 /**
@@ -504,32 +553,28 @@ export async function addAccountToList(listId: string, accountId: string): Promi
  * drag-and-drop drops a whole selection at once. Mastodon only accepts
  * accounts the user already follows.
  */
-export async function addAccountsToList(listId: string, accountIds: string[]): Promise<void> {
-	if (accountIds.length === 0) return;
-	const client = createClient();
-	await client.addAccountsToList(listId, accountIds);
+export function addAccountsToList(listId: string, accountIds: string[]): Promise<void> {
+	if (accountIds.length === 0) return Promise.resolve();
+	return appCall(async (client) => {
+		await client.addAccountsToList(listId, accountIds);
+	});
 }
 
 /** Remove an account from a list by id. */
-export async function removeAccountFromList(listId: string, accountId: string): Promise<void> {
-	const client = createClient();
-	await client.deleteAccountsFromList(listId, [accountId]);
+export function removeAccountFromList(listId: string, accountId: string): Promise<void> {
+	return appCall(async (client) => {
+		await client.deleteAccountsFromList(listId, [accountId]);
+	});
 }
 
 /** The lists of the signed-in user that contain the given account. */
-export async function getAccountLists(accountId: string): Promise<Entity.List[]> {
+export function getAccountLists(accountId: string): Promise<Entity.List[]> {
 	const sns = getDetectedSNS();
-	if (sns === 'pixelfed') return [];
-	guardAppCall();
-	const client = createClient();
-	try {
-		const res = await client.getAccountLists(accountId);
-		return res.data;
-	} catch (e) {
+	if (sns === 'pixelfed') return Promise.resolve([]);
+	return appCall(async (client) => (await client.getAccountLists(accountId)).data).catch((e) => {
 		if (isNotImplemented(e)) return [];
-		noteAppError(e);
 		throw e;
-	}
+	});
 }
 
 /** Page size of a follow-list walk, the same bound the single page used. */
@@ -714,14 +759,12 @@ export async function getFollowing(
 	accountId: string,
 	options: GetFollowingOptions
 ): Promise<Entity.Account[] | FollowingPage>;
-export async function getFollowing(
+export function getFollowing(
 	accountId: string,
 	arg: number | GetFollowingOptions = {}
 ): Promise<Entity.Account[] | FollowingPage> {
 	const options: GetFollowingOptions = typeof arg === 'number' ? { limit: arg } : arg;
-	guardAppCall();
-	try {
-		const client = createClient();
+	return appCall(async (client) => {
 		if (!options.all) {
 			const res = await client.getAccountFollowing(accountId, {
 				limit: options.limit ?? FOLLOWING_PAGE_SIZE
@@ -742,10 +785,7 @@ export async function getFollowing(
 				nextMaxId: parseNextMaxId(link)
 			};
 		});
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+	});
 }
 
 /**
@@ -765,14 +805,12 @@ export interface PeoplePage {
  * (learnings/servers.md). Throws on a refused request so the caller can tell
  * "hidden" from "empty".
  */
-export async function getPeoplePage(
+export function getPeoplePage(
 	accountId: string,
 	kind: 'following' | 'followers',
 	maxId?: string
 ): Promise<PeoplePage> {
-	guardAppCall();
-	try {
-		const client = createClient();
+	return appCall(async (client) => {
 		const options = { limit: FOLLOWING_PAGE_SIZE, max_id: maxId };
 		const res =
 			kind === 'following'
@@ -783,16 +821,11 @@ export async function getPeoplePage(
 			accounts: Array.isArray(res.data) ? res.data : [],
 			nextMaxId: linkHasNext(link) ? parseNextMaxId(link) : undefined
 		};
-	} catch (e) {
-		noteAppError(e);
-		throw e;
-	}
+	});
 }
 
-export async function getFollowers(accountId: string, limit = 80): Promise<Entity.Account[]> {
-	const client = createClient();
-	const res = await client.getAccountFollowers(accountId, { limit });
-	return res.data;
+export function getFollowers(accountId: string, limit = 80): Promise<Entity.Account[]> {
+	return appCall(async (client) => (await client.getAccountFollowers(accountId, { limit })).data);
 }
 
 /**
@@ -859,32 +892,27 @@ export async function updateProfileImages(images: {
  * goes into `postStatus({ media_ids })`. Large files may come back as an
  * AsyncAttachment (still processing): its id is already valid for posting.
  */
-export async function uploadMedia(file: File): Promise<{ id: string }> {
-	const client = createClient();
-	const res = await client.uploadMedia(file);
-	return { id: res.data.id };
+export function uploadMedia(file: File): Promise<{ id: string }> {
+	return appCall(async (client) => {
+		const res = await client.uploadMedia(file);
+		return { id: res.data.id };
+	});
 }
 
 /** Fetch a list's (circle's) timeline, newest first. */
-export async function getListTimeline(
-	listId: string,
-	page: TimelinePage = {}
-): Promise<Entity.Status[]> {
+export function getListTimeline(listId: string, page: TimelinePage = {}): Promise<Entity.Status[]> {
 	const sns = getDetectedSNS();
-	if (sns === 'pixelfed') throw new Error('Lists are not supported on Pixelfed.');
-	guardAppCall();
-	const client = createClient();
-	try {
+	if (sns === 'pixelfed') return Promise.reject(new Error('Lists are not supported on Pixelfed.'));
+	return appCall(async (client) => {
 		const res = await client.getListTimeline(listId, {
 			limit: TIMELINE_PAGE_SIZE,
 			max_id: page.max_id
 		});
 		return res.data;
-	} catch (e) {
+	}).catch((e) => {
 		if (isNotImplemented(e)) throw new Error('Lists are not supported on this server.');
-		noteAppError(e);
 		throw e;
-	}
+	});
 }
 
 // --- Account settings (server-side preferences) ---
@@ -983,10 +1011,8 @@ export async function getCredentialAccount(): Promise<CredentialAccount> {
 }
 
 /** Fetch the signed-in user's posting/reading preferences. */
-export async function getPreferences(): Promise<Entity.Preferences> {
-	const client = createClient();
-	const res = await client.getPreferences();
-	return res.data;
+export function getPreferences(): Promise<Entity.Preferences> {
+	return appCall(async (client) => (await client.getPreferences()).data);
 }
 
 /**
@@ -1023,14 +1049,8 @@ export async function updatePreferences(
  * The server-side push subscription, or `null` when this device has none.
  * Servers answer 404 when there is no subscription: that is not an error.
  */
-export async function getPushSubscription(): Promise<Entity.PushSubscription | null> {
-	try {
-		const client = createClient();
-		const res = await client.getPushSubscription();
-		return res.data ?? null;
-	} catch {
-		return null;
-	}
+export function getPushSubscription(): Promise<Entity.PushSubscription | null> {
+	return appCall(async (client) => (await client.getPushSubscription()).data ?? null).catch(() => null);
 }
 
 /**
@@ -1043,35 +1063,31 @@ export async function updatePushAlerts(
 ): Promise<Entity.PushSubscription | null> {
 	const existing = await getPushSubscription();
 	if (!existing) return null;
-	const client = createClient();
-	const res = await client.updatePushSubscription({ alerts });
-	return res.data ?? null;
+	return appCall(async (client) => (await client.updatePushSubscription({ alerts })).data ?? null);
 }
 
 /** Remove this device's push subscription so the server stops pushing to it. */
-export async function deletePushSubscription(): Promise<void> {
-	const client = createClient();
-	await client.deletePushSubscription();
+export function deletePushSubscription(): Promise<void> {
+	return appCall(async (client) => {
+		await client.deletePushSubscription();
+	});
 }
 
 /** The hashtags the signed-in user has featured on their profile. */
-export async function getFeaturedTags(): Promise<Entity.FeaturedTag[]> {
-	const client = createClient();
-	const res = await client.getFeaturedTags();
-	return res.data;
+export function getFeaturedTags(): Promise<Entity.FeaturedTag[]> {
+	return appCall(async (client) => (await client.getFeaturedTags()).data);
 }
 
 /** Feature a hashtag on the profile. Returns the created tag. */
-export async function createFeaturedTag(name: string): Promise<Entity.FeaturedTag> {
-	const client = createClient();
-	const res = await client.createFeaturedTag(name);
-	return res.data;
+export function createFeaturedTag(name: string): Promise<Entity.FeaturedTag> {
+	return appCall(async (client) => (await client.createFeaturedTag(name)).data);
 }
 
 /** Remove a featured hashtag by id. */
-export async function deleteFeaturedTag(id: string): Promise<void> {
-	const client = createClient();
-	await client.deleteFeaturedTag(id);
+export function deleteFeaturedTag(id: string): Promise<void> {
+	return appCall(async (client) => {
+		await client.deleteFeaturedTag(id);
+	});
 }
 
 // --- Streaming ---
@@ -1088,6 +1104,10 @@ export { backoffDelay, STREAM_BACKOFF_MS, STREAM_MAX_ATTEMPTS } from './stream';
  * - `list` → the per-list stream (requires `listId`)
  *
  * Only the stream hub calls this; components use `openStream`.
+ *
+ * Deliberately outside `appCall` (issue #118): a socket is not a request, so
+ * the request breaker has nothing to say about it. It is on the allowlist in
+ * `src/lib/api/http.spec.ts` along with `createClient` / `createClientAsync`.
  */
 function openSocket(kind: TimelineStreamKind, listId?: string): Promise<WebSocketInterface> {
 	const client = createClient();

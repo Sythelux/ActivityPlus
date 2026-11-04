@@ -6,7 +6,7 @@
 
 	/**
 	 * A provider's public event listing row (`PublicEventSummary`) as a card
-	 * (issue #105). Groups' events used to render a bare 140px background tile
+	 *. Groups' events used to render a bare 140px background tile
 	 * with the title in white on top: four narrow tiles at the 1080px Events
 	 * measure, no time, and a different day tile from the Upcoming/Past cards.
 	 * It now uses the same `EventCardShell` as `EventCard`, so the two grids
@@ -41,6 +41,6 @@
 <style>
 	.event-meta {
 		margin: 2px 0;
-		font-size: 13px;
+		font-size: var(--type-meta-size);
 	}
 </style>

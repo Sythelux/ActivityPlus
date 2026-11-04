@@ -98,16 +98,16 @@
 	}
 	.setting-label {
 		display: block;
-		font-size: 0.875rem;
-		line-height: 1.25rem;
+		font-size: var(--type-button-size);
+		line-height: var(--type-button-leading);
 		font-weight: 600;
 		color: var(--text);
 	}
 	.setting-hint {
 		display: block;
 		margin-top: 2px;
-		font-size: 0.8125rem;
-		line-height: 1.25rem;
+		font-size: var(--type-small-size);
+		line-height: var(--type-small-leading);
 		color: var(--secondary-text);
 	}
 	/* The reason stays at full contrast while the row is greyed. */
@@ -116,12 +116,12 @@
 		align-items: center;
 		gap: 4px;
 		margin-top: 4px;
-		font-size: 0.8125rem;
-		line-height: 1.25rem;
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
 		color: var(--text);
 	}
 	.setting-reason .material-symbols-outlined {
-		font-size: 1rem;
+		font-size: var(--icon-nav);
 		color: var(--secondary-text);
 	}
 	.disabled .setting-label,

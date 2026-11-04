@@ -152,15 +152,15 @@
 		min-width: 0;
 	}
 	.account-name {
-		font-size: 14px;
-		font-weight: 700;
+		font-size: var(--type-button-size);
+		font-weight: 600;
 		color: var(--text);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.account-handle {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -177,7 +177,7 @@
 		display: block;
 		width: 100%;
 		padding: 8px 4px;
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		font-family: inherit;
 		color: var(--text);
 		text-decoration: none;
@@ -204,7 +204,7 @@
 	.logout-confirm-text {
 		display: block;
 		padding: 8px 4px 4px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 	.logout-confirm-actions {
@@ -215,7 +215,7 @@
 	}
 	.logout-btn {
 		padding: 6px 12px;
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		font-family: inherit;
 		border: none;

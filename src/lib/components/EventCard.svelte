@@ -21,13 +21,12 @@
 
 	/**
 	 * The event card rendered in place of a plain `StatusCard` for a detected
-	 * event status (issue #63). Content-only, built from the research doc's
-	 * design and the real the old network frames in `Ref/the old network Events - third-party/`
-	 * (era caveat: those frames inform the *event content* layout only, not
-	 * page chrome; Activity+ keeps its own Topbar/Menubar).
+	 * event status. Content-only, built from the 2013 events
+	 * design (that design informs the *event content* layout only, not page
+	 * chrome; Activity+ keeps its own Topbar/Menubar).
 	 *
 	 * The frame itself is `EventCardShell`, shared with `EventSummaryCard` so
-	 * the Upcoming/Past and Groups' events grids line up (issue #105).
+	 * the Upcoming/Past and Groups' events grids line up.
 	 */
 	let { status }: { status: Entity.Status } = $props();
 
@@ -36,7 +35,7 @@
 
 	// Progressive enhancement: render the free (no-network) reduced card at
 	// once, swap in the enriched version when (if) it resolves. Matches the
-	// "detect → enrich → fallback" layering in the research doc: a slow or
+	// "detect → enrich → fallback" layering: a slow or
 	// CORS-less origin must never block the card from rendering.
 	let enriched = $state<FediEvent | null>(null);
 	const event = $derived.by((): FediEvent | null => {
@@ -170,8 +169,8 @@
 		right: -28px;
 		background: var(--error);
 		color: var(--alternate-text);
-		font-size: 11px;
-		font-weight: 700;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		padding: 3px 32px;
 		transform: rotate(35deg);
 	}
@@ -181,18 +180,18 @@
 	}
 	.event-meta {
 		margin: 2px 0;
-		font-size: 13px;
+		font-size: var(--type-meta-size);
 		display: flex;
 		align-items: center;
 		gap: 4px;
 	}
 	.meta-icon {
-		font-size: 16px;
+		font-size: var(--icon-inline);
 	}
 	.event-going {
 		margin: 6px 0 0;
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 	}
 	.event-action {
 		display: inline-flex;
@@ -200,7 +199,7 @@
 		padding: 6px 12px;
 		border-radius: 2px;
 		border: 1px solid var(--track);
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		text-decoration: none;
 		color: var(--text);

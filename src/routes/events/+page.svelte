@@ -12,10 +12,19 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * `/events`: Upcoming (issue #63): events render for every user now,
+	 * `/events`: Upcoming: events render for every user now,
 	 * detected from the home timeline rather than gated on a Mobilizon home
 	 * server. Drops any already ended (those live under Past) and sorts by
 	 * `startTime` (undated events trail, by post date).
+	 *
+	 * **No filter, by decision**: the area strip carries no
+	 * magnifier because there is nothing here worth narrowing. The dataset is a
+	 * bounded scan of three home-timeline pages, "events are rare relative to
+	 * posts" (`$lib/api/eventsFeed`), and the four tabs already slice it on the
+	 * two axes people filter events by: when (Upcoming / Past) and whose (Your
+	 * events / Groups' events). A free-text box over a handful of cards would be
+	 * chrome, so the area keeps none, and STYLE_GUIDE records the reason with the
+	 * rule.
 	 */
 	let loading = $state(true);
 	let error: string | null = $state(null);
@@ -48,7 +57,7 @@
 	<title>{$t(I18nTags.events.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="events-page">
+<div class="page-frame page-frame--grid">
 	<PageHeader description={$t(I18nTags.events.page_sub)} />
 
 	{#if loading}
@@ -68,4 +77,4 @@
 			{/each}
 		</EventsGrid>
 	{/if}
-</main>
+</div>

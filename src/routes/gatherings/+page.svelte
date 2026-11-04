@@ -111,7 +111,7 @@
 	<title>{$t(I18nTags.gatherings.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="gatherings">
+<div class="page-frame page-frame--grid gatherings">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.gatherings.sign_in)} />
 	{:else}
@@ -191,18 +191,15 @@
 			{/if}
 		</section>
 	{/if}
-</main>
+</div>
 
 <style>
+	/* The measure and the page's first step are the frame's (#128): Events and
+	   Gatherings share the 1080px grid role. This rule owns the two columns. */
 	.gatherings {
 		display: grid;
 		grid-template-columns: minmax(200px, 280px) 1fr;
 		gap: 16px;
-		/* Events/Gatherings card-grid measure (#105): wider than the 720px reading
-		 * measure so the roster and chat columns breathe, narrower than the lake. */
-		max-width: 1080px;
-		margin: 0 auto;
-		padding: 20px;
 	}
 	/* Roster and chat are two ordinary cards: `.card-surface` owns hairline/
 	   radius/fill/rest shadow (#105), the padding and the shared min-height are
@@ -267,7 +264,7 @@
 		border-bottom: 1px solid var(--border-color);
 	}
 	.chat-name {
-		font-weight: 600;
+		font-weight: 400;
 		color: var(--text);
 	}
 	.call-btn {
@@ -313,7 +310,7 @@
 		padding: 6px 8px;
 	}
 	.hint {
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 	.error {
 		color: var(--error);
@@ -321,7 +318,7 @@
 	@media (max-width: 640px) {
 		.gatherings {
 			grid-template-columns: 1fr;
-			padding: 12px;
+			padding-block: 12px;
 		}
 	}
 </style>

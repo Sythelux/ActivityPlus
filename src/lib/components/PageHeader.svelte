@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * The single page description line (issue #105, decision 5).
+	 * The single page description line.
 	 *
 	 * A route shows no visible title when the route, the active Menubar tab or
 	 * the Waffle already names it, so a page opens with one sentence-case
@@ -19,10 +19,10 @@
 	.page-header {
 		margin-bottom: 16px;
 		/* Reading measure: a description never runs the width of the card lake. */
-		max-width: 720px;
+		max-width: var(--measure-reading);
 	}
 	.page-sub {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--type-small-size);
 	}
 </style>

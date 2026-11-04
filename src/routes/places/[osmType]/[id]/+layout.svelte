@@ -14,26 +14,22 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Place page shell `/places/<osmType>/<id>` (issue #67, mid-2013 layout
-	 * from `Scripts/.out/frames/local-mid2013-place-page-layouts/`): loads the
-	 * place once, renders the header band and the centred About · Posts ·
-	 * Photos tabs under it, and hands the loaded state to the tab pages via
-	 * context (`$lib/places/placePage.svelte`).
+	 * Place page shell `/places/<osmType>/<id>` (mid-2013 layout): loads the
+	 * place once, renders the header band, and hands the loaded state to the
+	 * tab pages via context (`$lib/places/placePage.svelte`).
+	 *
+	 * The About · Posts · Photos panes are the Menubar's tab set, not a second
+	 * tab bar here: a place detail is an identity page and
+	 * follows the profile precedent, so the page keeps the identity band and
+	 * the root layout names the panes above it.
 	 */
 	let { children }: { children: Snippet } = $props();
 
 	const placeState = setPlacePage(new PlacePageState());
 	const osmType = $derived(page.params.osmType as OsmType);
 	const osmId = $derived(page.params.id ?? '');
-	const base = $derived(`/places/${osmType}/${osmId}`);
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 	const searchProvider = $derived($settings.mapsSearchProvider);
-
-	const tabs = $derived([
-		{ label: $t(I18nTags.places.tab_about), href: base },
-		{ label: $t(I18nTags.places.tab_posts), href: `${base}/posts` },
-		{ label: $t(I18nTags.places.tab_photos), href: `${base}/photos` }
-	]);
 
 	/**
 	 * Retry bumps this tick so the effect re-runs the same place load, and the
@@ -57,7 +53,7 @@
 	<title>{placeState.place ? `${placeState.place.name} - ${APP_NAME}` : `${$t(I18nTags.places.title)} - ${APP_NAME}`}</title>
 </svelte:head>
 
-<main class="place-page">
+<div class="page-frame page-frame--lake page-frame--tight place-page">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.common.sign_in_to_view)} />
 	{:else if !searchProvider}
@@ -85,12 +81,9 @@
 			tileTemplate={$settings.mapsTileTemplate}
 			onWriteReview={() => (placeState.reviewOpen = true)}
 		/>
-		<nav class="place-tabs" aria-label={placeState.place.name}>
-			{#each tabs as tab (tab.href)}
-				<a class="place-tab" class:active={page.url.pathname === tab.href} href={tab.href}>{tab.label}</a>
-			{/each}
-		</nav>
-		{@render children()}
+		<div class="place-panes">
+			{@render children()}
+		</div>
 		<PlaceReviewDialog
 			open={placeState.reviewOpen}
 			place={placeState.place}
@@ -98,37 +91,16 @@
 			onclose={() => (placeState.reviewOpen = false)}
 		/>
 	{/if}
-</main>
+</div>
 
 <style>
-	/* Place detail uses the wide card-lake role (#105). */
+	/* Place detail is a lake page; the frame supplies the measure and the 8px
+	   first step. The bottom step belongs to the place's own band. */
 	.place-page {
-		max-width: var(--content-max-width);
-		margin: 0 auto;
-		padding: 8px 0 24px;
+		padding-bottom: 24px;
 	}
-	.place-tabs {
-		display: flex;
-		justify-content: center;
-		gap: 24px;
-		margin: 0 0 20px;
-		border: 1px solid var(--border-color);
-		border-top: none;
-		background: var(--card-bg);
-	}
-	.place-tab {
-		padding: 12px 4px 9px;
-		border-bottom: 3px solid transparent;
-		color: var(--secondary-text);
-		font-size: 13px;
-		text-decoration: none;
-	}
-	.place-tab:hover {
-		color: var(--text);
-	}
-	.place-tab.active {
-		border-bottom-color: var(--primary);
-		color: var(--text);
-		font-weight: 700;
+	/* The identity band → panes step the deleted tab bar used to supply. */
+	.place-panes {
+		padding-top: 20px;
 	}
 </style>

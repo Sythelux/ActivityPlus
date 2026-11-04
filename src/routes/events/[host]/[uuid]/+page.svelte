@@ -13,7 +13,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Short event-detail route `/events/<host>/<uuid>` (issue #63 follow-up),
+	 * Short event-detail route `/events/<host>/<uuid>`,
 	 * e.g. `/events/mobilize.berlin/6b31bce0-f054-4789-a8e7-661b65fa9d5a`,
 	 * much friendlier to type/share than `/events/<percent-encoded uri>`.
 	 *
@@ -88,7 +88,7 @@
 	<title>{event ? `${event.name} - ${APP_NAME}` : `${$t(I18nTags.events.title)} - ${APP_NAME}`}</title>
 </svelte:head>
 
-<main class="event-detail">
+<div class="page-frame page-frame--reading">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.common.sign_in_to_view)} />
 	{:else if loading}
@@ -98,13 +98,4 @@
 	{:else if event}
 		<EventDetailView {event} uri={event.uri} {statusId} {descendants} onRefresh={() => refreshTick++} />
 	{/if}
-</main>
-
-<style>
-	/* Event detail is a single-measure reading page: the 720px role (#105). */
-	.event-detail {
-		max-width: 720px;
-		margin: 0 auto;
-		padding: 20px;
-	}
-</style>
+</div>

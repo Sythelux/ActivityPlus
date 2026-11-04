@@ -66,7 +66,7 @@
 		stroke-linejoin: round;
 	}
 	.arrow {
-		font-size: 9px;
+		font-size: var(--icon-inline);
 		line-height: 1;
 		flex-shrink: 0;
 	}
@@ -89,6 +89,6 @@
 		stroke: var(--track, #c2c6d5);
 	}
 	.no-history {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 </style>

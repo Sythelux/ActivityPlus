@@ -133,10 +133,10 @@
 		font-family: inherit;
 	}
 	.reveal-icon {
-		font-size: 28px;
+		font-size: var(--icon-feature);
 	}
 	.reveal-label {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 	.canvas {
 		position: absolute;
@@ -157,7 +157,7 @@
 		left: 50%;
 		transform: translate(-50%, -100%);
 		color: var(--area-places);
-		font-size: 32px;
+		font-size: var(--icon-hero);
 		font-variation-settings: 'FILL' 1;
 		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 		pointer-events: none;
@@ -166,7 +166,7 @@
 		position: absolute;
 		right: 4px;
 		bottom: 2px;
-		font-size: 9px;
+		font-size: var(--type-meta-size);
 		color: #1b1c1c;
 		background: rgba(255, 255, 255, 0.7);
 		padding: 0 3px;

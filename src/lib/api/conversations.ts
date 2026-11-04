@@ -1,5 +1,5 @@
 import type { Entity } from 'megalodon';
-import { createClient, postStatus } from './index';
+import { appCall, postStatus } from './index';
 
 /**
  * Gatherings chat on top of Mastodon direct messages. Mastodon splits DMs into
@@ -50,35 +50,35 @@ export function groupByParticipants(conversations: readonly Entity.Conversation[
 	return [...groups.values()].sort((a, b) => statusTime(b.lastStatus) - statusTime(a.lastStatus));
 }
 
-export async function getConversations(): Promise<Entity.Conversation[]> {
-	const client = createClient();
-	const res = await client.getConversationTimeline({ limit: 40 });
-	return res.data;
+export function getConversations(): Promise<Entity.Conversation[]> {
+	return appCall(async (client) => (await client.getConversationTimeline({ limit: 40 })).data);
 }
 
-export async function markChatRead(group: ChatGroup): Promise<void> {
-	const client = createClient();
-	await Promise.all(
-		group.conversations.filter((c) => c.unread).map((c) => client.readConversation(c.id))
-	);
+export function markChatRead(group: ChatGroup): Promise<void> {
+	return appCall(async (client) => {
+		await Promise.all(
+			group.conversations.filter((c) => c.unread).map((c) => client.readConversation(c.id))
+		);
+	});
 }
 
 /** All statuses of every thread in the chat, oldest first, deduplicated. */
-export async function loadChatMessages(group: ChatGroup): Promise<Entity.Status[]> {
-	const client = createClient();
-	const byId = new Map<string, Entity.Status>();
-	await Promise.all(
-		group.conversations.map(async (conversation) => {
-			const last = conversation.last_status;
-			if (!last) return;
-			byId.set(last.id, last);
-			const res = await client.getStatusContext(last.id);
-			for (const status of [...res.data.ancestors, ...res.data.descendants]) {
-				if (status.visibility === 'direct') byId.set(status.id, status);
-			}
-		})
-	);
-	return [...byId.values()].sort((a, b) => statusTime(a) - statusTime(b));
+export function loadChatMessages(group: ChatGroup): Promise<Entity.Status[]> {
+	return appCall(async (client) => {
+		const byId = new Map<string, Entity.Status>();
+		await Promise.all(
+			group.conversations.map(async (conversation) => {
+				const last = conversation.last_status;
+				if (!last) return;
+				byId.set(last.id, last);
+				const res = await client.getStatusContext(last.id);
+				for (const status of [...res.data.ancestors, ...res.data.descendants]) {
+					if (status.visibility === 'direct') byId.set(status.id, status);
+				}
+			})
+		);
+		return [...byId.values()].sort((a, b) => statusTime(a) - statusTime(b));
+	});
 }
 
 /** Send a DM to the chat's participants, threaded onto the latest message. */

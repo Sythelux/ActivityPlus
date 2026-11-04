@@ -170,21 +170,21 @@
 		border-radius: 2px;
 		background: var(--card-bg);
 		color: var(--text);
-		line-height: 1.1;
+		line-height: 1;
 	}
 	.tile-day-month {
-		font-size: 10px;
-		font-weight: 700;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		color: var(--secondary-text);
 	}
 	.tile-day-number {
-		font-size: 18px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 	}
 	.tile-glyph {
 		margin-left: auto;
 		color: var(--alternate-text);
-		font-size: 28px;
+		font-size: var(--icon-feature);
 		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 	}
 	.tile-body {
@@ -195,20 +195,20 @@
 		min-width: 0;
 	}
 	.tile-title {
-		font-size: 15px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.tile-subtitle {
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.tile-meta {
 		margin-top: 6px;
-		font-size: 12px;
+		font-size: var(--type-meta-size);
 	}
 </style>

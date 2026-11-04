@@ -10,8 +10,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * The 2014 Local landing's lead card (`Scripts/.out/specs/
-	 * local-mid2013-local-tab-place-page/` 0008/0009): a blue band
+	 * The 2014 Local landing's lead card (a blue band
 	 * "Recommended places near {area}", then one featured place (picture,
 	 * name, stars + count, a line from a review, a small map) with
 	 * previous/next through the ranked places.
@@ -122,7 +121,7 @@
 
 <style>
 	.recommended {
-		/* Chrome is `.card-surface` (#105); the blue band stays clipped to the
+		/* Chrome is `.card-surface`; the blue band stays clipped to the
 		   2px corner by this card's own `overflow`. */
 		overflow: hidden;
 	}
@@ -131,8 +130,8 @@
 		padding: 14px 20px;
 		background: var(--secondary);
 		color: var(--alternate-text);
-		font-size: 18px;
-		font-weight: 400;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 	}
 	.featured {
 		display: grid;
@@ -158,7 +157,7 @@
 		align-items: center;
 		justify-content: center;
 		background-size: cover;
-		/* On a cover image: fixed white in both themes (#105). */
+		/* On a cover image: fixed white in both themes. */
 		color: #fff;
 	}
 	.text {
@@ -169,7 +168,7 @@
 	}
 	.name {
 		color: var(--text);
-		font-size: 15px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		text-decoration: none;
 	}
@@ -180,18 +179,18 @@
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 	.average {
 		color: var(--warning);
-		font-weight: 700;
+		font-weight: 400;
 	}
 	.stars {
 		display: flex;
 		color: var(--warning);
 	}
 	.stars .material-symbols-outlined {
-		font-size: 14px;
+		font-size: var(--icon-inline);
 	}
 	.stars .filled {
 		font-variation-settings: 'FILL' 1;
@@ -203,7 +202,7 @@
 	.blurb,
 	.address {
 		margin: 4px 0 0;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 	.blurb {
 		color: var(--text);
@@ -214,7 +213,7 @@
 		justify-content: flex-end;
 		gap: 4px;
 		padding: 0 12px 12px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 	.pager-btn {

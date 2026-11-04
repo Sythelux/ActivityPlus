@@ -188,12 +188,12 @@
 		align-items: center;
 		gap: 4px;
 		margin: 4px 0 8px;
-		font-size: 0.8125rem;
-		line-height: 1.25rem;
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
 		color: var(--text);
 	}
 	.column-reason .material-symbols-outlined {
-		font-size: 1rem;
+		font-size: var(--icon-nav);
 		color: var(--secondary-text);
 	}
 	.notif-table {
@@ -203,9 +203,9 @@
 	}
 	thead th {
 		padding: 0 0 6px;
-		font-size: 0.75rem;
-		line-height: 1rem;
-		font-weight: 600;
+		font-size: var(--type-small-size);
+		line-height: var(--type-small-leading);
+		font-weight: 400;
 		color: var(--secondary-text);
 		border-bottom: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
 	}
@@ -219,16 +219,16 @@
 	.subhead th {
 		padding: 12px 0 4px;
 		text-align: left;
-		font-size: 0.8125rem;
-		line-height: 1.25rem;
+		font-size: var(--type-section-size);
+		line-height: var(--type-section-leading);
 		font-weight: 700;
 		color: var(--text);
 	}
 	.type-label {
 		padding: 6px 0;
 		text-align: left;
-		font-size: 0.8125rem;
-		line-height: 1.25rem;
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
 		font-weight: 400;
 		color: var(--text);
 	}
@@ -247,8 +247,8 @@
 	}
 	.footnote {
 		margin: 8px 0 0;
-		font-size: 0.8125rem;
-		line-height: 1.25rem;
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
 		color: var(--secondary-text);
 	}
 	@media (max-width: 600px) {

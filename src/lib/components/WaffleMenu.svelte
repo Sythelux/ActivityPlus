@@ -83,7 +83,7 @@
 	<Popover onclose={() => (open = false)}>
 		<div class="waffle-header">More from Activity+</div>
 		<div class="waffle-grid">
-			<!-- People: 2013's "Find people" lives in Explore › People (issue #70). -->
+			<!-- People: 2013's "Find people" lives in Explore › People. -->
 			<a href="/explore/suggestions" class="waffle-item">
 				<span class="material-symbols-outlined waffle-icon waffle-people">group</span>
 				<span class="waffle-label">People</span>
@@ -162,8 +162,8 @@
 
 <style>
 	.waffle-header {
-		font-size: 11px;
-		font-weight: 600;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		color: var(--secondary-text);
 		padding: 0 0 8px;
 	}
@@ -197,12 +197,12 @@
 		background: transparent;
 	}
 	.waffle-icon {
-		font-size: 24px;
+		font-size: var(--icon-standard);
 	}
 	.waffle-label {
-		font-size: 11px;
+		font-size: var(--type-meta-size);
 	}
-	/* One hue family per area (issue #105): the Waffle item and that area's
+	/* One hue family per area: the Waffle item and that area's
 	   local primary action read the same token. */
 	.waffle-people { color: var(--area-people); }
 	.waffle-groups { color: var(--area-groups); }
@@ -219,7 +219,7 @@
 	}
 	.waffle-error {
 		margin: 8px 0 0;
-		font-size: 11px;
+		font-size: var(--type-meta-size);
 		color: var(--error);
 	}
 	.waffle-footer {
@@ -229,7 +229,7 @@
 		text-align: center;
 	}
 	.waffle-help {
-		font-size: 11px;
+		font-size: var(--type-meta-size);
 		color: var(--primary);
 	}
 </style>

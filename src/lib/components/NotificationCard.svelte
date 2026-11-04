@@ -78,7 +78,7 @@
 			</a>
 		{:else}
 			<span class="avatar-placeholder">
-				<span class="material-icons">account_circle</span>
+				<span class="material-symbols-outlined">account_circle</span>
 			</span>
 		{/if}
 
@@ -87,7 +87,7 @@
 				<a class="display-name" href={profileHref}>{@html displayName}</a>
 			{/if}
 			<span class="verb secondary-read-text-color">
-				<span class="material-icons verb-icon">{desc.icon}</span>
+				<span class="material-symbols-outlined verb-icon">{desc.icon}</span>
 				<span class="verb-text">{verbLine}</span>
 			</span>
 		</div>
@@ -97,7 +97,7 @@
 
 	{#if full && notification.status}
 		<div class="notification-status">
-			<StatusCard status={notification.status} />
+			<StatusCard status={notification.status} chrome="flat" />
 		</div>
 	{:else if snippetHtml}
 		<div class="notification-snippet" class:clickable={Boolean(targetHref)}>{@html snippetHtml}</div>
@@ -106,9 +106,13 @@
 
 <style>
 	.notification-card {
+		/* The one surface of a notification: the status inside it is
+		   rendered flat, so this border and shadow never double up. The inline
+		   padding is a token because the embedded card cancels it below. */
+		--notification-card-pad-x: 16px;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
-		padding: 12px 16px;
+		padding: 12px var(--notification-card-pad-x);
 		margin-bottom: 12px;
 		box-shadow: 0 1px 4px 0 rgba(0, 0, 0, 0.14);
 	}
@@ -158,8 +162,8 @@
 	}
 
 	.display-name {
-		font-weight: 600;
-		line-height: 1.2;
+		font-weight: 400;
+		line-height: 1.4;
 		color: var(--text);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -173,20 +177,23 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		font-size: 0.85rem;
+		font-size: var(--type-body-size);
 	}
 	.verb-icon {
-		font-size: 16px;
+		font-size: var(--icon-nav);
 	}
 
 	.created-at {
 		color: var(--secondary-text);
-		font-size: 0.85rem;
+		font-size: var(--type-body-size);
 		flex-shrink: 0;
 	}
 
 	.notification-status {
-		margin-top: 8px;
+		/* The embedded card keeps its own 16px interior padding, so cancel this
+		   card's inline padding around it: the status lines up with the header
+		   above and the notification still reads as one surface. */
+		margin: 8px calc(var(--notification-card-pad-x) * -1) 0;
 	}
 	.notification-status :global(.status-card) {
 		margin-bottom: 0;
@@ -194,7 +201,7 @@
 
 	.notification-snippet {
 		margin-top: 6px;
-		font-size: 0.85rem;
+		font-size: var(--type-body-size);
 		color: var(--secondary-text);
 		word-wrap: break-word;
 		display: -webkit-box;

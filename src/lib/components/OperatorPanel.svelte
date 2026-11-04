@@ -13,7 +13,7 @@
 	import type { SearchKind } from '$lib/search/types';
 
 	/**
-	 * The operator reference: one component, two presentations (issue #80).
+	 * The operator reference: one component, two presentations.
 	 *
 	 * `sheet` is the anchored catalogue shown while the field is empty (a
 	 * tutorial you read once); `rail` is the same catalogue beside the results
@@ -40,7 +40,7 @@
 		/** The prefix the caret sits inside, for the value list. */
 		activePrefix?: PrefixName | null;
 		/**
-		 * The kinds the query narrowed to (issue #80). A clean query shows the
+		 * The kinds the query narrowed to. A clean query shows the
 		 * catalogue scoped to its kind; empty means every kind, so the empty-field
 		 * sheet still teaches the whole language.
 		 */
@@ -212,7 +212,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		color: var(--text);
 	}
 	.operator-panel.rail {
@@ -221,7 +221,7 @@
 	}
 	.section-title {
 		margin: 0 0 6px;
-		font-size: 12px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		color: var(--secondary-text);
 	}
@@ -250,7 +250,7 @@
 		border-radius: 2px;
 		background: none;
 		font-family: var(--font-family);
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		text-align: left;
 		color: var(--text);
 		cursor: pointer;
@@ -272,7 +272,7 @@
 		cursor: default;
 	}
 	.entry-name {
-		font-weight: 700;
+		font-weight: 400;
 		font-variant-numeric: tabular-nums;
 	}
 	.entry-desc {
@@ -280,13 +280,13 @@
 	}
 	.entry-example {
 		font-family: var(--font-mono, monospace);
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--primary);
 	}
 	.reason {
 		margin: 2px 0 6px;
 		padding-left: 8px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 	.reason.note {
@@ -303,7 +303,7 @@
 		border-radius: 2px;
 		background: var(--dialog-bg);
 		font-family: var(--font-family);
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		cursor: pointer;
 		color: var(--text);
 	}

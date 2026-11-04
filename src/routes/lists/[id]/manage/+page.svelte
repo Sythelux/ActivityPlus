@@ -158,7 +158,7 @@
 	<title>{circle ? `${circle.title} - ${APP_NAME}` : `${$t(I18nTags.lists.title)} - ${APP_NAME}`}</title>
 </svelte:head>
 
-<main class="circle-page">
+<div class="page-frame page-frame--lake">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.lists.sign_in)} />
 	{:else if loading}
@@ -166,9 +166,14 @@
 	{:else if error && !circle}
 		<EmptyState tone="error" title={$t(I18nTags.common.error)} description={error} />
 	{:else if circle}
+		<!-- The page's one description opens the page; it used to sit between the
+		     identity header and the member list, where it read as a caption for
+		     the list rather than for the page (#128). -->
+		<PageHeader description={$t(I18nTags.pageCopy.lists_manage_sub)} />
+
 		<header class="circle-header card-surface">
 			<a class="back-link secondary-read-text-color" href="/lists" title={$t(I18nTags.lists.back_to_lists)}>
-				<span class="material-icons">arrow_back</span>
+				<span class="material-symbols-outlined">arrow_back</span>
 			</a>
 			<div class="circle-heading">
 				{#if editing}
@@ -201,23 +206,21 @@
 						disabled={saving}
 						onclick={() => void saveRename()}
 					>
-						<span class="material-icons">check</span>
+						<span class="material-symbols-outlined">check</span>
 					</button>
 					<button class="circle-btn" type="button" title={$t(I18nTags.common.cancel)} aria-label={$t(I18nTags.common.cancel)} onclick={() => (editing = false)}>
-						<span class="material-icons">close</span>
+						<span class="material-symbols-outlined">close</span>
 					</button>
 				{:else}
 					<button class="circle-btn" type="button" title={$t(I18nTags.lists.rename_list)} aria-label={$t(I18nTags.lists.rename_list)} onclick={() => (editing = true)}>
-						<span class="material-icons">edit</span>
+						<span class="material-symbols-outlined">edit</span>
 					</button>
 					<button class="circle-btn" type="button" title={$t(I18nTags.lists.delete_list_btn)} aria-label={$t(I18nTags.lists.delete_list_btn)} onclick={() => void removeCircle()}>
-						<span class="material-icons">delete</span>
+						<span class="material-symbols-outlined">delete</span>
 					</button>
 				{/if}
 			</span>
 		</header>
-
-		<PageHeader description={$t(I18nTags.pageCopy.lists_manage_sub)} />
 
 		{#if error}
 			<p class="status-hint error">{error}</p>
@@ -227,7 +230,7 @@
 			<h2 class="section-title">{$t(I18nTags.lists.members_section)}</h2>
 
 			<form class="add-row" onsubmit={(e) => { e.preventDefault(); void addMember(); }}>
-				<span class="material-icons add-icon secondary-read-text-color">person_add</span>
+				<span class="material-symbols-outlined add-icon secondary-read-text-color">person_add</span>
 				<input
 					class="add-input"
 					type="text"
@@ -267,7 +270,7 @@
 								disabled={removingId === account.id}
 								onclick={() => void removeMember(account)}
 							>
-								<span class="material-icons">{removingId === account.id ? 'hourglass_empty' : 'close'}</span>
+								<span class="material-symbols-outlined">{removingId === account.id ? 'hourglass_empty' : 'close'}</span>
 							</button>
 						</div>
 					{/each}
@@ -275,16 +278,10 @@
 			{/if}
 		</section>
 	{/if}
-</main>
+</div>
 
 <style>
 	/* Lists use the wide card-lake role (#105). */
-	.circle-page {
-		max-width: var(--content-max-width);
-		margin: 0 auto;
-		padding: 20px;
-	}
-
 	/* Card chrome is `.card-surface` (#105); the header row keeps its padding. */
 	.circle-header {
 		display: flex;
@@ -311,15 +308,15 @@
 	}
 	.circle-title {
 		margin: 0;
-		font-size: 22px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.circle-count {
-		font-size: 13px;
+		font-size: var(--type-meta-size);
 	}
 
 	.rename-input {
@@ -327,7 +324,7 @@
 		border-radius: 2px;
 		padding: 6px 8px;
 		font-family: var(--font-family);
-		font-size: 18px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		color: var(--text);
 		background: var(--background);
@@ -367,8 +364,8 @@
 	}
 	.section-title {
 		margin: 0 0 12px;
-		font-size: 15px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 	}
 
@@ -383,7 +380,7 @@
 		margin-bottom: 12px;
 	}
 	.add-icon {
-		font-size: 20px;
+		font-size: var(--icon-nav);
 		flex-shrink: 0;
 	}
 	.add-input {
@@ -393,7 +390,7 @@
 		outline: none;
 		background: none;
 		font-family: var(--font-family);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		color: var(--text);
 	}
 	.add-btn {
@@ -402,7 +399,7 @@
 		padding: 7px 16px;
 		color: var(--area-on-fill);
 		font-family: var(--font-family);
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		cursor: pointer;
 		flex-shrink: 0;
@@ -452,8 +449,8 @@
 		object-fit: cover;
 	}
 	.member-name {
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		text-align: center;
 		max-width: 100%;
 		overflow: hidden;
@@ -461,7 +458,7 @@
 		white-space: nowrap;
 	}
 	.member-acct {
-		font-size: 11px;
+		font-size: var(--type-small-size);
 		text-align: center;
 		max-width: 100%;
 		overflow: hidden;
@@ -474,7 +471,7 @@
 		right: 4px;
 		width: 28px;
 		height: 28px;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 
 	.status-hint {

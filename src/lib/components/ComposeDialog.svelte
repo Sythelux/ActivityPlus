@@ -181,7 +181,7 @@
 						<img class="dialog-avatar" src={currentUser.avatar} alt="" />
 					{:else}
 						<span class="dialog-avatar dialog-avatar-placeholder">
-							<span class="material-icons">account_circle</span>
+							<span class="material-symbols-outlined">account_circle</span>
 						</span>
 					{/if}
 					<div class="dialog-user-info">
@@ -189,7 +189,7 @@
 							<span class="dialog-user-name">{currentUser.display_name}</span>
 						{/if}
 						<div class="visibility-trigger-row">
-							<span class="material-icons visibility-arrow secondary-theme-text-color">keyboard_arrow_down</span>
+							<span class="material-symbols-outlined visibility-arrow secondary-theme-text-color">keyboard_arrow_down</span>
 							<button
 								class="visibility-trigger"
 								type="button"
@@ -198,13 +198,13 @@
 								onclick={() => (showVisibilityMenu = !showVisibilityMenu)}
 							>
 								<span class="visibility-trigger-label primary-read-text-color">{selectedVisibility.label}</span>
-								<span class="material-icons visibility-trigger-icon secondary-read-text-color">{selectedVisibility.icon}</span>
+								<span class="material-symbols-outlined visibility-trigger-icon secondary-read-text-color">{selectedVisibility.icon}</span>
 							</button>
 						</div>
 					</div>
 				</div>
 				<button class="circle-btn dialog-close-btn" type="button" aria-label={$t(I18nTags.statusCard.close)} onclick={closeDialog}>
-					<span class="material-icons secondary-read-text-color">close</span>
+					<span class="material-symbols-outlined secondary-read-text-color">close</span>
 				</button>
 			</header>
 
@@ -242,7 +242,7 @@
 							title={$t(I18nTags.statusCard.attach_media_coming_soon)}
 							aria-label={$t(I18nTags.statusCard.attach_media_aria)}
 						>
-							<span class="material-icons secondary-read-text-color">camera_alt</span>
+							<span class="material-symbols-outlined secondary-read-text-color">camera_alt</span>
 						</button>
 						<button
 							class="circle-btn toolbar-btn"
@@ -253,7 +253,7 @@
 							onclick={() => (showSpoiler = !showSpoiler)}
 						>
 							<span
-								class="material-icons {showSpoiler ? 'secondary-theme-text-color' : 'secondary-read-text-color'}"
+								class="material-symbols-outlined {showSpoiler ? 'secondary-theme-text-color' : 'secondary-read-text-color'}"
 							>
 								add_alert
 							</span>
@@ -303,13 +303,13 @@
 							role="menuitem"
 							onclick={() => pickVisibility(option.value)}
 						>
-							<span class="material-icons visibility-option-icon secondary-read-text-color">{option.icon}</span>
+							<span class="material-symbols-outlined visibility-option-icon secondary-read-text-color">{option.icon}</span>
 							<span class="visibility-option-text">
 								<span class="visibility-option-label primary-read-text-color">{option.label}</span>
 								<span class="visibility-option-desc secondary-read-text-color">{option.description}</span>
 							</span>
 							{#if option.value === visibility}
-								<span class="material-icons visibility-check secondary-theme-text-color">check</span>
+								<span class="material-symbols-outlined visibility-check secondary-theme-text-color">check</span>
 							{/if}
 						</button>
 					{/each}
@@ -376,9 +376,9 @@
 	}
 
 	.dialog-user-name {
-		font-size: 15px;
-		font-weight: 600;
-		line-height: 1.2;
+		font-size: var(--type-section-size);
+		font-weight: 700;
+		line-height: var(--type-section-leading);
 	}
 
 	.visibility-trigger-row {
@@ -387,7 +387,7 @@
 	}
 
 	.visibility-arrow {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 		margin-right: 2px;
 	}
 
@@ -400,12 +400,12 @@
 		padding: 2px 0;
 		cursor: pointer;
 		font-family: var(--font-family);
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		line-height: 1;
 	}
 
 	.visibility-trigger-icon {
-		font-size: 16px;
+		font-size: var(--icon-inline);
 	}
 
 	.dialog-close-btn {
@@ -425,7 +425,7 @@
 		background: transparent;
 		color: var(--text);
 		font-family: var(--font-family);
-		font-size: 15px;
+		font-size: var(--type-button-size);
 		outline: none;
 	}
 
@@ -438,8 +438,8 @@
 		background: transparent;
 		color: var(--text);
 		font-family: var(--font-family);
-		font-size: 15px;
-		line-height: 1.5;
+		font-size: var(--type-button-size);
+		line-height: 1.4;
 		outline: none;
 	}
 
@@ -475,7 +475,7 @@
 
 	.char-counter {
 		margin-right: 16px;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 
 	.cancel-btn {
@@ -484,7 +484,7 @@
 		padding: 8px 12px;
 		cursor: pointer;
 		font-family: var(--font-family);
-		font-size: 15px;
+		font-size: var(--type-button-size);
 	}
 
 	.post-btn {
@@ -494,7 +494,7 @@
 		cursor: pointer;
 		color: var(--alternate-text);
 		font-family: var(--font-family);
-		font-size: 15px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 	}
 
@@ -514,7 +514,7 @@
 
 	.reply-hint {
 		margin: 0 0 4px;
-		font-size: 13px;
+		font-size: var(--type-small-size);
 	}
 
 	.visibility-menu-backdrop {
@@ -552,7 +552,7 @@
 	}
 
 	.visibility-option-icon {
-		font-size: 20px;
+		font-size: var(--icon-nav);
 	}
 
 	.visibility-option-text {
@@ -563,16 +563,16 @@
 	}
 
 	.visibility-option-label {
-		font-size: 14px;
-		line-height: 1.3;
+		font-size: var(--type-button-size);
+		line-height: var(--type-button-leading);
 	}
 
 	.visibility-option-desc {
-		font-size: 12px;
-		line-height: 1.3;
+		font-size: var(--type-small-size);
+		line-height: var(--type-small-leading);
 	}
 
 	.visibility-check {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 	}
 </style>

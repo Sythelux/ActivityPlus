@@ -9,8 +9,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Place page: Posts tab (mid-2013 merged page, `Scripts/.out/frames/
-	 * local-mid2013-place-page-layouts/` 0016-0018: posts in two stream
+	 * Place page: Posts tab (mid-2013 merged page: posts in two stream
 	 * columns, a people column on the right). `?q=` filters to posts
 	 * mentioning a "People talk about" keyword from the About tab.
 	 */
@@ -112,7 +111,7 @@
 	}
 	.filter-line {
 		margin: 0 0 12px;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		color: var(--secondary-text);
 	}
 	.filter-line a {
@@ -133,7 +132,7 @@
 		gap: 10px;
 		color: var(--text);
 		text-decoration: none;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 	.person-avatar {
 		width: 32px;

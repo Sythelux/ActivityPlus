@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { auth } from '$lib/stores/auth';
 	import { t } from '$lib/i18n';
@@ -11,29 +11,34 @@
 		categoriesWithMatches,
 		isSettingsCategory,
 		matchSettingsRows,
-		SETTINGS_CATEGORIES,
-		settingsCategory,
-		settingsCategoryHref
+		settingsCategory
 	} from '$lib/search/settingsSearch';
 	import { SETTINGS_PANES } from '$lib/components/settings/panes';
 	import { SettingsPageState, setSettingsPage } from '$lib/settings/settingsPage.svelte';
+	import {
+		closeSettingsSearch,
+		openSettingsSearch,
+		settingsSearchOpen
+	} from '$lib/stores/settingsSearch';
 	import Notice from '$lib/components/Notice.svelte';
-	import PageHeader from '$lib/components/PageHeader.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 
 	/**
-	 * Settings shell (issue #107): one `SettingsPageState` in context for every
-	 * pane, the live search field, and the category list. On desktop the list
-	 * sits beside the pane; on mobile the list is `/settings` and each category
-	 * is its own page. While a query is active the pane shows the matching rows
-	 * of every category, grouped under category headings (#69 behaviour).
+	 * Settings shell (issues #107, #128 Step 2): one `SettingsPageState` in
+	 * context for every pane, and the cross-category search.
+	 *
+	 * The Menubar strip is the only category list, at every width, the page has
+	 * no side nav and no category index of its own. The strip's trailing
+	 * magnifier opens the search row above the pane; while a query is active the
+	 * pane shows the matching rows of every category, grouped under category
+	 * headings (#69 behaviour). The row is the surface; the Menubar action and
+	 * `$lib/stores/settingsSearch` are only how it gets opened.
 	 */
 	let { children } = $props();
 
 	const path = $derived(page.url.pathname);
 	const segment = $derived(path.split('/')[2] ?? '');
 	const activeCategory = $derived(isSettingsCategory(segment) ? segment : null);
-	const isIndex = $derived(path === '/settings' || path === '/settings/');
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
 	// --- Live settings search (#69), cross-category (#107) ------------------
@@ -57,8 +62,8 @@
 	const isQueryActive = $derived(tokenizeForSearch(query).length > 0);
 	/**
 	 * Results replace the pane on every settings route, the muted management
-	 * page included: the search field is on all of them, so it must never be
-	 * a dead control.
+	 * page included: the row is on all of them, so it must never be a dead
+	 * control.
 	 */
 	const showResults = $derived(settingsPage.searching);
 	const matchedCategories = $derived(
@@ -66,13 +71,14 @@
 	);
 	const visibleCount = $derived(visibleRowIds === null ? searchIndex.size : visibleRowIds.size);
 
-	// Nav order follows the ticket: the six everyday categories, then the
-	// Advanced block, then About last.
-	const mainCategories = SETTINGS_CATEGORIES.filter(
-		(category) => !category.advanced && category.id !== 'about'
-	);
-	const advancedCategories = SETTINGS_CATEGORIES.filter((category) => category.advanced);
-	const aboutCategories = SETTINGS_CATEGORIES.filter((category) => category.id === 'about');
+	/**
+	 * The row is open while the Menubar magnifier asked for it, and stays open
+	 * while it holds text (a `?q=` deep link or a half-typed word): closing a row
+	 * that is still filtering the pane would hide the control that says why. It
+	 * is derived from the live value, not from `initialQuery`, so closing after a
+	 * deep link actually closes.
+	 */
+	const searchOpen = $derived($settingsSearchOpen || rawQuery !== '');
 
 	/** Page title lives here only: a `svelte:head` title in a child page would duplicate it. */
 	const pageTitle = $derived(
@@ -107,32 +113,56 @@
 		syncSearchUrl();
 	}
 
+	/** Close the row (and drop its query) once it is empty. */
+	function closeSearch(): void {
+		clearSearch();
+		closeSettingsSearch();
+	}
+
 	function onSearchKeydown(event: KeyboardEvent): void {
 		const target = event.target as HTMLElement | null;
 		const tag = target?.tagName;
 		const typing =
 			tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(target?.isContentEditable);
+		// `/` is the shortcut into the filter row. The row is rendered only while
+		// it is open (#128 Step 2), so the key has to open it first: on a closed
+		// row `searchInput` is undefined, and without this the handler swallowed
+		// the keystroke and did nothing. The focus effect below takes the caret
+		// once the row exists.
 		if (event.key === '/' && !typing) {
 			event.preventDefault();
+			if (!searchOpen) openSettingsSearch();
 			searchInput?.focus();
 			return;
 		}
 		if (event.key === 'Escape' && target === searchInput) {
 			if (rawQuery) clearSearch();
-			else searchInput?.blur();
+			else closeSearch();
 		}
 	}
 
 	/**
-	 * Picking a category is a request to see that category, so it ends the
-	 * search. The link's own navigation drops `?q=` from the URL.
+	 * Picking a category from the strip is a request to see that category, so it
+	 * ends the search: the link's own navigation drops `?q=`, and this drops the
+	 * in-memory query that would otherwise keep rendering matches under the new
+	 * tab.
 	 */
-	function onCategoryClick(): void {
-		if (!query && !rawQuery) return;
-		clearTimeout(debounceTimer);
-		rawQuery = '';
-		query = '';
-	}
+	afterNavigate(({ from, to }) => {
+		if (!from || !to || from.url.pathname === to.url.pathname) return;
+		if (!to.url.searchParams.get('q')) {
+			clearTimeout(debounceTimer);
+			rawQuery = '';
+			query = '';
+			closeSettingsSearch();
+		}
+	});
+
+	// The magnifier opened the row: put the caret in it, so the next keystroke
+	// lands in the field instead of nowhere.
+	$effect(() => {
+		if (!searchOpen) return;
+		searchInput?.focus();
+	});
 
 	// Account, featured tags and push subscription: one load for every pane.
 	$effect(() => {
@@ -143,6 +173,7 @@
 	$effect(() => () => {
 		clearTimeout(debounceTimer);
 		settingsPage.destroy();
+		closeSettingsSearch();
 	});
 </script>
 
@@ -152,20 +183,12 @@
 
 <svelte:window onkeydown={onSearchKeydown} />
 
-<div class="settings">
+<div class="page-frame page-frame--grid settings">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.settings.sign_in)} />
 	{:else}
-		<PageHeader description={$t(I18nTags.settings.page_sub)} />
-
-		{#if settingsPage.loading && !settingsPage.account}
-			<EmptyState tone="loading" title={$t(I18nTags.settings.loading)} />
-		{:else if settingsPage.loadError}
-			<EmptyState tone="error" title={$t(I18nTags.common.error)} description={settingsPage.loadError} />
-		{/if}
-
-		<div class="settings-body" class:index={isIndex} class:searching={showResults}>
-			<aside class="side">
+		{#if searchOpen}
+			<div class="search-row">
 				<div class="search-field">
 					<span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
 					<input
@@ -177,109 +200,50 @@
 						placeholder={$t(I18nTags.settings.search_placeholder)}
 						aria-label={$t(I18nTags.settings.search_aria)}
 					/>
-					{#if rawQuery}
-						<button
-							type="button"
-							class="search-clear"
-							onclick={clearSearch}
-							aria-label={$t(I18nTags.settings.search_clear)}
-						>
-							<span class="material-symbols-outlined" aria-hidden="true">close</span>
-						</button>
-					{/if}
+					<button
+						type="button"
+						class="search-clear"
+						onclick={rawQuery ? clearSearch : closeSearch}
+						aria-label={rawQuery
+							? $t(I18nTags.settings.search_clear)
+							: $t(I18nTags.settings.search_close)}
+					>
+						<span class="material-symbols-outlined" aria-hidden="true">close</span>
+					</button>
 				</div>
 				{#if isQueryActive}
 					<p class="sr-only" aria-live="polite">
 						{$t(I18nTags.settings.search_count, { count: visibleCount })}
 					</p>
 				{/if}
-
-				<nav class="categories" aria-label={$t(I18nTags.settings.nav_label)}>
-					<ul class="nav-list">
-						{#each mainCategories as category (category.id)}
-							<li>
-								<a
-									class="nav-item"
-									class:active={activeCategory === category.id}
-									href={settingsCategoryHref(category.id)}
-									onclick={onCategoryClick}
-									aria-current={activeCategory === category.id ? 'page' : undefined}
-								>
-									<span class="material-symbols-outlined" aria-hidden="true">{category.icon}</span>
-									<span class="nav-label">{$t(category.titleTag)}</span>
-									<span class="material-symbols-outlined nav-chevron" aria-hidden="true"
-										>chevron_right</span
-									>
-								</a>
-							</li>
-						{/each}
-					</ul>
-					{#if advancedCategories.length > 0}
-						<p class="nav-heading">{$t(I18nTags.settings.cat_advanced)}</p>
-						<ul class="nav-list">
-							{#each advancedCategories as category (category.id)}
-								<li>
-									<a
-										class="nav-item"
-										class:active={activeCategory === category.id}
-										href={settingsCategoryHref(category.id)}
-										onclick={onCategoryClick}
-										aria-current={activeCategory === category.id ? 'page' : undefined}
-									>
-										<span class="material-symbols-outlined" aria-hidden="true">{category.icon}</span>
-										<span class="nav-label">{$t(category.titleTag)}</span>
-										<span class="material-symbols-outlined nav-chevron" aria-hidden="true"
-											>chevron_right</span
-										>
-									</a>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-					{#if aboutCategories.length > 0}
-						<ul class="nav-list">
-							{#each aboutCategories as category (category.id)}
-								<li>
-									<a
-										class="nav-item"
-										class:active={activeCategory === category.id}
-										href={settingsCategoryHref(category.id)}
-										onclick={onCategoryClick}
-										aria-current={activeCategory === category.id ? 'page' : undefined}
-									>
-										<span class="material-symbols-outlined" aria-hidden="true">{category.icon}</span>
-										<span class="nav-label">{$t(category.titleTag)}</span>
-										<span class="material-symbols-outlined nav-chevron" aria-hidden="true"
-											>chevron_right</span
-										>
-									</a>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				</nav>
-			</aside>
-
-			<div class="pane" id="settings-pane">
-				{#if showResults}
-					{#if visibleCount === 0}
-						<Notice tone="info" placement="inline">
-							{$t(I18nTags.settings.search_no_matches, { query: query.trim() })}
-						</Notice>
-					{:else}
-						{#each matchedCategories as id (id)}
-							{@const category = settingsCategory(id)}
-							{@const Pane = SETTINGS_PANES[id]}
-							<section class="result-category" aria-labelledby={`settings-result-${id}`}>
-								<h2 class="result-title" id={`settings-result-${id}`}>{$t(category.titleTag)}</h2>
-								<Pane />
-							</section>
-						{/each}
-					{/if}
-				{:else}
-					{@render children()}
-				{/if}
 			</div>
+		{/if}
+
+		{#if settingsPage.loading && !settingsPage.account}
+			<EmptyState tone="loading" title={$t(I18nTags.settings.loading)} />
+		{:else if settingsPage.loadError}
+			<EmptyState tone="error" title={$t(I18nTags.common.error)} description={settingsPage.loadError} />
+		{/if}
+
+		<div class="pane" id="settings-pane">
+			{#if showResults}
+				{#if visibleCount === 0}
+					<Notice tone="info" placement="inline">
+						{$t(I18nTags.settings.search_no_matches, { query: query.trim() })}
+					</Notice>
+				{:else}
+					{#each matchedCategories as id (id)}
+						{@const category = settingsCategory(id)}
+						{@const Pane = SETTINGS_PANES[id]}
+						<section class="result-category" aria-labelledby={`settings-result-${id}`}>
+							<h2 class="result-title" id={`settings-result-${id}`}>{$t(category.titleTag)}</h2>
+							<Pane />
+						</section>
+					{/each}
+				{/if}
+			{:else}
+				{@render children()}
+			{/if}
 		</div>
 	{/if}
 </div>
@@ -299,51 +263,33 @@
 {/if}
 
 <style>
+	/* The measure is the frame's 1080px grid role (#128); only the block steps
+	   are this page's own: 16px under the Menubar, 40px of tail. */
 	.settings {
-		max-width: 1080px;
-		margin: 0 auto;
-		padding: 16px 20px 40px;
+		padding-block: 16px 40px;
 	}
 
-
-	/* Two panes, not one card: the category list is its own card on the left,
-	   the settings tiles stack in the right column (Explore > Tags shape). */
-	.settings-body {
-		display: grid;
-		grid-template-columns: 300px minmax(0, 1fr);
-		gap: 20px;
-		align-items: start;
+	/* The cross-category search surface: a row above the pane, opened from the
+	   Menubar strip's magnifier. It is not a card: it is the page's filter, so
+	   it sits directly on the frame like a Topbar field would. */
+	.search-row {
+		margin-bottom: 16px;
 	}
-
-	/* The nav card sticks while the right column scrolls past it. */
-	.side {
-		position: sticky;
-		top: 124px; /* below Topbar + Menubar */
-		max-height: calc(100vh - 148px); /* fallback: no dvh support */
-		max-height: calc(100dvh - 148px);
-		overflow-y: auto;
-		padding: 8px 0 10px;
-		background: var(--card-bg);
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-	}
-
 	.search-field {
 		display: flex;
 		align-items: center;
 		gap: 8px;
+		max-width: 420px;
 		padding: 6px 10px;
-		margin: 2px 10px 8px;
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
 		background: var(--card-bg);
 	}
 	.search-field:focus-within {
-		border-color: var(--secondary);
+		border-color: var(--area-settings-ink, var(--secondary));
 	}
 	.search-icon {
-		font-size: 20px;
+		font-size: var(--icon-nav);
 		color: var(--secondary-text);
 		flex-shrink: 0;
 	}
@@ -354,7 +300,7 @@
 		outline: none;
 		background: none;
 		font-family: var(--font-family);
-		font-size: 15px;
+		font-size: var(--type-button-size);
 		color: var(--text);
 	}
 	.search-clear {
@@ -375,7 +321,7 @@
 		background: color-mix(in srgb, var(--text) 8%, transparent);
 	}
 	.search-clear .material-symbols-outlined {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 	}
 	.sr-only {
 		position: absolute;
@@ -387,64 +333,6 @@
 		clip: rect(0, 0, 0, 0);
 		white-space: nowrap;
 		border: 0;
-	}
-
-	.nav-list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	/* The divider rule the approved mock puts above Advanced > Services. */
-	.nav-heading {
-		margin: 12px 12px 4px;
-		padding-top: 12px;
-		border-top: 1px solid var(--border-color);
-		font-size: 11px;
-		font-weight: 700;
-		color: var(--secondary-text);
-	}
-	.nav-item {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 9px 14px;
-		color: var(--text);
-		text-decoration: none;
-		font-size: 14px;
-	}
-	.nav-item > .material-symbols-outlined {
-		font-size: 20px;
-		color: var(--secondary-text);
-		flex-shrink: 0;
-	}
-	.nav-label {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	/* Trailing chevron, the way a trending tag row points into its detail. */
-	.nav-chevron {
-		font-size: 18px;
-		color: var(--secondary-text);
-		opacity: 0.7;
-	}
-	.nav-item:hover {
-		background: color-mix(in srgb, var(--text) 5%, transparent);
-	}
-	.nav-item.active {
-		background: color-mix(in srgb, var(--secondary) 10%, transparent);
-		color: var(--secondary);
-		font-weight: 600;
-	}
-	.nav-item.active > .material-symbols-outlined {
-		color: var(--secondary);
-		opacity: 1;
-	}
-	.nav-item:focus-visible {
-		outline: 2px solid var(--secondary);
-		outline-offset: -2px;
 	}
 
 	.pane {
@@ -459,8 +347,8 @@
 	}
 	.result-title {
 		margin: 0 0 6px;
-		font-size: 11px;
-		font-weight: 700;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		color: var(--secondary-text);
 	}
 
@@ -469,8 +357,8 @@
 		background: none;
 		padding: 0 0 0 4px;
 		font-family: var(--font-family);
-		font-size: 14px;
-		font-weight: 700;
+		font-size: var(--type-button-size);
+		font-weight: 600;
 		color: inherit;
 		text-decoration: underline;
 		cursor: pointer;
@@ -480,42 +368,13 @@
 		outline-offset: 2px;
 	}
 
-	/* Mobile: the list IS `/settings`; a category page shows the pane alone. */
 	@media (max-width: 899px) {
 		.settings {
-			padding: 12px;
+			/* Block only: the shell already owns the horizontal gutter (#128). */
+			padding-block: 12px;
 		}
-		.settings-body {
-			display: block;
-		}
-		.side {
-			position: static;
-			max-height: none;
-			overflow: visible;
-			padding: 8px 0 10px;
-		}
-		.pane {
-			display: none;
-			padding-top: 12px;
-		}
-		.settings-body:not(.index) .side {
-			display: none;
-		}
-		.settings-body:not(.index) .pane {
-			display: block;
-		}
-		.nav-item {
-			padding: 12px 14px;
-		}
-		/* While searching on a list or category page the results replace the
-		   list; the search field stays so the query can be cleared. */
-		.settings-body.searching .nav-list,
-		.settings-body.searching .nav-heading {
-			display: none;
-		}
-		.settings-body.searching .side,
-		.settings-body.searching .pane {
-			display: block;
+		.search-field {
+			max-width: none;
 		}
 	}
 </style>

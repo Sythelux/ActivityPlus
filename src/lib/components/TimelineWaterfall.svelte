@@ -21,6 +21,7 @@
 	import EventCard from '$lib/components/EventCard.svelte';
 	import { detectEventStatus, dedupeEventStatuses } from '$lib/api/events';
 	import { dedupeRepeatedStatuses } from '$lib/statusDedupe';
+	import { collectBoosters } from '$lib/boosters';
 	import ComposerCard from '$lib/components/ComposerCard.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
@@ -110,6 +111,15 @@
 	// special-case events. Issue #98: the same post boosted again later comes
 	// back further down the feed; only its newest appearance is rendered.
 	const renderStatuses = $derived(dedupeRepeatedStatuses(dedupeEventStatuses(statuses)));
+
+	// Boosters (issue #101): one card per boosted post, one facepile of everyone
+	// who shared it. Collection runs here rather than inside
+	// `dedupeRepeatedStatuses`, which stays a pure render filter (it lives in a
+	// `$derived` that re-runs on every scroll). Merging is idempotent, so a
+	// re-run over the whole list costs one Set lookup per boost.
+	$effect(() => {
+		collectBoosters(statuses);
+	});
 
 	// --- Pagination (issue #55) ---
 	// `loading` is reserved for the FIRST page: it swaps the whole grid for the
@@ -552,6 +562,9 @@
 		if (knownStatusIds.has(status.id)) return;
 		knownStatusIds.add(status.id);
 		upsertStatus(status);
+		// A boost arriving live joins the pile of the post it shares (issue
+		// #101), even while it waits behind the "N new posts" notice.
+		collectBoosters([status]);
 		if (isNearTop()) {
 			statuses = [status, ...statuses];
 		} else {
@@ -863,7 +876,7 @@
 	}
 
 	.collapsed-placeholder {
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		color: var(--secondary-text);
 	}
 
@@ -920,12 +933,12 @@
 	}
 
 	.action-icon {
-		font-size: 22px;
+		font-size: var(--icon-nav);
 	}
 
 	.action-label {
-		font-size: 11px;
-		font-weight: 600;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 	}
 
 	/* masonry-layout sets transition property/duration/delay inline, never the curve */
@@ -974,7 +987,7 @@
 		margin-top: 8px;
 		padding: 6px 18px;
 		font-family: inherit;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		color: var(--secondary);
 		background: var(--card-bg);

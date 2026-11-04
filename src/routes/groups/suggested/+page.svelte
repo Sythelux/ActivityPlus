@@ -324,7 +324,7 @@
 	<title>{$t(I18nTags.groups.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="groups-page">
+<div class="page-frame page-frame--lake">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.groups.sign_in)} />
 	{:else}
@@ -345,7 +345,7 @@
 							void runSearch();
 						}}
 					>
-						<span class="material-icons search-icon secondary-read-text-color" aria-hidden="true"
+						<span class="material-symbols-outlined search-icon secondary-read-text-color" aria-hidden="true"
 							>search</span
 						>
 						<input
@@ -373,7 +373,7 @@
 					aria-expanded={searchOpen}
 					onclick={toggleSearch}
 				>
-					<span class="material-icons" aria-hidden="true">search</span>
+					<span class="material-symbols-outlined" aria-hidden="true">search</span>
 					{$t(I18nTags.groups.find_a_group)}
 				</button>
 				<!-- Grey-not-hide: no Group-creation endpoint exists, so this stays
@@ -466,13 +466,9 @@
 			{/if}
 		</section>
 	{/if}
-</main>
+</div>
 
 <style>
-	.groups-page {
-		padding: 20px 0;
-	}
-
 	.discover-head {
 		display: flex;
 		align-items: center;
@@ -497,18 +493,18 @@
 		background: var(--dialog-bg);
 		color: var(--text);
 		font-family: var(--font-family);
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		cursor: pointer;
 	}
 	.find-btn:hover {
 		background: color-mix(in srgb, var(--text) 6%, transparent);
 	}
-	.find-btn .material-icons {
-		font-size: 16px;
+	.find-btn .material-symbols-outlined {
+		font-size: var(--icon-inline);
 	}
 	.create-link {
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		color: var(--secondary);
 	}
 	/* Grey-not-hide, visible but disabled (README → Unsupported). */
@@ -528,7 +524,7 @@
 		padding: 5px 6px 5px 12px;
 	}
 	.search-icon {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 		flex-shrink: 0;
 	}
 	.search-input {
@@ -538,7 +534,7 @@
 		outline: none;
 		background: none;
 		font-family: var(--font-family);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		color: var(--text);
 	}
 	.search-btn {
@@ -547,7 +543,7 @@
 		padding: 6px 12px;
 		color: var(--alternate-text);
 		font-family: var(--font-family);
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		cursor: pointer;
 		flex-shrink: 0;
@@ -573,13 +569,13 @@
 	}
 	.section-title {
 		margin: 0 0 4px;
-		font-size: 15px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 	}
 	.section-sub {
 		margin: 0 0 12px;
-		font-size: 13px;
+		font-size: var(--type-small-size);
 	}
 	.section-sub.error {
 		color: var(--error);
@@ -593,14 +589,16 @@
 	}
 	.explainer-title {
 		margin: 0 0 8px;
-		font-size: 15px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 	}
 	.explainer-body {
 		margin: 0;
-		font-size: 13px;
-		line-height: 1.5;
+		font-size: var(--type-body-size);
+		line-height: 1.4;
+		/* running copy: the prose measure (issue #133) */
+		max-inline-size: var(--measure-prose);
 	}
 
 	.provider-block + .provider-block {
@@ -608,8 +606,8 @@
 	}
 	.provider-name {
 		margin: 0 0 12px;
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		color: var(--secondary-text);
 	}
 
@@ -625,8 +623,8 @@
 		background: var(--dialog-bg);
 		color: var(--text);
 		font-family: var(--font-family);
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		cursor: pointer;
 	}
 	.load-more-retry:hover {

@@ -32,6 +32,8 @@ const common: Record<string, string> = {
 };
 
 const statusCard: Record<string, string> = {
+	// Boosters as a facepile (#101): label only, the faces carry the names.
+	statusCard_boosted_by_prefix: '转发者：',
 	statusCard_post_new_status_placeholder: '你最近有什么新鲜事要分享吗？',
 	statusCard_reply_to_main_status: '发表评论…',
 	statusCard_reply_to_replier: '回复',
@@ -87,6 +89,14 @@ const drawer: Record<string, string> = {
 
 const settings: Record<string, string> = {
 	settings_columns_auto: '自动',
+	settings_muted_sub:
+		'从嘟文菜单屏蔽的嘟文会在你的服务器上屏蔽；你屏蔽的用户保存在本浏览器中。两个列表都只显示在本浏览器中屏蔽的内容, , 你的服务器不公布完整列表。',
+	settings_no_muted_posts:
+		'还没有在本应用中屏蔽的嘟文。用嘟文的菜单屏蔽后，它会出现在这里。',
+	settings_muted_posts_partial:
+		'这里只列出你在本浏览器中屏蔽的嘟文。你的服务器不会公布其他被屏蔽的嘟文，所以它们仍处于屏蔽状态，但无法在这里显示。',
+	settings_unmute_failed: '无法取消屏蔽。请检查网络连接后重试。',
+	settings_muted_summary_posts: '{count} 条在此屏蔽的嘟文',
 	settings_general_label: '常规',
 	settings_choose_theme: '选择主题：',
 	settings_choose_language: '选择语言：',
@@ -103,7 +113,15 @@ const settings: Record<string, string> = {
 	settings_personality_label: '个性化',
 	settings_publishing_label: '发布',
 	settings_web_label: '站内',
-	settings_changes_successfully_saved: '更改保存成功！'
+	settings_changes_successfully_saved: '更改保存成功！',
+
+	// Issue #128: the strip's magnifier opens the cross-category search.
+	settings_search_placeholder: '搜索设置',
+	settings_search_aria: '搜索设置',
+	settings_search_clear: '清除搜索',
+	settings_search_close: '关闭搜索',
+	settings_search_no_matches: '没有与“{query}”匹配的设置。',
+	settings_search_count: '显示 1 项设置 | 显示 {count} 项设置'
 };
 
 const timeLines: Record<string, string> = {
@@ -147,6 +165,8 @@ const notificationsNew: Record<string, string> = {
 // Shell navigation words added by the rewrite (issue #105).
 const shellNavNew: Record<string, string> = {
 	nav_admin: '管理',
+	// Issue #128: one Menubar tab on a status page.
+	statuses_thread: '讨论串'
 };
 
 // Groups: Fediverse group actors.
@@ -209,8 +229,6 @@ const communities: Record<string, string> = {
 	groups_mine_head: '群组 · 我的群组',
 	groups_mine_hint: '你加入的所有群组。加入群组就是关注该群组演员，所以无论群组托管在哪台服务器上，都会出现在这里。',
 	groups_mine_loading: '正在加载你的群组…',
-	groups_mine_filter_placeholder: '按名称或用户名筛选',
-	groups_mine_filter_aria: '按名称或用户名筛选你的群组',
 	groups_mine_empty: '你还没有加入任何群组。',
 	groups_mine_empty_hint:
 		'群组就是你关注的账号，所以无论它在这台服务器上还是别的服务器上，都会出现在这里。加入一个，它就会留在这里，下次登录也还在。',
@@ -319,7 +337,6 @@ const explore: Record<string, string> = {
 };
 
 const searchI18nZhCn: Record<string, string> = {
-	places_search_global: "在顶部栏中搜索地点",
 	search_kind_person: "用户",
 	search_kind_post: "帖子",
 	search_kind_tag: "话题标签",
@@ -464,6 +481,15 @@ const pageCopy: Record<string, string> = {
 	page_empty_place_photos_hint: 'Photos from posts about this place appear here.'
 };
 
+// Issue #147: the area filter (Menubar magnifier, its row, and the Places
+// empty result).
+const areaFilterZhCn: Record<string, string> = {
+	filter_label: '筛选此页面',
+	filter_clear: '清除筛选',
+	filter_close: '关闭筛选',
+	places_no_matches: '没有与“{term}”匹配的地点。',
+};
+
 export default {
 	...oauth,
 	...common,
@@ -479,5 +505,6 @@ export default {
 	...explore,
 	...searchI18nZhCn,
 	...pageCopy,
-	...shellNavNew
+	...shellNavNew,
+	...areaFilterZhCn
 };

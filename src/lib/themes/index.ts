@@ -6,6 +6,7 @@
  * (see `docs/Themes.md`); the mechanism stays so themes can ship later.
  */
 import { LIGHT_COLORS, DARK_COLORS, type ThemeColors } from './presets';
+import { AREA_COLOURS } from '$lib/areas';
 
 /**
  * Theme names. The name is also what the settings store persists, so an
@@ -75,6 +76,16 @@ export function prefersDarkScheme(): boolean {
  */
 export function resolveThemeVariables(name: ThemeName): Record<string, string> {
 	const { colors } = getThemePreset(name);
+	// Area identities (issues #105, #125): every area's two tones, from the one
+	// map in `$lib/areas`, so a token cannot be added on one side only. The
+	// fill carries a white label, the ink is the area's mark on the chrome (the
+	// active destination and tab); both are the same hue.
+	const areas: Record<string, string> = {};
+	for (const [area, { fill, ink }] of Object.entries(colors.areas)) {
+		const roles = AREA_COLOURS[area as keyof typeof AREA_COLOURS];
+		areas[roles.fill] = fill;
+		areas[roles.ink] = ink;
+	}
 	return {
 		'--primary': colors.primary,
 		'--secondary': colors.secondary,
@@ -96,15 +107,8 @@ export function resolveThemeVariables(name: ThemeName): Record<string, string> {
 		'--brand-mark': colors.brandMark,
 		'--accent-purple': colors.accentPurple,
 		'--accent-orange': colors.accentOrange,
-		// Area identities: the Waffle item and the local primary action read the
-		// same family; the fill label is white in both themes.
-		'--area-people': colors.areaPeople,
-		'--area-groups': colors.areaGroups,
-		'--area-notifications': colors.areaNotifications,
-		'--area-whats-hot': colors.areaWhatsHot,
-		'--area-gatherings': colors.areaGatherings,
-		'--area-places': colors.areaPlaces,
-		'--area-settings': colors.areaSettings,
+		// Area identities: see the loop above.
+		...areas,
 		'--area-on-fill': colors.areaOnFill,
 		'--composer-submit': colors.composerSubmit,
 		'--composer-on-fill': colors.composerOnFill,

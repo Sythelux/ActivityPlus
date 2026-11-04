@@ -286,10 +286,10 @@
 		onkeydown={onTriggerKeydown}
 	>
 		{#if current?.icon}
-			<span class="material-icons select-icon" aria-hidden="true">{current.icon}</span>
+			<span class="material-symbols-outlined select-icon" aria-hidden="true">{current.icon}</span>
 		{/if}
 		<span class="select-value" id={valueId}>{current?.label ?? ''}</span>
-		<span class="material-icons chevron" class:open={expanded} aria-hidden="true"
+		<span class="material-symbols-outlined chevron" class:open={expanded} aria-hidden="true"
 			>keyboard_arrow_down</span
 		>
 	</button>
@@ -317,7 +317,7 @@
 						onclick={() => select(option.value)}
 					>
 						{#if option.icon}
-							<span class="material-icons select-icon" aria-hidden="true">{option.icon}</span>
+							<span class="material-symbols-outlined select-icon" aria-hidden="true">{option.icon}</span>
 						{/if}
 						<span class="select-option-text">
 							<span class="select-option-label">{option.label}</span>
@@ -326,7 +326,7 @@
 							{/if}
 						</span>
 						{#if option.value === value}
-							<span class="material-icons check" aria-hidden="true">check</span>
+							<span class="material-symbols-outlined check" aria-hidden="true">check</span>
 						{/if}
 					</button>
 				</li>
@@ -358,9 +358,9 @@
 		background: var(--dialog-bg);
 		color: var(--text);
 		font-family: var(--font-family);
-		font-size: 0.875rem;
+		font-size: var(--type-button-size);
 		font-weight: 600;
-		line-height: 1.25rem;
+		line-height: var(--type-button-leading);
 		cursor: pointer;
 		transition: background var(--motion-fast) var(--ease-out);
 	}
@@ -388,12 +388,12 @@
 
 	.select-icon {
 		/* Icon scale: 1.25rem, the trigger's own 1.25rem line box. */
-		font-size: 1.25rem;
+		font-size: var(--icon-standard);
 		color: var(--secondary-text);
 	}
 
 	.chevron {
-		font-size: 1.25rem;
+		font-size: var(--icon-nav);
 		color: var(--secondary-text);
 		transition: transform var(--motion-fast) var(--ease-out);
 	}
@@ -420,10 +420,23 @@
 		border: 1px solid var(--track);
 		border-radius: 2px;
 		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+		/* Settles out of the trigger over the 130ms menu step (#131); leaving
+		   is instant, since the menu is removed rather than animated out. */
+		transform-origin: top right;
+		transition:
+			opacity var(--motion-menu) var(--ease-out),
+			transform var(--motion-menu) var(--ease-out);
 	}
 	.select-menu.align-left {
 		right: auto;
 		left: 0;
+		transform-origin: top left;
+	}
+	@starting-style {
+		.select-menu {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
 	}
 
 	.select-option {
@@ -436,8 +449,8 @@
 		background: none;
 		color: var(--text);
 		font-family: var(--font-family);
-		font-size: 0.875rem;
-		line-height: 1.25rem;
+		font-size: var(--type-button-size);
+		line-height: var(--type-button-leading);
 		text-align: left;
 		cursor: pointer;
 	}
@@ -463,14 +476,14 @@
 		white-space: nowrap;
 	}
 	.select-option-desc {
-		font-size: 0.75rem;
-		line-height: 1.125rem;
+		font-size: var(--type-small-size);
+		line-height: var(--type-small-leading);
 		font-weight: 400;
 		color: var(--secondary-text);
 	}
 
 	.check {
-		font-size: 1.25rem;
+		font-size: var(--icon-nav);
 		color: var(--primary);
 	}
 

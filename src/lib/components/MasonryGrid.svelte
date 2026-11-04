@@ -4,14 +4,28 @@
 	// be loaded (dynamically) in the browser, never during SSR.
 	import type Masonry from 'masonry-layout';
 	import type { Snippet } from 'svelte';
-	import { TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
+	import { STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
+	import { waterfallCardWidth, waterfallColumnCount } from '$lib/waterfall';
 
 	/**
-	 * Reusable newspaper packer: `masonry-layout 4.2.2`, the same library the
+	 * The app's newspaper packer: `masonry-layout 4.2.2`, the same library the
 	 * stream uses (see STYLE_GUIDE "Newspaper packer required": CSS
 	 * `column-count` cannot pack wide tiles). Children must be `.masonry-item`
 	 * elements; this wrapper measures its own width, derives the column count
-	 * and width, and keeps masonry-layout in sync on resize.
+	 * and width, and keeps masonry-layout in sync on resize. It is the only
+	 * generic packer: feature components render tiles into it, never packing
+	 * themselves.
+	 *
+	 * `fit` picks the width rule:
+	 * - `'waterfall'` (the canonical card layout): cards are clamped to the
+	 *   documented 356-530px band by `waterfall.ts`, so the ceiling is the
+	 *   band, not whatever the caller guessed, and the user's setting is only
+	 *   a ceiling applied last (`columnCeiling(...)`, `Infinity` for Auto).
+	 *   The band is measured against the 24px gutter, so this mode keeps
+	 *   `TIMELINE_WATER_FALL_GUTTER` and ignores a custom `gutter`.
+	 * - `'min-width'` (default, narrow tile walls such as the photo grid and
+	 *   the About columns): `minColumnWidth` is a floor and `maxColumns` a
+	 *   hard cap, with no ceiling, cards simply fill their column.
 	 *
 	 * This component owns BOTH axes. masonry-layout's `gutter` option is
 	 * horizontal only (it spaces columns, never rows), so the vertical rhythm
@@ -20,11 +34,13 @@
 	 * already supplies it, and a second one doubles the gap.
 	 *
 	 * `itemCount` must change when the item set changes so masonry reloads its
-	 * items. During SSR (and before hydration) items simply stack vertically,
-	 * masonry only takes over in the browser.
+	 * items. Items that grow after hydration (an async tile) are observed and
+	 * re-packed. During SSR (and before hydration) items simply stack
+	 * vertically, masonry only takes over in the browser.
 	 */
 	let {
 		itemCount = 0,
+		fit = 'min-width',
 		minColumnWidth = 320,
 		maxColumns = 3,
 		gutter = TIMELINE_WATER_FALL_GUTTER,
@@ -32,9 +48,13 @@
 	}: {
 		/** Number of `.masonry-item` children; changing it triggers a reload. */
 		itemCount?: number;
-		/** Narrowest a column may get before dropping a column. */
+		/** Width rule: the shared 356-530px band, or a plain minimum column width. */
+		fit?: 'waterfall' | 'min-width';
+		/** `'min-width'` only: narrowest a column may get before dropping a column. */
 		minColumnWidth?: number;
+		/** Column cap; in `'waterfall'` mode pass the user's ceiling (`columnCeiling(...)`). */
 		maxColumns?: number;
+		/** Column gap. `'waterfall'` mode always uses `TIMELINE_WATER_FALL_GUTTER`. */
 		gutter?: number;
 		children: Snippet;
 	} = $props();
@@ -46,21 +66,42 @@
 	// and reading it reactively would re-trigger that same effect.
 	let masonry: Masonry | null = null;
 
+	const isWaterfall = $derived(fit === 'waterfall');
+	// `waterfall.ts` measures the band against the shared 24px gutter, so a
+	// caller-supplied gutter would make the reported card width disagree with
+	// the band it came from.
+	const effectiveGutter = $derived(isWaterfall ? TIMELINE_WATER_FALL_GUTTER : gutter);
+
 	const columnCount = $derived(
-		Math.max(
-			1,
-			Math.min(maxColumns, Math.floor((availableWidth + gutter) / (minColumnWidth + gutter)))
-		)
+		isWaterfall
+			? availableWidth > 0
+				? waterfallColumnCount(availableWidth, maxColumns)
+				: 1
+			: Math.max(
+					1,
+					Math.min(
+						maxColumns,
+						Math.floor((availableWidth + effectiveGutter) / (minColumnWidth + effectiveGutter))
+					)
+				)
 	);
 	const columnWidth = $derived(
-		columnCount > 1 ? (availableWidth - (columnCount - 1) * gutter) / columnCount : 0
+		isWaterfall
+			? availableWidth > 0
+				? waterfallCardWidth(availableWidth, columnCount)
+				: STATUS_CARD_MIN_WIDTH
+			: columnCount > 1
+				? (availableWidth - (columnCount - 1) * effectiveGutter) / columnCount
+				: 0
 	);
 	const containerStyle = $derived(
 		// `--masonry-gutter` is always set: the packer owns the vertical rhythm in
 		// single-column mode too, where there is no width to compute.
-		`--masonry-gutter:${gutter}px;${
-			columnCount > 1
-				? `width:${columnWidth * columnCount + gutter * (columnCount - 1)}px;--masonry-item-width:${columnWidth}px;`
+		`--masonry-gutter:${effectiveGutter}px;${
+			availableWidth > 0 && (columnCount > 1 || isWaterfall)
+				? // The band caps cards at 530px, so a single waterfall column is
+					// narrower than the page: set the width in one column too.
+					`width:${columnWidth * columnCount + effectiveGutter * (columnCount - 1)}px;--masonry-item-width:${columnWidth}px;`
 				: ''
 		}`
 	);
@@ -85,6 +126,8 @@
 		void itemCount;
 		void columnWidth;
 		void columnCount;
+		void effectiveGutter;
+		const gutterWidth = effectiveGutter;
 
 		const container = containerEl;
 		let cancelled = false;
@@ -110,8 +153,8 @@
 			if (cancelled || !container) return;
 			instance = new MasonryCtor(container, {
 				itemSelector: '.masonry-item',
-				gutter,
-				columnWidth: columnCount === 1 ? undefined : columnWidth,
+				gutter: gutterWidth,
+				columnWidth: columnWidth || undefined,
 				percentPosition: true,
 				transitionDuration: 0,
 				initLayout: false

@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import type { Entity } from 'megalodon';
 import { auth } from '$lib/stores/auth';
-import { createClient } from './index';
+import { appCall } from './index';
 import { getSNSSync, supportsAdmin, type SNSType } from './detect';
 import { adminFlagKey, clearAdminFlagCache } from './adminFlagCache';
 import { gateFetch, noteBudgetHeaders, type RequestPriority } from './http';
@@ -220,12 +220,13 @@ export async function isAdmin(): Promise<boolean> {
 		}
 	}
 	try {
-		const client = createClient();
-		const res = await client.verifyAccountCredentials();
-		const admin = hasAdminRole(res.data as Entity.Account);
-		// A successful verify is definitive either way, cache it.
-		writeAdminFlag(admin);
-		if (admin) return true;
+		return await appCall(async (client) => {
+			const res = await client.verifyAccountCredentials();
+			const admin = hasAdminRole(res.data as Entity.Account);
+			// A successful verify is definitive either way, cache it.
+			writeAdminFlag(admin);
+			return admin;
+		});
 	} catch (e) {
 		// A throttled verify is unknown, not "not admin", don't cache.
 		if (isRateLimitedError(e)) return false;
@@ -234,10 +235,8 @@ export async function isAdmin(): Promise<boolean> {
 	return false;
 }
 
-export async function getInstanceInfo(): Promise<Entity.Instance> {
-	const client = createClient();
-	const res = await client.getInstance();
-	return res.data;
+export function getInstanceInfo(): Promise<Entity.Instance> {
+	return appCall(async (client) => (await client.getInstance()).data);
 }
 
 export async function updateInstance(patch: InstancePatch): Promise<void> {
@@ -306,10 +305,8 @@ export async function setAccountRole(id: string, role: AdminRole): Promise<void>
 	}
 }
 
-export async function toggleLocked(locked: boolean): Promise<Entity.Account> {
-	const client = createClient();
-	const res = await client.updateCredentials({ locked });
-	return res.data as Entity.Account;
+export function toggleLocked(locked: boolean): Promise<Entity.Account> {
+	return appCall(async (client) => (await client.updateCredentials({ locked })).data as Entity.Account);
 }
 
 export async function getFeatureToggles(): Promise<FeatureToggles> {

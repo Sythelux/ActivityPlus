@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { tick } from 'svelte';
-	import { fade } from 'svelte/transition';
 	import type { Entity } from 'megalodon';
 	import {
 		addAccountToList,
@@ -13,19 +12,20 @@
 	} from '$lib/api';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
-	import { DROPDOWN_FADE_MS, HOVER_INTENT_MS } from '$lib/motion';
+	import { HOVER_INTENT_MS } from '$lib/motion';
 
 	/**
 	 * ListPicker: the "Add" button from the "Find people you know" reference video
 	 * 00:09-00:16 (docs/Animations.md → "Circle picker").
 	 *
 	 * - Resting on the button opens the circle list after a short hover intent
-	 *   (a click opens it at once); it fades in over the button.
+	 *   (a click opens it at once); it settles out of the button over the 130ms
+	 *   menu step and leaves instantly when the pointer goes (#131).
 	 * - "Create new circle" turns into an inline name field + Create; while the
 	 *   request runs a spinner replaces the button; the new row arrives checked
 	 *   and flashes yellow.
 	 * - The button itself becomes green with the circle's name (one frame, no
-	 *   transition); leaving the menu fades it out.
+	 *   transition).
 	 *
 	 * Mastodon only lets you add accounts you follow to a list, so ticking a
 	 * circle follows first: the same "add = follow + circle" the video shows.
@@ -186,7 +186,7 @@
 	</button>
 
 	{#if open}
-		<div class="picker-menu" transition:fade={{ duration: DROPDOWN_FADE_MS }}>
+		<div class="picker-menu">
 			{#if lists === null}
 				<div class="picker-row muted"><span class="spinner"></span></div>
 			{:else}
@@ -261,8 +261,8 @@
 		background: var(--dialog-bg);
 		color: var(--text);
 		font-family: inherit;
-		font-size: 13px;
-		font-weight: 700;
+		font-size: var(--type-button-size);
+		font-weight: 600;
 		cursor: pointer;
 	}
 	.picker-btn:hover {
@@ -279,7 +279,7 @@
 		color: var(--alternate-text);
 	}
 	.picker-btn .material-symbols-outlined {
-		font-size: 16px;
+		font-size: var(--icon-inline);
 	}
 	.picker-label {
 		max-width: 160px;
@@ -288,7 +288,9 @@
 		text-overflow: ellipsis;
 	}
 
-	/* Opens over the button, left-aligned to it (video 00:09.5) */
+	/* Opens over the button, left-aligned to it (video 00:09.5), and settles
+	   out of it: the trigger IS the top-left corner, so the origin is that
+	   corner and the menu travels 4px down its own axis (#131). */
 	.picker-menu {
 		position: absolute;
 		top: 0;
@@ -300,13 +302,23 @@
 		border-radius: 2px;
 		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
 		padding: 4px 0;
+		transform-origin: top left;
+		transition:
+			opacity var(--motion-menu) var(--ease-out),
+			transform var(--motion-menu) var(--ease-out);
+	}
+	@starting-style {
+		.picker-menu {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
 	}
 	.picker-row {
 		display: flex;
 		align-items: center;
 		gap: 8px;
 		padding: 5px 12px;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		cursor: pointer;
 		transition: background-color 900ms ease;
 	}
@@ -340,7 +352,7 @@
 		padding: 0;
 		color: var(--primary);
 		font-family: inherit;
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		cursor: pointer;
 	}
 	.create-link:hover {
@@ -358,7 +370,7 @@
 		border-radius: 2px;
 		padding: 4px 6px;
 		font-family: inherit;
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		outline: none;
 	}
 	.create-btn {
@@ -368,8 +380,8 @@
 		border-radius: 2px;
 		padding: 4px 10px;
 		font-family: inherit;
-		font-size: 12px;
-		font-weight: 700;
+		font-size: var(--type-button-size);
+		font-weight: 600;
 		cursor: pointer;
 	}
 	.create-btn:disabled {
@@ -392,7 +404,7 @@
 	}
 	.picker-error {
 		margin: 4px 12px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--error);
 	}
 </style>

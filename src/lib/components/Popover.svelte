@@ -11,6 +11,11 @@
 	 * stacking context of its own (a status card is one, thanks to the flip
 	 * transform): the popover is then portalled to `document.body` and pinned
 	 * to the trigger, so it can never be covered by a neighbouring tile.
+	 *
+	 * Entrance is declared, not scripted (#131): a `@starting-style` block plus
+	 * a transition settles the popover out of its trigger over the 130ms menu
+	 * step, and it leaves the instant it is dismissed. Browsers without
+	 * `@starting-style` get today's instant appearance.
 	 */
 	let {
 		onclose,
@@ -73,7 +78,13 @@
 	});
 </script>
 
-<div class="popover" bind:this={popoverEl} role="dialog" use:anchored={anchorOptions}>
+<div
+	class="popover"
+	class:align-left={placement === 'bottom-left'}
+	bind:this={popoverEl}
+	role="dialog"
+	use:anchored={anchorOptions}
+>
 	{@render children()}
 </div>
 
@@ -94,5 +105,20 @@
 		padding: 12px;
 		overflow: hidden;
 		color: var(--text);
+		/* Origin, not bottom: the popover settles out of the control that
+		   opened it, a few pixels up its own axis. */
+		transform-origin: top right;
+		transition:
+			opacity var(--motion-menu) var(--ease-out),
+			transform var(--motion-menu) var(--ease-out);
+	}
+	.popover.align-left {
+		transform-origin: top left;
+	}
+	@starting-style {
+		.popover {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
 	}
 </style>

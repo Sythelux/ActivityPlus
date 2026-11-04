@@ -8,7 +8,7 @@
 	 * and the inline yellow rate-limit tile (RateLimitNotice). Two axes:
 	 *
 	 * - `placement`: `floating` is fixed just below the top bar, centered
-	 *   (the the old network toast spot); `inline` sits in the page flow as a tile.
+	 *   (the 2013 toast spot); `inline` sits in the page flow as a tile.
 	 * - `tone`: maps to a theme token (--primary, --warning, …). Floating
 	 *   notices fill with the tone; inline tiles get a tone left border on a
 	 *   light tint.
@@ -107,7 +107,12 @@
 
 	/* Floating: 2013 pill just below the top bar, centered over the page.
 	 * Above the Topbar (50) and Menubar (40) bars, below popovers (60), so a
-	 * toast like "Settings updated" is never hidden behind the shell. */
+	 * toast like "Settings updated" is never hidden behind the shell.
+	 *
+	 * It drops in from under the top bar (a notice announces itself, it does
+	 * not slide in from the edge of the screen) and leaves instantly: the
+	 * caller removes it, and no exit transition is declared. The
+	 * `translateX(-50%)` centering is part of both keyframes. */
 	.floating {
 		position: fixed;
 		top: 64px;
@@ -120,12 +125,19 @@
 		background: var(--tone);
 		color: var(--on-tone);
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		line-height: 1;
+		animation: notice-drop var(--motion-menu) var(--ease-out);
 		transition:
 			box-shadow var(--motion-fast) var(--ease-out),
 			opacity var(--motion-fast) var(--ease-out);
+	}
+	@keyframes notice-drop {
+		from {
+			opacity: 0;
+			transform: translate(-50%, -8px);
+		}
 	}
 	button.floating:hover {
 		box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
@@ -141,8 +153,8 @@
 		border-radius: 2px;
 		background: color-mix(in srgb, var(--tone) 8%, transparent);
 		color: var(--secondary-text, #666);
-		font-size: 13px;
-		line-height: 1.45;
+		font-size: var(--type-body-size);
+		line-height: 1.4;
 	}
 
 	.notice-icon {

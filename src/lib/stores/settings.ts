@@ -10,10 +10,16 @@ import { normalizeStreamLink } from '$lib/api/gatherings';
  * meaningful in the browser: never read during SSR (all readers guard on
  * `typeof localStorage`).
  *
- * Muting is currently LOCAL ONLY: entries land in `mutedUserIds` /
- * `mutedStatusIds` (persisted under the old app's `userMuteList` /
- * `statusMuteList` keys) but the server is not told. Wiring real Mastodon
- * muting through megalodon (`muteAccount` / `unmuteAccount` + status mute)
+ * Muting: the server owns the mute state of a post (issue #116). `mutedStatusIds`
+ * is an OBSERVATION LOG, not the account's mute list: an entry is recorded when
+ * this browser's mute call to the server succeeds, so the settings view can show
+ * what was muted here. A Mastodon server publishes no list of muted posts, so
+ * posts muted elsewhere can never be enumerated, the settings view says so
+ * rather than pretending the list is complete. Do not treat this array as the
+ * source of truth, and never mute a post by writing it alone.
+ *
+ * `mutedUserIds` (persisted under the old app's `userMuteList` key) is still
+ * device-only: account muting through megalodon (`muteAccount` / `unmuteAccount`)
  * is a follow-up.
  */
 export interface SettingsState {
@@ -26,7 +32,7 @@ export interface SettingsState {
 	maximumNumberOfColumnsInMultiLineMode: number;
 	/** Account ids muted on this device. */
 	mutedUserIds: string[];
-	/** Status ids muted on this device. */
+	/** Status ids this browser has muted on the server (see the note above). */
 	mutedStatusIds: string[];
 	/** Group providers: server domains or group handles that feed the suggested groups. */
 	groupProviders: string[];
@@ -137,8 +143,9 @@ function readLocale(): LocaleCode {
 function readBoolean(key: string, fallback: boolean): boolean {
 	const raw = readString(key);
 	if (raw === null) return fallback;
-	if (raw === 'true') return true;
-	if (raw === 'false') return false;
+	// Older builds stored booleans as '1' / ''; keep those readable, not lost.
+	if (raw === 'true' || raw === '1') return true;
+	if (raw === 'false' || raw === '0' || raw === '') return false;
 	return fallback;
 }
 
@@ -257,6 +264,10 @@ function createSettingsStore() {
 			update((state) => ({ ...state, mutedUserIds: next }));
 		},
 
+		/**
+		 * Record a post this browser has just muted on the server. Call it only
+		 * after the server call succeeded: the entry claims a server state.
+		 */
 		muteStatus: (statusId: string) => {
 			const next = toggleInList(get(store).mutedStatusIds, statusId, true);
 			persist(MUTED_STATUSES_STORAGE_KEY, JSON.stringify(next));
@@ -374,6 +385,7 @@ function createSettingsStore() {
 			update((state) => ({ ...state, mapsHomeArea: area }));
 		},
 
+		/** Drop the record of a post unmuted on the server from this browser. */
 		unmuteStatus: (statusId: string) => {
 			const next = toggleInList(get(store).mutedStatusIds, statusId, false);
 			persist(MUTED_STATUSES_STORAGE_KEY, JSON.stringify(next));
@@ -398,7 +410,7 @@ function createSettingsStore() {
 		},
 
 		setDesktopNotifications: (desktopNotifications: boolean) => {
-			persist(DESKTOP_NOTIFICATIONS_STORAGE_KEY, desktopNotifications ? '1' : '');
+			persist(DESKTOP_NOTIFICATIONS_STORAGE_KEY, desktopNotifications ? 'true' : 'false');
 			update((state) => ({ ...state, desktopNotifications }));
 		}
 	};

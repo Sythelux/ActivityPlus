@@ -10,10 +10,12 @@
 	import StatusCard from '$lib/components/StatusCard.svelte';
 
 	/**
-	 * The search results (issues #78, #84): one heading per non-empty kind,
-	 * hits packed through the shared `MasonryGrid`. The panel and the full
-	 * results page both render through this so the two can never drift into
-	 * two designs, and neither carries a packer of its own.
+	 * The search results: one heading per non-empty
+	 * kind, hits packed through the shared `MasonryGrid`. This is a
+	 * grouped-results renderer, not a packer: it owns the headings and the
+	 * kind grouping, and every tile goes through the one packer. The panel and
+	 * the full results page both render through this so the two can never
+	 * drift into two designs, and neither carries a packer of its own.
 	 */
 	let { results }: { results: SearchResult[] } = $props();
 
@@ -74,7 +76,7 @@
 	}
 	.kind-title {
 		margin: 0 0 10px;
-		font-size: 13px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		color: var(--secondary-text);
 	}

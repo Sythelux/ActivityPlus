@@ -571,8 +571,8 @@
 	}
 	.dialog-title {
 		margin: 0;
-		font-size: 18px;
-		font-weight: 500;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 	}
 	.icon-btn {
 		border: none;
@@ -608,7 +608,7 @@
 		background: none;
 		padding: 10px 20px;
 		font-family: var(--font-family);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		color: var(--text);
 		cursor: pointer;
 	}
@@ -617,7 +617,7 @@
 	}
 	.source-btn.active {
 		color: var(--brand-mark, #db4437);
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.panel {
 		padding: 20px;
@@ -625,13 +625,13 @@
 	}
 	.breadcrumb {
 		margin: 0 0 6px;
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		color: var(--secondary-text);
 	}
 	.crop-hint {
 		margin: 0 0 12px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 	.stage-wrap {
@@ -729,17 +729,17 @@
 		background: color-mix(in srgb, var(--primary) 6%, transparent);
 	}
 	.drop-main {
-		font-size: 15px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 	}
 	.drop-or {
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 	.drop-btn {
 		border-radius: 4px;
 		padding: 9px 18px;
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		/* Direct text node inside a primary-bg span, needs its own colour. */
 		color: var(--alternate-text, #fff);
@@ -784,7 +784,7 @@
 		border-radius: 4px;
 		padding: 9px 20px;
 		font-family: var(--font-family);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		cursor: pointer;
 		/* Direct text node on a primary background, needs its own colour. */
@@ -800,7 +800,7 @@
 		border-radius: 4px;
 		padding: 9px 20px;
 		font-family: var(--font-family);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		color: var(--text);
 		cursor: pointer;

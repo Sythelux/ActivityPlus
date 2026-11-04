@@ -371,7 +371,7 @@
 	</title>
 </svelte:head>
 
-<main class="group-page">
+<div class="page-frame page-frame--lake">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.groups.sign_in)} />
 	{:else if loading}
@@ -389,12 +389,12 @@
 							href={backHref}
 							title={$t(I18nTags.groups.back_to_groups)}
 						>
-							<span class="material-icons">arrow_back</span>
+							<span class="material-symbols-outlined">arrow_back</span>
 						</a>
 					</div>
 					<div class="rail-cover" style={coverStyle}>
 						<span class="cover-overlay">
-							<span class="material-icons cover-globe" aria-hidden="true">public</span>
+							<span class="material-symbols-outlined cover-globe" aria-hidden="true">public</span>
 							{$t(I18nTags.groups.public_label)}
 							{#if memberLabel}
 								<span class="cover-dot" aria-hidden="true">·</span>
@@ -426,7 +426,7 @@
 
 				<section class="rail-card card-surface">
 					<div class="filter-row">
-						<span class="material-icons secondary-read-text-color" aria-hidden="true">search</span>
+						<span class="material-symbols-outlined secondary-read-text-color" aria-hidden="true">search</span>
 						<input
 							class="filter-input"
 							type="text"
@@ -483,12 +483,12 @@
 								href={backHref}
 								title={$t(I18nTags.groups.back_to_groups)}
 							>
-								<span class="material-icons">arrow_back</span>
+								<span class="material-symbols-outlined">arrow_back</span>
 							</a>
 						</div>
 						<div class="channel-cover" style={coverStyle}>
 							<span class="cover-overlay">
-								<span class="material-icons cover-globe" aria-hidden="true">public</span>
+								<span class="material-symbols-outlined cover-globe" aria-hidden="true">public</span>
 								{$t(I18nTags.groups.public_label)}
 								{#if memberLabel}
 									<span class="cover-dot" aria-hidden="true">·</span>
@@ -502,7 +502,7 @@
 								<div class="channel-name-row">
 									<h1 class="channel-title">{@html displayName}</h1>
 									<span class="channel-kind" title="NodeInfo software: peertube">
-										<span class="material-icons" aria-hidden="true">movie</span>
+										<span class="material-symbols-outlined" aria-hidden="true">movie</span>
 										{$t(I18nTags.groups.channel_label)}
 									</span>
 								</div>
@@ -561,7 +561,7 @@
 
 				{#if !isJoined && !channel}
 					<section class="join-prompt card-surface">
-						<span class="material-icons join-prompt-icon" aria-hidden="true">group_add</span>
+						<span class="material-symbols-outlined join-prompt-icon" aria-hidden="true">group_add</span>
 						<p class="join-prompt-text">{$t(I18nTags.groups.join_to_post)}</p>
 						<button
 							class="primary-action area-groups-bg-color"
@@ -655,16 +655,11 @@
 			</div>
 		</div>
 	{/if}
-</main>
+</div>
 
 <style>
-	/* Group detail uses the wide card-lake role (#105). */
-	.group-page {
-		max-width: var(--content-max-width);
-		margin: 0 auto;
-		padding: 20px;
-	}
-
+	/* Group detail is a lake page (the frame's measure, #128); this rule owns the
+	   rail + column split. */
 	.group-layout {
 		display: grid;
 		grid-template-columns: 320px minmax(0, 1fr);
@@ -742,8 +737,8 @@
 		border-radius: 2px;
 		background: rgba(0, 0, 0, 0.55);
 		color: #fff;
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		max-width: calc(100% - 24px);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -751,7 +746,7 @@
 		z-index: 1;
 	}
 	.cover-globe {
-		font-size: 16px;
+		font-size: var(--icon-inline);
 	}
 	.cover-dot {
 		opacity: 0.8;
@@ -777,19 +772,19 @@
 	}
 	.rail-title {
 		margin: 8px 0 0;
-		font-size: 22px;
-		font-weight: 600;
-		line-height: 1.25;
+		font-size: var(--type-section-size);
+		font-weight: 700;
+		line-height: var(--type-section-leading);
 		color: var(--text);
 		overflow-wrap: anywhere;
 	}
 	.rail-acct {
-		font-size: 13px;
+		font-size: var(--type-small-size);
 	}
 	.rail-note {
 		margin: 8px 0 0;
-		font-size: 14px;
-		line-height: 1.5;
+		font-size: var(--type-small-size);
+		line-height: 1.4;
 		overflow-wrap: anywhere;
 	}
 	.rail-note :global(a) {
@@ -805,8 +800,8 @@
 		gap: 8px;
 		padding: 10px 12px;
 	}
-	.filter-row .material-icons {
-		font-size: 18px;
+	.filter-row .material-symbols-outlined {
+		font-size: var(--icon-nav);
 		flex-shrink: 0;
 	}
 	.filter-input {
@@ -816,7 +811,7 @@
 		outline: none;
 		background: none;
 		font-family: var(--font-family);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		color: var(--text);
 	}
 
@@ -840,8 +835,8 @@
 		padding: 0;
 		color: var(--secondary);
 		font-family: var(--font-family);
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		cursor: pointer;
 		flex-shrink: 0;
 	}
@@ -883,8 +878,8 @@
 		background: var(--track);
 	}
 	.member-name {
-		font-size: 11px;
-		font-weight: 600;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		text-align: center;
 		max-width: 100%;
 		overflow: hidden;
@@ -892,7 +887,7 @@
 		white-space: nowrap;
 	}
 	.member-acct {
-		font-size: 10px;
+		font-size: var(--type-small-size);
 		text-align: center;
 		max-width: 100%;
 		overflow: hidden;
@@ -902,8 +897,8 @@
 
 	.section-title {
 		margin: 0 0 12px;
-		font-size: 15px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 	}
 
@@ -916,14 +911,14 @@
 	}
 	.join-prompt-icon {
 		flex-shrink: 0;
-		font-size: 24px;
+		font-size: var(--icon-nav);
 		color: var(--secondary);
 	}
 	.join-prompt-text {
 		flex: 1;
 		min-width: 0;
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		color: var(--text);
 	}
 
@@ -943,7 +938,7 @@
 		border-radius: 2px;
 		padding: 10px 12px;
 		font-family: var(--font-family);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		color: var(--text);
 		background: var(--background);
 		outline: none;
@@ -982,8 +977,8 @@
 		border-radius: 2px;
 		background: color-mix(in srgb, var(--warning, #e6a700) 8%, transparent);
 		color: var(--secondary-text, #666);
-		font-size: 13px;
-		line-height: 1.45;
+		font-size: var(--type-body-size);
+		line-height: 1.4;
 	}
 	.load-more-btn {
 		margin-top: 12px;
@@ -1044,9 +1039,9 @@
 	}
 	.channel-title {
 		margin: 0;
-		font-size: 22px;
-		font-weight: 600;
-		line-height: 1.25;
+		font-size: var(--type-section-size);
+		font-weight: 700;
+		line-height: var(--type-section-leading);
 		color: var(--text);
 		overflow-wrap: anywhere;
 	}
@@ -1054,8 +1049,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 3px;
-		font-size: 11px;
-		font-weight: 600;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		color: var(--primary);
 		border: 1px solid var(--border-color);
 		background: var(--background);
@@ -1063,18 +1058,18 @@
 		border-radius: 2px;
 		white-space: nowrap;
 	}
-	.channel-kind .material-icons {
-		font-size: 14px;
+	.channel-kind .material-symbols-outlined {
+		font-size: var(--icon-inline);
 	}
 	.channel-acct {
-		font-size: 13px;
+		font-size: var(--type-small-size);
 	}
 	.channel-stats {
 		display: flex;
 		align-items: center;
 		gap: 6px;
 		flex-wrap: wrap;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		margin-top: 2px;
 	}
 	.channel-open {
@@ -1082,8 +1077,8 @@
 	}
 	.channel-note {
 		margin: 8px 0 0;
-		font-size: 14px;
-		line-height: 1.5;
+		font-size: var(--type-small-size);
+		line-height: 1.4;
 		overflow-wrap: anywhere;
 	}
 	.channel-note :global(a) {

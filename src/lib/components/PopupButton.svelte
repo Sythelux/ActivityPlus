@@ -83,7 +83,7 @@
 		background: color-mix(in srgb, var(--secondary) 8%, transparent);
 	}
 	.popup-btn .material-symbols-outlined {
-		font-size: 24px;
+		font-size: var(--icon-standard);
 	}
 
 	.popup-badge {
@@ -95,9 +95,9 @@
 		padding: 0 3px;
 		background: var(--error);
 		color: var(--alternate-text);
-		font-size: 10px;
-		font-weight: 700;
-		line-height: 14px;
+		font-size: var(--type-small-size);
+		font-weight: 400;
+		line-height: var(--type-small-leading);
 		text-align: center;
 		border-radius: 2px;
 	}

@@ -31,6 +31,8 @@ const common: Record<string, string> = {
 };
 
 const statusCard: Record<string, string> = {
+	// Boosters as a facepile (#101): label only, the faces carry the names.
+	statusCard_boosted_by_prefix: 'ブーストした人:',
 	statusCard_post_new_status_placeholder: '今なにしてる？',
 	statusCard_reply_to_main_status: 'コメントを追加してください...',
 	statusCard_reply_to_replier: '返信',
@@ -89,6 +91,14 @@ const drawer: Record<string, string> = {
 
 const settings: Record<string, string> = {
 	settings_columns_auto: '自動',
+	settings_muted_sub:
+		'投稿のメニューからミュートした投稿はサーバー側でミュートされます。ユーザーのミュートはこのブラウザに保存されます。どちらの一覧も、このブラウザでミュートしたものだけを表示します。サーバーは完全な一覧を公開していません。',
+	settings_no_muted_posts:
+		'このアプリでミュートした投稿はまだありません。投稿のメニューからミュートすると、ここに表示されます。',
+	settings_muted_posts_partial:
+		'ここに表示されるのは、このブラウザでミュートした投稿だけです。サーバーは他にどの投稿がミュートされているかを公開しないため、それらはミュートされたままですが、ここには表示できません。',
+	settings_unmute_failed: 'ミュートを解除できませんでした。接続を確認して、もう一度お試しください。',
+	settings_muted_summary_posts: 'ここでミュートした投稿 {count} 件',
 	settings_general_label: '一般',
 	settings_choose_theme: 'テーマ:',
 	settings_export_theme_color_set: 'エクスポート',
@@ -109,7 +119,15 @@ const settings: Record<string, string> = {
 	settings_personality_label: 'パーソナリティ',
 	settings_publishing_label: '投稿',
 	settings_web_label: 'ウェブ',
-	settings_changes_successfully_saved: '正常に変更されました！'
+	settings_changes_successfully_saved: '正常に変更されました！',
+
+	// Issue #128: the strip's magnifier opens the cross-category search.
+	settings_search_placeholder: '設定を検索',
+	settings_search_aria: '設定を検索',
+	settings_search_clear: '検索を消去',
+	settings_search_close: '検索を閉じる',
+	settings_search_no_matches: '「{query}」に一致する設定はありません。',
+	settings_search_count: '設定 1 件を表示 | 設定 {count} 件を表示'
 };
 
 const timeLines: Record<string, string> = {
@@ -153,6 +171,8 @@ const notificationsNew: Record<string, string> = {
 // Shell navigation words added by the rewrite (issue #105).
 const shellNavNew: Record<string, string> = {
 	nav_admin: '管理',
+	// Issue #128: one Menubar tab on a status page.
+	statuses_thread: 'スレッド'
 };
 
 // Groups: Fediverse group actors.
@@ -216,8 +236,6 @@ const communities: Record<string, string> = {
 	groups_mine_hint:
 		'参加中のグループ一覧です。グループへの参加はそのグループアクターをフォローすることなので、グループのホスト先に関係なくここに表示されます。',
 	groups_mine_loading: 'グループを読み込んでいます…',
-	groups_mine_filter_placeholder: '名前またはハンドルで絞り込む',
-	groups_mine_filter_aria: '名前またはハンドルでグループを絞り込む',
 	groups_mine_empty: 'まだどのグループにも参加していません。',
 	groups_mine_empty_hint:
 		'グループはフォローしているアカウントなので、このサーバーでも別のサーバーでもここに表示されます。参加すればここに並び、次のサインイン時にも残っています。',
@@ -331,7 +349,6 @@ const explore: Record<string, string> = {
 };
 
 const searchI18nJa: Record<string, string> = {
-	places_search_global: "上部バーで場所を検索",
 	search_kind_person: "ユーザー",
 	search_kind_post: "投稿",
 	search_kind_tag: "ハッシュタグ",
@@ -476,6 +493,15 @@ const pageCopy: Record<string, string> = {
 	page_empty_place_photos_hint: 'Photos from posts about this place appear here.'
 };
 
+// Issue #147: the area filter (Menubar magnifier, its row, and the Places
+// empty result).
+const areaFilterJa: Record<string, string> = {
+	filter_label: 'このページを絞り込む',
+	filter_clear: '絞り込みを消去',
+	filter_close: '絞り込みを閉じる',
+	places_no_matches: '「{term}」に一致する場所はありません。',
+};
+
 export default {
 	...oauth,
 	...common,
@@ -491,5 +517,6 @@ export default {
 	...explore,
 	...searchI18nJa,
 	...pageCopy,
-	...shellNavNew
+	...shellNavNew,
+	...areaFilterJa
 };

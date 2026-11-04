@@ -12,7 +12,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * "Groups' events" (issue #63 follow-up): public events listed straight
+	 * "Groups' events": public events listed straight
 	 * from the user's event-server providers (Settings → "Event servers"),
 	 * via the event-provider facade (`discoverProviderEvents`); no following
 	 * required, unlike the "Upcoming" tab's home-timeline scan. Mobilizon-only
@@ -21,7 +21,7 @@
 	 *
 	 * Each row is a `PublicEventSummary`, not a status: the cards are
 	 * `EventSummaryCard` on the shared `EventsGrid`, so this tab reflows like
-	 * Upcoming and Past (issue #105).
+	 * Upcoming and Past.
 	 */
 	let loading = $state(true);
 	let results = $state<ProviderEventsResult[]>([]);
@@ -50,7 +50,7 @@
 	<title>{$t(I18nTags.events.tab_groups_events)} · {$t(I18nTags.events.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="events-page">
+<div class="page-frame page-frame--grid">
 	<PageHeader description={$t(I18nTags.pageCopy.events_groups_sub)} />
 
 	{#if providers.length === 0}
@@ -79,15 +79,15 @@
 			</section>
 		{/each}
 	{/if}
-</main>
+</div>
 
 <style>
 	.provider-section {
 		margin-bottom: 24px;
 	}
 	.provider-heading {
-		font-size: 16px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		margin: 0 0 8px;
 	}
 	.status-hint {

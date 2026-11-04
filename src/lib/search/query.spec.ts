@@ -1,5 +1,5 @@
 /**
- * Parser seam (issue #76 "Testing Decisions", landed with #79).
+ * Parser seam.
  *
  * Table-driven: input string in, parsed meaning out, plus the exact text that
  * would be sent. No network, no DOM, no locale.
@@ -8,8 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { blockingProblems, isSendable, isValidDateValue, parseQuery } from './query';
 import { ALL_PREFIXES } from './types';
 
-function prefixClauses(raw: string) {
-	return parseQuery(raw).clauses.filter((clause) => clause.type === 'prefix');
+/** Prefix clauses of one parse result. Assert on the parse under test, never a re-parse. */
+function prefixClauses(parsed: ReturnType<typeof parseQuery>) {
+	return parsed.clauses.filter((clause) => clause.type === 'prefix');
 }
 
 describe('parseQuery: prefixes', () => {
@@ -18,7 +19,7 @@ describe('parseQuery: prefixes', () => {
 			'cats has:media is:reply language:de from:me before:2026-01-31 after:2025-01-01 during:2026-01 in:library'
 		);
 
-		expect(prefixClauses('cats has:media is:reply language:de from:me before:2026-01-31 after:2025-01-01 during:2026-01 in:library')).toHaveLength(8);
+		expect(prefixClauses(parsed)).toHaveLength(8);
 		expect(parsed.text).toBe(
 			'cats has:media is:reply language:de from:me before:2026-01-31 after:2025-01-01 during:2026-01 in:library'
 		);
@@ -40,12 +41,23 @@ describe('parseQuery: prefixes', () => {
 	it('strips a prefix this server does not parse instead of sending it as words', () => {
 		const parsed = parseQuery('cats has:media', { forwardedPrefixes: [] });
 		expect(parsed.text).toBe('cats');
-		expect(prefixClauses('cats has:media')).toHaveLength(1);
+		// The parse under test still UNDERSTANDS `has:media`; what changed is that
+		// it is not forwarded, and it must not come back as a term the server
+		// would search for as literal text.
+		expect(parsed.clauses).toEqual([
+			{ type: 'term', value: 'cats', negated: false },
+			{ type: 'prefix', name: 'has', value: 'media', negated: false }
+		]);
+		expect(parsed.problems).toHaveLength(0);
 	});
 
 	it('keeps from: on GoToSocial and drops everything else', () => {
 		const parsed = parseQuery('cats has:media from:me', { forwardedPrefixes: ['from'] });
 		expect(parsed.text).toBe('cats from:me');
+		expect(prefixClauses(parsed)).toEqual([
+			{ type: 'prefix', name: 'has', value: 'media', negated: false },
+			{ type: 'prefix', name: 'from', value: 'me', negated: false }
+		]);
 	});
 });
 

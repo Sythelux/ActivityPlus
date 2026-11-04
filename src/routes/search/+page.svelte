@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
+	import { tick, untrack } from 'svelte';
 	import { APP_NAME } from '$lib/constants';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -11,6 +12,7 @@
 	import { recentSearches } from '$lib/search/recentSearches';
 	import { executeSearch } from '$lib/search/execute';
 	import { blockingProblems, parseQuery } from '$lib/search/query';
+	import { focusesOnArrival, searchHref } from '$lib/search/urlQuery';
 	import {
 		cachedSearchProfile,
 		loadSearchProfile,
@@ -26,10 +28,11 @@
 		type SearchResult
 	} from '$lib/search/types';
 	import Notice from '$lib/components/Notice.svelte';
-	import SearchLake from '$lib/components/SearchLake.svelte';
+	import SearchField from '$lib/components/SearchField.svelte';
+	import GroupedSearchResults from '$lib/components/GroupedSearchResults.svelte';
 
 	/**
-	 * `/search`: the full, shareable results page (issues #84, #76).
+	 * `/search`: the full, shareable results page.
 	 *
 	 * The query lives in the URL (`?q=`), so a search can be bookmarked, shared
 	 * and reloaded, and so the back button returns to it. It renders the same
@@ -58,11 +61,50 @@
 
 	let results = $state<SearchResult[]>([]);
 	let status = $state<Partial<Record<SearchKind, KindStatus>>>({});
-	/** Kinds the server had more of than one page shows (#136). */
+	/** Kinds the server had more of than one page shows. */
 	let truncated = $state<SearchKind[]>([]);
 	let noticed = $state<string[]>([]);
 	let loading = $state(false);
 	let sequence = 0;
+
+	/**
+	 * The page's own query field, its first row at every width.
+	 *
+	 * The URL is the page's state, so the field mirrors `?q=` and a submission
+	 * writes it back: the search stays bookmarkable, shareable, and the back
+	 * button returns to the previous query instead of to a stale field. Arriving
+	 * on the bare page is what the bar's magnifier does, so the field takes the
+	 * focus and the caret; a URL that already carries a query is a result
+	 * someone came back to, and is left alone.
+	 */
+	let fieldValue = $state(untrack(() => rawQuery));
+	let fieldEl = $state<HTMLInputElement | null>(null);
+
+	$effect(() => {
+		// Back, a shared link and a fresh submission all land here as a new
+		// `?q=`, and the field follows the URL rather than the other way round.
+		fieldValue = rawQuery;
+	});
+
+	// The arrival focus belongs to the navigation, not to the mount: SvelteKit
+	// resets the focus itself once a navigation completes, so a focus set from
+	// the first effect is undone a tick later. `afterNavigate` runs after that
+	// reset, on the first load as well as on every later one, which also covers
+	// tapping the magnifier while already on this page.
+	afterNavigate((nav) => {
+		if (!browser) return;
+		const arrived = nav.to?.url ?? page.url;
+		if (!focusesOnArrival(arrived.searchParams)) return;
+		void tick().then(() => {
+			const end = fieldEl?.value.length ?? 0;
+			fieldEl?.focus();
+			fieldEl?.setSelectionRange(end, end);
+		});
+	});
+
+	function submitField(): void {
+		void goto(searchHref(fieldValue));
+	}
 
 	/** The providers settings, as the capability profile wants them. */
 	function providerFlags(): ProfileRequest['providers'] {
@@ -77,7 +119,7 @@
 	 * Seed from the caches when they are warm, so the first search already uses
 	 * this server's real prefixes and kinds instead of running twice (once
 	 * optimistically, once refined). `null` on a cold cache: detection finishes
-	 * later and the first search is optimistic, which is never a block (#79).
+	 * later and the first search is optimistic, which is never a block.
 	 */
 	let profile = $state<SearchProfile | null>(
 		browser
@@ -94,17 +136,17 @@
 	/**
 	 * The same parse the box does, with the same capability filter: a prefix
 	 * this server does not parse is dropped here too, so pressing Enter cannot
-	 * re-send what the box already stripped (issue #79).
+	 * re-send what the box already stripped.
 	 */
 	const parsed = $derived(parseQuery(rawQuery, { forwardedPrefixes: profile?.forwardedPrefixes }));
 	const fixes = $derived(blockingProblems(parsed.problems));
 	const text = $derived(parsed.text.trim());
-	/** A bare sigil browses that kind, exactly as it does in the panel (#82). */
+	/** A bare sigil browses that kind, exactly as it does in the panel. */
 	const browseOnly = $derived(text.length === 0 && parsed.kinds.length > 0);
 	const ready = $derived((text.length >= 2 || browseOnly) && fixes.length === 0);
 	const kinds = $derived<SearchKind[]>(scopedKind ? [scopedKind] : [...SEARCH_KINDS]);
 
-	/** Why this server cannot answer the kinds the query asked for (#79). */
+	/** Why this server cannot answer the kinds the query asked for. */
 	const capabilityNotes = $derived(
 		kinds
 			.map((kind) => profile?.kinds[kind])
@@ -155,7 +197,7 @@
 		const offset = (pageNumber - 1) * PAGE_LIMITS[scopedKind ?? 'post'];
 		// Signed out, nothing can be searched: the search endpoint needs a token,
 		// so a request here could only fail and read as "check your connection"
-		// (#84). The page says it needs a sign-in instead.
+		// The page says it needs a sign-in instead.
 		if (!loggedIn || !ready || (wanted.length < 2 && !browseOnly)) {
 			results = [];
 			status = {};
@@ -171,7 +213,7 @@
 			groupProviders: $settings.groupProviders,
 			mapsProvider: $settings.mapsSearchProvider,
 			// This page IS the explicit submission, so an unknown remote handle or a
-			// pasted URL may be resolved here and only here (#76 stories 20-21).
+			// pasted URL may be resolved here and only here.
 			resolve: true,
 			// Deep paging only means anything for one kind at a time.
 			offset: scopedKind ? offset : 0,
@@ -231,9 +273,21 @@
 	<title>{rawQuery ? `${rawQuery} · ` : ''}{$t(I18nTags.search.page_title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="search-page">
+<div class="page-frame page-frame--lake page-frame--tight">
+	<div class="entry-row">
+		<SearchField
+			variant="page"
+			bind:value={fieldValue}
+			bind:inputEl={fieldEl}
+			onsubmit={submitField}
+		/>
+	</div>
+
 	<header class="page-head">
-		<h1 class="page-title">{$t(I18nTags.search.page_title)}</h1>
+		<!-- The Menubar's one Search tab names this page, so the heading is the
+		     redundant-title pattern Settings refuses: it stays in the tree for
+		     assistive tech, out of sight. -->
+		<h1 class="sr-only">{$t(I18nTags.search.page_title)}</h1>
 		{#if rawQuery}
 			<p class="page-sub secondary-read-text-color">
 				{$t(I18nTags.search.page_results_for, { query: rawQuery })}
@@ -282,7 +336,7 @@
 			<p class="status-hint" aria-live="polite">
 				{$t(I18nTags.search.result_count, { count })}
 			</p>
-			<SearchLake {results} />
+			<GroupedSearchResults {results} />
 
 			{#if truncated.length > 0}
 				<p class="status-hint">{$t(I18nTags.search.truncated)}</p>
@@ -309,26 +363,35 @@
 			<p class="status-hint">{$t(noticeTag)}</p>
 		{/each}
 	{/if}
-</main>
+</div>
 
 <style>
-	.search-page {
-		padding-top: 8px;
-		max-width: 1240px;
-		margin: 0 auto;
+	/* The entry row is in normal flow at the top of the page, so the on-screen
+	   keyboard shrinks the viewport beneath it: no fixed offset, no `vh`, and the
+	   field stays where the thumb left it. Capped at the bar's own 600px search
+	   measure, so a wide screen gets a composed query rather than a full-bleed
+	   bar of input. */
+	.entry-row {
+		max-width: 600px;
+		margin-bottom: 12px;
 	}
 	.page-head {
 		margin-bottom: 12px;
 	}
-	.page-title {
-		margin: 0;
-		font-size: 22px;
-		font-weight: 400;
-		color: var(--text);
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
 	}
 	.page-sub {
 		margin: 4px 0 0;
-		font-size: 13px;
+		font-size: var(--type-small-size);
 	}
 	.scope-tabs {
 		display: flex;
@@ -339,8 +402,8 @@
 	}
 	.scope-tab {
 		padding: 6px 12px;
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		color: var(--secondary-text);
 		text-decoration: none;
 		border-bottom: 2px solid transparent;
@@ -355,7 +418,7 @@
 	}
 	.status-hint {
 		color: var(--secondary-text);
-		font-size: 13px;
+		font-size: var(--type-small-size);
 	}
 	.fixups {
 		margin: 0;
@@ -368,12 +431,12 @@
 		margin-top: 16px;
 	}
 	.pager-link {
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		color: var(--primary);
 	}
 	.pager-position {
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		color: var(--secondary-text);
 	}
 </style>

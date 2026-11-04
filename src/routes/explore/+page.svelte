@@ -293,7 +293,7 @@
 	<title>{$t(I18nTags.explore.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="explore-page" bind:this={rootEl}>
+<div class="page-frame page-frame--tight" bind:this={rootEl}>
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
@@ -425,13 +425,9 @@
 			{/if}
 		</div>
 	{/if}
-</main>
+</div>
 
 <style>
-	.explore-page {
-		padding-top: 8px;
-	}
-
 	.explore-masonry {
 		margin: 0 auto;
 	}
@@ -453,7 +449,7 @@
 		color: inherit;
 	}
 	.hint-icon {
-		font-size: 24px;
+		font-size: var(--icon-nav);
 		flex-shrink: 0;
 	}
 	.hint-body {
@@ -463,15 +459,15 @@
 		flex: 1;
 	}
 	.hint-title {
-		font-size: 14px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 	}
 	.hint-sub {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		margin-top: 2px;
 	}
 	.hint-chevron {
-		font-size: 20px;
+		font-size: var(--icon-nav);
 		flex-shrink: 0;
 	}
 
@@ -489,13 +485,13 @@
 	}
 	.widget-title {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		color: var(--text);
 	}
 	.widget-more {
-		font-size: 12px;
-		font-weight: 600;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		color: var(--primary);
 		text-decoration: none;
 		flex-shrink: 0;
@@ -505,11 +501,11 @@
 	}
 	.widget-sub {
 		margin: 0 0 8px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 	.widget-empty {
 		margin: 0;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 
 	.tag-chips {
@@ -521,8 +517,8 @@
 		border: 1px solid var(--border-color, #e5e5e5);
 		border-radius: 9999px;
 		padding: 5px 12px;
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		color: var(--text);
 		text-decoration: none;
 	}
@@ -548,8 +544,8 @@
 		background: none;
 		padding: 6px 14px;
 		font-family: var(--font-family);
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		color: var(--text);
 		cursor: pointer;
 	}

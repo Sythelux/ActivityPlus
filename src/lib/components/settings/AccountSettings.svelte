@@ -9,7 +9,7 @@
 	/**
 	 * Account: who you are signed in as, and links to your server's account
 	 * pages. Three tiles, one per row, the way the approved mock lays the sparse
-	 * category out (issue #107 rework).
+	 * category out.
 	 */
 	const page = getSettingsPage();
 
@@ -92,8 +92,8 @@
 		min-width: 0;
 	}
 	.name {
-		font-size: 0.9375rem;
-		line-height: 1.25rem;
+		font-size: var(--type-section-size);
+		line-height: var(--type-section-leading);
 		font-weight: 700;
 		color: var(--text);
 		overflow: hidden;
@@ -101,8 +101,8 @@
 		white-space: nowrap;
 	}
 	.handle {
-		font-size: 0.8125rem;
-		line-height: 1.25rem;
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
 		color: var(--secondary-text);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -119,7 +119,7 @@
 		text-decoration: none;
 	}
 	.external {
-		font-size: 1rem;
+		font-size: var(--icon-inline);
 	}
 	@media (max-width: 600px) {
 		.identity {

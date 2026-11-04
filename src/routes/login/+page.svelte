@@ -122,7 +122,7 @@
 		padding: 20px;
 	}
 
-	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105). The sign-in
+	/* `.card-surface` owns hairline/radius/fill/rest shadow. The sign-in
 	   panel had only drifted half the recipe (a shadow, no corner); it now reads
 	   as the same ordinary card as the rest of the app. */
 	.login-card {
@@ -133,9 +133,9 @@
 
 	.login-brand {
 		text-align: center;
-		font-size: 20px;
-		font-weight: 700;
-		line-height: 50px;
+		font-size: var(--type-title-size);
+		font-weight: 600;
+		line-height: var(--type-title-leading);
 		padding: 0 14px;
 		margin: 0 0 10px;
 		color: var(--primary);
@@ -144,9 +144,9 @@
 	.login-hint {
 		text-align: center;
 		padding: 14px;
-		font-size: 14px;
+		font-size: var(--type-small-size);
 		margin: 0 0 10px;
-		font-weight: bold;
+		font-weight: 400;
 		color: var(--secondary-text);
 	}
 
@@ -158,13 +158,13 @@
 	.login-error {
 		text-align: center;
 		color: var(--error);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 
 	label {
 		display: block;
 		margin-bottom: 6px;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		color: var(--secondary-text);
 	}
 
@@ -172,7 +172,7 @@
 		width: 100%;
 		box-sizing: border-box;
 		padding: 10px;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-family: var(--font-family);
 		color: var(--text);
 		border: 1px solid var(--border-color);
@@ -189,7 +189,7 @@
 		margin: 20px auto 0;
 		display: block;
 		padding: 10px;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-family: var(--font-family);
 		font-weight: 600;
 		border: none;

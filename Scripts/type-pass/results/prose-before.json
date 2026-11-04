@@ -1,0 +1,53 @@
+[
+ {
+  "route": "/statuses/904",
+  "selector": ".status-card .content",
+  "width": 528,
+  "fontSize": "13px",
+  "cap": 502,
+  "maxInlineSize": "none",
+  "binds": false
+ },
+ {
+  "route": "/statuses/904",
+  "selector": ".status-card.detail .content",
+  "missing": true
+ },
+ {
+  "route": "/statuses/904",
+  "selector": ".status-card.detail .content-body",
+  "missing": true
+ },
+ {
+  "route": "/accounts/syd",
+  "selector": ".story",
+  "missing": true
+ },
+ {
+  "route": "/groups/suggested",
+  "selector": ".explainer-body",
+  "width": 686,
+  "fontSize": "13px",
+  "cap": 502,
+  "maxInlineSize": "none",
+  "binds": false
+ },
+ {
+  "route": "/places/node/240109189",
+  "selector": ".description",
+  "width": 347,
+  "fontSize": "13px",
+  "cap": 502,
+  "maxInlineSize": "none",
+  "binds": true
+ },
+ {
+  "route": "/events/https%3A%2F%2Fevents.example%2Fevents%2Fabc-123",
+  "selector": ".description-block",
+  "width": 720,
+  "fontSize": "13px",
+  "cap": 502,
+  "maxInlineSize": "none",
+  "binds": false
+ }
+]

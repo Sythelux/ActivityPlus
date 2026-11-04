@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { StreamHub, backoffDelay, STREAM_BACKOFF_MS, STREAM_MAX_ATTEMPTS } from './stream';
+import {
+	StreamHub,
+	backoffDelay,
+	STOP_LEASH_MS,
+	STREAM_BACKOFF_MS,
+	STREAM_MAX_ATTEMPTS
+} from './stream';
 import type { StreamSocket } from './stream';
 
 /** A stand-in for megalodon's EventEmitter socket: records handlers, no network. */
@@ -7,6 +13,8 @@ class FakeSocket implements StreamSocket {
 	readonly listeners = new Map<string, Array<(...args: any[]) => void>>();
 	started = false;
 	stopped = false;
+	/** How many times `stop()` was called: the hub may stop one socket twice (#124). */
+	stops = 0;
 
 	on(event: string, listener: (...args: any[]) => void) {
 		const list = this.listeners.get(event) ?? [];
@@ -21,6 +29,7 @@ class FakeSocket implements StreamSocket {
 
 	stop(): void {
 		this.stopped = true;
+		this.stops += 1;
 	}
 
 	emit(event: string, value?: unknown): void {
@@ -301,5 +310,122 @@ describe('StreamHub', () => {
 		await vi.advanceTimersByTimeAsync(60_000);
 		expect(connect).toHaveBeenCalledTimes(1);
 		expect(hub.size).toBe(0);
+	});
+});
+
+/**
+ * Issue #124: megalodon reports a *graceful* close (code 1000) as `close`, and
+ * a close with any other code as nothing at all (it silently reconnects). An
+ * error-only listener therefore misses the whole class of "the connection went
+ * away", which is the class a network change or a server restart produces.
+ */
+describe('StreamHub close handling', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('treats a closed socket as a failure, not as silence', async () => {
+		const { hub, sockets, connect } = fakeHub();
+		const states: string[] = [];
+		const handle = hub.subscribe('home');
+		handle.onStateChange((state) => states.push(state));
+		await flush();
+		sockets[0].emit('connect');
+		expect(handle.state).toBe('open');
+
+		sockets[0].emit('close');
+
+		// The hub owns the retry now: same backoff as an `error`, and the dead
+		// socket is stopped rather than left to heal on megalodon's fixed loop.
+		expect(handle.state).toBe('retrying');
+		expect(sockets[0].stopped).toBe(true);
+		expect(states).toEqual(['open', 'retrying']);
+
+		await vi.advanceTimersByTimeAsync(1_000);
+		await flush();
+		expect(connect).toHaveBeenCalledTimes(2);
+		handle.close();
+	});
+
+	it('counts a close against the ceiling so it gives up like any other failure', async () => {
+		const { hub, sockets } = fakeHub();
+		const handle = hub.subscribe('home');
+		await flush();
+
+		for (let attempt = 0; attempt < STREAM_MAX_ATTEMPTS; attempt += 1) {
+			sockets[sockets.length - 1].emit('close');
+			await vi.advanceTimersByTimeAsync(backoffDelay(attempt + 1) as number);
+			await flush();
+		}
+		sockets[sockets.length - 1].emit('close');
+		expect(handle.state).toBe('failed');
+		handle.close();
+	});
+
+	it('opens no second socket when the last subscriber leaves after a close', async () => {
+		const { hub, sockets, connect } = fakeHub();
+		const handle = hub.subscribe('home');
+		await flush();
+
+		// A close arms our retry; closing the handle must cancel it, so nothing
+		// can appear behind the subscriber's back.
+		sockets[0].emit('close');
+		handle.close();
+		await vi.advanceTimersByTimeAsync(60_000);
+
+		expect(connect).toHaveBeenCalledTimes(1);
+		expect(sockets.length).toBe(1);
+		expect(hub.size).toBe(0);
+	});
+
+	it('does not mistake its own stop() for a failure', async () => {
+		// megalodon closes the raw socket with code 1000 when *we* call stop(),
+		// which lands on the same emitter as a server-side close (immediately,
+		// for a transport that reports synchronously).
+		const sockets: FakeSocket[] = [];
+		const hub = new StreamHub(
+			vi.fn(async () => {
+				const socket = new FakeSocket();
+				const stop = socket.stop.bind(socket);
+				socket.stop = () => {
+					stop();
+					socket.emit('close');
+				};
+				sockets.push(socket);
+				return socket;
+			}),
+			() => {}
+		);
+		const handle = hub.subscribe('home');
+		await flush();
+
+		handle.close();
+
+		expect(handle.state).toBe('closed');
+		expect(hub.size).toBe(0);
+		// A self-inflicted close must not have armed a retry for a released hub.
+		await vi.advanceTimersByTimeAsync(60_000);
+		expect(sockets.length).toBe(1);
+	});
+
+	it('sweeps up a socket the library resurrects after stop()', async () => {
+		const { hub, sockets } = fakeHub();
+		const handle = hub.subscribe('home');
+		await flush();
+		expect(sockets[0].stops).toBe(0);
+
+		handle.close();
+		expect(sockets[0].stops).toBe(1);
+
+		// `stop()` cannot cancel a reconnect megalodon already armed; the leash
+		// is a second stop, just past the library's own interval.
+		await vi.advanceTimersByTimeAsync(STOP_LEASH_MS - 1);
+		expect(sockets[0].stops).toBe(1);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(sockets[0].stops).toBe(2);
 	});
 });

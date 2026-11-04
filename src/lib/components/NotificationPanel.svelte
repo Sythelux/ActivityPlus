@@ -262,13 +262,13 @@
 	}
 
 	.panel-title {
-		font-size: 13px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		color: var(--text);
 	}
 
 	.view-all {
-		font-size: 11px;
+		font-size: var(--type-meta-size);
 		color: var(--primary);
 		text-decoration: none;
 	}
@@ -308,7 +308,7 @@
 		margin: 0;
 		padding: 24px 16px;
 		color: var(--secondary-text);
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		text-align: center;
 	}
 	.hint.error {
@@ -332,7 +332,7 @@
 		display: flex;
 		align-items: center;
 		gap: 6px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--text);
 		cursor: pointer;
 	}
@@ -340,12 +340,12 @@
 		accent-color: var(--primary);
 	}
 	.blocked-hint {
-		font-size: 11px;
+		font-size: var(--type-small-size);
 		color: var(--error);
 	}
 
 	.settings-link {
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		color: var(--primary);
 		text-decoration: none;
 	}

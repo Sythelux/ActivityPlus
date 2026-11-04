@@ -133,7 +133,7 @@
 		padding: 0 12px;
 		border: 1px solid var(--track);
 		border-radius: 4px;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 	.search-submit {
 		padding: 0 16px;
@@ -176,18 +176,18 @@
 	}
 	.result-name {
 		font-weight: 600;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 	.result-address {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 	.hint {
 		margin: 0 0 4px;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 	.hint-link {
 		color: var(--primary);
-		font-size: 13px;
+		font-size: var(--type-button-size);
 	}
 	.close-btn {
 		margin-top: 12px;
@@ -196,6 +196,6 @@
 		color: var(--secondary-text);
 		cursor: pointer;
 		font-family: inherit;
-		font-size: 13px;
+		font-size: var(--type-button-size);
 	}
 </style>

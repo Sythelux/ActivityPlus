@@ -5,7 +5,8 @@
 	import { composerTrigger } from '$lib/stores/composerTrigger';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
-	import { isHomePath, matchesPath, waffleAreaFor } from '$lib/navigation';
+	import { isHomePath, matchesPath, waffleAreaFor, areaFor } from '$lib/navigation';
+	import { areaInkStyle } from '$lib/areas';
 	import WaffleMenu from '$lib/components/WaffleMenu.svelte';
 	import NotificationPanel from '$lib/components/NotificationPanel.svelte';
 	import AccountMenu from '$lib/components/AccountMenu.svelte';
@@ -13,16 +14,16 @@
 
 	/**
 	 * Topbar: 64px global nav bar.
-	 * Tokens from Ref/mocks/stream: bg #fbf9f9, border #c2c6d5, height 64px.
+	 * Tokens: bg #fbf9f9, border #c2c6d5, height 64px.
 	 * Every destination carries its label, and the active one also carries its
 	 * icon. Below the measured widths in the compression block at the bottom of
 	 * this file the labels give way to icon-only links; a destination is never
-	 * dropped (issue #105 decision 8).
+	 * dropped.
 	 *
 	 * Five destinations are permanent (Home, Profile, Explore, Events, Groups).
 	 * A Waffle-only area (Settings, Notifications, Gatherings, Places, Admin)
 	 * joins them for as long as you are inside it, as an ordinary active link
-	 * from `waffleAreaFor`; it is never given a permanent slot (issue #105).
+	 * from `waffleAreaFor`; it is never given a permanent slot.
 	 * Owns brand, nav, search, share, avatar. Waffle and notifications
 	 * are self-contained child components (WaffleMenu, NotificationPanel).
 	 */
@@ -32,7 +33,7 @@
 
 	// Home owns the whole home timeline tab set (`/`, `/local`, `/public` and
 	// the lists), so Local, Public and a list page keep the Home underline and
-	// icon while the Menubar still shows the home tabs (issue #105). The
+	// icon while the Menubar still shows the home tabs. The
 	// predicate is shared with the root layout so the two cannot diverge.
 	function isActive(href: string): boolean {
 		if (href === '/') return isHomePath(path);
@@ -51,6 +52,12 @@
 	// duplicates it.
 	const waffleArea = $derived(waffleAreaFor(path));
 	const waffleAreaLabel = $derived(waffleArea ? $t(waffleArea.labelTag) : '');
+
+	// The area this URL is in. One answer for the whole shell: the
+	// active destination here and the active Menubar tab below read the same
+	// token, so the area reads the same in the bar and in the menu. `null` for a
+	// route that belongs to no area, which keeps the global `--primary` mark.
+	const area = $derived(areaFor(path));
 </script>
 
 <header class="topbar">
@@ -61,7 +68,7 @@
 				<span class="brand-text">Activity</span><span class="brand-plus">+</span>
 			</a>
 
-			<nav class="topbar-nav" class:with-area={Boolean(waffleArea)}>
+			<nav class="topbar-nav" class:with-area={Boolean(waffleArea)} style={areaInkStyle(area)}>
 				<a class="nav-link" class:active={isActive('/')} href="/" aria-label="Home">
 					<span class="material-symbols-outlined nav-icon" aria-hidden="true">home</span>
 					<span class="nav-label">Home</span>
@@ -94,7 +101,7 @@
 					<span class="nav-label">Explore</span>
 				</a>
 
-				<!-- Events: always shown now (issue #63: events are detected from the
+				<!-- Events: always shown now (events are detected from the
 				     status itself, not gated on the home server being Mobilizon). -->
 				<a class="nav-link" class:active={isActive('/events')} href="/events" aria-label="Events">
 					<span class="material-symbols-outlined nav-icon" aria-hidden="true">calendar_month</span>
@@ -107,7 +114,7 @@
 				</a>
 
 				<!-- Waffle-only area: present only while you are inside it, and
-				     always the active link (issue #105). -->
+				     always the active link. -->
 				{#if waffleArea}
 					<a class="nav-link active" href={waffleArea.base} aria-label={waffleAreaLabel}>
 						<span class="material-symbols-outlined nav-icon" aria-hidden="true">{waffleArea.icon}</span>
@@ -117,7 +124,7 @@
 			</nav>
 		</div>
 
-		<!-- Center: search (the global "Search the Fediverse" box, #76) -->
+		<!-- Center: search (the global "Search the Fediverse" box) -->
 		<div class="topbar-search">
 			<SearchBox />
 		</div>
@@ -147,8 +154,8 @@
 </header>
 
 <style>
-	/* Topbar: 64px, chrome surface, Ref/mocks/stream/index.html. Global
-	   destinations stay viewport-anchored (issue #105 decision 8): this bar is
+	/* Topbar: 64px, chrome surface. Global
+	   destinations stay viewport-anchored: this bar is
 	   deliberately NOT aligned with the centred lake it frames. */
 	.topbar {
 		position: fixed;
@@ -188,8 +195,8 @@
 		text-decoration: none;
 	}
 	.brand-text {
-		font-size: 22px;
-		font-weight: 400;
+		font-size: var(--type-title-size);
+		font-weight: 600;
 		color: var(--text);
 	}
 	/* Raised "+", the same A⁺ idea as the app icon */
@@ -197,8 +204,8 @@
 		position: relative;
 		top: -0.5em;
 		margin-left: 1px;
-		font-size: 16px;
-		font-weight: 700;
+		font-size: var(--icon-inline);
+		font-weight: 400;
 		line-height: 1;
 		color: var(--brand-mark, #db4437);
 	}
@@ -217,9 +224,9 @@
 		gap: 4px;
 		padding: 8px 10px;
 		flex: 0 0 auto;
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
-		line-height: 18px;
+		line-height: var(--type-button-leading);
 		color: var(--secondary-text);
 		text-decoration: none;
 		border-radius: 2px;
@@ -232,10 +239,20 @@
 		background: var(--surface-hover);
 		text-decoration: none;
 	}
-	/* 3px active underline on both bars (issue #105 decision 9). */
+	/* The current destination keeps the bar's own background on hover. The ink and the 3px rule already say "you are here", and clicking
+	   only reloads the page, so the fill is not an affordance here, it is a
+	   background the Dark What's Hot and Profile inks cannot carry (they sit at
+	   4.35:1 and 4.39:1 on `--surface-hover`). Inactive links keep theirs. */
+	.nav-link.active:hover {
+		background: transparent;
+	}
+	/* 3px active underline on both bars, in the colour
+	   of the area you are in: `--area-current-ink` is declared once
+	   on the nav above from the shared map, and falls back to `--primary` on a
+	   route that belongs to no area. */
 	.nav-link.active {
-		color: var(--primary);
-		border-bottom: 3px solid var(--primary);
+		color: var(--area-current-ink, var(--primary));
+		border-bottom: 3px solid var(--area-current-ink, var(--primary));
 		padding-bottom: 5px;
 		margin-bottom: -3px;
 	}
@@ -252,7 +269,7 @@
 	   aria-label so the icon-only form keeps announcing the destination. */
 	.nav-icon {
 		display: none;
-		font-size: 20px;
+		font-size: var(--icon-nav);
 		font-variation-settings: 'FILL' 1;
 	}
 	.nav-link.active .nav-icon {
@@ -286,8 +303,8 @@
 		background: var(--topbar-bg);
 		border: 1px solid var(--track);
 		border-radius: 2px;
-		font-size: 13px;
-		font-weight: 700;
+		font-size: var(--type-button-size);
+		font-weight: 600;
 		font-family: inherit;
 		cursor: pointer;
 		color: var(--text);
@@ -301,13 +318,13 @@
 		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 	}
 	.share-plus {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 		line-height: 1;
 	}
 
 	/*
 	 * Narrow widths: a measured compression ladder, not guessed breakpoints
-	 * (issue #105 decision 8). Each note gives the measured width at which that
+	 *. Each note gives the measured width at which that
 	 * state still fits on the one 64px line, in Chromium at 1× with Roboto Flex
 	 * and Material Symbols loaded; the query sits just above it. Order: the
 	 * search field gives up its width, then its text, then the nav labels, then
@@ -331,10 +348,11 @@
 			display: none;
 		}
 	}
-	/* Labels + a usable search field no longer fit: the field is the app's only
-	   search surface (an icon-only box would have nowhere to type), so from
-	   here the DESTINATIONS pay, not the field: every link keeps its icon and
-	   its aria-label, and the search field keeps the rest of the line. */
+	/* Labels + a usable search field no longer fit, so from here the
+	   DESTINATIONS pay, not the field: every link keeps its icon and its
+	   aria-label, and the search field keeps the rest of the line. The field is
+	   worth that because it is the fast path, not because there is nowhere else
+	   to type, below 481px it does give way, to a link to `/search`. */
 	@media (max-width: 800px) {
 		.nav-icon {
 			display: inline-block;
@@ -349,7 +367,7 @@
 		}
 	}
 	/*
-	 * A Waffle-only area adds a sixth destination to the bar (issue #105). Its
+	 * A Waffle-only area adds a sixth destination to the bar. Its
 	 * label is what pays for it: six labels beside the full search field need
 	 * 912px, so from 920px down those labels give way to their icons while the
 	 * five permanent destinations keep theirs until the shared 800px step. The
@@ -393,9 +411,11 @@
 		}
 	}
 	/* Last rung: below this the line cannot hold five destinations,
-	   four actions and any field at all, so the field becomes its icon. What it
-	   opens is the panel, which is why this is the very last thing to give up
-	   see the ladder note at the top of the file. */
+	   four actions and any field at all, so the slot drops to its 40px
+	   magnifier, a **link to `/search`**, whose first row is the field, never a
+	   button that opens a surface with no field in it. It is the same
+	   40px the button already took, so the bar does not move. See the ladder
+	   note at the top of the file. */
 	@media (max-width: 480px) {
 		.topbar-search {
 			flex: 0 0 auto;

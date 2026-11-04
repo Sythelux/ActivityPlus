@@ -159,7 +159,7 @@
 	<title>{title}</title>
 </svelte:head>
 
-<main class="status-detail">
+<div class="page-frame page-frame--card">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.common.sign_in_to_view)} />
 	{:else if loading}
@@ -191,7 +191,7 @@
 			</section>
 		{/if}
 	{/if}
-</main>
+</div>
 
 <ComposeDialog
 	open={replyOpen}
@@ -203,16 +203,11 @@
 
 <style>
 	/* The global top bar (layout) replaces the old per-page header. */
-	.status-detail {
-		max-width: 530px;
-		margin: 0 auto;
-		padding: 20px;
-	}
 	.thread-block {
 		margin-bottom: 16px;
 	}
 	.thread-label {
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		margin: 0 0 8px;
 	}
 	.main-status {

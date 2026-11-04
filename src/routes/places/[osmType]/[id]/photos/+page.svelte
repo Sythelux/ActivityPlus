@@ -34,6 +34,12 @@
 
 	let viewerOpen = $state(false);
 	let startIndex = $state(0);
+	let gridEl = $state<HTMLDivElement | null>(null);
+
+	/** The clicked thumbnail: the viewer's flight starts and ends there. */
+	function photoOrigin(index: number): Element | null {
+		return gridEl?.children[index]?.querySelector('img') ?? null;
+	}
 </script>
 
 {#if media.length === 0}
@@ -43,7 +49,7 @@
 		description={$t(I18nTags.pageCopy.empty_place_photos_hint)}
 	/>
 {:else}
-	<div class="photo-grid">
+	<div class="photo-grid" bind:this={gridEl}>
 		{#each media as item, i (item.id)}
 			<button
 				class="photo"
@@ -58,7 +64,13 @@
 			</button>
 		{/each}
 	</div>
-	<MediaViewer open={viewerOpen} {media} {startIndex} onclose={() => (viewerOpen = false)} />
+	<MediaViewer
+		open={viewerOpen}
+		{media}
+		{startIndex}
+		origin={photoOrigin}
+		onclose={() => (viewerOpen = false)}
+	/>
 {/if}
 
 <style>

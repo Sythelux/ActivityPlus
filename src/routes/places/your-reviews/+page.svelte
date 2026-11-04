@@ -2,16 +2,20 @@
 	import { browser } from '$app/environment';
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
-	import { settings } from '$lib/stores/settings';
+	import { settings, columnCeiling } from '$lib/stores/settings';
 	import { scanAccountStatusesForPlaces, groupPlacePosts } from '$lib/api/placesFeed';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
-	import PlacesLake from '$lib/components/PlacesLake.svelte';
+	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
+	import PlaceTile from '$lib/components/PlaceTile.svelte';
+	import { PlaceResolver } from '$lib/places/placeResolver.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
-	/** `/places/your-reviews`: your own 📍 posts (issue #67 §3). */
+	/** `/places/your-reviews`: your own 📍 posts. */
 	const searchProvider = $derived($settings.mapsSearchProvider);
+	/** Resolves each tile's place as it nears the viewport (request budget). */
+	const places = new PlaceResolver();
 	let loading = $state(true);
 	let groups = $state<ReturnType<typeof groupPlacePosts>>([]);
 
@@ -40,7 +44,7 @@
 	<title>{$t(I18nTags.places.tab_your_reviews)} · {$t(I18nTags.places.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="places-page">
+<div class="page-frame page-frame--tight">
 	<PageHeader description={$t(I18nTags.places.your_reviews_sub)} />
 	{#if !searchProvider}
 		<EmptyState
@@ -59,12 +63,17 @@
 			description={$t(I18nTags.places.your_reviews_empty)}
 		/>
 	{:else}
-		<PlacesLake {groups} />
+		<MasonryGrid
+			itemCount={groups.length}
+			fit="waterfall"
+			maxColumns={columnCeiling($settings.maximumNumberOfColumnsInMultiLineMode)}
+		>
+			{#each groups as group (group.key)}
+				<div class="masonry-item" use:places.whenVisible={group}>
+					<PlaceTile {group} place={places.resolved[group.key] ?? null} />
+				</div>
+			{/each}
+		</MasonryGrid>
 	{/if}
-</main>
+</div>
 
-<style>
-	.places-page {
-		padding-top: 8px;
-	}
-</style>

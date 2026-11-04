@@ -22,6 +22,11 @@
 	import Notice from '$lib/components/Notice.svelte';
 	import { groupServersOf, homeServerHost, planGroupServerTabs } from '$lib/api/groups';
 	import { SETTINGS_CATEGORIES, settingsCategoryHref } from '$lib/search/settingsSearch';
+	import { ADMIN_TABS, adminTabHref } from '$lib/adminTabs';
+	import { menubarLinks, type MenubarItem } from '$lib/menubar';
+	import { openSettingsSearch } from '$lib/stores/settingsSearch';
+	import { areaFilterFor, type AreaFilterArea } from '$lib/areaFilter';
+	import { openAreaFilter } from '$lib/stores/areaFilter';
 	import {
 		NOTIFICATION_FILTERS,
 		notificationFilterHref
@@ -105,9 +110,35 @@
 		scheduleIdleConnectionsWarmup();
 	});
 
-	// Menubar tabs are filters, not nav. List tabs are the user's real lists
-	// (capped, then "More" → /lists), no fabricated entries.
-	type TabItem = { label: string; href: string; icon?: string; disabled?: boolean; title?: string };
+	// Menubar items are filters, not nav. List tabs are the user's real lists
+	// (capped, then "More" → /lists), no fabricated entries. A set may also end
+	// with one action that opens a surface (`$lib/menubar`): Settings' search and,
+	// since #147, an area's filter (`activeAreaFilter` below).
+	type TabItem = MenubarItem;
+
+	/**
+	 * The area filter this route opens (issue #147), or `null` when its page has
+	 * no filter surface. A set ends with a magnifier only where there is
+	 * something to narrow: an action that opened nothing would be a dead control,
+	 * and the row it opens is the page's *only* filter, an area never keeps a
+	 * second box beside it.
+	 */
+	const activeAreaFilter = $derived(areaFilterFor(path));
+
+	/**
+	 * The trailing magnifier for one area filter. It has no href, it opens a
+	 * surface, not a page, which is what a tab set's action slot is for
+	 * (`$lib/menubar`); its label is the control's, never the area's.
+	 */
+	function areaFilterAction(area: AreaFilterArea): TabItem {
+		return {
+			kind: 'action' as const,
+			id: `filter-${area}`,
+			label: $t(I18nTags.filter.label),
+			icon: 'search',
+			onselect: () => openAreaFilter(area)
+		};
+	}
 
 	/** How many list tabs fit before they collapse into the "More" tab. */
 	const LIST_TAB_CAP = 3;
@@ -120,8 +151,8 @@
 
 	/**
 	 * Where the groups "More" overflow goes. MUST be unique across every tab in
-	 * `groupsTabs`: `Menubar.svelte` keys its `{#each}` on `tab.href`, so a
-	 * duplicate takes the whole shell down.
+	 * `groupsTabs`: `Menubar.svelte` keys its `{#each}` on the item's href
+	 * (or its `action:<id>`), so a duplicate takes the whole shell down.
 	 */
 	const GROUPS_MORE_HREF = '/groups/servers';
 
@@ -219,7 +250,11 @@
 			title: $t(I18nTags.groups.menubar_suggested_title)
 		},
 		...groupsServerTabs,
-		...groupsMoreTab
+		...groupsMoreTab,
+		// Only on My groups: that page narrows the tiles it holds. Suggested is a
+		// lookup over remote providers and a group's own page filters its member
+		// list inside its card, so neither is this area's filter.
+		...(activeAreaFilter === 'groups' ? [areaFilterAction('groups')] : [])
 	]);
 
 	const isHome = $derived(isHomePath(path));
@@ -233,7 +268,30 @@
 	const placesTabs = $derived<TabItem[]>([
 		{ label: $t(I18nTags.places.tab_discover), href: '/places' },
 		{ label: $t(I18nTags.places.tab_following), href: '/places/following' },
-		{ label: $t(I18nTags.places.tab_your_reviews), href: '/places/your-reviews' }
+		{ label: $t(I18nTags.places.tab_your_reviews), href: '/places/your-reviews' },
+		// Discover resolves the places your feed mentions and groups them into
+		// category rows; that is the list the magnifier narrows. The other two
+		// panes are lists of your own reviews and follows, and a place detail
+		// owns its own tabs, so none of them carries the action.
+		...(activeAreaFilter === 'places' ? [areaFilterAction('places')] : [])
+	]);
+
+	// A place detail is an identity page, so its About/Posts/Photos panes belong
+	// in the Menubar, exactly like a profile's (issue #128 Step 2, following the
+	// profile precedent in #70). About is the place base itself
+	// (`/places/<osmType>/<id>`), Posts and Photos are its children. The `isPlaces`
+	// index tabs stay for the list routes: `/places`, `/places/following` and
+	// `/places/your-reviews` have two path segments, a place detail has at least
+	// three and owns the tab set from then on.
+	const placeSegments = $derived(path.split('/').filter(Boolean));
+	const isPlaceDetail = $derived(
+		placeSegments[0] === 'places' && placeSegments.length >= 3
+	);
+	const placeBase = $derived(`/places/${placeSegments[1] ?? ''}/${placeSegments[2] ?? ''}`);
+	const placeDetailTabs = $derived<TabItem[]>([
+		{ label: $t(I18nTags.places.tab_about), href: placeBase },
+		{ label: $t(I18nTags.places.tab_posts), href: `${placeBase}/posts` },
+		{ label: $t(I18nTags.places.tab_photos), href: `${placeBase}/photos` }
 	]);
 
 	// Issue #63: Upcoming · Your events · Groups' events · Past.
@@ -247,24 +305,34 @@
 
 	// Settings is a Waffle-only area, so its Menubar carries the categories
 	// themselves: the bar is the section's navigation, not a filter over one
-	// list. The tabs come from `SETTINGS_CATEGORIES` (the same source the
-	// in-page menu renders), so order, labels and hrefs cannot drift apart. The
-	// in-page category card stays on purpose: it is the category index and the
-	// search surface, a deliberate exception to "the Menubar owns the sub-nav"
-	// (issue #105).
+	// list, and it is the *only* category list at every width. The tabs come
+	// from `SETTINGS_CATEGORIES` (the same source the router and the settings
+	// search index use), so order, labels and hrefs cannot drift apart.
 	//
-	// `/settings` is the category index (and, on desktop, a forward to the first
-	// category), so no tab is active there; `/settings/muted` is the muted-list
-	// manager, not a category, so it lights nothing rather than falsely
-	// selecting the nearest prefix.
+	// The set ends with one action: the magnifier that opens the cross-category
+	// search. It has no href, it opens a surface, not a page, which is why a
+	// tab set is allowed to carry one (`$lib/menubar`) and why it never takes
+	// part in active matching. This replaces the in-page category card and its
+	// search field (the #105 exception), now documented in STYLE_GUIDE.
+	//
+	// `/settings` forwards to a category, so no tab is active there;
+	// `/settings/muted` is the muted-list manager, not a category, so it lights
+	// nothing rather than falsely selecting the nearest prefix.
 	const isSettings = $derived(path.startsWith('/settings'));
-	const settingsTabs = $derived<TabItem[]>(
-		SETTINGS_CATEGORIES.map((category) => ({
+	const settingsTabs = $derived<TabItem[]>([
+		...SETTINGS_CATEGORIES.map((category) => ({
 			label: $t(category.titleTag),
 			href: settingsCategoryHref(category.id),
 			title: $t(category.subTag)
-		}))
-	);
+		})),
+		{
+			kind: 'action' as const,
+			id: 'settings-search',
+			label: $t(I18nTags.settings.search_aria),
+			icon: 'search',
+			onselect: openSettingsSearch
+		}
+	]);
 
 	// Notifications is a Waffle-only area whose Menubar is the four classic
 	// verbs. The tabs are query params on the one page (see
@@ -279,18 +347,55 @@
 		}))
 	);
 
-	// Gatherings and Admin have one page each and no sub-nav of their own. They
-	// keep a single area tab: the 48px bar stays, names the area, and the
-	// content offset below it never changes. They must not fall through to the
-	// home tabs, which is what used to happen on every route without a branch.
+	// A tag page and a status page are single destinations rather than slices of
+	// an area, so they own one tab each (issue #128 Step 2, the Gatherings
+	// precedent): the 48px bar stays, names the page you are on, and the content
+	// offset below it never changes. They must not fall through to the home tabs
+	//, which is what used to happen, with nothing lit, on every route without a
+	// branch. Neither belongs to an area (`areaFor` → null), so no active-only
+	// Topbar link appears and the permanent five light nothing, exactly as on a
+	// profile.
+	const isTagPage = $derived(path.startsWith('/tags/'));
+	const tagSlug = $derived(path.slice('/tags/'.length).split('/')[0]);
+	const tagPageTabs = $derived<TabItem[]>([
+		{ label: `#${safeDecode(tagSlug)}`, href: `/tags/${tagSlug}` }
+	]);
+
+	const isStatusPage = $derived(path.startsWith('/statuses/'));
+	const statusPageTabs = $derived<TabItem[]>([
+		{ label: $t(I18nTags.statuses.thread), href: path }
+	]);
+
+	// Search is a single destination (the page and its operator reference), not
+	// a slice of an area, so it owns one tab for the same reason a tag page
+	// does: the bar names where you are instead of showing the home filters
+	// with none of them lit. The page itself no longer repeats that name as a
+	// heading.
+	const isSearch = $derived(matchesPath(path, '/search'));
+	const searchTabs = $derived<TabItem[]>([
+		{ label: $t(I18nTags.search.page_title), href: '/search', icon: 'search' }
+	]);
+
+	// Gatherings has one page and no sub-nav of its own. It keeps a single area
+	// tab: the 48px bar stays, names the area, and the content offset below it
+	// never changes. It must not fall through to the home tabs, which is what
+	// used to happen on every route without a branch.
 	const isGatherings = $derived(matchesPath(path, '/gatherings'));
 	const gatheringsTabs = $derived<TabItem[]>([
 		{ label: $t(I18nTags.gatherings.title), href: '/gatherings', icon: 'videocam' }
 	]);
+
+	// Admin is a Workspace page and works like Settings (issue #128 Step 2): its
+	// three panes are query tabs on the one route (`$lib/adminTabs`), the
+	// Notifications precedent, so the bar and the offset stay put instead of the
+	// page growing a fourth tab chrome of its own.
 	const isAdmin = $derived(matchesPath(path, '/admin'));
-	const adminTabs = $derived<TabItem[]>([
-		{ label: $t(I18nTags.nav.admin), href: '/admin', icon: 'admin_panel_settings' }
-	]);
+	const adminTabs = $derived<TabItem[]>(
+		ADMIN_TABS.map((adminTab) => ({
+			label: $t(adminTab.labelTag),
+			href: adminTabHref(adminTab.id)
+		}))
+	);
 
 	// On a profile the sub bar shows the profile's own tabs, not stream filters
 	// (docs/research/reference-2013-2013-profile.md §1). About comes first and is
@@ -325,22 +430,39 @@
 			? settingsTabs
 			: isProfile
 				? profileTabs
-				: isExplore
-					? exploreTabs
-					: isGroups
-						? groupsTabs
-						: isEvents
-							? eventsTabs
-							: isPlaces
-								? placesTabs
-								: isNotifications
-									? notificationsTabs
-									: isGatherings
-										? gatheringsTabs
-										: isAdmin
-											? adminTabs
-											: homeTabs
+				: isPlaceDetail
+					? placeDetailTabs
+					: isTagPage
+						? tagPageTabs
+						: isStatusPage
+							? statusPageTabs
+							: isExplore
+								? exploreTabs
+								: isGroups
+									? groupsTabs
+									: isEvents
+										? eventsTabs
+										: isPlaces
+											? placesTabs
+											: isNotifications
+												? notificationsTabs
+												: isGatherings
+													? gatheringsTabs
+													: isSearch
+														? searchTabs
+														: isAdmin
+															? adminTabs
+															: homeTabs
 	);
+
+	/** A tab set is built from a decoded value; a hand-typed `%zz` must not throw. */
+	function safeDecode(value: string): string {
+		try {
+			return decodeURIComponent(value);
+		} catch {
+			return value;
+		}
+	}
 
 	/**
 	 * Longest tab href the current path matches (exact or as a subpath).
@@ -349,10 +471,12 @@
 	 * identified by that query, so it can only ever be an exact hit of the whole
 	 * URL. Its path-only sibling (`/notifications`, the default tab) keeps
 	 * prefix-matching and would otherwise stay lit on every filtered URL.
+	 *
+	 * Actions have no href and take no part in this (`menubarLinks`).
 	 */
-	function activeHrefFor(tabs: TabItem[], pathname: string, search: string): string {
+	function activeHrefFor(items: TabItem[], pathname: string, search: string): string {
 		let best = '';
-		for (const tab of tabs) {
+		for (const tab of menubarLinks(items)) {
 			if (tab.href.includes('?')) {
 				if (tab.href === `${pathname}${search}`) return tab.href;
 				continue;
@@ -377,6 +501,12 @@
 		if (isProfile && match === profileBase) {
 			return path === profileBase || path === `${profileBase}/about` ? match : '';
 		}
+		// Same guard for a place detail: its About tab is the place base, which
+		// prefix-matches Posts and Photos. Only the base itself (and an `/about`
+		// alias, if the route ever grows one) is About.
+		if (isPlaceDetail && match === placeBase) {
+			return path === placeBase || path === `${placeBase}/about` ? match : '';
+		}
 		// A server page whose domain fell past the cap has no tab of its own,
 		// `/groups` still prefix-matches it, so without this the bar would sit
 		// on "My groups" while you are on a group server. Hand it to `More`.
@@ -388,10 +518,7 @@
 </script>
 
 <svelte:head>
-	<link rel="stylesheet" href="/fonts/open-sans.css" />
-	<link rel="stylesheet" href="/fonts/material-icons.css" />
-	<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
-	<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap" rel="stylesheet" />
+	<link rel="stylesheet" href="/fonts/fonts.css" />
 </svelte:head>
 
 {#if showShell}
@@ -422,29 +549,29 @@
 	.toast-link {
 		margin-left: 8px;
 		color: inherit;
-		font-weight: 700;
+		font-weight: 600;
 	}
 	.page-composer {
 		max-width: 530px;
 		margin: 0 auto;
 	}
 	/*
-	 * Main content area. When shell is visible, content sits below the
-	 * 64px Topbar + 48px Menubar (112px total offset).
-	 * Max-width 1240px (`--content-max-width`, lifted on ultrawide, #88),
-	 * centered, 20px padding: matching Ref/mocks/stream
-	 * `max-w-[1240px] mx-auto px-5 py-5`.
+	 * Main content area. When the shell is visible, content sits below the
+	 * fixed Topbar + Menubar plus one breathing step (`--shell-offset`, 124px).
+	 * Max-width `--content-max-width` (lifted on ultrawide, #88), centered.
+	 * This is the page's only 20px gutter (`--page-gutter`): a route frame
+	 * never adds a second one (issue #128).
 	 */
 	.content {
 		min-height: 100vh; /* fallback: no svh support */
 		min-height: 100svh;
 	}
 	.content.with-shell {
-		padding-top: 124px; /* 64px topbar + 48px menubar + 12px breathing room */
+		padding-top: var(--shell-offset);
 		max-width: var(--content-max-width);
 		margin: 0 auto;
-		padding-left: 20px;
-		padding-right: 20px;
+		padding-left: var(--page-gutter);
+		padding-right: var(--page-gutter);
 		padding-bottom: 40px;
 	}
 </style>

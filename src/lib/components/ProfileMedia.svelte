@@ -12,8 +12,7 @@
 	/**
 	 * Profile → Photos / Videos tab. Both are the account's media statuses
 	 * (`only_media=true`), flattened to their attachments and filtered by type:
-	 * `image` for Photos, `video`/`gifv` for Videos (see
-	 * docs/research/reference-2013-2013-profile.md §5). "Load more" pages older
+	 * `image` for Photos, `video`/`gifv` for Videos. "Load more" pages older
 	 * media with `max_id`.
 	 *
 	 * Photos are packed by the shared newspaper packer at their natural aspect
@@ -193,7 +192,7 @@
 		gap: 12px;
 	}
 	/* A video is a card you can open: `.card-surface` owns hairline/radius/rest
-	   shadow and the hover lift (#105). The black fill is the letterbox behind a
+	   shadow and the hover lift. The black fill is the letterbox behind a
 	   poster that has not loaded, not a surface colour, so it stays here. */
 	.media-tile {
 		position: relative;
@@ -217,7 +216,7 @@
 		margin: auto;
 		width: 48px;
 		height: 48px;
-		font-size: 48px;
+		font-size: var(--icon-hero);
 		color: rgba(255, 255, 255, 0.9);
 		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 		pointer-events: none;
@@ -234,7 +233,7 @@
 		border-radius: 4px;
 		padding: 9px 22px;
 		font-family: var(--font-family);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		cursor: pointer;
 	}

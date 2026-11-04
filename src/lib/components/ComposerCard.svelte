@@ -12,7 +12,7 @@
 	import { get } from 'svelte/store';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
-	import { COMPOSER_MORPH_MS, DROPDOWN_FADE_MS, EASE_OUT, prefersReducedMotion } from '$lib/motion';
+	import { COMPOSER_MORPH_MS, EASE_OUT, prefersReducedMotion } from '$lib/motion';
 
 	/**
 	 * ComposerCard: the expanded sharebox, reproducing the "About circles" reference video
@@ -748,7 +748,6 @@
 									class="audience-menu"
 									role="listbox"
 									aria-label="Audience"
-									style:--fade="{DROPDOWN_FADE_MS}ms"
 								>
 									{#if searchingRecipients}
 										{#each recipientResults as result (result.id)}
@@ -932,8 +931,8 @@
 		background: color-mix(in srgb, var(--warning) 22%, var(--dialog-bg));
 		border: 1px solid var(--warning);
 		color: var(--text);
-		font-size: 12px;
-		font-weight: 600;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		padding: 4px 12px;
 		border-radius: 2px;
 		white-space: nowrap;
@@ -966,8 +965,8 @@
 		padding: 12px 14px;
 		background: transparent;
 		color: var(--text);
-		font-size: 14px;
-		line-height: 1.5;
+		font-size: var(--type-button-size);
+		line-height: 1.4;
 		resize: none;
 		outline: none;
 		position: relative;
@@ -1044,7 +1043,7 @@
 		padding: 0;
 	}
 	.media-remove .material-symbols-outlined {
-		font-size: 16px;
+		font-size: var(--icon-inline);
 	}
 
 	.file-input-hidden {
@@ -1062,10 +1061,10 @@
 		align-items: center;
 		gap: 20px;
 		margin-top: 16px;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 	.attach-label {
-		font-weight: 600;
+		font-weight: 400;
 		color: var(--text);
 	}
 	.attach-btn {
@@ -1076,7 +1075,7 @@
 		background: none;
 		cursor: pointer;
 		color: var(--secondary-text);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		padding: 4px 0;
 	}
 	.attach-btn:hover:not(:disabled) {
@@ -1091,7 +1090,7 @@
 		background: var(--dialog-bg);
 		padding: 4px 12px;
 		border-radius: 2px;
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 	}
 
@@ -1101,10 +1100,10 @@
 		align-items: center;
 		gap: 16px;
 		margin-top: 16px;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 	.to-label {
-		font-weight: 600;
+		font-weight: 400;
 		color: var(--text);
 	}
 	.to-anchor {
@@ -1134,11 +1133,11 @@
 		color: var(--alternate-text);
 		border-radius: 999px;
 		padding: 2px 4px 2px 8px;
-		font-size: 12px;
-		font-weight: 600;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 	}
 	.to-pill .material-symbols-outlined {
-		font-size: 16px;
+		font-size: var(--icon-inline);
 	}
 	.to-pill-x {
 		display: flex;
@@ -1159,7 +1158,7 @@
 		outline: none;
 		background: none;
 		font-family: inherit;
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		color: var(--text);
 	}
 	.to-input::placeholder {
@@ -1168,7 +1167,7 @@
 	.to-caret {
 		margin-left: auto;
 		color: var(--secondary-text);
-		font-size: 20px;
+		font-size: var(--icon-nav);
 	}
 	.audience-menu {
 		position: absolute;
@@ -1185,11 +1184,17 @@
 		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
 		max-height: 220px;
 		overflow-y: auto;
-		animation: dropdown-in var(--motion-fast) var(--ease-out);
+		/* Settles down out of the "To" field over the 130ms menu step (#131);
+		   the declared entrance leaves no lifecycle code in the component. */
+		transform-origin: top center;
+		transition:
+			opacity var(--motion-menu) var(--ease-out),
+			transform var(--motion-menu) var(--ease-out);
 	}
-	@keyframes dropdown-in {
-		from {
+	@starting-style {
+		.audience-menu {
 			opacity: 0;
+			transform: translateY(-4px);
 		}
 	}
 	.audience-item {
@@ -1202,7 +1207,7 @@
 		background: none;
 		text-align: left;
 		cursor: pointer;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		color: var(--text);
 	}
 	.audience-item:hover:not(:disabled) {
@@ -1213,7 +1218,7 @@
 		cursor: not-allowed;
 	}
 	.audience-item .material-symbols-outlined {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 		color: var(--secondary-text);
 	}
 	.audience-avatar {
@@ -1225,7 +1230,7 @@
 	}
 	.audience-desc {
 		margin-left: auto;
-		font-size: 11px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 	.audience-divider {
@@ -1245,7 +1250,7 @@
 	}
 	.audience-empty-hint {
 		padding: 8px 12px;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 
@@ -1261,7 +1266,7 @@
 	/* The submit/cancel pair takes the shared button box (`.primary-action` /
 	   `.secondary-action`); only the composer's fill role is decided here. */
 	.compose-error {
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		color: var(--error);
 		margin-left: auto;
 	}

@@ -69,6 +69,7 @@
 	import { goto } from '$app/navigation';
 	import { tick } from 'svelte';
 	import { auth } from '$lib/stores/auth';
+	import { settings } from '$lib/stores/settings';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import { computeHashtagBar } from '$lib/hashtagBar';
 	import { getFromNowTime, formatFullDate, fullFediverseHandle } from '$lib/formatter';
@@ -93,7 +94,14 @@
 	import VideoCard from '$lib/components/VideoCard.svelte';
 	import type { PeerTubeVideo } from '$lib/api/peertube';
 	import { isLemmySourcedId } from '$lib/api/groups';
-	import { FLIP_MS, FLIP_EASE, prefersReducedMotion } from '$lib/motion';
+	import { EASE_LINEAR, FLIP_MS, FLIP_EASE, SETTLE_MS, prefersReducedMotion } from '$lib/motion';
+	import {
+		BOOSTER_FACES,
+		boosterKey,
+		boostersAsked,
+		boosterPiles,
+		fillBoosters
+	} from '$lib/boosters';
 	import ComposeDialog from '$lib/components/ComposeDialog.svelte';
 	import MediaViewer from '$lib/components/MediaViewer.svelte';
 	import VideoPlayer from '$lib/components/VideoPlayer.svelte';
@@ -122,7 +130,8 @@
 		navigable = true,
 		detailMode = false,
 		onreply,
-		remoteReadonly = false
+		remoteReadonly = false,
+		chrome = 'card'
 	}: {
 		status: Entity.Status;
 		/** When true (default), clicking the card body opens the status detail page. */
@@ -147,6 +156,12 @@
 		 * Lemmy id can never reach megalodon even without this prop.
 		 */
 		remoteReadonly?: boolean;
+		/**
+		 * Card surface (issue #126). `flat` keeps the card's own layout but drops
+		 * the border, fill, shadow and hover lift, for an embedding surface that
+		 * already has chrome (a notification card). The feed keeps `card`.
+		 */
+		chrome?: 'card' | 'flat';
 	} = $props();
 
 	/** Per-instance DOM id, used to keep the clamp toggle's `aria-controls` unique. */
@@ -316,6 +331,54 @@
 	const reblogged = $derived(reblogOverrides ? reblogOverrides.reblogged : Boolean(target.reblogged));
 	const reblogsCount = $derived(reblogOverrides ? reblogOverrides.count : target.reblogs_count);
 
+	// --- the stamp: reaction chips (issue #131) --------------------------------
+	// The visible count never shows 0 ("+1" instead), so the roll, the width
+	// window and the spoken count all read the same number.
+	const displayedFavourites = $derived(favouritesCount || 1);
+	/** Digits in the count: the roll window is held this many `ch` wide. */
+	const favouriteCountDigits = $derived(String(displayedFavourites).length);
+	/**
+	 * Which way the count rolled last. Derived from the numbers, not set by the
+	 * toggle, so a server correction or a failed request rolling back reverses
+	 * the same gesture.
+	 */
+	let favouriteRoll = $state<'up' | 'down' | null>(null);
+	let lastDisplayedFavourites: number | null = null;
+	$effect(() => {
+		const next = displayedFavourites;
+		if (lastDisplayedFavourites === null || next === lastDisplayedFavourites) {
+			lastDisplayedFavourites = next;
+			return;
+		}
+		favouriteRoll = next > lastDisplayedFavourites ? 'up' : 'down';
+		lastDisplayedFavourites = next;
+	});
+
+	let favouriteBtnEl = $state<HTMLButtonElement | null>(null);
+	let boostBtnEl = $state<HTMLButtonElement | null>(null);
+	let stampSettle: Animation | null = null;
+
+	/**
+	 * Settle the 1px shadow under a pressed reaction chip, then fade it out:
+	 * the acknowledgement has an end instead of lingering. Colour is NOT
+	 * transitioned (the fill lands in one frame, as the reference does), and
+	 * the press itself is CSS `:active`, so keyboard activation gets it too.
+	 * Runs under reduced motion as well, press, colour and the settle survive;
+	 * only travel is silenced.
+	 */
+	function settleStamp(el: HTMLElement | null): void {
+		if (!browser || !el) return;
+		stampSettle?.cancel();
+		// The colour is mixed from `--text`, so the 1px shadow darkens under a
+		// Light chip and glints under a Dark one instead of vanishing on the
+		// near-black card.
+		const shadow = (alpha: string) => `0 1px 1px color-mix(in srgb, var(--text) ${alpha}, transparent)`;
+		stampSettle = el.animate([{ boxShadow: shadow('35%') }, { boxShadow: shadow('0%') }], {
+			duration: SETTLE_MS,
+			easing: EASE_LINEAR
+		});
+	}
+
 	// Seed/refresh `bookmarked` when a DIFFERENT status is rendered into a reused
 	// card. Keyed on `status.id`, never on `target.bookmarked`, so the effect
 	// doesn't clobber an optimistic toggle while the user is on the same post.
@@ -446,6 +509,7 @@
 	async function toggleFavourite() {
 		if (actionBusy || isRemote) return;
 		actionBusy = 'favourite';
+		settleStamp(favouriteBtnEl);
 		const prev = { favourited, count: favouritesCount };
 		favOverrides = { favourited: !prev.favourited, count: prev.count + (prev.favourited ? -1 : 1) };
 		try {
@@ -463,6 +527,7 @@
 	async function toggleReblog() {
 		if (actionBusy || !canBoost || isRemote) return;
 		actionBusy = 'reblog';
+		settleStamp(boostBtnEl);
 		const prev = { reblogged, count: reblogsCount };
 		reblogOverrides = { reblogged: !prev.reblogged, count: prev.count + (prev.reblogged ? -1 : 1) };
 		try {
@@ -736,10 +801,22 @@
 	// ---------------------------------------------------------------------------
 
 	/** Map a clicked attachment (index within the rendered first-4) to its image index. */
+	function imageIndexOf(mediaIndex: number): number {
+		return allMedia.slice(0, mediaIndex + 1).filter((m) => m.type === 'image').length - 1;
+	}
+
 	function openViewerAt(mediaIndex: number) {
-		const imgIndex = allMedia.slice(0, mediaIndex + 1).filter((m) => m.type === 'image').length - 1;
-		viewerStart = Math.max(0, imgIndex);
+		viewerStart = Math.max(0, imageIndexOf(mediaIndex));
 		viewerOpen = true;
+	}
+
+	/**
+	 * The thumbnail the viewer's flight starts from and returns to. Read by
+	 * `MediaViewer` at open AND close time (the lake may have scrolled), so it
+	 * resolves the live element each call rather than a cached rect.
+	 */
+	function mediaOrigin(imageIndex: number): Element | null {
+		return frontFaceEl?.querySelector(`[data-media-image-index="${imageIndex}"]`) ?? null;
 	}
 
 	// ---------------------------------------------------------------------------
@@ -807,6 +884,46 @@
 	const facepile = $derived(
 		[...new Map([...descendants].reverse().map((d) => [d.account.id, d.account])).values()].slice(0, 5)
 	);
+
+	// ---------------------------------------------------------------------------
+	// Boosters (issue #101): one pile per post, one card, many faces
+	// ---------------------------------------------------------------------------
+
+	/**
+	 * Subscribed, not read once: the pile fills from a later page, from the
+	 * stream, and from the one `reblogged_by` request below, and every card
+	 * holding that post has to see it.
+	 */
+	const boosterPileByPost = $derived($boosterPiles);
+	/** The post's own `uri`: a boost wrapper has a different one (see $lib/boosters). */
+	const postKey = $derived(boosterKey(status));
+	/**
+	 * Every booster known for this post, or just this card's own booster when
+	 * nothing collected it (a detail page, a notification, a permalink): the line
+	 * never goes blank on a boost.
+	 */
+	const boosters = $derived.by(() => {
+		const known = postKey ? (boosterPileByPost.get(postKey)?.accounts ?? []) : [];
+		if (known.length > 0) return known;
+		return status.reblog ? [status.account] : [];
+	});
+	const boosterFaces = $derived(boosters.slice(0, BOOSTER_FACES));
+	const boosterOverflow = $derived(Math.max(0, boosters.length - BOOSTER_FACES));
+
+	/**
+	 * Fill the pile from `GET /statuses/:id/reblogged_by` once the card is near
+	 * the viewport, once per post for the session. Lazy for the same reason the
+	 * thread preview is: one request per card would be 40 per timeline page on a
+	 * boosted feed. `fillBoosters` marks the pile before it asks, so a scroll-back
+	 * or a remount cannot refetch, and the request is `background` priority so a
+	 * tight budget sheds it instead of the page.
+	 */
+	$effect(() => {
+		if (!browser || !$auth.accessToken) return;
+		if (detailMode || !isReblog || !nearViewport) return;
+		if (!postKey || boostersAsked(postKey)) return;
+		void fillBoosters(status);
+	});
 
 	async function postComment(): Promise<void> {
 		if (isRemote) return;
@@ -905,10 +1022,12 @@
 				try {
 					if (statusMuted) {
 						await unmuteStatus(target.id);
+						settings.unmuteStatus(target.id);
 						statusMuted = false;
 						showNotice('success', $t(I18nTags.statusCard.unmute_success));
 					} else {
 						await muteStatus(target.id);
+						settings.muteStatus(target.id);
 						statusMuted = true;
 						showNotice('success', $t(I18nTags.statusCard.mute_success));
 					}
@@ -999,8 +1118,11 @@
 >
 <!-- FRONT face: the card -->
 <div
-	class="status-card card-surface card-surface--interactive flip-face flip-front"
+	class="status-card {chrome === 'flat'
+		? 'status-card--flat'
+		: 'card-surface card-surface--interactive'} flip-face flip-front"
 	class:navigable
+	class:detail={detailMode}
 	role={navigable ? 'button' : undefined}
 	tabindex={navigable ? 0 : undefined}
 	aria-label={navigable ? $t(I18nTags.statusCard.open_status_detail) : undefined}
@@ -1011,20 +1133,23 @@
 >
 	{#if isReblog}
 		<div class="boosted" data-no-nav>
-			<button
-				class="booster-avatar-btn"
-				type="button"
-				aria-label={$t(I18nTags.statusCard.open_profile)}
-				onclick={(e) => openPersonMenu(status.account, e)}
-			>
-				<img class="booster-avatar" src={status.account.avatar} alt="" />
-			</button>
-			<span class="boosted-text">
-				{@html $t(I18nTags.statusCard.boosted_by, {
-					displayName: sanitizeHtml(status.account.display_name || status.account.username),
-					atName: sanitizeHtml(status.account.acct)
-				})}
-			</span>
+			<span class="boosted-text">{$t(I18nTags.statusCard.boosted_by_prefix)}</span>
+			<div class="facepile boosted-facepile">
+				{#each boosterFaces as account (account.url || account.acct)}
+					<button
+						class="facepile-avatar booster-face"
+						type="button"
+						title={plainAccountName(account)}
+						aria-label={`${$t(I18nTags.statusCard.open_profile)}: ${plainAccountName(account)}`}
+						onclick={(e) => openPersonMenu(account, e)}
+					>
+						<img src={account.avatar} alt="" />
+					</button>
+				{/each}
+				{#if boosterOverflow > 0}
+					<span class="booster-overflow">+{boosterOverflow}</span>
+				{/if}
+			</div>
 		</div>
 	{/if}
 
@@ -1343,6 +1468,7 @@
 							src={media.url}
 							alt={media.description ?? ''}
 							loading="lazy"
+							data-media-image-index={imageIndexOf(i)}
 							style:aspect-ratio={mediaCount === 1 ? mediaAspect(media) : undefined}
 						/>
 						{#if !showSensitiveCover}
@@ -1420,11 +1546,25 @@
 			class="action-btn plus-one"
 			class:faved={favourited}
 			type="button"
+			aria-pressed={favourited}
+			aria-label={$t(I18nTags.statusCard.favourite)}
 			disabled={actionBusy !== null || isRemote}
 			title={isRemote ? remoteHint : favouriteLabel}
 			onclick={toggleFavourite}
+			bind:this={favouriteBtnEl}
 		>
-			<span class="plus-label">+{favouritesCount || 1}</span>
+			<!-- The sign stays put; only the digits roll, inside a window held in
+			     `ch` so a 9→10 change does not shift the action bar sideways. -->
+			<span class="plus-label" aria-hidden="true"
+				><span class="plus-sign">+</span><span
+					class="plus-count"
+					class:roll-up={favouriteRoll === 'up'}
+					class:roll-down={favouriteRoll === 'down'}
+					style:--count-digits={favouriteCountDigits}
+					>{#key displayedFavourites}<span class="plus-digit">{displayedFavourites}</span
+					>{/key}</span
+				></span
+			>
 		</button>
 
 		<!-- Repost -->
@@ -1433,9 +1573,12 @@
 				class="action-btn repost-btn"
 				class:boosted={reblogged}
 				type="button"
+				aria-pressed={reblogged}
+				aria-label={$t(I18nTags.statusCard.boost)}
 				disabled={actionBusy !== null || isRemote}
 				title={isRemote ? remoteHint : boostLabel}
 				onclick={toggleReblog}
+				bind:this={boostBtnEl}
 			>
 				<span class="material-symbols-outlined action-icon">repeat</span>
 			</button>
@@ -1476,6 +1619,13 @@
 				{bookmarked ? 'bookmark' : 'bookmark_border'}
 			</span>
 		</button>
+		<!-- The roll's audible equivalent. Empty until the count first changes, so
+		     a freshly rendered timeline does not announce every card. -->
+		<span class="sr-only" aria-live="polite"
+			>{favouriteRoll
+				? $t(I18nTags.statusCard.favourites_count, { count: displayedFavourites })
+				: ''}</span
+		>
 	</footer>
 
 	<!-- Composer, only while composing: the action bar stays one line
@@ -1732,6 +1882,7 @@
 	open={viewerOpen}
 	media={allMedia}
 	startIndex={viewerStart}
+	origin={mediaOrigin}
 	onclose={() => (viewerOpen = false)}
 />
 
@@ -1779,6 +1930,16 @@
 		overflow: visible;
 	}
 
+	/* Embedded, chrome-less variant (issue #126): the surface around it already
+	   has a hairline and a rest shadow, so a second one reads as tiles on tiles.
+	   Padding, media bands and the hover-free interior stay the card's role. */
+	.status-card--flat {
+		border: none;
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+
 	.status-card.navigable {
 		cursor: pointer;
 	}
@@ -1792,8 +1953,8 @@
 		z-index: 80;
 		padding: 5px 12px;
 		border-radius: 2px;
-		font-size: 12px;
-		font-weight: 600;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		white-space: nowrap;
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 	}
@@ -1810,23 +1971,30 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		font-size: 0.75rem;
+		font-size: var(--type-small-size);
 		padding: 12px 16px 0;
 	}
-	.booster-avatar-btn {
-		flex-shrink: 0;
-		display: flex;
-		padding: 0;
-		border: none;
-		background: transparent;
-		border-radius: 50%;
-		cursor: pointer;
+	/* Boosters as faces (issue #101): the same pile the comments header uses, so
+	   "who shared this" and "who replied" read as the same kind of evidence. */
+	.boosted-facepile {
+		margin-left: 2px;
 	}
-	.booster-avatar {
+	.booster-face {
+		padding: 0;
+		background: transparent;
+		cursor: pointer;
+		font-family: var(--font-family);
+	}
+	.facepile-avatar.booster-face img {
+		/* Deeper than the comments facepile's 22px, and specific enough to win
+		   over it wherever the rules land in the file. */
 		width: 20px;
 		height: 20px;
-		border-radius: 50%;
-		display: block;
+	}
+	.booster-overflow {
+		margin-left: 6px;
+		color: var(--secondary-text);
+		font-weight: 400;
 	}
 
 	/* ---- header ----
@@ -1894,9 +2062,9 @@
 	}
 
 	.display-name {
-		font-size: 13px;
-		font-weight: 700;
-		line-height: 20px;
+		font-size: var(--type-body-size);
+		font-weight: 400;
+		line-height: var(--type-body-leading);
 		color: var(--text);
 		background: none;
 		border: none;
@@ -1923,13 +2091,13 @@
 		flex-wrap: wrap;
 	}
 	.visibility {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 	.time-sep {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 	.created-at {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		flex-shrink: 0;
 		white-space: nowrap;
 	}
@@ -1941,7 +2109,7 @@
 		text-decoration: underline;
 	}
 	.edited-marker {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		font-style: italic;
 	}
 
@@ -1974,7 +2142,7 @@
 		background: color-mix(in srgb, var(--text) 5%, transparent);
 	}
 	.menu-icon {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 	}
 
 	.menu-dropdown {
@@ -1997,7 +2165,7 @@
 		padding: 8px 14px;
 		border: none;
 		background: none;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		font-family: var(--font-family);
 		color: var(--text);
 		text-align: left;
@@ -2008,7 +2176,7 @@
 		background: color-mix(in srgb, var(--text) 5%, transparent);
 	}
 	.menu-item-icon {
-		font-size: 17px;
+		font-size: var(--icon-inline);
 		color: var(--secondary-text);
 	}
 	.menu-item-danger {
@@ -2022,7 +2190,7 @@
 	}
 	.menu-confirm-text {
 		display: block;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 		padding-bottom: 8px;
 	}
@@ -2035,7 +2203,7 @@
 		border: none;
 		background: none;
 		padding: 4px 10px;
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		font-family: var(--font-family);
 		color: var(--secondary-text);
 		cursor: pointer;
@@ -2061,14 +2229,14 @@
 		color: var(--secondary-text);
 		border: 1px solid var(--border-color);
 		border-right: none;
-		font-size: 12px;
-		font-weight: 500;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		letter-spacing: 0.01em;
 		padding: 2px 10px 3px;
 		/* Left corners rounded only, the right edge is cut off. */
 		border-radius: 2px 0 0 2px;
 		cursor: pointer;
-		line-height: 16px;
+		line-height: var(--type-small-leading);
 		white-space: nowrap;
 		transition:
 			background var(--motion-fast) var(--ease-out),
@@ -2102,7 +2270,7 @@
 		padding: 0;
 		cursor: pointer;
 		font-family: var(--font-family);
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 	.spoiler-toggle:focus-visible,
 	.content-toggle:focus-visible {
@@ -2112,11 +2280,12 @@
 
 	/* ---- content ---- */
 	.content {
-		--content-line: 20px;
+		/* the clamp math and the leading are the same number: read the role */
+		--content-line: var(--type-body-leading);
 		--content-clamp-lines: 10;
 		padding: 0 16px 12px;
-		font-size: 13px;
-		line-height: var(--content-line);
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
 		word-wrap: break-word;
 		white-space: pre-wrap;
 		color: var(--text);
@@ -2171,6 +2340,13 @@
 		display: block;
 		margin-top: 4px;
 	}
+	/* The prose measure (issue #133): on the status detail page the body is the
+	 * page's running copy, so it caps at 68ch. The same block on a card in the
+	 * lake is card copy, narrower than the cap already, and stays uncapped on
+	 * purpose. The cap is on the text, not the card or the page. */
+	.status-card.detail .content {
+		max-inline-size: var(--measure-prose);
+	}
 	/* Markdown block rows come out of `renderMarkdown` as spans, not <ul>: the
 	 * body is `white-space: pre-wrap` and a real list brings UA margins that
 	 * fight the flat 2013 look. */
@@ -2203,7 +2379,7 @@
 		padding: 8px 16px;
 	}
 	.hashtag-pill {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary);
 		text-decoration: none;
 	}
@@ -2242,9 +2418,9 @@
 	}
 
 	.preview-title {
-		font-weight: 600;
-		font-size: 15px;
-		line-height: 1.3;
+		font-weight: 700;
+		font-size: var(--type-section-size);
+		line-height: var(--type-section-leading);
 		color: var(--text);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -2255,8 +2431,8 @@
 	}
 
 	.preview-description {
-		font-size: 13px;
-		line-height: 1.35;
+		font-size: var(--type-body-size);
+		line-height: 1.4;
 		margin-top: 4px;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -2267,7 +2443,7 @@
 	}
 
 	.preview-url {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		margin-top: 6px;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -2371,8 +2547,8 @@
 		background: rgba(0, 0, 0, 0.55);
 		border: 1px solid rgba(255, 255, 255, 0.35);
 		color: #fff;
-		font-size: 11px;
-		font-weight: 600;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		padding: 3px 10px;
 		border-radius: 2px;
 		cursor: pointer;
@@ -2390,8 +2566,8 @@
 		z-index: 3;
 		background: rgba(0, 0, 0, 0.6);
 		color: #fff;
-		font-size: 13px;
-		font-weight: 700;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		padding: 2px 10px;
 		border-radius: 2px;
 		pointer-events: none;
@@ -2405,8 +2581,8 @@
 		bottom: 0;
 		z-index: 2;
 		padding: 8px 10px;
-		font-size: 12px;
-		line-height: 16px;
+		font-size: var(--type-small-size);
+		line-height: var(--type-small-leading);
 		color: #fff;
 		background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.15));
 		opacity: 0;
@@ -2425,7 +2601,7 @@
 		opacity: 1;
 	}
 	.media-hover-label {
-		font-weight: 700;
+		font-weight: 400;
 	}
 
 	/* ---- alt badge ---- */
@@ -2435,8 +2611,8 @@
 		left: 8px;
 		background: rgba(0, 0, 0, 0.5);
 		color: #fff;
-		font-size: 11px;
-		font-weight: 600;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		padding: 2px 8px;
 		border-radius: 2px;
 		z-index: 2;
@@ -2472,8 +2648,8 @@
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
 		background: color-mix(in srgb, var(--text) 4%, transparent);
-		font-size: 12px;
-		font-weight: 700;
+		font-size: var(--type-button-size);
+		font-weight: 600;
 		font-family: var(--font-family);
 		color: var(--secondary-text);
 		cursor: pointer;
@@ -2481,6 +2657,18 @@
 			background var(--motion-fast) var(--ease-out),
 			border-color var(--motion-fast) var(--ease-out);
 		white-space: nowrap;
+	}
+	/* The two reaction chips do NOT cross-fade their fill: the state colour
+	   lands in one frame, as the reference does for every selection (#131).
+	   Their only transition is the 1px press, which is CSS `:active` so a
+	   Space/Enter activation depresses the chip exactly like a click. */
+	.plus-one,
+	.repost-btn {
+		transition: transform var(--motion-press) var(--ease-out);
+	}
+	.plus-one:active:not(:disabled),
+	.repost-btn:active:not(:disabled) {
+		transform: translateY(1px);
 	}
 	.action-btn:hover {
 		background: var(--card-bg);
@@ -2490,7 +2678,7 @@
 		cursor: default;
 	}
 	.action-icon {
-		font-size: 16px;
+		font-size: var(--icon-nav);
 	}
 
 	/* +1: own fave = brand red bg white text (favoured state) */
@@ -2504,6 +2692,58 @@
 	}
 	.plus-one {
 		color: var(--secondary-text);
+	}
+
+	/* The count rolls in a fixed window. `ch` holds the width for the current
+	   digit count only, so 9→10 widens the window once (same 140ms) and every
+	   other change leaves the action bar exactly where it was. `tabular-nums`
+	   is what makes `ch` the real digit width rather than a guess. */
+	.plus-label {
+		display: inline-flex;
+		align-items: baseline;
+	}
+	.plus-count {
+		display: inline-block;
+		overflow: hidden;
+		width: calc(var(--count-digits, 1) * 1ch);
+		font-variant-numeric: tabular-nums;
+		transition: width var(--motion-settle) linear;
+	}
+	/* A roll, not a crossfade: the new number enters from the side it grew
+	   towards. Keyed on the count, so a second change mid-roll restarts it. */
+	.plus-digit {
+		display: inline-block;
+	}
+	.plus-count.roll-up .plus-digit {
+		animation: count-roll-up var(--motion-settle) var(--ease-out);
+	}
+	.plus-count.roll-down .plus-digit {
+		animation: count-roll-down var(--motion-settle) var(--ease-out);
+	}
+	@keyframes count-roll-up {
+		from {
+			transform: translateY(100%);
+			opacity: 0;
+		}
+	}
+	@keyframes count-roll-down {
+		from {
+			transform: translateY(-100%);
+			opacity: 0;
+		}
+	}
+
+	/* Visually hidden, still announced (the +1 count's audible equivalent). */
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
 	}
 
 	/* Repost: boosted state */
@@ -2528,7 +2768,7 @@
 		border: 1px solid var(--track);
 		border-radius: 2px;
 		background: var(--dialog-bg);
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		font-family: var(--font-family);
 		color: var(--secondary-text);
 		outline: none;
@@ -2558,7 +2798,7 @@
 		border: 1px solid var(--track);
 		border-radius: 2px;
 		padding: 8px;
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		font-family: var(--font-family);
 		color: var(--text);
 		resize: none; /* drop the popover resize handle (visual-review #13) */
@@ -2580,7 +2820,7 @@
 		border: none;
 		border-radius: 2px;
 		padding: 4px 12px;
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		font-family: var(--font-family);
 		cursor: pointer;
@@ -2596,7 +2836,7 @@
 		background: none;
 		border: none;
 		color: var(--secondary-text);
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		font-family: var(--font-family);
 		cursor: pointer;
 		padding: 4px 8px;
@@ -2629,7 +2869,7 @@
 		gap: 4px;
 		border: none;
 		background: none;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		font-family: var(--font-family);
 		color: var(--secondary-text);
 		cursor: pointer;
@@ -2639,10 +2879,10 @@
 		color: var(--secondary);
 	}
 	.comments-count {
-		font-weight: 600;
+		font-weight: 400;
 	}
 	.comments-expand-icon {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 		transition: transform var(--motion-fast) var(--ease-out);
 	}
 	.facepile {
@@ -2671,7 +2911,7 @@
 		padding: 0 16px 12px;
 	}
 	.comments-hint {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 		margin: 0;
 	}
@@ -2700,17 +2940,17 @@
 		gap: 6px;
 	}
 	.comment-author {
-		font-size: 12px;
-		font-weight: 700;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		color: var(--text);
 	}
 	.comment-time {
-		font-size: 11px;
+		font-size: var(--type-meta-size);
 	}
 	.comment-text {
 		margin: 2px 0 0;
-		font-size: 13px;
-		line-height: 18px;
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
 		color: var(--text);
 		word-wrap: break-word;
 	}
@@ -2720,7 +2960,7 @@
 	.view-all-link {
 		display: inline-block;
 		margin-top: 6px;
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		color: var(--secondary);
 		text-decoration: none;
 	}
@@ -2752,15 +2992,15 @@
 		min-width: 0;
 	}
 	.person-name {
-		font-size: 14px;
-		font-weight: 700;
+		font-size: var(--type-button-size);
+		font-weight: 600;
 		color: var(--text);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.person-handle {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -2780,7 +3020,7 @@
 		padding: 8px 4px;
 		border: none;
 		background: none;
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		font-family: var(--font-family);
 		color: var(--text);
 		text-align: left;
@@ -2794,7 +3034,7 @@
 		text-decoration: none;
 	}
 	.person-action-icon {
-		font-size: 17px;
+		font-size: var(--icon-nav);
 		color: var(--secondary-text);
 	}
 
@@ -2827,8 +3067,8 @@
 	}
 
 	.hashtag-back-title {
-		font-size: 14px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--secondary);
 		text-decoration: none;
 	}
@@ -2837,7 +3077,7 @@
 	}
 
 	.hashtag-back-related {
-		font-size: 11px;
+		font-size: var(--type-meta-size);
 		color: var(--secondary-text);
 		margin-top: 4px;
 		display: flex;
@@ -2866,7 +3106,7 @@
 	.hashtag-back-hint {
 		flex: 1 1 auto;
 		min-width: 0;
-		font-size: 13px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 		text-align: center;
 		margin: 0;
@@ -2927,15 +3167,15 @@
 		flex-direction: column;
 	}
 	.carousel-author {
-		font-size: 13px;
-		font-weight: 700;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		color: var(--text);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.carousel-time {
-		font-size: 11px;
+		font-size: var(--type-meta-size);
 	}
 	.carousel-open {
 		display: flex;
@@ -2947,8 +3187,8 @@
 	}
 	.carousel-content {
 		margin: 0;
-		font-size: 13px;
-		line-height: 20px;
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
 		color: var(--text);
 		word-wrap: break-word;
 		overflow: hidden;
@@ -2989,7 +3229,7 @@
 	}
 	.carousel-dot-ellipsis {
 		color: var(--secondary-text);
-		font-size: 13px;
+		font-size: var(--type-meta-size);
 		line-height: 1;
 		padding-bottom: 2px;
 		pointer-events: none;

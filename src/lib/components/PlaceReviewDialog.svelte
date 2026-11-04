@@ -146,14 +146,14 @@
 
 	.review-title {
 		margin: 0;
-		font-size: 22px;
-		font-weight: 400;
+		font-size: var(--type-title-size);
+		font-weight: 600;
 		color: var(--text);
 	}
 
 	.review-address {
 		margin: 2px 0 0;
-		font-size: 12px;
+		font-size: var(--type-small-size);
 	}
 
 	.rating {
@@ -172,7 +172,7 @@
 	}
 
 	.star .material-symbols-outlined {
-		font-size: 24px;
+		font-size: var(--icon-standard);
 	}
 
 	.star .filled {
@@ -193,8 +193,8 @@
 
 	.rating-label {
 		margin-left: 8px;
-		font-size: 12px;
-		font-weight: 700;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		color: var(--secondary-text);
 	}
 
@@ -208,8 +208,8 @@
 		background: transparent;
 		color: var(--text);
 		font-family: var(--font-family);
-		font-size: 13px;
-		line-height: 1.5;
+		font-size: var(--type-body-size);
+		line-height: 1.4;
 		box-sizing: border-box;
 	}
 
@@ -229,8 +229,8 @@
 		padding: 8px 16px;
 		border-radius: 2px;
 		font-family: var(--font-family);
-		font-size: 13px;
-		font-weight: 700;
+		font-size: var(--type-button-size);
+		font-weight: 600;
 		cursor: pointer;
 		transition: background-color var(--motion-fast) var(--ease-out);
 	}

@@ -12,12 +12,12 @@
 	 * `onretry` is supplied (a retry that cannot retry is worse than none);
 	 * `signedOut` links to `/login`; `loading` is one quiet line, with no
 	 * icon, heading or action, because the repo's loading convention is a
-	 * plain sentence, never a spinner (see DESIGN.md and `motion.ts`).
+	 * plain sentence, never a spinner (see `motion.ts`).
 	 */
 	type Tone = 'empty' | 'error' | 'signedOut' | 'loading';
 
 	/**
-	 * The one "nothing here yet" panel (issue #105): a centred Material icon,
+	 * The one "nothing here yet" panel: a centred Material icon,
 	 * a heading, one line of description and an optional action.
 	 *
 	 * Except in the `loading` tone (one quiet line, no icon or heading), the
@@ -114,15 +114,16 @@
 		text-align: center;
 	}
 	/*
-	 * The glyph takes the Material Icons face straight from
-	 * `static/fonts/material-icons.css` and sets its own size, rather than
-	 * carrying the stylesheet's `.material-icons` class, whose pinned 24px
-	 * would have to be out-ranked. 4rem is the documented `icon` role in
-	 * DESIGN.md, and follows the reader's font size like every other step.
+	 * The glyph takes the Material Symbols face straight from
+	 * `static/fonts/fonts.css` and sets its own size, rather than carrying the
+	 * stylesheet's `.material-symbols-outlined` class, whose `--icon-standard`
+	 * default would have to be out-ranked. `--icon-empty` is the documented
+	 * `icon-empty` step, and follows the reader's font size like
+	 * every other step.
 	 */
 	.empty-icon {
-		font-family: 'Material Icons';
-		font-size: 4rem;
+		font-family: 'Material Symbols Outlined';
+		font-size: var(--icon-empty);
 		line-height: 1;
 		color: var(--disabled);
 		margin-bottom: 16px;
@@ -133,18 +134,18 @@
 	 * 1.25rem line height it already inherits is that step's own.
 	 */
 	.empty-text {
-		font-size: 0.9375rem;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		margin: 0;
 	}
 	.empty-sub {
-		font-size: 14px;
+		font-size: var(--type-small-size);
 		margin: 8px 0 0;
 		max-width: 480px;
 	}
 	.empty-action {
 		margin-top: 16px;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		color: var(--primary);
 		/* A retry is the same action as an action link, so both share one box. */
@@ -159,7 +160,7 @@
 	/* Loading is one quiet line: no icon, heading or action. */
 	.empty-loading {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 	/* An error keeps the red cue the plain `.status-hint.error` line had. */
 	.empty-state.error .empty-icon,
@@ -172,7 +173,7 @@
 		justify-content: center;
 		gap: 16px;
 		margin-top: 16px;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 	}
 	.empty-actions :global(a) {
@@ -183,22 +184,22 @@
 		padding: 20px 12px;
 	}
 	.compact .empty-icon {
-		font-size: 2rem;
+		font-size: var(--icon-feature);
 		margin-bottom: 8px;
 	}
 	.compact .empty-text {
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 	.compact .empty-sub {
-		font-size: 13px;
+		font-size: var(--type-small-size);
 		margin-top: 4px;
 	}
 	.compact .empty-action,
 	.compact .empty-actions {
 		margin-top: 10px;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 	.compact .empty-loading {
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 </style>

@@ -23,7 +23,7 @@
 
 <style>
 	/* A tile you can open: `.card-surface` owns the chrome and the hover lift
-	   (#105); the flex row, its padding and the truncation are this tile's role. */
+; the flex row, its padding and the truncation are this tile's role. */
 	.tile {
 		display: flex;
 		align-items: center;
@@ -44,17 +44,17 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
-		line-height: 1.3;
+		line-height: 1.4;
 	}
 	.name {
-		font-size: 13px;
-		font-weight: 700;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 	.acct {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;

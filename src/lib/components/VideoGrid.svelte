@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * The video grid for a PeerTube-channel-backed Group (issue #73). Purely
+	 * The video grid for a PeerTube-channel-backed Group. Purely
 	 * presentational: the page owns fetching/pagination and passes the state in,
 	 * mirroring how the group feed is assembled.
 	 */
@@ -31,7 +31,7 @@
 	{#if featured}
 		<section class="featured">
 			<div class="featured-head">
-				<span class="material-icons" aria-hidden="true">play_circle_filled</span>
+				<span class="material-symbols-outlined" aria-hidden="true">play_circle</span>
 				<h2 class="featured-title">{$t(I18nTags.groups.channel_latest)}</h2>
 			</div>
 			<div class="featured-body">
@@ -84,13 +84,17 @@
 		gap: 6px;
 		margin-bottom: 10px;
 	}
-	.featured-head .material-icons {
-		font-size: 18px;
+	.featured-head .material-symbols-outlined {
+		font-size: var(--icon-nav);
 		color: var(--secondary, var(--primary));
+		/* The badge is `play_circle` at the FILL axis's filled end: the face has
+		 * one `play_circle` drawing whose fill is a variation, not a second
+		 * glyph name (`play_circle_filled` is the legacy face's spelling). */
+		font-variation-settings: 'FILL' 1;
 	}
 	.featured-title {
 		margin: 0;
-		font-size: 15px;
+		font-size: var(--type-title-size);
 		font-weight: 600;
 		color: var(--text);
 	}
@@ -99,8 +103,8 @@
 	}
 	.section-title {
 		margin: 0 0 12px;
-		font-size: 15px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		color: var(--text);
 	}
 	.video-grid {
@@ -118,8 +122,8 @@
 		background: var(--dialog-bg);
 		color: var(--text);
 		font-family: var(--font-family);
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-body-size);
+		font-weight: 400;
 		padding: 8px 20px;
 		border-radius: 2px;
 		cursor: pointer;

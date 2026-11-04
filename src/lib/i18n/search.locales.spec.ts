@@ -1,5 +1,5 @@
 /**
- * Search strings exist in every shipped locale (issue #85).
+ * Search strings exist in every shipped locale.
  *
  * The feature's copy is part of the feature: a search surface that falls back to
  * English in Japanese is not finished. This asserts the whole `search` namespace
@@ -24,11 +24,9 @@ function searchSurfaceTags(): string[] {
 		...Object.values(I18nTags.search),
 		// SearchBox: the field's placeholder and its aria-label.
 		I18nTags.drawer.search_placeholder,
-		// SearchLake and the /search scope tabs: two long-standing headings.
+		// GroupedSearchResults and the /search scope tabs: two long-standing headings.
 		I18nTags.drawer.search_result_people_label,
 		I18nTags.drawer.search_result_hashtag_label,
-		// The Places surface's link into the search.
-		I18nTags.places.search_global
 	];
 }
 

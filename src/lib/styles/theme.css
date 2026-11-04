@@ -23,6 +23,49 @@
 	}
 }
 
+/*
+ * Shell geometry and page measures (issue #128).
+ *
+ * `--shell-offset` is the height of the fixed chrome above the content: the
+ * 64px Topbar, the 48px Menubar and the 12px breathing step the shell adds.
+ * This sum exists here once: the shell pads the page by it, and a page that
+ * must fill the viewport (the Gatherings call room) subtracts it instead of
+ * hardcoding a magic number.
+ *
+ * `--page-gutter` is the shell's single 20px horizontal gutter. The shell
+ * applies it exactly once; a route must never add its own, which is what
+ * produced the 40px double gutter this token retires. The Menubar shares the
+ * same gutter so its labels line up with the surface they filter.
+ *
+ * The measures are the named width roles: lake (streams, collections,
+ * identities), grid (Events, Gatherings, Settings, Admin), reading (one-column
+ * task pages) and card (a single status or tag). A route picks one; 1240px is
+ * not a universal cap. Geometry stays in px, like the content cap, so a
+ * reader's larger root font-size cannot reflow a column count.
+ */
+:root {
+	--topbar-height: 64px;
+	--menubar-height: 48px;
+	--shell-gap: 12px;
+	--shell-offset: calc(var(--topbar-height) + var(--menubar-height) + var(--shell-gap));
+
+	--page-gutter: 20px;
+
+	--measure-lake: var(--content-max-width);
+	--measure-grid: 1080px;
+	--measure-reading: 720px;
+	--measure-card: 530px;
+
+	/* The prose measure (issue #133). Running copy caps at 68 characters, not
+	 * at a page width: the reading role runs about 104 characters at 13px, and
+	 * capping the *text* leaves the shell, the lake and the named widths
+	 * untouched. `ch` resolves against the element's own font-size, so a block
+	 * of `body` copy and a block of `button` copy each get 68 characters. Only
+	 * long-form copy opts in, status detail, about, event and place
+	 * descriptions, never card copy. */
+	--measure-prose: 68ch;
+}
+
 :root {
 	/* mirror of the Light preset */
 	--primary: #0058bd;
@@ -51,16 +94,40 @@
 	--accent-purple: #9c27b0;
 	--accent-orange: #ef6c00;
 
-	/* area identities (issue #105): one hue family per section, shared by the
-	 * Waffle item and that section's local primary action. Status colours
+	/* area identities (issues #105, #125): one hue per area, two tones each
+	 * `--area-*` is a filled control's background (an area action, the Waffle
+	 * swatch) with a white label, `--area-*-ink` is the same hue drawn as the
+	 * current area's mark on the chrome: the active destination's label and 3px
+	 * underline in the Topbar, the active Menubar tab and a hovering sibling.
+	 * Every area has one, so no destination falls back to `--primary`; a route
+	 * outside every area (a status page, `/search`) does. Status colours
 	 * (--error/--warning/--success) always win over an area colour. */
-	--area-people: #a74900;
+	--area-home: #00787d;
+	--area-profile: #b80085;
+	--area-explore: #6d6e00;
+	--area-events: #5a32ff;
 	--area-groups: #0062d4;
+	--area-people: #a74900;
 	--area-notifications: #8c5f00;
 	--area-whats-hot: #a400bc;
 	--area-gatherings: #007f32;
 	--area-places: #c60004;
 	--area-settings: #636a72;
+	/* In Light the ink is the fill: each of those values clears 4.5:1 as 13px
+	 * text on both bar surfaces (measured 4.65:1 on the Menubar). Dark cannot
+	 * share them, its fills sit near 3:1 on the chrome, enough for a graphic
+	 * and not for a label, so the preset carries a second tone there. */
+	--area-home-ink: #00787d;
+	--area-profile-ink: #b80085;
+	--area-explore-ink: #6d6e00;
+	--area-events-ink: #5a32ff;
+	--area-groups-ink: #0062d4;
+	--area-people-ink: #a74900;
+	--area-notifications-ink: #8c5f00;
+	--area-whats-hot-ink: #a400bc;
+	--area-gatherings-ink: #007f32;
+	--area-places-ink: #c60004;
+	--area-settings-ink: #636a72;
 	/* white label on every filled area/composer action, in both themes */
 	--area-on-fill: #ffffff;
 	--composer-submit: #007e44;
@@ -85,17 +152,90 @@
 	--motion-fast: 150ms;
 	--ease-out: cubic-bezier(0.2, 0, 0, 1);
 
+	/* The stamp ladder (#131), mirrored from `src/lib/motion.ts` for entrances
+	 * that are declared in CSS (@starting-style, keyframes). The module is the
+	 * source of truth: scripted flights read its exports, and a change here is
+	 * a change there too. Three distances, not a duration table. */
+	--motion-press: 90ms;
+	--motion-menu: 130ms;
+	--motion-sheet: 320ms;
+	--motion-settle: 140ms;
+
 	/* typography: Roboto Flex is the canonized family: the 2013 reference
 	 * (measured 13/20 from the canonical mocks, see DESIGN.md Typography).
+	 *
+	 * The face itself is vendored and served by the app, `static/fonts/`
+	 * (issue #133, phase 3), not linked from a font CDN, so loading a page
+	 * tells no third party that the reader exists. `'Roboto Flex Fallback'` is
+	 * the `local()`-only face in that stylesheet carrying the same ascent,
+	 * descent and average width, so `font-display: swap` costs neither a
+	 * reflow nor a flash of invisible text. `Roboto` sits before it because a
+	 * machine that already has Roboto needs nothing measured.
 	 *
 	 * Sizes are rem, not px, so they follow the reader's browser font-size
 	 * setting. Every step in this system is a whole sixteenth of a rem, so at
 	 * the default root (16px, which nothing here overrides) each value lands on
-	 * the measured pixel exactly; the px→rem conversion is lossless and does
-	 * not disturb the parity harness. */
-	--font-family: 'Roboto Flex', Roboto, system-ui, -apple-system, 'Segoe UI', sans-serif;
-	--font-size-base: 0.8125rem; /* 13px */
-	--line-height-base: 1.25rem; /* 20px */
+	 * the measured pixel exactly. */
+	--font-family:
+		'Roboto Flex', Roboto, 'Roboto Flex Fallback', system-ui, -apple-system, 'Segoe UI',
+		sans-serif;
+
+	/* The type ramp (issue #133): seven roles, each a size/leading pair.
+	 *
+	 * This block is the only place a type size is declared. A component that
+	 * writes its own size is a defect, and `type-ramp.spec.ts` fails on one:
+	 * the drift that produced twenty sizes across the app started with a
+	 * reasonable-looking literal in one component.
+	 *
+	 * The roles are ordered display > title > section > button > body >
+	 * small > meta, and the guard holds that order. Neighbouring steps are
+	 * separated by weight and ink where the sizes are close: 14→13 by weight
+	 * (600 vs 400), 12→11 by ink (text vs muted). `meta` is 11px, not 12,
+	 * because a timestamp is a different job from secondary UI copy.
+	 *
+	 * `body` is the base: it replaces the retired `--font-size-base` /
+	 * `--line-height-base` pair, which said the same thing twice. Nothing
+	 * inherits a fourth size, a surface either names a role or inherits one.
+	 *
+	 * Weight is a rule, not a local decision: 700 for `section`, 600 for
+	 * `title` and `button` (the wordmark is a `title`), 400 for the rest. The
+	 * sizes do the ranking; 61 uses of 700 on 13px text is where the app used
+	 * to read uniformly loud.
+	 *
+	 * Leading collapses to four forms: the paired rem here, unitless `1` for
+	 * icons and single-line chips, `1.4` for running prose, and nothing else. */
+	--type-display-size: 2rem; /* 32px */
+	--type-display-leading: 2.5rem; /* 40px */
+	--type-title-size: 1.375rem; /* 22px */
+	--type-title-leading: 1.75rem; /* 28px */
+	--type-section-size: 0.9375rem; /* 15px */
+	--type-section-leading: 1.25rem; /* 20px */
+	--type-button-size: 0.875rem; /* 14px */
+	--type-button-leading: 1.25rem; /* 20px */
+	--type-body-size: 0.8125rem; /* 13px */
+	--type-body-leading: 1.25rem; /* 20px */
+	--type-small-size: 0.75rem; /* 12px */
+	--type-small-leading: 1rem; /* 16px */
+	--type-meta-size: 0.6875rem; /* 11px */
+	--type-meta-leading: 1rem; /* 16px */
+
+	/* The icon ladder (issue #133): six steps, a separate axis from type.
+	 *
+	 * Icon size is not type size even though the icon face is a font, so an
+	 * icon glyph is measured in `font-size` exactly like a heading. The two
+	 * axes stay apart on purpose: roughly half of the "font size outside the
+	 * design system" findings are icon sizes, and merging the ladders would
+	 * rank a play badge as a paragraph. Mapping fourteen observed sizes onto
+	 * these six is by job, not by value, menu and inline glyphs to nav and
+	 * inline, Waffle and standard controls to standard, featured and fallback
+	 * glyphs to feature, play badges and pins to hero, the empty-state glyph
+	 * to empty. */
+	--icon-inline: 1rem; /* 16px */
+	--icon-nav: 1.25rem; /* 20px */
+	--icon-standard: 1.5rem; /* 24px */
+	--icon-feature: 2rem; /* 32px */
+	--icon-hero: 3rem; /* 48px */
+	--icon-empty: 4rem; /* 64px */
 
 	/* spacing: the six declared steps from DESIGN.md, in rem.
 	 * Not yet consumed: the code still hardcodes these values per component
@@ -132,13 +272,17 @@ body {
 	background-color: var(--background);
 	color: var(--text);
 	font-family: var(--font-family);
-	font-size: var(--font-size-base);
-	line-height: var(--line-height-base, 1.5);
+	font-size: var(--type-body-size);
+	line-height: var(--type-body-leading);
 }
 
 /* Accessibility: the "Reduce motion" setting toggles `.reduce-motion` on
  * <html> (see +layout.svelte). Disable animations/transitions app-wide, the
- * same effect the OS `prefers-reduced-motion` media query asks for. */
+ * same effect the OS `prefers-reduced-motion` media query asks for, which is
+ * why the query gets the identical blanket below. Scripted flights (WAAPI,
+ * smooth scroll) cannot be reached by CSS at all: they call
+ * `prefersReducedMotion()` from `src/lib/motion.ts`, which resolves BOTH
+ * sources. */
 .reduce-motion *,
 .reduce-motion *::before,
 .reduce-motion *::after {
@@ -146,6 +290,19 @@ body {
 	animation-iteration-count: 1 !important;
 	transition-duration: 0.001ms !important;
 	scroll-behavior: auto !important;
+}
+
+/* The OS preference asks for exactly the same stillness as the app setting, so
+ * it gets the identical blanket. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.001ms !important;
+		scroll-behavior: auto !important;
+	}
 }
 
 a {
@@ -220,7 +377,7 @@ a:hover {
 	justify-content: center;
 	line-height: 1;
 	margin: 0 8px;
-	font-size: 15px;
+	font-size: var(--type-button-size);
 	border: none;
 	background-color: var(--background);
 	color: var(--text);
@@ -243,15 +400,55 @@ a:hover {
 }
 
 /*
- * Page frame: the events pages had re-declared this byte-identical rule per
- * component (four times). It lives here once so a page only declares what is
- * actually page-specific. The "nothing here yet" panel is a component
- * (`EmptyState.svelte`), not a global rule (issue #105).
+ * Page frame (issue #128): the one way a route opens its content.
+ *
+ * It is **not** a landmark. The layout's `<main>` is the page's only one, so a
+ * route's frame is a plain `<div>`. A second `<main>` inside the first hid a
+ * landmark from screen readers and made "main" mean two things.
+ *
+ * A frame owns two things and refuses a third:
+ * - the horizontal centring of one measure role (`--lake`, `--grid`,
+ *   `--reading`, `--card`), declared per route; no modifier means the frame
+ *   fills the shell's cap, and a route that needs a bespoke measure names it
+ *   in its own class instead of inventing a fifth role;
+ * - the vertical rhythm of the page's first step: 20px by default, `--tight`
+ *   (8px) for a page that sits directly under the Menubar, `--flush` (0) for a
+ *   page whose own band starts the page, like a profile cover.
+ * It does **not** own the horizontal gutter. The shell pads the page once by
+ * `--page-gutter`; a frame that padded again is exactly the 40px double gutter
+ * this replaces. Nor the bottom: the shell already ends the page with 40px.
+ *
+ * The "nothing here yet" panel is a component (`EmptyState.svelte`), not a
+ * global rule (issue #105).
  */
-.events-page {
-	max-width: 1080px;
-	margin: 0 auto;
-	padding: 20px;
+.page-frame {
+	width: 100%;
+	margin-inline: auto;
+	padding-block-start: 20px;
+}
+
+.page-frame--tight {
+	padding-block-start: 8px;
+}
+
+.page-frame--flush {
+	padding-block-start: 0;
+}
+
+.page-frame--lake {
+	max-width: var(--measure-lake);
+}
+
+.page-frame--grid {
+	max-width: var(--measure-grid);
+}
+
+.page-frame--reading {
+	max-width: var(--measure-reading);
+}
+
+.page-frame--card {
+	max-width: var(--measure-card);
 }
 
 /*
@@ -298,7 +495,7 @@ a:hover {
 	padding: 8px 20px;
 	color: var(--alternate-text);
 	font-family: var(--font-family);
-	font-size: 14px;
+	font-size: var(--type-button-size);
 	font-weight: 600;
 	cursor: pointer;
 	flex-shrink: 0;
@@ -323,7 +520,7 @@ a:hover {
 	background: var(--dialog-bg);
 	color: var(--text);
 	font-family: var(--font-family);
-	font-size: 14px;
+	font-size: var(--type-button-size);
 	font-weight: 600;
 	cursor: pointer;
 	flex-shrink: 0;

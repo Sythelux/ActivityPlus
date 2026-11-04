@@ -10,7 +10,7 @@
 	import OperatorPanel from '$lib/components/OperatorPanel.svelte';
 
 	/**
-	 * `/search/operators`: the operator reference as a page (issues #80, #85).
+	 * `/search/operators`: the operator reference as a page.
 	 *
 	 * The waffle's Help entry lands here, so the same catalogue the box teaches
 	 * is reachable without starting a search. Rendered from the catalogue the
@@ -43,32 +43,33 @@
 	<title>{$t(I18nTags.search.operators_title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="operators-page">
+<div class="page-frame page-frame--tight operators-page">
 	<header class="page-head">
 		<h1 class="page-title">{$t(I18nTags.search.operators_title)}</h1>
 		<p class="page-sub secondary-read-text-color">{$t(I18nTags.search.operators_sub)}</p>
 	</header>
 
 	<OperatorPanel presentation="sheet" {profile} problems={[]} activePrefix={null} />
-</main>
+</div>
 
 <style>
+	/* A reading page with its own 760px measure (between the 720px reading role
+	   and the 1080px grid); the frame supplies the 8px first step and the
+	   centring. */
 	.operators-page {
-		padding-top: 8px;
 		max-width: 760px;
-		margin: 0 auto;
 	}
 	.page-head {
 		margin-bottom: 16px;
 	}
 	.page-title {
 		margin: 0;
-		font-size: 22px;
-		font-weight: 400;
+		font-size: var(--type-title-size);
+		font-weight: 600;
 		color: var(--text);
 	}
 	.page-sub {
 		margin: 4px 0 0;
-		font-size: 13px;
+		font-size: var(--type-small-size);
 	}
 </style>

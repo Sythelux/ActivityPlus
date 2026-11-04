@@ -1,27 +1,35 @@
 /**
  * App-wide HTTP gate (request-budget Fix 3).
  *
- * The single path to the network for raw `fetch` calls. megalodon calls go
- * through `createClient()` in `./index` (which still owns the adapters), but
- * every raw probe (`discovery#probeJson`, `admin#adminFetch`,
- * `groups#fetchJson`, `events`, `detect`) goes through `gateFetch()` here so:
+ * Two things share this file, and together they are the whole story of how
+ * the app talks to a server:
  *
- * - `X-RateLimit-Remaining / -Reset` (GTS sends no `Retry-After`) are tracked
- *   per server and exposed as `requestBudget` for UI/dev visibility.
- * - A 429 trips the shared breaker (same storage as `rateLimit`, so
- *   `discoveryCooldown` stays a view of it) until `Reset`/`Retry-After`.
- * - While open, requests fail fast with `RateLimitedError`: no network.
- * - At most 4 requests are in flight per server (FIFO queue); identical
- *   in-flight GETs share one promise (dedupe).
- * - `background` work is dropped when the budget runs below its reserve;
- *   `user` actions always go through while budget lasts.
+ * 1. Every raw `fetch` goes through `gateFetch()` below: the discovery probes,
+ *    `admin#adminFetch`, `groups`, `events`, `detect`, the profile/settings
+ *    PATCH helpers. That buys:
+ *    - `X-RateLimit-Remaining / -Reset` (GTS sends no `Retry-After`) tracked
+ *      per server and exposed as `requestBudget` for UI/dev visibility,
+ *    - a 429 trips the shared breaker (same storage as `rateLimit`, so
+ *      `discoveryCooldown` stays a view of it) until `Reset`/`Retry-After`,
+ *    - while open, requests fail fast with `RateLimitedError`: no network,
+ *    - at most 4 requests in flight per server (FIFO queue); identical
+ *      in-flight GETs share one promise (dedupe),
+ *    - `background` work dropped when the budget runs below its reserve;
+ *      `user` actions always go through while budget lasts.
+ * 2. Every megalodon call goes through `appCall()` in `./index`: the breaker
+ *    is checked before the request and a rejection is fed back into it
+ *    (`noteAppError`, which is the only way a megalodon 429 becomes visible,
+ *    the status hides inside the error).
+ *
+ * Both are enforced, not documented: `src/lib/api/http.spec.ts` scans the
+ * source and fails when a builder reaches for `createClient()` or a raw
+ * `fetch()` outside the sanctioned factories.
  *
  * No new dependencies: native `fetch` only. This layer knows nothing about
  * statuses: only requests and the budget.
  *
- * Known residual: megalodon traffic (timelines, context, relationships) gets
- * breaker-guard + 429-tripping only (`guardAppCall` / `noteAppError`): no
- * queue, no dedupe, no shed: until an axios instance is injected into
+ * Known residual: megalodon traffic still gets breaker-guard + 429-tripping
+ * only, no queue, no dedupe, no shed, until an axios instance is injected into
  * megalodon's `generator()`. Fix 1 (no per-card mount fan-out) shrinks the
  * count; the burst itself is still unbounded.
  */

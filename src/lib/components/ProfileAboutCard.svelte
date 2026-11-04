@@ -4,8 +4,7 @@
 	/**
 	 * A single About-tab card (2013 profile): coloured top border, a title, and
 	 * an optional "Edit" affordance for the owner. Contents are supplied by the
-	 * page (Story, Basic information, Links, People: see
-	 * docs/research/reference-2013-2013-profile.md §4).
+	 * page (Story, Basic information, Links, People).
 	 */
 	let {
 		title,
@@ -41,7 +40,7 @@
 
 <style>
 	.about-card {
-		/* `.card-surface` owns the rest chrome (#105). The 3px accent rule on top
+		/* `.card-surface` owns the rest chrome. The 3px accent rule on top
 		   is this card's role, so it overrides the surface's hairline top border. */
 		border-top: 3px solid var(--secondary, #4285f4);
 		padding: 14px 16px 16px;
@@ -57,7 +56,7 @@
 	}
 	.about-title {
 		margin: 0;
-		font-size: 14px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		color: var(--text);
 	}
@@ -66,7 +65,7 @@
 		background: none;
 		padding: 0;
 		font-family: var(--font-family);
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary);
 		cursor: pointer;
 	}

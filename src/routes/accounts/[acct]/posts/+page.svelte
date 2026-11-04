@@ -8,16 +8,16 @@
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { getProfileState } from '$lib/profile/context';
+	import { profileTabTitle } from '$lib/profile/head';
 	import { composerTrigger } from '$lib/stores/composerTrigger';
 	import { sharedPost } from '$lib/stores/sharedPost';
 
 	/**
-	 * Profile → Posts tab (`/accounts/<acct>/posts`; About is the default, #70). Two columns: the person's posts on the
-	 * left (with a composer for the owner), and the followers/following sidebar on the right
-	 *: matching docs/research/reference-2013-2013-profile.md.
+	 * Profile → Posts tab (`/accounts/<acct>/posts`; About is the default). Two columns: the person's posts on the
+	 * left (with a composer for the owner), and the followers/following sidebar on the right.
 	 *
 	 * The owner's composer is the shell's sharebox, the same one the Topbar
-	 * Share opens (issue #105): this page only asks `composerTrigger` to open
+	 * Share opens: this page only asks `composerTrigger` to open
 	 * it. A published post arrives back through `sharedPost`, filtered by the
 	 * viewed account, which refetches this feed.
 	 */
@@ -70,7 +70,11 @@
 	});
 </script>
 
-<main class="profile-posts">
+<svelte:head>
+	<title>{profileTabTitle(profile.account?.display_name || profile.account?.username, $t(I18nTags.profile.posts))}</title>
+</svelte:head>
+
+<div class="profile-posts">
 	<div class="posts-column">
 		{#if profile.isCurrentUser}
 			<button
@@ -103,7 +107,7 @@
 	</div>
 
 	<ProfileSidebar />
-</main>
+</div>
 
 <style>
 	.profile-posts {
@@ -117,7 +121,7 @@
 		min-width: 0;
 	}
 	/* The compose trigger is a card you click: `.card-surface` owns the chrome
-	   and the hover lift (#105). */
+	   and the hover lift. */
 	.composer-card {
 		display: flex;
 		align-items: center;
@@ -130,11 +134,11 @@
 		text-align: left;
 	}
 	.composer-icon {
-		font-size: 20px;
+		font-size: var(--icon-nav);
 		color: var(--secondary-text);
 	}
 	.composer-hint {
-		font-size: 14px;
+		font-size: var(--type-small-size);
 		color: var(--track);
 	}
 	.feed {

@@ -141,7 +141,7 @@
 		border: 1px solid var(--border-color);
 		border-radius: 2px;
 		background: color-mix(in srgb, var(--text) 4%, transparent);
-		font-size: 0.8125rem;
+		font-size: var(--type-body-size);
 	}
 	.chip-label {
 		color: var(--secondary);
@@ -161,7 +161,7 @@
 		cursor: pointer;
 	}
 	.chip-remove .material-symbols-outlined {
-		font-size: 1rem;
+		font-size: var(--icon-inline);
 	}
 	.chip-remove:hover {
 		background: color-mix(in srgb, var(--text) 10%, transparent);
@@ -180,7 +180,7 @@
 		border-radius: 2px;
 		padding: 6px 8px;
 		font-family: inherit;
-		font-size: 0.875rem;
+		font-size: var(--type-button-size);
 		color: var(--text);
 		background: var(--card-bg);
 	}
@@ -190,7 +190,7 @@
 	}
 	.footnote {
 		margin: 0 0 8px;
-		font-size: 0.8125rem;
+		font-size: var(--type-body-size);
 		color: var(--secondary-text);
 	}
 </style>

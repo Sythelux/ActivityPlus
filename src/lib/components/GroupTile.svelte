@@ -17,7 +17,7 @@
 
 	/**
 	 * One Group tile in the Discover grid, following the 2013 reference
-	 * structure (see the discovery screenshots + `Ref/mocks/groups`):
+	 * structure:
 	 *
 	 *   [ rounded cover image ]
 	 *   name            (dark text in the body: never overlaid on the image)
@@ -248,7 +248,7 @@
 <style>
 	.group-tile {
 		/* Chrome (border, 2px corner, card fill, rest/hover shadow) comes from
-		   `.card-surface` / `.card-surface--interactive` in theme.css (#105). */
+		   `.card-surface` / `.card-surface--interactive` in theme.css. */
 		overflow: hidden;
 	}
 
@@ -266,9 +266,9 @@
 	}
 	.tile-name {
 		display: block;
-		font-size: 18px;
-		font-weight: 400;
-		line-height: 1.3;
+		font-size: var(--type-title-size);
+		font-weight: 600;
+		line-height: var(--type-title-leading);
 		color: var(--text);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -279,7 +279,7 @@
 		flex-wrap: wrap;
 		gap: 14px;
 		margin-top: 4px;
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		color: var(--secondary-text);
 	}
 
@@ -300,7 +300,7 @@
 	}
 	.tile-error {
 		min-width: 0;
-		font-size: 11px;
+		font-size: var(--type-meta-size);
 		color: var(--error);
 		white-space: nowrap;
 		overflow: hidden;
@@ -316,8 +316,8 @@
 	.tile-join {
 		border-radius: 2px;
 		font-family: var(--font-family);
-		font-size: 12px;
-		font-weight: 700;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		cursor: pointer;
 	}
 	.tile-view {
@@ -332,7 +332,7 @@
 	.tile-join {
 		padding: 4px 16px;
 		border: none;
-		/* The Groups area's local primary action (issue #105): same family as
+		/* The Groups area's local primary action: same family as
 		   the Waffle's Groups item, white label in both themes. */
 		background: var(--area-groups);
 		color: var(--area-on-fill);

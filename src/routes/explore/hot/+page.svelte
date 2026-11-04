@@ -172,7 +172,7 @@
 	<title>{$t(I18nTags.explore.hot_title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="hot-page" bind:this={rootEl}>
+<div class="page-frame page-frame--tight" bind:this={rootEl}>
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
@@ -209,13 +209,9 @@
 			</div>
 		{/if}
 	{/if}
-</main>
+</div>
 
 <style>
-	.hot-page {
-		padding-top: 8px;
-	}
-
 	.status-cards-container {
 		margin: 0 auto;
 	}

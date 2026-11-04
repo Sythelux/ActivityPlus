@@ -19,7 +19,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * The event detail page's presentational core (issue #63), shared by both
+	 * The event detail page's presentational core, shared by both
 	 * `/events/[uri]` (resolves the home server's copy of the status via
 	 * search) and `/events/[host]/[uuid]` (fetches straight from a Mobilizon
 	 * instance's public GraphQL API via the event-provider facade). Both
@@ -215,8 +215,8 @@
 	}
 	.event-title {
 		margin: 0;
-		font-size: 24px;
-		font-weight: 700;
+		font-size: var(--type-title-size);
+		font-weight: 600;
 		color: #fff;
 		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 	}
@@ -233,18 +233,19 @@
 		box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 		background: var(--dialog-bg);
 	}
-	/* Date decoration, neutral role: Events has no Waffle hue (#105). */
+	/* Date decoration in the Events hue; it was neutral only while
+	   Events had no hue of its own. */
 	.day-month {
-		background: var(--area-settings);
+		background: var(--area-events);
 		color: var(--area-on-fill);
-		font-size: 11px;
-		font-weight: 700;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		padding: 2px 0;
 		text-align: center;
 	}
 	.day-num {
 		color: var(--text);
-		font-size: 20px;
+		font-size: var(--type-title-size);
 		font-weight: 600;
 		padding: 2px 0;
 		text-align: center;
@@ -261,22 +262,22 @@
 		align-items: center;
 		gap: 6px;
 		margin: 6px 0;
-		font-size: 14px;
+		font-size: var(--type-button-size);
 	}
 	.meta-icon {
-		font-size: 18px;
+		font-size: var(--icon-nav);
 	}
 	.map-link {
 		color: var(--primary);
 	}
 	.cancelled-banner {
 		color: var(--error);
-		font-weight: 700;
+		font-weight: 400;
 		margin: 0 0 8px;
 	}
 	.ended-banner {
 		color: var(--secondary-text);
-		font-weight: 600;
+		font-weight: 400;
 		margin: 0 0 8px;
 	}
 	.rsvp-bar {
@@ -287,8 +288,8 @@
 		margin-top: 12px;
 	}
 	.going-count {
-		font-size: 13px;
-		font-weight: 600;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 	}
 	.event-action {
 		display: inline-flex;
@@ -296,7 +297,7 @@
 		padding: 6px 12px;
 		border-radius: 2px;
 		border: 1px solid var(--track);
-		font-size: 12px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		text-decoration: none;
 		color: var(--text);
@@ -319,17 +320,19 @@
 	}
 	.description-block {
 		margin-bottom: 16px;
+		/* running copy: the prose measure */
+		max-inline-size: var(--measure-prose);
 	}
 	.section-label {
-		font-size: 15px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		margin: 0 0 8px;
 	}
 	.thread-block {
 		margin-bottom: 16px;
 	}
 	.thread-label {
-		font-size: 13px;
+		font-size: var(--type-body-size);
 		margin: 0 0 8px;
 	}
 	.status-hint {

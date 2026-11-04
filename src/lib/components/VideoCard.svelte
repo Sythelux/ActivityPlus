@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * A linked-video tile (issue #73): thumbnail + play overlay that swaps to an
+	 * A linked-video tile: thumbnail + play overlay that swaps to an
 	 * inline PeerTube `<iframe>` on click. Used two ways:
 	 *
 	 * - `variant="grid"`: a channel-page tile (its own bordered card).
@@ -65,12 +65,12 @@
 			{/if}
 			<span class="scrim"></span>
 			<span class="play" aria-hidden="true">
-				<span class="material-icons">play_arrow</span>
+				<span class="material-symbols-outlined">play_arrow</span>
 			</span>
 			{#if durationLabel}<span class="duration">{durationLabel}</span>{/if}
 			{#if video.isLive}<span class="live">Live</span>{/if}
 			<span class="source">
-				<span class="material-icons">movie</span>
+				<span class="material-symbols-outlined">movie</span>
 				{$t(I18nTags.groups.channel_label)}
 			</span>
 		</button>
@@ -89,7 +89,7 @@
 	.video-card {
 		display: flex;
 		flex-direction: column;
-		/* The grid variant's chrome is `.card-surface` (#105). `inline` and
+		/* The grid variant's chrome is `.card-surface`. `inline` and
 		   `featured` draw none: the parent owns the frame there. */
 		overflow: hidden;
 	}
@@ -98,11 +98,11 @@
 		height: 60px;
 		border-radius: 6px;
 	}
-	.video-card.featured .play .material-icons {
-		font-size: 34px;
+	.video-card.featured .play .material-symbols-outlined {
+		font-size: var(--icon-hero);
 	}
 	.video-card.featured .title {
-		font-size: 17px;
+		font-size: var(--type-title-size);
 		-webkit-line-clamp: 3;
 		line-clamp: 3;
 	}
@@ -153,8 +153,8 @@
 			background var(--motion-fast) var(--ease-out),
 			transform var(--motion-fast) var(--ease-out);
 	}
-	.play .material-icons {
-		font-size: 24px;
+	.play .material-symbols-outlined {
+		font-size: var(--icon-standard);
 	}
 	.poster:hover .play {
 		background: rgba(219, 68, 55, 0.92);
@@ -167,22 +167,22 @@
 		bottom: 6px;
 		background: rgba(0, 0, 0, 0.78);
 		color: #fff;
-		font-size: 11px;
-		font-weight: 600;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		line-height: 1;
 		padding: 3px 5px;
 		border-radius: 2px;
 		font-variant-numeric: tabular-nums;
 	}
-	/* Live video is the Gatherings role, not an error state (#105). */
+	/* Live video is the Gatherings role, not an error state. */
 	.live {
 		position: absolute;
 		left: 6px;
 		bottom: 6px;
 		background: var(--area-gatherings);
 		color: var(--area-on-fill);
-		font-size: 10px;
-		font-weight: 700;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		line-height: 1;
 		padding: 3px 5px;
 		border-radius: 2px;
@@ -193,8 +193,8 @@
 		top: 6px;
 		background: rgba(0, 0, 0, 0.62);
 		color: #fff;
-		font-size: 10px;
-		font-weight: 600;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		line-height: 1;
 		padding: 4px 6px 4px 4px;
 		border-radius: 2px;
@@ -202,8 +202,8 @@
 		align-items: center;
 		gap: 3px;
 	}
-	.source .material-icons {
-		font-size: 13px;
+	.source .material-symbols-outlined {
+		font-size: var(--icon-inline);
 	}
 
 	.player {
@@ -231,9 +231,9 @@
 		gap: 12px;
 	}
 	.title {
-		font-size: 14px;
+		font-size: var(--type-title-size);
 		font-weight: 600;
-		line-height: 1.3;
+		line-height: var(--type-title-leading);
 		color: var(--text);
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
@@ -243,7 +243,7 @@
 		overflow-wrap: anywhere;
 	}
 	.sub {
-		font-size: 12px;
+		font-size: var(--type-small-size);
 		color: var(--secondary-text);
 	}
 	.dot {
@@ -252,8 +252,8 @@
 	}
 	.open-original {
 		flex-shrink: 0;
-		font-size: 12px;
-		font-weight: 600;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		color: var(--primary);
 		white-space: nowrap;
 	}

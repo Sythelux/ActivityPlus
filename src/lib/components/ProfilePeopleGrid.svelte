@@ -8,7 +8,7 @@
 	/**
 	 * The profile's "Following" / "Followers" (or "Following together") subset
 	 * (2013 layout), as a facepile rather than a plain count: design settled
-	 * in chat, not research/reference-2013-2013-profile.md's own frames.
+	 * separately from the 2013 profile frames.
 	 *
 	 * Below `FACE_CAP` known (really resolved) accounts: each gets its own
 	 * named, spaced tile, and any gap between what we know and the server's
@@ -70,7 +70,7 @@
 		{/if}
 	</h3>
 	{#if count === 0}
-		<p class="people-empty">-</p>
+		<p class="people-empty">&ndash;</p>
 	{:else if piled}
 		<div class="cluster">
 			{#each pileFaces as face (face.id)}
@@ -102,24 +102,24 @@
 <style>
 	.people-title {
 		margin: 0 0 10px;
-		font-size: 13px;
+		font-size: var(--type-section-size);
 		font-weight: 700;
 		color: var(--text);
 	}
 	.people-view-all {
 		float: right;
-		font-size: 11px;
-		font-weight: 600;
+		font-size: var(--type-meta-size);
+		font-weight: 400;
 		color: var(--primary);
 	}
 	.people-count {
 		color: var(--secondary-text);
-		font-weight: 600;
+		font-weight: 400;
 	}
 	.people-empty {
 		margin: 0;
 		color: var(--secondary-text);
-		font-size: 13px;
+		font-size: var(--type-body-size);
 	}
 
 	.disc {
@@ -157,8 +157,8 @@
 		text-decoration: none;
 	}
 	.face-name {
-		font-size: 10px;
-		line-height: 1.2;
+		font-size: var(--type-meta-size);
+		line-height: var(--type-meta-leading);
 		color: var(--secondary-text);
 		max-width: 100%;
 		overflow: hidden;

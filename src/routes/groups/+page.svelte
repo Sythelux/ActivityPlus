@@ -27,16 +27,20 @@
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import GroupTile from '$lib/components/GroupTile.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
+	import AreaFilter from '$lib/components/AreaFilter.svelte';
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
+	// The area's filter: the strip's magnifier opens the row, and
+	// this page narrows its own tiles from it. There is no filter box of its own
+	// above the list, and there must never be one beside the strip's.
 	let query = $state('');
 	// The store starts empty and is only filled client-side, so "you have no
 	// groups" is only honest once a fetch has settled, `loading` covers the
 	// cold window. `loadGroups` resolves (never rejects) on failure, so this
 	// cannot stick.
 	let loading = $state(false);
-	// Mirrors the issue #49 discovery circuit breaker (shared with Explore):
+	// Mirrors the discovery circuit breaker (shared with Explore):
 	// `resolveGroupViaWebFinger` feeds a failing home-server WebFinger probe
 	// into it, so a relay that is down (not the documented, expected "does not
 	// proxy remote WebFinger" 404, but a real 5xx/network failure) shows the
@@ -92,7 +96,7 @@
 		void goto(`/groups/${encodeURIComponent(account.id)}`);
 	}
 
-	// --- Tier 3, manual only (issue #61) ---
+	// --- Tier 3, manual only ---
 	//
 	// Tier 1 (the follow list's `group: true`) and tier 2 (the persisted
 	// registry) are free. This is the escape hatch for a group actor the home
@@ -155,28 +159,18 @@
 	<title>{$t(I18nTags.groups.mine_title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="groups-page">
+<div class="page-frame page-frame--lake">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.groups.sign_in)} />
 	{:else}
 		<PageHeader description={$t(I18nTags.pageCopy.groups_sub)} />
 
+		<!-- The one filter row: opened by the strip's magnifier, above what it
+		     narrows. -->
+		<AreaFilter area="groups" bind:query />
+
 		<header class="discover-head">
 			<div class="head-actions">
-				{#if total > 0}
-					<div class="filter-row">
-						<span class="material-icons filter-icon secondary-read-text-color" aria-hidden="true"
-							>search</span
-						>
-						<input
-							class="filter-input"
-							type="text"
-							placeholder={$t(I18nTags.groups.mine_filter_placeholder)}
-							aria-label={$t(I18nTags.groups.mine_filter_aria)}
-							bind:value={query}
-						/>
-					</div>
-				{/if}
 				<!-- Tier 3: manual only. Each probe is a cross-origin request. -->
 				<button
 					class="recheck-btn"
@@ -185,7 +179,7 @@
 					title={$t(I18nTags.groups.recheck_title)}
 					onclick={() => void recheck()}
 				>
-					<span class="material-icons" aria-hidden="true">refresh</span>
+					<span class="material-symbols-outlined" aria-hidden="true">refresh</span>
 					{rechecking ? $t(I18nTags.groups.recheck_running) : $t(I18nTags.groups.recheck)}
 				</button>
 			</div>
@@ -230,13 +224,9 @@
 			</MasonryGrid>
 		{/if}
 	{/if}
-</main>
+</div>
 
 <style>
-	.groups-page {
-		padding: 20px 0;
-	}
-
 	.discover-head {
 		display: flex;
 		align-items: center;
@@ -245,37 +235,14 @@
 		margin-bottom: 16px;
 	}
 
-	/* Local filter, narrows the tiles already in the store, never a request. */
+	/* Local filter, narrows the tiles already in the store, never a request.
+	   The field itself is the strip's filter row (`AreaFilter`), not this page's
+	   only the page action's row is left here. */
 	.head-actions {
 		display: flex;
 		align-items: center;
 		flex-wrap: wrap;
 		gap: 10px;
-	}
-	.filter-row {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		width: 300px;
-		max-width: 44vw;
-		padding: 5px 12px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		background: var(--dialog-bg);
-	}
-	.filter-icon {
-		font-size: 18px;
-		flex-shrink: 0;
-	}
-	.filter-input {
-		flex: 1;
-		min-width: 0;
-		border: none;
-		outline: none;
-		background: none;
-		font-family: var(--font-family);
-		font-size: 14px;
-		color: var(--text);
 	}
 
 	/* Tier 3 "Re-check", manual, quiet, never a background sweep. */
@@ -289,11 +256,11 @@
 		background: var(--dialog-bg);
 		color: var(--secondary-text);
 		font-family: var(--font-family);
-		font-size: 13px;
+		font-size: var(--type-button-size);
 		cursor: pointer;
 	}
-	.recheck-btn .material-icons {
-		font-size: 16px;
+	.recheck-btn .material-symbols-outlined {
+		font-size: var(--icon-inline);
 	}
 	.recheck-btn:hover:not(:disabled) {
 		background: color-mix(in srgb, var(--text) 6%, transparent);
@@ -305,6 +272,6 @@
 
 	.section-sub {
 		margin: 0 0 12px;
-		font-size: 13px;
+		font-size: var(--type-small-size);
 	}
 </style>

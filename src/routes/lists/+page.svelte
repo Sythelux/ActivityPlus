@@ -137,14 +137,14 @@
 	<title>{$t(I18nTags.lists.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<main class="circles-page">
+<div class="page-frame page-frame--lake">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.lists.sign_in)} />
 	{:else}
 		<PageHeader description={$t(I18nTags.lists.page_sub)} />
 
 		<form class="create-row card-surface" onsubmit={(e) => { e.preventDefault(); void createCircle(); }}>
-			<span class="material-icons create-icon secondary-read-text-color">group_work</span>
+			<span class="material-symbols-outlined create-icon secondary-read-text-color">group_work</span>
 			<input
 				class="create-input"
 				type="text"
@@ -198,7 +198,7 @@
 										/>
 									{/each}
 								{:else}
-									<span class="material-icons circle-placeholder-icon">people</span>
+									<span class="material-symbols-outlined circle-placeholder-icon">people</span>
 								{/if}
 							</span>
 							<span class="circle-info">
@@ -230,7 +230,7 @@
 									disabled={savingId === circle.id}
 									onclick={() => void saveRename(circle)}
 								>
-									<span class="material-icons">check</span>
+									<span class="material-symbols-outlined">check</span>
 								</button>
 								<button
 									class="circle-btn"
@@ -239,7 +239,7 @@
 									aria-label={$t(I18nTags.common.cancel)}
 									onclick={() => (editingId = null)}
 								>
-									<span class="material-icons">close</span>
+									<span class="material-symbols-outlined">close</span>
 								</button>
 							{:else}
 								<button
@@ -249,7 +249,7 @@
 									aria-label={$t(I18nTags.lists.rename_list)}
 									onclick={() => startRename(circle)}
 								>
-									<span class="material-icons">edit</span>
+									<span class="material-symbols-outlined">edit</span>
 								</button>
 								<button
 									class="circle-btn"
@@ -259,7 +259,7 @@
 									disabled={deletingId === circle.id}
 									onclick={() => void removeCircle(circle)}
 								>
-									<span class="material-icons">{deletingId === circle.id ? 'hourglass_empty' : 'delete'}</span>
+									<span class="material-symbols-outlined">{deletingId === circle.id ? 'hourglass_empty' : 'delete'}</span>
 								</button>
 							{/if}
 						</span>
@@ -268,16 +268,10 @@
 			</ul>
 		{/if}
 	{/if}
-</main>
+</div>
 
 <style>
 	/* Lists use the wide card-lake role (#105). */
-	.circles-page {
-		max-width: var(--content-max-width);
-		margin: 0 auto;
-		padding: 20px;
-	}
-
 	/* Card chrome is `.card-surface` (#105); the create row keeps its own
 	   rhythm so the input and button sit on the shared hairline. */
 	.create-row {
@@ -288,7 +282,7 @@
 		margin-bottom: 24px;
 	}
 	.create-icon {
-		font-size: 22px;
+		font-size: var(--icon-standard);
 		flex-shrink: 0;
 	}
 	.create-input {
@@ -298,7 +292,7 @@
 		outline: none;
 		background: none;
 		font-family: var(--font-family);
-		font-size: 15px;
+		font-size: var(--type-button-size);
 		color: var(--text);
 	}
 	.create-btn {
@@ -307,7 +301,7 @@
 		padding: 8px 16px;
 		color: var(--area-on-fill);
 		font-family: var(--font-family);
-		font-size: 14px;
+		font-size: var(--type-button-size);
 		font-weight: 600;
 		cursor: pointer;
 		flex-shrink: 0;
@@ -367,7 +361,7 @@
 	}
 	.circle-placeholder-icon {
 		color: var(--alternate-text);
-		font-size: 32px;
+		font-size: var(--icon-feature);
 	}
 	.circle-mini-avatar {
 		position: absolute;
@@ -400,14 +394,14 @@
 		min-width: 0;
 	}
 	.circle-name {
-		font-size: 15px;
-		font-weight: 600;
+		font-size: var(--type-section-size);
+		font-weight: 700;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
 	.circle-count {
-		font-size: 12px;
+		font-size: var(--type-meta-size);
 		margin-top: 2px;
 	}
 
@@ -416,7 +410,7 @@
 		border-radius: 2px;
 		padding: 6px 8px;
 		font-family: var(--font-family);
-		font-size: 15px;
+		font-size: var(--type-button-size);
 		color: var(--text);
 		background: var(--background);
 		outline: none;

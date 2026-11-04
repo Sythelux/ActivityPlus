@@ -59,13 +59,13 @@
 		flex-direction: column;
 	}
 	.radio-label {
-		font-size: 0.875rem;
-		line-height: 1.25rem;
+		font-size: var(--type-button-size);
+		line-height: var(--type-button-leading);
 		color: var(--text);
 	}
 	.radio-hint {
-		font-size: 0.8125rem;
-		line-height: 1.25rem;
+		font-size: var(--type-small-size);
+		line-height: var(--type-small-leading);
 		color: var(--secondary-text);
 	}
 </style>

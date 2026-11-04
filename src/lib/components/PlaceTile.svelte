@@ -7,9 +7,10 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * One place in a places lake. Renders at once from the posts (the 📍
-	 * line's name) and upgrades when `PlacesLake` has resolved the place;
-	 * no lookup per tile on mount (STYLE_GUIDE request budget).
+	 * One place tile. Renders at once from the posts (the 📍 line's name) and
+	 * upgrades when `PlaceResolver` has resolved the place; no lookup per tile
+	 * on mount (STYLE_GUIDE request budget). The page packs it into the shared
+	 * `MasonryGrid`.
 	 */
 	let { group, place = null }: { group: PlaceGroup; place?: PlaceDetails | null } = $props();
 
@@ -48,7 +49,7 @@
 </a>
 
 <style>
-	/* A plain content card in the lake (DESIGN.md "Cards / Containers"): the
+	/* A plain content card in the lake: the
 	   chrome is `.card-surface` / `.card-surface--interactive` in theme.css;
 	   this rule keeps the tile's own layout and its link/cover behaviour. */
 	.tile {
@@ -71,10 +72,10 @@
 		background-position: center;
 	}
 	/* On a cover photo: fixed white in both themes, like every other on-image
-	   overlay (issue #105). */
+	   overlay. */
 	.tile-pin {
 		color: #fff;
-		font-size: 28px;
+		font-size: var(--icon-hero);
 	}
 	.tile-body {
 		display: flex;
@@ -83,20 +84,20 @@
 		padding: 12px 20px 16px;
 	}
 	.tile-name {
-		font-size: 15px;
-		font-weight: 700;
+		font-size: var(--type-title-size);
+		font-weight: 600;
 	}
 	.tile-address {
-		font-size: 13px;
+		font-size: var(--type-small-size);
 	}
 	.tile-meta {
 		display: flex;
 		gap: 8px;
 		margin-top: 6px;
-		font-size: 12px;
+		font-size: var(--type-meta-size);
 	}
 	.tile-score {
 		color: var(--primary);
-		font-weight: 700;
+		font-weight: 400;
 	}
 </style>

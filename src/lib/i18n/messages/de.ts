@@ -31,6 +31,8 @@ const common: Record<string, string> = {
 };
 
 const statusCard: Record<string, string> = {
+	// Boosters as a facepile (#101): label only, the faces carry the names.
+	statusCard_boosted_by_prefix: 'Erneut geteilt von:',
 	statusCard_post_new_status_placeholder: "Gibt's etwas Neues?",
 	statusCard_reply_to_main_status: 'Kommentieren...',
 	statusCard_reply_to_replier: 'Antworten',
@@ -210,8 +212,6 @@ const communities: Record<string, string> = {
 	groups_mine_hint:
 		'Alle Gruppen, denen du beigetreten bist. Ein Beitritt folgt dem Gruppenakteuer, deshalb stehen sie hier, egal, wo die Gruppe gehostet wird.',
 	groups_mine_loading: 'Deine Gruppen werden geladen…',
-	groups_mine_filter_placeholder: 'Nach Name oder Handle filtern',
-	groups_mine_filter_aria: 'Deine Gruppen nach Name oder Handle filtern',
 	groups_mine_empty: 'Du bist noch keiner Gruppe beigetreten.',
 	groups_mine_empty_hint:
 		'Eine Gruppe ist ein Konto, dem du folgst, sie erscheint hier, egal ob sie auf diesem Server oder einem anderen liegt. Tritt einer bei, dann ist sie hier, und beim nächsten Anmelden immer noch.',
@@ -327,6 +327,7 @@ const communities: Record<string, string> = {
 	settings_search_placeholder: 'Einstellungen durchsuchen',
 	settings_search_aria: 'Einstellungen durchsuchen',
 	settings_search_clear: 'Suche löschen',
+	settings_search_close: 'Suche schließen',
 	settings_search_no_matches: "Keine Einstellung passt zu '{query}'.",
 	settings_search_count: '1 Einstellung angezeigt | {count} Einstellungen angezeigt',
 	settings_search_section_interact: 'Interaktionen, Kommentare, Antworten, Folgende, Zielgruppe, Privatsphäre, Sichtbarkeit',
@@ -508,6 +509,11 @@ const gatherings: Record<string, string> = {
 	gatherings_sign_in: 'Melde dich an, um deine Treffen zu sehen.'
 };
 
+// Issue #128: one Menubar tab on a status page.
+const statusPageNew: Record<string, string> = {
+	statuses_thread: 'Thread'
+};
+
 const profileNewDe: Record<string, string> = {
 	profile_photos: 'Fotos',
 	profile_videos: 'Videos',
@@ -611,13 +617,17 @@ const settingsDeNew: Record<string, string> = {
 	settings_maximum_columns_hint: 'Die meisten Spalten, die die Timeline im mehrspaltigen Modus nutzt.',
 	settings_muted: 'Stummgeschaltet',
 	settings_muted_sub:
-		'Beiträge und Personen, die du über ihre Karten stummgeschaltet hast. Einträge werden nur in diesem Browser gespeichert.',
+		'Einen Beitrag über seine Karte stummzuschalten gilt auf deinem Server; stummgeschaltete Konten bleiben in diesem Browser. Beide Listen zeigen nur, was hier stummgeschaltet wurde, dein Server veröffentlicht keine vollständige Liste.',
 	settings_muted_users: 'Stummgeschaltete Konten',
 	settings_muted_posts: 'Stummgeschaltete Beiträge',
 	settings_no_muted_users:
 		'Keine stummgeschalteten Konten. Schalte jemanden über das Profil stumm, um ihn hier zu sehen.',
 	settings_no_muted_posts:
-		'Keine stummgeschalteten Beiträge. Beiträge lassen sich über ihre Karten stummschalten.',
+		'Noch keine Beiträge aus dieser App stummgeschaltet. Über das Menü eines Beitrags stummgeschaltet erscheinen sie hier.',
+	settings_muted_posts_partial:
+		'Hier stehen nur Beiträge, die du in diesem Browser stummgeschaltet hast. Dein Server veröffentlicht nicht, welche anderen Beiträge stummgeschaltet sind; sie bleiben stumm, können hier aber nicht angezeigt werden.',
+	settings_unmute_failed:
+		'Stummschaltung konnte nicht aufgehoben werden. Prüfe die Verbindung und versuche es erneut.',
 	settings_user_id_label: 'Konto {id}',
 	settings_post_id_label: 'Beitrag {id}',
 	settings_unmute: 'Stummschaltung aufheben',
@@ -698,7 +708,7 @@ const settingsDeNew: Record<string, string> = {
 	settings_muted_summary_users:
 		'{count} stummgeschaltetes Konto | {count} stummgeschaltete Konten',
 	settings_muted_summary_posts:
-		'{count} stummgeschalteter Beitrag | {count} stummgeschaltete Beiträge',
+		'{count} hier stummgeschalteter Beitrag | {count} hier stummgeschaltete Beiträge',
 	settings_services_lead:
 		'Optionale Erweiterungen. Lass sie leer, wenn du sie nicht brauchst.',
 	settings_services_summary_none: 'Nicht gesetzt',
@@ -820,12 +830,6 @@ const searchOperatorsDe: Record<string, string> = {
 	search_note_event_listing: 'Ein Veranstaltungsserver hat keine Suche, deshalb wurden seine aktuellen Veranstaltungen gefiltert.',
 	search_note_pleroma_public: 'Dieser Server durchsucht nur öffentliche Beiträge.',
 };
-// Issue #85: the Places page's link into the global search box. The rest of the
-// Places namespace still falls back to English (unchanged by this work).
-const placesDe: Record<string, string> = {
-	places_search_global: 'Orte über die obere Suchleiste suchen'
-};
-
 /**
  * Page descriptions and empty-state copy (issue #105). English for now: the
  * shape is what a translation pass needs.
@@ -876,7 +880,17 @@ const pageCopy: Record<string, string> = {
 	page_empty_place_photos_hint: 'Photos from posts about this place appear here.'
 };
 
+// Issue #147: the area filter (Menubar magnifier, its row, and the Places
+// empty result).
+const areaFilterDe: Record<string, string> = {
+	filter_label: 'Diese Seite filtern',
+	filter_clear: 'Filter löschen',
+	filter_close: 'Filter schließen',
+	places_no_matches: 'Keine Orte passen zu „{term}“',
+};
+
 export default {
+	...statusPageNew,
 	...oauth,
 	...common,
 	...statusCard,
@@ -893,9 +907,9 @@ export default {
 	...explore,
 	...gatherings,
 	...profileNewDe,
-	...placesDe,
 	...searchNewDe,
 	...searchOperatorsDe,
 	...pageCopy,
-	...shellNavNew
+	...shellNavNew,
+	...areaFilterDe
 };

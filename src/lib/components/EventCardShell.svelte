@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 
 	/**
-	 * The event card's frame (issue #105), shared by the two cards that occupy
+	 * The event card's frame, shared by the two cards that occupy
 	 * an Events grid: `EventCard` (built from an event status) and
 	 * `EventSummaryCard` (built from a provider's `PublicEventSummary`).
 	 *
@@ -13,7 +13,7 @@
 	 * seam, the body padding and the title size are the same on every tab.
 	 *
 	 * Card chrome is `.card-surface` / `.card-surface--interactive`
-	 * (theme.css, issue #105): 1px `--border-color`, 2px radius, ambient rest
+	 * (theme.css): 1px `--border-color`, 2px radius, ambient rest
 	 * shadow `0 1px 4px rgba(0,0,0,.14)` with the documented hover lift. Only
 	 * the card-specific parts (status ribbon, meta lines, actions) are slots.
 	 */
@@ -71,7 +71,7 @@
 		position: relative; /* the status ribbon is positioned against the card */
 		overflow: hidden;
 		/* Chrome comes from `.card-surface` / `.card-surface--interactive`
-		   (theme.css, issue #105). */
+		   (theme.css). */
 	}
 	.event-card.dimmed {
 		opacity: 0.65;
@@ -96,22 +96,23 @@
 		box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 		background: var(--dialog-bg);
 	}
-	/* A date decoration, not a section accent: Events has no Waffle hue, so it
-	   takes the neutral area role (issue #105). */
+	/* A date decoration in the Events hue: the area owns it, so the
+	   month strip reads the same family the Events destination and Menubar tab
+	   draw. It is a fill, not an ink: the label on it is white. */
 	.day-month {
-		background: var(--area-settings);
+		background: var(--area-events);
 		color: var(--area-on-fill);
 		/* Label step (0.75rem). The tile's boxes are fixed by the inherited
 		   1.25rem line-height, so this changes the glyph, not the layout. */
-		font-size: 0.75rem;
-		font-weight: 700;
+		font-size: var(--type-small-size);
+		font-weight: 400;
 		padding: 2px 0;
 		text-align: center;
 	}
 	.day-num {
 		color: var(--text);
 		/* 1.25rem: the top text step, and exactly the inherited line box. */
-		font-size: 1.25rem;
+		font-size: var(--type-title-size);
 		font-weight: 600;
 		padding: 2px 0;
 		text-align: center;
@@ -122,7 +123,7 @@
 	.event-title {
 		display: block;
 		/* Section-heading step (0.9375rem): a card title is one. */
-		font-size: 0.9375rem;
+		font-size: var(--type-title-size);
 		font-weight: 600;
 		text-decoration: none;
 		margin-bottom: 4px;

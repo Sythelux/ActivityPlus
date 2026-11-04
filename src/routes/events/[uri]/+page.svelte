@@ -12,7 +12,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Event detail page `/events/<encoded uri>` (issue #63). The route param is
+	 * Event detail page `/events/<encoded uri>`. The route param is
 	 * the event's `uri`, not a home-server status id (a card in ANY feed links
 	 * here the same way), so the home server's copy of the status is resolved
 	 * via search (`resolveStatusByUrl`) on load; this is the path that also
@@ -80,7 +80,7 @@
 	<title>{event ? `${event.name} - ${APP_NAME}` : `${$t(I18nTags.events.title)} - ${APP_NAME}`}</title>
 </svelte:head>
 
-<main class="event-detail">
+<div class="page-frame page-frame--reading">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.common.sign_in_to_view)} />
 	{:else if loading}
@@ -90,12 +90,4 @@
 	{:else if event}
 		<EventDetailView {event} {uri} {statusId} {descendants} onRefresh={() => refreshTick++} />
 	{/if}
-</main>
-
-<style>
-	.event-detail {
-		max-width: 720px;
-		margin: 0 auto;
-		padding: 20px;
-	}
-</style>
+</div>

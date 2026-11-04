@@ -198,6 +198,9 @@ const statusCardNew: Record<string, string> = {
 	statusCard_attach_media_coming_soon: 'Media upload coming soon',
 	statusCard_attach_media_aria: 'Attach media (coming soon)',
 	statusCard_add_content_warning: 'Add a content warning',
+	// The +1 count rolls visually; this is its audible equivalent, announced
+	// politely when the number beside the chip changes.
+	statusCard_favourites_count: '{count} favourite | {count} favourites',
 
 	// Issue #53 polish: visibility, comments, media, menu, flip, people.
 	statusCard_visibility_public: 'Shared publicly',
@@ -255,7 +258,8 @@ const statusCardNew: Record<string, string> = {
 	statusCard_action_failed: 'Action failed',
 
 	// Visual-review fixes (#53 round 3).
-	statusCard_boosted_by: 'Boosted by {displayName} <span class="at-name">@{atName}</span>',
+	// Boosters as a facepile (#101): the label carries no name, the faces do.
+	statusCard_boosted_by_prefix: 'Boosted by:',
 	statusCard_menu_unmute: 'Unmute',
 	statusCard_menu_copy_link: 'Copy post link',
 	statusCard_menu_bookmark: 'Bookmark',
@@ -312,11 +316,15 @@ const settingsNew: Record<string, string> = {
 	settings_max_columns_aria: 'Maximum columns',
 	settings_muted: 'Muted',
 	settings_muted_sub:
-		'Posts and users you muted from their cards. Entries are stored on this device only; server-side muting through your Mastodon account is a follow-up.',
+		'Muting a post from its card mutes it on your server; muting a user is kept in this browser. Either way the lists below only show what was muted from here, your server publishes no complete list.',
 	settings_muted_users: 'Muted users',
 	settings_muted_posts: 'Muted posts',
 	settings_no_muted_users: 'No muted users. Mute a user from their profile to see them here.',
-	settings_no_muted_posts: 'No muted posts. Muting posts from their cards is a follow-up.',
+	settings_no_muted_posts:
+		'No posts muted from this app yet. Use a post’s menu to mute it and it appears here.',
+	settings_muted_posts_partial:
+		'Only posts you muted from this browser are listed. Your server does not publish which other posts are muted, so those stay muted but cannot be shown here.',
+	settings_unmute_failed: 'Could not unmute that. Check your connection and try again.',
 	settings_user_id_label: 'User {id}',
 	settings_post_id_label: 'Post {id}',
 	settings_unmute: 'Unmute',
@@ -436,6 +444,7 @@ const settingsNew: Record<string, string> = {
 	settings_search_placeholder: 'Search settings',
 	settings_search_aria: 'Search settings',
 	settings_search_clear: 'Clear search',
+	settings_search_close: 'Close search',
 	settings_search_no_matches: "No settings match '{query}'.",
 	settings_search_count: '1 setting shown | {count} settings shown',
 	settings_search_section_interact: 'interactions, comments, replies, followers, audience, privacy, visibility',
@@ -536,7 +545,7 @@ const settingsNew: Record<string, string> = {
 	settings_open: 'Open',
 	settings_muted_manage: 'Muted accounts and posts',
 	settings_muted_summary_users: '{count} muted account | {count} muted accounts',
-	settings_muted_summary_posts: '{count} muted post | {count} muted posts',
+	settings_muted_summary_posts: '{count} post muted here | {count} posts muted here',
 	settings_services_lead: 'Optional extras. Leave these empty unless you need them.',
 	settings_services_summary_none: 'Not set',
 	settings_services_summary_own: '{count} of your own',
@@ -814,8 +823,6 @@ const communitiesNew: Record<string, string> = {
 	groups_mine_hint:
 		'Every group you have joined. Joining a group follows its group actor, so it shows up here wherever the group is hosted.',
 	groups_mine_loading: 'Loading your groups…',
-	groups_mine_filter_placeholder: 'Filter by name or handle',
-	groups_mine_filter_aria: 'Filter your groups by name or handle',
 	groups_mine_empty: 'You have not joined any groups yet.',
 	groups_mine_empty_hint:
 		'A group is an account you follow, so it appears here whether it lives on this server or another one. Join one and it will be here, and it will still be here the next time you sign in.',
@@ -983,7 +990,6 @@ const placesNew: Record<string, string> = {
 	places_tab_discover: 'Discover',
 	places_tab_following: 'Following',
 	places_tab_your_reviews: 'Your reviews',
-	places_search_global: 'Search places in the top bar',
 	places_search_placeholder: 'Search for a place…',
 	places_search_button: 'Search',
 	places_no_maps_provider: 'Places needs a map search provider.',
@@ -1078,6 +1084,11 @@ const gatheringsNew: Record<string, string> = {
 	gatherings_open_new_tab: 'Open in new tab',
 	gatherings_failed: 'Could not load conversations.',
 	gatherings_sign_in: 'Sign in to see your gatherings.'
+};
+
+// Issue #128: one Menubar tab on a status page.
+const statusPageNew: Record<string, string> = {
+	statuses_thread: 'Thread'
 };
 
 const searchNew: Record<string, string> = {
@@ -1220,8 +1231,20 @@ const pageCopy: Record<string, string> = {
 	page_empty_place_photos_hint: 'Photos from posts about this place appear here.'
 };
 
+// Issue #147: the area filter, the Menubar's trailing magnifier, the one row
+// it opens, and the Places surface's empty result. The three `filter_*` strings
+// belong to the control (`SearchField.svelte`), so every area that renders a
+// filter says the same thing.
+const areaFilterNew: Record<string, string> = {
+	filter_label: 'Filter this page',
+	filter_clear: 'Clear the filter',
+	filter_close: 'Close the filter',
+	places_no_matches: 'No places match “{term}”.'
+};
+
 export default {
 	...oauth,
+	...statusPageNew,
 	...common,
 	...statusCard,
 	...timeLines,
@@ -1248,5 +1271,6 @@ export default {
 	...gatheringsNew,
 	...searchNew,
 	...searchOperators,
-	...pageCopy
+	...pageCopy,
+	...areaFilterNew
 };
