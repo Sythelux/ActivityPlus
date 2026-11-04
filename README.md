@@ -83,6 +83,7 @@ restart, no rebuild required. In Settings they show up read-only under
 - [`STYLE_GUIDE.md`](./STYLE_GUIDE.md): authoritative code and design conventions
 - [`learnings/`](./learnings/README.md): hard-won, non-obvious gotchas
 - [`AGENTS.md`](./AGENTS.md): agent entrypoint / repo map
+- [Roadmap](docs/Roadmap.md): release scope (v0.9 → v3.0) and the consolidated backlog
 
 ## License
 
