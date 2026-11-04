@@ -3,10 +3,10 @@ node_modules
 # Legacy Vue build output
 /dist
 
-# Reference material (prior iterations / upstream source, never commit)
+# Local reference material, never commit
 /Ref/
 
-# Docs (separate git repo, Forgejo wiki, cloned locally for editing)
+# Local docs checkout, kept out of this repo
 /docs/
 
 # Scratch space, temp files / throwaway executables, safe to delete
@@ -34,3 +34,11 @@ Thumbs.db
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 gts/
+
+# Local agent tooling (installed per machine, not project source)
+/.claude/
+/.opencode/
+/.playwright-mcp/
+
+# Local tool config may carry tokens; never commit it
+/opencode.json
