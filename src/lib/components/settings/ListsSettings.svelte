@@ -9,7 +9,7 @@
 
 	/**
 	 * Lists, tags and filters: the Lists link, featured hashtags, and a link
-	 * to the muted accounts and posts management view (issue #107).
+	 * to the muted accounts and posts management view.
 	 */
 	const page = getSettingsPage();
 
@@ -101,6 +101,7 @@
 			<input
 				class="text-input"
 				type="text"
+				name="featured_tag"
 				bind:value={newTag}
 				placeholder={$t(I18nTags.settings.featured_tag_placeholder)}
 				aria-label={$t(I18nTags.settings.featured_tag_placeholder)}

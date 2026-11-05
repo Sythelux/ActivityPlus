@@ -148,6 +148,10 @@
 		void hotStatuses.length;
 		void loadingHot;
 		void rateLimited;
+		// The "See all" card grows a source paragraph when the loader reports one,
+		// a tick after `loadingHot` flips, no length above changes, so without
+		// this the tile keeps its earlier height and overlaps what follows. (#164)
+		void hotSource;
 		if (!browser || !masonry) return;
 		masonry.reloadItems?.();
 		masonry.layout?.();
@@ -409,19 +413,28 @@
 						<StatusCard {status} />
 					</div>
 				{/each}
-				{#if hotSource}
-					<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
-						<div class="widget-head">
-							<h2 class="widget-title">{$t(I18nTags.explore.hot_title)}</h2>
-							<a class="widget-more" href="/explore/hot">{$t(I18nTags.explore.see_all)}</a>
-						</div>
+				<!--
+					Discover is a widget page: it ranks ~9 cards and does not paginate,
+					so this card IS its end of list, the hand-off to /explore/hot
+					(#164). It used to be gated on `hotSource`, which only the network
+					path assigns: a warm cache sets the statuses from localStorage and
+					the entry cannot restore a source, so every load after the first
+					ended on a bare status card with no way onward. Gate on the list
+					being ready instead, and keep only the source PARAGRAPH conditional.
+				-->
+				<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
+					<div class="widget-head">
+						<h2 class="widget-title">{$t(I18nTags.explore.hot_title)}</h2>
+						<a class="widget-more" href="/explore/hot">{$t(I18nTags.explore.see_all)}</a>
+					</div>
+					{#if hotSource}
 						<p class="widget-empty secondary-read-text-color">
 							{hotSource === 'server'
 								? $t(I18nTags.explore.hot_source_server)
 								: $t(I18nTags.explore.hot_source_synth)}
 						</p>
-					</div>
-				{/if}
+					{/if}
+				</div>
 			{/if}
 		</div>
 	{/if}

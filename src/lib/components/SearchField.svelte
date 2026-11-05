@@ -95,6 +95,7 @@
 				<input
 					class="input"
 					type="search"
+					name="search"
 					bind:this={inputEl}
 					bind:value
 					placeholder={placeholder}
@@ -121,6 +122,7 @@
 				<input
 					class="input"
 					type="search"
+					name="search"
 					bind:this={inputEl}
 					bind:value
 					enterkeyhint="search"

@@ -108,7 +108,13 @@
 				<span class="rating-label" class:lit={shown > 0}>{$t(STAR_LABELS[shown]!)}</span>
 			</div>
 
-			<textarea class="review-text" placeholder={$t(I18nTags.places.review_placeholder)} bind:value={body}></textarea>
+			<textarea
+				class="review-text"
+				name="review"
+				aria-label={$t(I18nTags.places.write_your_review)}
+				placeholder={$t(I18nTags.places.review_placeholder)}
+				bind:value={body}
+			></textarea>
 
 			<div class="dialog-actions">
 				<button class="primary-btn" type="button" disabled={!canContinue} onclick={next}>

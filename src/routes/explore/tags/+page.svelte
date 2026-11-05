@@ -4,17 +4,14 @@
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
 	import { getTrendingTags, getTagDetail, getTagTimeline, isDiscoveryPaused } from '$lib/api/discovery';
+	import { tagHistoryDays, tagHistoryTotal, type TagCounts } from '$lib/tagUsage';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import HistorySparkline from '$lib/components/HistorySparkline.svelte';
 	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
-	import {
-		STATUS_CARD_MAX_WIDTH,
-		STATUS_CARD_MIN_WIDTH,
-		TIMELINE_WATER_FALL_GUTTER
-	} from '$lib/constants';
+	import { settings, columnCeiling } from '$lib/stores/settings';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -31,27 +28,23 @@
 	 */
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
-	let tags = $state<Entity.Tag[]>([]);
+	let tags = $state<TagCounts[]>([]);
 	// Start as loading so first paint never flashes the empty list (see Hot).
 	let tagsLoading = $state(true);
 	let tagsError = $state<string | null>(null);
 	let rateLimited = $state(false);
 
 	let selected = $state<string | null>(null);
-	let detail = $state<Entity.Tag | null>(null);
+	let detail = $state<TagCounts | null>(null);
 	let timeline = $state<Entity.Status[]>([]);
 	let timelineLoading = $state(false);
 
-	/** Total uses over the history window (0 when the server sent no history). */
-	function totalUses(tag: Entity.Tag | null): number {
-		if (!tag?.history?.length) return 0;
-		return tag.history.reduce((sum, h) => sum + (Number.isFinite(h.uses) ? h.uses : 0), 0);
-	}
-
-	/** Day-asc history for the sparkline (Mastodon sends newest-first). */
-	function historyFor(tag: Entity.Tag | null): Entity.History[] {
-		return [...(tag?.history ?? [])].sort((a, b) => String(a.day).localeCompare(String(b.day)));
-	}
+	/**
+	 * The selected tag's 7-day total, or `null` when the server sent no history
+	 * at all (#163: the two are different, a server that does not report usage
+	 * must not be shown as "0 uses", see `$lib/tagUsage`).
+	 */
+	const detailTotal = $derived(tagHistoryTotal(detail));
 
 	$effect(() => {
 		if (!browser || !isAuthenticated) return;
@@ -95,6 +88,9 @@
 			return;
 		}
 		timelineLoading = true;
+		// Drop the previous tag's detail, so its count cannot be read against the
+		// new tag's name while this one loads.
+		detail = null;
 		const clean = name.replace(/^#/, '');
 		try {
 			const [tagDetail, statuses] = await Promise.all([
@@ -152,6 +148,7 @@
 				{:else}
 					<ul class="tag-list">
 						{#each tags as tag (tag.name)}
+							{@const total = tagHistoryTotal(tag)}
 							<li>
 								<button
 									class="tag-row"
@@ -162,10 +159,17 @@
 								>
 									<span class="tag-name primary-read-text-color">#{tag.name}</span>
 									<span class="tag-meta">
-										<span class="tag-uses secondary-read-text-color">
-											{$t(I18nTags.explore.tags_uses, { count: totalUses(tag) })}
-										</span>
-										<HistorySparkline history={historyFor(tag)} />
+										<!-- A tag with no reported history shows no count at all: "0 uses"
+										     beside "No history yet" contradicted itself (#163). -->
+										{#if total !== null}
+											<span
+												class="tag-uses secondary-read-text-color"
+												title={$t(I18nTags.explore.tags_uses, { count: total })}
+											>
+												{$t(I18nTags.explore.tags_uses_compact, { count: total })}
+											</span>
+											<HistorySparkline history={tagHistoryDays(tag)} />
+										{/if}
 									</span>
 									<span class="material-symbols-outlined tag-arrow secondary-read-text-color" aria-hidden="true">
 										chevron_right
@@ -185,17 +189,14 @@
 					<header class="tag-detail card-surface">
 						<h2 class="tag-detail-title">#{selected}</h2>
 						<div class="tag-detail-meta">
-							{#if detail}
-								<HistorySparkline history={historyFor(detail)} />
+							{#if detailTotal !== null}
+								<HistorySparkline history={tagHistoryDays(detail)} />
 								<span class="tag-uses secondary-read-text-color">
-									{$t(I18nTags.explore.tags_uses, { count: totalUses(detail) })}
+									{$t(I18nTags.explore.tags_uses, { count: detailTotal })}
 								</span>
-								{#if !detail.history || detail.history.length === 0}
-									<span class="history-empty secondary-read-text-color">
-										{$t(I18nTags.explore.tags_history_empty)}
-									</span>
-								{/if}
 							{:else if !timelineLoading}
+								<!-- No reported history at all: say so instead of a sparkline's
+								     placeholder dash beside a made-up zero (#163). -->
 								<span class="history-empty secondary-read-text-color">
 									{$t(I18nTags.explore.tags_history_empty)}
 								</span>
@@ -214,20 +215,19 @@
 						/>
 					{:else}
 						<!-- Same newspaper packer as the stream: the detail pane is a
-						     two-column waterfall at its ~848px width and a single
-						     column below (issue #105). `max-width` is the stream's own
-						     single-column rule: without it a one-column pane between
-						     ~530px and 736px stretches a status card past the 356-530
-						     band. It never binds in the two-column case, where masonry
-						     sets the item width itself. -->
+						     waterfall at its ~1485px width (three columns of 479 on a
+						     1880px window) and narrower as the pane shrinks (#162).
+						     `fit="waterfall"` hands the width rule to `$lib/waterfall`,
+						     so the tiles render at exactly the width the packer
+						     positioned them with, the local `max-width` that used to
+						     clamp every tile to 530px inside a 730.5px column is gone. -->
 						<MasonryGrid
 							itemCount={timeline.length}
-							minColumnWidth={STATUS_CARD_MIN_WIDTH}
-							maxColumns={2}
-							gutter={TIMELINE_WATER_FALL_GUTTER}
+							fit="waterfall"
+							maxColumns={columnCeiling($settings.maximumNumberOfColumnsInMultiLineMode)}
 						>
 							{#each timeline as status (status.id)}
-								<div class="masonry-item" style="max-width: {STATUS_CARD_MAX_WIDTH}px">
+								<div class="masonry-item">
 									<StatusCard {status} />
 								</div>
 							{/each}

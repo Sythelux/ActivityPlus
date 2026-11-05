@@ -51,7 +51,14 @@
 {/if}
 
 <form class="add-form" onsubmit={submit}>
-	<input class="text-input" type="text" bind:value={draft} {placeholder} aria-label={placeholder} />
+	<input
+		class="text-input"
+		type="text"
+		name="provider"
+		bind:value={draft}
+		{placeholder}
+		aria-label={placeholder}
+	/>
 	<button class="secondary-action" type="submit" disabled={!draft.trim()}>
 		{$t(I18nTags.settings.group_provider_add)}
 	</button>

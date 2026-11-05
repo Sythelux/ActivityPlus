@@ -94,6 +94,7 @@
 	import VideoCard from '$lib/components/VideoCard.svelte';
 	import type { PeerTubeVideo } from '$lib/api/peertube';
 	import { isLemmySourcedId } from '$lib/api/groups';
+	import { reconcileReaction } from '$lib/reactions';
 	import { EASE_LINEAR, FLIP_MS, FLIP_EASE, SETTLE_MS, prefersReducedMotion } from '$lib/motion';
 	import {
 		BOOSTER_FACES,
@@ -273,7 +274,15 @@
 	// --- action bar state (optimistic overrides of the server-provided values) ---
 	let favOverrides = $state<{ favourited: boolean; count: number } | null>(null);
 	let reblogOverrides = $state<{ reblogged: boolean; count: number } | null>(null);
-	let actionBusy: 'reblog' | 'favourite' | null = $state(null);
+	// --- reaction busy state: one flag per chip (issue #156) ---
+	// These are two independent affordances, not one control. A single shared
+	// `actionBusy` flag made a favourite round-trip dim (`.action-btn:disabled`
+	// is 50% opacity) and disable the boost chip next to it, so on a slow server
+	// the neighbour greyed out for hundreds of milliseconds. Each flag guards
+	// exactly its own chip: that is what still stops a double press on the same
+	// chip from firing two requests, and nothing else is gated by them.
+	let favouriteBusy = $state(false);
+	let reblogBusy = $state(false);
 	// `bookmarked` is optimistic; seed from a fresh status only (id-keyed reset),
 	// so a card reused across statuses doesn't keep the previous post's state.
 	let bookmarked = $state(false);
@@ -355,7 +364,10 @@
 
 	let favouriteBtnEl = $state<HTMLButtonElement | null>(null);
 	let boostBtnEl = $state<HTMLButtonElement | null>(null);
-	let stampSettle: Animation | null = null;
+	// One settle handle per chip. They used to share a single handle, so a press
+	// on one chip cancelled the other chip's settle mid-flight (issue #156).
+	let favouriteSettle: Animation | null = null;
+	let boostSettle: Animation | null = null;
 
 	/**
 	 * Settle the 1px shadow under a pressed reaction chip, then fade it out:
@@ -364,15 +376,19 @@
 	 * the press itself is CSS `:active`, so keyboard activation gets it too.
 	 * Runs under reduced motion as well, press, colour and the settle survive;
 	 * only travel is silenced.
+	 *
+	 * `previous` is the PRESSED CHIP's own handle, returned again so the caller
+	 * keeps owning it: a repeated press restarts that chip's settle and cannot
+	 * touch the other chip's (issue #156).
 	 */
-	function settleStamp(el: HTMLElement | null): void {
-		if (!browser || !el) return;
-		stampSettle?.cancel();
+	function settleStamp(el: HTMLElement | null, previous: Animation | null): Animation | null {
+		if (!browser || !el) return previous;
+		previous?.cancel();
 		// The colour is mixed from `--text`, so the 1px shadow darkens under a
 		// Light chip and glints under a Dark one instead of vanishing on the
 		// near-black card.
 		const shadow = (alpha: string) => `0 1px 1px color-mix(in srgb, var(--text) ${alpha}, transparent)`;
-		stampSettle = el.animate([{ boxShadow: shadow('35%') }, { boxShadow: shadow('0%') }], {
+		return el.animate([{ boxShadow: shadow('35%') }, { boxShadow: shadow('0%') }], {
 			duration: SETTLE_MS,
 			easing: EASE_LINEAR
 		});
@@ -506,38 +522,54 @@
 	}
 
 	async function toggleFavourite() {
-		if (actionBusy || isRemote) return;
-		actionBusy = 'favourite';
-		settleStamp(favouriteBtnEl);
+		// Only this chip's flag, plus the remote (read-only) case: the boost chip
+		// must stay operable while this request is in flight (issue #156).
+		if (favouriteBusy || isRemote) return;
+		favouriteBusy = true;
+		favouriteSettle = settleStamp(favouriteBtnEl, favouriteSettle);
 		const prev = { favourited, count: favouritesCount };
-		favOverrides = { favourited: !prev.favourited, count: prev.count + (prev.favourited ? -1 : 1) };
+		const next = { active: !prev.favourited, count: prev.count + (prev.favourited ? -1 : 1) };
+		favOverrides = { favourited: next.active, count: next.count };
 		try {
 			const updated = prev.favourited
 				? await unfavouriteStatus(target.id)
 				: await favouriteStatus(target.id);
-			favOverrides = { favourited: Boolean(updated.favourited), count: updated.favourites_count };
+			// Mastodon ≥ 4.4 answers a federated un-favourite with the pre-change
+			// count; the helper keeps the gesture's number (issue #159).
+			const settled = reconcileReaction(next, prev.favourited ? 'remove' : 'add', {
+				active: updated.favourited,
+				count: updated.favourites_count
+			});
+			favOverrides = { favourited: settled.active, count: settled.count };
 		} catch {
 			favOverrides = prev;
 		} finally {
-			actionBusy = null;
+			favouriteBusy = false;
 		}
 	}
 
 	async function toggleReblog() {
-		if (actionBusy || !canBoost || isRemote) return;
-		actionBusy = 'reblog';
-		settleStamp(boostBtnEl);
+		if (reblogBusy || !canBoost || isRemote) return;
+		reblogBusy = true;
+		boostSettle = settleStamp(boostBtnEl, boostSettle);
 		const prev = { reblogged, count: reblogsCount };
-		reblogOverrides = { reblogged: !prev.reblogged, count: prev.count + (prev.reblogged ? -1 : 1) };
+		const next = { active: !prev.reblogged, count: prev.count + (prev.reblogged ? -1 : 1) };
+		reblogOverrides = { reblogged: next.active, count: next.count };
 		try {
 			const updated = prev.reblogged
 				? await unreblogStatus(target.id)
 				: await reblogStatus(target.id);
-			reblogOverrides = { reblogged: Boolean(updated.reblogged), count: updated.reblogs_count };
+			// Same rule as the favourite chip: a federated boost/unboost can come
+			// back with the pre-change count, and it must not undo the gesture.
+			const settled = reconcileReaction(next, prev.reblogged ? 'remove' : 'add', {
+				active: updated.reblogged,
+				count: updated.reblogs_count
+			});
+			reblogOverrides = { reblogged: settled.active, count: settled.count };
 		} catch {
 			reblogOverrides = prev;
 		} finally {
-			actionBusy = null;
+			reblogBusy = false;
 		}
 	}
 
@@ -1650,7 +1682,7 @@
 			type="button"
 			aria-pressed={favourited}
 			aria-label={$t(I18nTags.statusCard.favourite)}
-			disabled={actionBusy !== null || isRemote}
+			disabled={favouriteBusy || isRemote}
 			title={isRemote ? remoteHint : favouriteLabel}
 			onclick={toggleFavourite}
 			bind:this={favouriteBtnEl}
@@ -1677,7 +1709,7 @@
 				type="button"
 				aria-pressed={reblogged}
 				aria-label={$t(I18nTags.statusCard.boost)}
-				disabled={actionBusy !== null || isRemote}
+				disabled={reblogBusy || isRemote}
 				title={isRemote ? remoteHint : boostLabel}
 				onclick={toggleReblog}
 				bind:this={boostBtnEl}
@@ -1692,6 +1724,8 @@
 			<input
 				class="comment-input"
 				type="text"
+				name="comment"
+				aria-label={$t(I18nTags.statusCard.add_a_comment)}
 				placeholder={$t(I18nTags.statusCard.add_a_comment)}
 				title={isRemote ? remoteHint : undefined}
 				disabled={isRemote}
@@ -1738,6 +1772,8 @@
 			<div class="comment-expanded">
 				<textarea
 					class="comment-textarea"
+					name="comment"
+					aria-label={$t(I18nTags.statusCard.add_a_comment)}
 					placeholder={$t(I18nTags.statusCard.add_a_comment)}
 					bind:value={commentText}
 					onclick={(e) => e.stopPropagation()}
@@ -2338,7 +2374,7 @@
 		color: var(--text);
 	}
 	.menu-icon {
-		font-size: 20px;
+		font-size: var(--icon-nav);
 	}
 
 	.menu-dropdown {

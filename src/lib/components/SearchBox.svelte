@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { browser } from '$app/environment';
-	import { goto } from '$app/navigation';
+	import { goto, afterNavigate } from '$app/navigation';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { auth } from '$lib/stores/auth';
@@ -28,7 +28,7 @@
 	import SearchField from '$lib/components/SearchField.svelte';
 
 	/**
-	 * The Topbar's "Search the Fediverse" box (issues #76, #78, #79, #80).
+	 * The Topbar's "Search the Fediverse" box.
 	 *
 	 * The field owns what the user typed; the panel owns the presentation; this
 	 * component owns the request rules:
@@ -49,16 +49,30 @@
 	let open = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let wrapperEl = $state<HTMLDivElement | null>(null);
+	/** The results surface itself: a press inside it is never a dismissal. */
+	let panelEl = $state<HTMLElement | null>(null);
+	/**
+	 * Set when the panel was closed *by a dismissal* (a press outside the
+	 * surface, Escape), cleared only by a deliberate focus of the field.
+	 *
+	 * The bug this latch fixes: `close()` set `open = false` while the
+	 * caret stayed in the bar, so the next keystroke, or a focus the browser
+	 * restored on the person's behalf, walked straight back into the panel and
+	 * the search could only be left by completing it. Releasing the focus is the
+	 * cause-level half of the fix; the latch is what keeps a focus the app
+	 * produced from counting as intent to re-open.
+	 */
+	let dismissed = $state(false);
 
 	/**
-	 * Which entry this width gets (issue #135). Below 481px the bar spends no
+	 * Which entry this width gets. Below 481px the bar spends no
 	 * width on search: the magnifier is a link to `/search`, whose first row is
 	 * the field. Above it the field stays here and keeps opening the panel.
 	 *
 	 * Decided from the viewport rather than from CSS alone, so the split has one
 	 * answer a test can hold; the stylesheet carries the same 480px and the
 	 * helper builds the query from the same number. The width read is the root
-	 * element's client width, the layout viewport a media query asks about
+	 * element's client width, the layout viewport a media query asks about,
 	 * and not `innerWidth`, which adds the scrollbar: with one, a 490px window
 	 * would call itself "field" while the stylesheet had already hidden the
 	 * field, and the leftover button opens a panel with nowhere to type. The
@@ -77,7 +91,7 @@
 				// The panel is a surface the field opens. A window that narrows
 				// with it open would leave results hanging over a slot that is now
 				// only a link, so the split closes what it can no longer host
-				// (issue #135).
+				//.
 				if (next === 'page' && open) close();
 			});
 		apply();
@@ -87,7 +101,7 @@
 
 	let results = $state<SearchResult[]>([]);
 	let loading = $state(false);
-	/** Kinds the server had more of than the panel shows (#136). */
+	/** Kinds the server had more of than the panel shows. */
 	let truncated = $state<SearchKind[]>([]);
 	let lastStatus = $state<Partial<Record<SearchKind, KindStatus>>>({});
 	let lastKinds = $state<SearchKind[]>([]);
@@ -176,13 +190,16 @@
 		const prefill = untrack(() => $searchSurface.query);
 		// On a phone this component's whole entry is the page, and the panel has
 		// no field of its own, so opening it here would be exactly the
-		// surface-without-a-field the rule forbids (issue #135). Land on `/search`
+		// surface-without-a-field the rule forbids. Land on `/search`
 		// instead, prefill intact, so the caller's query still reaches a field.
 		if (entry === 'page') {
 			void goto(searchPrefillHref(prefill));
 			return;
 		}
 		query = prefill;
+		// The caller asked for the field, so the caret belongs there: nothing
+		// about a previous dismissal survives an explicit open.
+		dismissed = false;
 		open = true;
 		void tick().then(() => {
 			inputEl?.focus();
@@ -195,7 +212,7 @@
 	// One request per debounce. A new keystroke clears the pending timer, bumps
 	// the sequence (so a response already in flight is stale from that moment,
 	// not only once the next request starts), and ABORTS the run it superseded,
-	// so a dead query cannot keep spending the server's request budget (#78).
+	// so a dead query cannot keep spending the server's request budget.
 	$effect(() => {
 		if (!browser) return;
 		// Reading `text` makes this effect re-run on every keystroke. Every run
@@ -224,13 +241,40 @@
 
 	// Closing the panel (Escape, a click outside, a route change) must not leave
 	// a response racing to paint over the timeline.
+	//
+	// The press is listened for in the CAPTURE phase: a target with its own
+	// `pointerdown` handler (a status card's menu, a drag, a chevron) can stop
+	// propagation on the way up, and a dismissal that only runs on the bubble
+	// phase would simply never happen for those targets, the panel then stays
+	// over the page it was meant to leave. Capture cannot be swallowed from below.
 	$effect(() => {
 		if (!browser || !open) return;
 		function onPointerDown(event: PointerEvent) {
-			if (wrapperEl && !event.composedPath().includes(wrapperEl)) close();
+			if (insideSurface(event)) return;
+			close(true);
 		}
-		document.addEventListener('pointerdown', onPointerDown);
-		return () => document.removeEventListener('pointerdown', onPointerDown);
+		document.addEventListener('pointerdown', onPointerDown, { capture: true });
+		return () => document.removeEventListener('pointerdown', onPointerDown, { capture: true });
+	});
+
+	/**
+	 * Is this press part of the search surface? Both halves count: the field's
+	 * wrapper AND the results panel. The panel is `position: fixed`, so it reads
+	 * as "outside" the field to anything that only knows the wrapper, a press on
+	 * a result row would then dismiss the very results it was aimed at. Naming
+	 * both is the inclusive test.
+	 */
+	function insideSurface(event: Event): boolean {
+		const path = event.composedPath();
+		return (wrapperEl !== null && path.includes(wrapperEl)) || (panelEl !== null && path.includes(panelEl));
+	}
+
+	// A result activation navigates: the panel it opened from must not survive the
+	// route it selected. Nothing is released here, the person is on their way to
+	// the destination, and pulling focus out from under a click is what makes the
+	// next keystroke land nowhere.
+	afterNavigate(({ from }) => {
+		if (from && open) close();
 	});
 
 	async function run(signal: AbortSignal): Promise<void> {
@@ -259,13 +303,60 @@
 	}
 
 	function openPanel(): void {
+		dismissed = false;
 		open = true;
 		if (!$searchSurface.open) searchSurface.open(query);
 	}
 
-	function close(): void {
+	/**
+	 * The one close. `dismiss` is the difference between "the person walked away
+	 * from this surface" and "this surface did its job":
+	 *
+	 * - a dismissal releases the caret. Leaving it in the bar is what made the
+	 *   panel come back on the next keystroke;
+	 * - Enter (`submit`) and an activated result do **not** release it: the first
+	 *   is on its way to the results page through the form the field belongs to,
+	 *   and the second belongs to the control that was clicked.
+	 */
+	function close(dismiss = false): void {
 		open = false;
 		searchSurface.close();
+		if (!dismiss) return;
+		dismissed = true;
+		inputEl?.blur();
+	}
+
+	/**
+	 * Focus arriving in the field. After a dismissal this is either the focus the
+	 * app produced (a programmatic open racing the release) or the caret the
+	 * browser hand back, never the person asking for the panel. A deliberate one
+	 * still opens it: a Tab (which is `:focus-visible`) or a click, which lands
+	 * here through `onFieldClick`.
+	 */
+	function onFieldFocus(): void {
+		if (dismissed) {
+			if (!inputEl?.matches(':focus-visible')) return;
+			dismissed = false;
+		}
+		openPanel();
+	}
+
+	function onFieldInput(): void {
+		syncCaret();
+		searchSurface.setQuery(query);
+		// Typing straight after a dismissal must not resurrect the panel over the
+		// page the person just went back to.
+		if (dismissed) return;
+		if (!open) openPanel();
+	}
+
+	/**
+	 * A press in the field is unambiguous intent, so it clears the latch a
+	 * dismissal set and opens the panel even where focus alone would not.
+	 */
+	function onFieldClick(): void {
+		syncCaret();
+		if (!open) openPanel();
 	}
 
 	function clear(): void {
@@ -320,7 +411,7 @@
 		query = entry;
 		caret = entry.length;
 		searchSurface.setQuery(entry);
-		open = true;
+		openPanel();
 		void tick().then(() => {
 			inputEl?.focus();
 			inputEl?.setSelectionRange(caret, caret);
@@ -329,24 +420,23 @@
 
 	/**
 	 * Escape is the only key this placement adds. Enter is the control's own
-	 * form submit (issue #127), so the key, the magnifier and a phone keyboard's
+	 * form submit, so the key, the magnifier and a phone keyboard's
 	 * Search key all reach `submit` by one path instead of three.
 	 */
 	function onKeydown(event: KeyboardEvent): void {
 		if (event.key !== 'Escape') return;
 		event.preventDefault();
 		if (query) clear();
-		else {
-			close();
-			inputEl?.blur();
-		}
+		// Escape is a dismissal like a press on the page behind the panel, so the
+		// caret leaves with the panel.
+		else close(true);
 	}
 
 	/**
-	 * Enter opens the full, shareable results page (issue #84): the query lives
+	 * Enter opens the full, shareable results page: the query lives
 	 * in the URL, so the search can be bookmarked, shared and reloaded. The URL
 	 * itself is `urlQuery.ts`'s, shared with `/search`'s own submission, so the
-	 * two entries cannot encode a query differently (issue #127).
+	 * two entries cannot encode a query differently.
 	 */
 	function submit(): void {
 		recentSearches.remember(query);
@@ -364,17 +454,13 @@
 		variant={entry === 'page' ? 'entry' : 'bar'}
 		bind:value={query}
 		bind:inputEl
-		onfocus={openPanel}
-		oninput={() => {
-			syncCaret();
-			searchSurface.setQuery(query);
-			if (!open) openPanel();
-		}}
+		onfocus={onFieldFocus}
+		oninput={onFieldInput}
 		onclear={() => {
 			syncCaret();
 			searchSurface.setQuery('');
 		}}
-		onclick={syncCaret}
+		onclick={onFieldClick}
 		onkeyup={syncCaret}
 		onkeydown={onKeydown}
 		onsubmit={() => (ready ? submit() : openPanel())}
@@ -382,6 +468,7 @@
 
 	{#if open}
 		<SearchPanel
+			bind:rootEl={panelEl}
 			{results}
 			{loading}
 			failed={failedAll}

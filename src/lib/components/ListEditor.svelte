@@ -6,13 +6,15 @@
 	import { auth } from '$lib/stores/auth';
 	import { addAccountsToList, createList } from '$lib/api';
 	import { loadMyFollowing } from '$lib/stores/connections';
+	import { setLists } from '$lib/stores/lists';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { BIRTH, CIRCLE_GROW_SCALE, DROP, EASE_OUT, MENU_MS, prefersReducedMotion } from '$lib/motion';
+	// The circle's hue is its identity, so the palette is shared, never local.
+	import { listColorOf } from '$lib/listPalette';
 
 	/**
-	 * ListEditor: the circle editor from the "About circles" reference video
-	 * 00:08-00:22 (docs/Animations.md → "Circle editor").
+	 * ListEditor: the circle editor from the 2013 "About circles" walkthrough.
 	 *
 	 * - Click a person to toggle selection (blue name panel).
 	 * - Drag: every selected card leaves a pale ghost behind and a COPY flies
@@ -35,7 +37,6 @@
 		membersByList?: Record<string, Entity.Account[]>;
 	} = $props();
 
-	const COLORS = ['#27ae60', '#e67e22', '#9b59b6', '#1ba1c5', '#ef5a24', '#3f7fd6'];
 	/** Pixels the pointer must travel before a press becomes a drag. */
 	const DRAG_THRESHOLD = 5;
 	/** Follow lag of the trailing copies (ms time-constant), they fold in ~0.45s. */
@@ -94,7 +95,7 @@
 	let dialogOrigin = $state('50% 50%');
 	let createCircleEl = $state<HTMLElement | null>(null);
 
-	const colorOf = (id: string) => COLORS[Math.max(0, lists.findIndex((c) => c.id === id)) % COLORS.length];
+	const colorOf = (id: string) => listColorOf(lists, id);
 	const countOf = (id: string) => (membersByList[id] ?? []).length;
 
 	$effect(() => {
@@ -116,7 +117,7 @@
 		};
 	});
 
-	// --- Selection (click toggles, video 00:13-00:17) ---
+	// --- Selection (click toggles) ---
 
 	function toggle(id: string) {
 		if (suppressClick) {
@@ -310,7 +311,7 @@
 		};
 	});
 
-	// --- Drop choreography (video 00:25.5-00:28.2) ---
+	// --- Drop choreography ---
 
 	async function runDrop(circleId: string, ids: string[]) {
 		const circle = lists.find((c) => c.id === circleId);
@@ -341,7 +342,7 @@
 	/** Slot angle for the i-th orbiting avatar (0° = 3 o'clock, negative = counter-clockwise). */
 	const slotAngle = (i: number) => -70 + i * DROP.slotSpacingDeg;
 
-	// --- Create dialog (video 00:09-00:14) ---
+	// --- Create dialog ---
 
 	async function openDialog(ids: string[] = []) {
 		dialogIds = ids;
@@ -367,6 +368,10 @@
 				.filter((a): a is Entity.Account => Boolean(a));
 			if (accounts.length) await addAccountsToList(list.id, accounts.map((a) => a.id));
 			lists = [...lists, list];
+			// The "+" disc is the only create path on /lists, so the shared
+			// store is synced here: the shell's circle tabs must gain the new list
+			// without a reload, exactly as the removed form did.
+			setLists(lists);
 			membersByList = { ...membersByList, [list.id]: accounts };
 			dialogOpen = false;
 			selected = new Set();
@@ -509,6 +514,8 @@
 				<input
 					class="dialog-name"
 					type="text"
+					name="list_name"
+					aria-label={$t(I18nTags.lists.listName)}
 					placeholder={$t(I18nTags.lists.listName)}
 					bind:value={dialogName}
 					onkeydown={(e) => {
@@ -546,7 +553,7 @@
 </section>
 
 <style>
-	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105); the editor
+	/* `.card-surface` owns hairline/radius/fill/rest shadow; the editor
 	   keeps its own rhythm, clipping and the birth/orbit animation seams. */
 	.circle-editor {
 		margin-bottom: 24px;
@@ -578,7 +585,7 @@
 		color: var(--error);
 	}
 
-	/* --- People grid (video 00:13: 6 columns of avatar + name tiles) --- */
+	/* --- People grid (6 columns of avatar + name tiles) --- */
 	.people-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -601,7 +608,7 @@
 		font-family: inherit;
 		overflow: hidden;
 	}
-	/* Hover: a grey frame + lift, no motion (video 00:13.2) */
+	/* Hover: a grey frame + lift, no motion */
 	.person-card:hover {
 		border-color: var(--track);
 		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
@@ -630,7 +637,7 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
-	/* Selected: the name panel turns blue in one frame (no transition in the video) */
+	/* Selected: the name panel turns blue in one frame (no transition in the original) */
 	.person-card.selected .person-name,
 	:global(.flyer.selected .person-name) {
 		background: var(--primary);
@@ -721,7 +728,7 @@
 		cursor: pointer;
 		-webkit-user-drag: none;
 	}
-	/* Only this layer scales, the label keeps its size, like the video */
+	/* Only this layer scales, the label keeps its size, like the original */
 	.circle-bg {
 		position: absolute;
 		inset: 0;
@@ -735,7 +742,7 @@
 	.circle.grown .circle-bg {
 		transform: scale(var(--grow));
 	}
-	/* Newly created circle: grow, hold, shrink (video 00:14.8-00:16.6) */
+	/* Newly created circle: grow, hold, shrink */
 	.circle.birth .circle-bg {
 		animation: circle-birth var(--birth-total) linear;
 	}
@@ -775,8 +782,11 @@
 		max-width: 100%;
 	}
 	.circle-count {
-		font-size: var(--type-meta-size);
-		opacity: 0.8;
+		/* The reference prints the number at the name's size, just dimmer: the
+		   count is not a caption. */
+		font-size: var(--type-section-size);
+		font-weight: 400;
+		opacity: 0.75;
 	}
 
 	.create-circle {
@@ -899,7 +909,7 @@
 		}
 	}
 
-	/* --- Create dialog (video 00:09.5: zooms out of the "+" circle, page whitens) --- */
+	/* --- Create dialog (zooms out of the "+" circle, page whitens) --- */
 	.dialog-scrim {
 		position: fixed;
 		inset: 0;
@@ -918,7 +928,7 @@
 		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
 		padding: 20px 20px 0;
 		/* Settles out of the control that opened it (its transform-origin is the
-		   click point) over the 130ms menu step (#131); leaving is instant. */
+		   click point) over the 130ms menu step; leaving is instant. */
 		animation: dialog-in var(--motion-menu) var(--ease-out);
 	}
 	@keyframes dialog-in {

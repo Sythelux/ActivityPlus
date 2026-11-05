@@ -17,7 +17,7 @@
 	import { DROPDOWN_FADE_MS, EASE_OUT } from '$lib/motion';
 
 	/**
-	 * The panel under the box (issues #78, #80).
+	 * The panel under the box.
 	 *
 	 * Two faces, one component: an empty field shows the operator sheet followed
 	 * by recent searches (a tutorial read once); a typed query shows the lake on
@@ -27,7 +27,7 @@
 	 *
 	 * The rail is never blank while results are shown: a clean query gets the
 	 * catalogue SCOPED TO ITS KIND (`!person sam` is not offered `has:media`),
-	 * a broken one gets the fix-up card (#80).
+	 * a broken one gets the fix-up card.
 	 */
 	let {
 		results,
@@ -45,12 +45,13 @@
 		oninsert,
 		onrecall,
 		onclearrecent,
-		reduceMotion = false
+		reduceMotion = false,
+		rootEl = $bindable(null)
 	}: {
 		results: SearchResult[];
 		loading: boolean;
 		failed: boolean;
-		/** Kinds the server had more of than the panel shows (#136). */
+		/** Kinds the server had more of than the panel shows. */
 		truncated: SearchKind[];
 		ready: boolean;
 		problems?: QueryProblem[];
@@ -67,6 +68,13 @@
 		onclearrecent?: () => void;
 		/** The user's reduced-motion setting suppresses the panel fade. */
 		reduceMotion?: boolean;
+		/**
+		 * The panel's own element, so the caller can tell a press *inside* the
+		 * results from a press on the page behind them. The panel is
+		 * `position: fixed`, so it is its own surface: containment has to name
+		 * it, not assume the field's wrapper covers it.
+		 */
+		rootEl?: HTMLElement | null;
 	} = $props();
 
 	const blocking = $derived(problems.filter((problem) => problem.severity === 'blocking'));
@@ -81,7 +89,7 @@
 	const empty = $derived(query.trim().length === 0);
 
 	/**
-	 * One line per kind the server had more of (#136). The kind's name comes
+	 * One line per kind the server had more of. The kind's name comes
 	 * from the sigil catalogue, so the panel does not keep a second label table.
 	 */
 	const truncationNotes = $derived(
@@ -113,7 +121,7 @@
 	]);
 	/**
 	 * Nothing could be asked at all (signed out, say). "Nothing found. Try
-	 * another word" is then a lie: no word would have helped (#84).
+	 * another word" is then a lie: no word would have helped.
 	 */
 	const nothingAskable = $derived(
 		kindsInPlay.every((kind) => profile?.kinds[kind]?.available === false)
@@ -124,6 +132,7 @@
 <div
 	class="search-panel"
 	class:no-motion={reduceMotion}
+	bind:this={rootEl}
 	style:--panel-fade="{DROPDOWN_FADE_MS}ms"
 	style:--panel-ease={EASE_OUT}
 	role="region"

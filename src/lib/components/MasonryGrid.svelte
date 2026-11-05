@@ -5,7 +5,7 @@
 	import type Masonry from 'masonry-layout';
 	import type { Snippet } from 'svelte';
 	import { STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
-	import { waterfallCardWidth, waterfallColumnCount } from '$lib/waterfall';
+	import { waterfallCardWidth, waterfallColumnCount, waterfallGridWidth } from '$lib/waterfall';
 
 	/**
 	 * The app's newspaper packer: `masonry-layout 4.2.2`, the same library the
@@ -22,7 +22,9 @@
 	 *   band, not whatever the caller guessed, and the user's setting is only
 	 *   a ceiling applied last (`columnCeiling(...)`, `Infinity` for Auto).
 	 *   The band is measured against the 24px gutter, so this mode keeps
-	 *   `TIMELINE_WATER_FALL_GUTTER` and ignores a custom `gutter`.
+	 *   `TIMELINE_WATER_FALL_GUTTER` and ignores a custom `gutter`. The packed
+	 *   width comes from `waterfallGridWidth`, so the tiles cannot be clamped
+	 *   away from the columns the packer stepped (#162).
 	 * - `'min-width'` (default, narrow tile walls such as the photo grid and
 	 *   the About columns): `minColumnWidth` is a floor and `maxColumns` a
 	 *   hard cap, with no ceiling, cards simply fill their column.
@@ -94,14 +96,26 @@
 				? (availableWidth - (columnCount - 1) * effectiveGutter) / columnCount
 				: 0
 	);
+	// The packed width: in `'waterfall'` mode it comes from the band, so the
+	// container, `--masonry-item-width` and the tiles are one number (#162);
+	// `'min-width'` columns simply fill the measurement.
+	const gridWidth = $derived(
+		isWaterfall
+			? waterfallGridWidth(availableWidth, columnCount)
+			: columnWidth * columnCount + effectiveGutter * (columnCount - 1)
+	);
 	const containerStyle = $derived(
 		// `--masonry-gutter` is always set: the packer owns the vertical rhythm in
-		// single-column mode too, where there is no width to compute.
+		// single-column mode too, where there is no width to compute. The packed
+		// width goes in a custom property rather than an inline `width`:
+		// masonry-layout's `destroy()` blanks inline width/height/position, and
+		// this component re-creates the packer on every column-width or item-count
+		// change, so an inline width would vanish on the next relayout (#162).
 		`--masonry-gutter:${effectiveGutter}px;${
 			availableWidth > 0 && (columnCount > 1 || isWaterfall)
 				? // The band caps cards at 530px, so a single waterfall column is
 					// narrower than the page: set the width in one column too.
-					`width:${columnWidth * columnCount + effectiveGutter * (columnCount - 1)}px;--masonry-item-width:${columnWidth}px;`
+					`--masonry-grid-width:${gridWidth}px;--masonry-item-width:${columnWidth}px;`
 				: ''
 		}`
 	);
@@ -196,15 +210,26 @@
 		width: 100%;
 	}
 	.masonry-grid {
+		/* The packed width, published by the script as `--masonry-grid-width`.
+		   It stays a CSS rule so the packer's own teardown cannot clear it, and
+		   `margin: 0 auto` centres the one case where the band is narrower than
+		   the page (a single 530px-capped column). */
+		width: var(--masonry-grid-width, 100%);
 		margin: 0 auto;
 	}
 	/* The page owns the `.masonry-item`s; the width and the vertical gutter come
 	 * from this wrapper. masonry-layout's `gutter` option is horizontal only, so
 	 * `margin-bottom` here is what gives stacked tiles their gap: callers must
-	 * not add their own (it would double). */
+	 * not add their own (it would double).
+	 *
+	 * ONE width authority (#162): the tile renders at exactly the width the
+	 * packer positioned it with. `max-width` repeats the same token rather than
+	 * a caller's guess, because a tile capped at 530px while the packer stepped
+	 * 730.5px columns is what left a 225px gap and a dead strip on /explore/tags.
+	 * Callers must not set a `max-width` on a tile. */
 	.masonry-grid :global(.masonry-item) {
 		width: var(--masonry-item-width, 100%);
-		max-width: 100%;
+		max-width: var(--masonry-item-width, 100%);
 		box-sizing: border-box;
 		margin-bottom: var(--masonry-gutter, 0px);
 	}

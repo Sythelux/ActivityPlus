@@ -2,6 +2,7 @@ import { get } from 'svelte/store';
 import generator from 'megalodon';
 import type { Entity, MegalodonInterface, WebSocketInterface } from 'megalodon';
 import { auth } from '$lib/stores/auth';
+import { parseNotificationMarker, type NotificationMarker } from '$lib/notificationRead';
 import { getSNSSync, detectSNS, type SNSType } from './detect';
 import { gateFetch, guardAppCall, noteAppError, RateLimitedError } from './http';
 import { readAcctCache, writeAcctCache, clearAcctCache } from './acctCache';
@@ -49,7 +50,7 @@ export interface AppCallOptions {
 }
 
 /**
- * The one gate every megalodon request goes through (issue #118).
+ * The one gate every megalodon request goes through.
  *
  * `guardAppCall` / `noteAppError` used to be copy-pasted into each wrapper,
  * which meant a new wrapper could be written without them and nothing noticed:
@@ -146,6 +147,64 @@ export function getNotifications(): Promise<Entity.Notification[]> {
 }
 
 /**
+ * The account's notifications read marker: `GET
+ * /api/v1/markers?timeline[]=notifications`.
+ *
+ * This is account state, not view state: another client wrote it, and it is
+ * the only way the app can agree with them about what is unread. Every family
+ * answers `200` when there is no marker, with `{}` (Mastodon, GoToSocial),
+ * `null` or `[]` (Pixelfed); `parseNotificationMarker` normalises all of them
+ * to `undefined`. `last_read_id` is a string on the wire and stays one.
+ *
+ * Resolves `undefined` rather than rejecting on a malformed body: a body we
+ * cannot read is the same answer as no marker.
+ */
+export function getNotificationMarker(): Promise<NotificationMarker | undefined> {
+	return appCall(async (client) => {
+		const res = await client.getMarkers(['notifications']);
+		return parseNotificationMarker(res.data);
+	});
+}
+
+/**
+ * Write the notifications marker (`POST /api/v1/markers`), through `appCall`
+ * so the breaker applies like any other request.
+ *
+ * Only ever called with an id that was checked against a *fresh* read of the
+ * server marker (`planMarkerPublish`): Mastodon's `Marker#update!` does not
+ * clamp, so an unguarded write from a stale tab regresses every other client.
+ *
+ * `notifications` goes alone, never bundled with `home`: Pixelfed stores only
+ * the first timeline per call, and Pleroma silently drops `home` anyway.
+ */
+export function saveNotificationMarker(lastReadId: string): Promise<NotificationMarker | undefined> {
+	return appCall(async (client) => {
+		const res = await client.saveMarkers({ notifications: { last_read_id: lastReadId } });
+		return parseNotificationMarker(res.data);
+	});
+}
+
+/**
+ * Delete every notification: `POST /api/v1/notifications/clear`
+ * on Mastodon, GoToSocial, Pleroma/Akkoma and Friendica. Irreversible, and it
+ * takes follow notifications with them, so the caller confirms first.
+ *
+ * Two families are not what the endpoint name says, see
+ * `clearAllCapability` in `$lib/notificationActions`:
+ *
+ * - **Pixelfed** does not implement it at all (megalodon raises
+ *   `NotImplementedError`), so the action is hidden there rather than shown and
+ *   failing.
+ * - **Firefish** maps `dismissNotifications` to `mark-all-as-read`, which
+ *   deletes nothing. It is reachable only under the "Mark all read" label.
+ */
+export function clearAllNotificationsOnServer(): Promise<void> {
+	return appCall(async (client) => {
+		await client.dismissNotifications();
+	});
+}
+
+/**
  * Resolve a fediverse handle (`acct`, e.g. `user@instance` or `user`) to an
  * `Entity.Account`. Uses megalodon's account search with `resolve: true` so
  * remote handles are looked up across the network. Picks the exact acct match
@@ -193,7 +252,7 @@ export function getAccountByAcct(acct: string): Promise<Entity.Account> {
 }
 
 /**
- * Live account suggestions for the composer's "To:" field (issue #72, the old network's
+ * Live account suggestions for the composer's "To:" field (the 2013 design had a
  * "+Name or email" audience picker). Deliberately NOT `resolve: true` by
  * default: that does a WebFinger round-trip for unknown remote handles,
  * too slow to fire on every keystroke (same "no network burst per
@@ -249,14 +308,14 @@ export function getAccount(id: string): Promise<Entity.Account> {
 const ACCOUNT_BATCH_SIZE = 40;
 
 /**
- * Ids resolved one-by-one when the server has no batch endpoint (issue #120).
+ * Ids resolved one-by-one when the server has no batch endpoint.
  * Sequential, and capped: this path is the rate-limit risk the batch exists to
  * remove, so it must never fan out over a whole list.
  */
 const ACCOUNT_SINGLE_FALLBACK_CAP = 20;
 
 /**
- * Resolve several accounts by id in one request per 40 (issue #120).
+ * Resolve several accounts by id in one request per 40.
  *
  * The muted-accounts view used to call `getAccount()` per id: 40 muted people
  * was 40 requests against the user's own server the moment Settings opened,
@@ -339,7 +398,7 @@ export function getStatusContext(id: string): Promise<Entity.Context> {
 /**
  * Resolve a remote status by its public URL/URI through the home server's
  * search (`resolve: true` fetches and caches a local copy if it doesn't have
- * one yet). Used by the event detail page (issue #63) to find the home
+ * one yet). Used by the event detail page to find the home
  * server's copy of an event status from the `uri` in its own route param, a
  * page reload has no in-memory `Entity.Status` to read from the timeline.
  * `null` when nothing resolves (private, deleted, or an unreachable origin).
@@ -362,11 +421,11 @@ export function unreblogStatus(id: string): Promise<Entity.Status> {
 }
 
 /**
- * Who boosted a status, one page of accounts (issue #101).
+ * Who boosted a status, one page of accounts.
  *
  * Megalodon's `getStatusRebloggedBy` takes no options and hardcodes the path,
  * so this asks the endpoint directly, through the same gate as every other
- * builder (issue #118): `appCall` refuses while the breaker is open and feeds a
+ * builder: `appCall` refuses while the breaker is open and feeds a
  * rejection back into it, `gateFetch` does the HTTP (queue, dedupe, budget
  * headers). `background` priority, because a feed of boosts is the first thing
  * that should be shed when a server's budget runs low.
@@ -374,7 +433,7 @@ export function unreblogStatus(id: string): Promise<Entity.Status> {
  * `[]` is not "nobody boosted this": Mastodon filters out accounts the reader
  * blocks, mutes or that are suspended, Akkoma/Pleroma answer an unimplemented
  * endpoint with an empty 200, and GoToSocial ignores `limit`. Callers render
- * the faces they have and never a count (learnings/servers.md).
+ * the faces they have and never a count.
  *
  * A rate-limited or failed request also resolves `[]`: the booster pile is a
  * nicety on top of the timeline, and the timeline already named the boosters it
@@ -799,10 +858,9 @@ export interface PeoplePage {
 }
 
 /**
- * One page of an account's following or followers list (issue #70). The
+ * One page of an account's following or followers list. The
  * cursor comes from the `Link` header: these lists page by relationship id,
- * not by account id, so the last account's id is the wrong cursor
- * (learnings/servers.md). Throws on a refused request so the caller can tell
+ * not by account id, so the last account's id is the wrong cursor. Throws on a refused request so the caller can tell
  * "hidden" from "empty".
  */
 export function getPeoplePage(
@@ -1105,7 +1163,7 @@ export { backoffDelay, STREAM_BACKOFF_MS, STREAM_MAX_ATTEMPTS } from './stream';
  *
  * Only the stream hub calls this; components use `openStream`.
  *
- * Deliberately outside `appCall` (issue #118): a socket is not a request, so
+ * Deliberately outside `appCall`: a socket is not a request, so
  * the request breaker has nothing to say about it. It is on the allowlist in
  * `src/lib/api/http.spec.ts` along with `createClient` / `createClientAsync`.
  */
@@ -1134,7 +1192,7 @@ const streamHub = new StreamHub(openSocket);
  * `StreamHandle`:
  *
  * - the hub attaches the `error` / `connect` / data handlers itself, so no
- *   caller can leave an `error` listener off (issue #117),
+ *   caller can leave an `error` listener off,
  * - subscribers of the same kind (and list id) share ONE socket, so the Home
  *   timeline and the notifications panel no longer hold two `home` sockets,
  * - repeated failures back off and then give up, and `onStateChange` reports

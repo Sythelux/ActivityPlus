@@ -10,6 +10,8 @@
 	import { lists, loadLists } from '$lib/stores/lists';
 	import { groups, loadGroups } from '$lib/stores/groups';
 	import { scheduleIdleConnectionsWarmup } from '$lib/stores/connections';
+	import { scheduleIdleNotificationsWarmup } from '$lib/stores/notifications';
+	import { installReadPublishTriggers } from '$lib/stores/notificationRead';
 	import { applyTheme, ThemeNames } from '$lib/themes';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
@@ -108,6 +110,23 @@
 	$effect(() => {
 		if (!isAuthenticated || !currentUserId) return;
 		scheduleIdleConnectionsWarmup();
+	});
+
+	// Load the notifications once after sign-in (issue #167). The bell's badge is
+	// an unread count, so both halves have to exist before anyone clicks: the
+	// read marker (issue #168) and the list it is counted against. Idle-scheduled
+	// and `GET`-only: nothing is published until a surface is actually opened.
+	$effect(() => {
+		if (!isAuthenticated || !currentUserId) return;
+		scheduleIdleNotificationsWarmup();
+	});
+
+	// Publish the read watermark when the tab is hidden or closed (issue #168).
+	// This is the last moment a page is guaranteed to run code before the OS can
+	// freeze or discard it, so a reading that ends in a tab close is not lost.
+	$effect(() => {
+		if (!isAuthenticated) return;
+		return installReadPublishTriggers();
 	});
 
 	// Menubar items are filters, not nav. List tabs are the user's real lists

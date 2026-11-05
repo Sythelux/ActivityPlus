@@ -180,6 +180,7 @@
 				<input
 					class="text-input"
 					type="text"
+					name="maps_search_provider"
 					bind:value={mapsSearchProvider}
 					onblur={saveMapsSearchProvider}
 					placeholder={$t(I18nTags.settings.maps_search_provider_placeholder)}
@@ -205,6 +206,7 @@
 				<input
 					class="text-input"
 					type="text"
+					name="maps_tile_template"
 					bind:value={mapsTileTemplate}
 					onblur={saveMapsTileTemplate}
 					placeholder={$t(I18nTags.settings.maps_tile_template_placeholder)}
@@ -232,6 +234,7 @@
 				<input
 					class="text-input"
 					type="text"
+					name="maps_home_area"
 					bind:value={homeAreaQuery}
 					onblur={() => void saveHomeArea()}
 					disabled={!$settings.mapsSearchProvider}

@@ -160,6 +160,15 @@ const notificationsNew: Record<string, string> = {
 	notifications_empty_faved_hint: '有人喜欢你的嘟文时，它会出现在这里。',
 	notifications_empty_boosted: '还没有转发。',
 	notifications_empty_boosted_hint: '有人转发你的嘟文时，它会出现在这里。',
+	// 全部清除及 Firefish 的替代说法（#169）。
+	notifications_clear_all: '全部清除',
+	notifications_clear_all_confirm: '清除所有通知？此操作无法撤销，关注通知也会一起被删除。',
+	notifications_clear_all_done: '已清除所有通知。',
+	notifications_clear_all_failed: '无法清除你的通知。没有删除任何内容。',
+	notifications_mark_all_read: '全部标为已读',
+	notifications_mark_all_read_confirm: '把所有通知标为已读？',
+	notifications_mark_all_read_done: '已把所有通知标为已读。',
+	notifications_mark_all_read_failed: '无法把通知标为已读。'
 };
 
 // Shell navigation words added by the rewrite (issue #105).
@@ -302,7 +311,8 @@ const explore: Record<string, string> = {
 	explore_tags_empty: '本服务器没有热门标签。',
 	explore_tags_select_hint: '选择一个标签查看它的时间线。',
 	explore_tags_history_empty: '暂无历史数据',
-	explore_tags_uses: '{count} 次使用 | {count} 次使用',
+	explore_tags_uses: '最近 7 天 {count} 次使用 | 最近 7 天 {count} 次使用',
+	explore_tags_uses_compact: '{count} 次 · 7 天 | {count} 次 · 7 天',
 	explore_tag_timeline_loading: '正在加载标签时间线…',
 	explore_tag_timeline_empty: '还没有带此标签的帖子。',
 	explore_people_title: '人物',
@@ -324,6 +334,7 @@ const explore: Record<string, string> = {
 	explore_links_source_server: '来自本服务器的热门链接。',
 	explore_links_source_synth: '本服务器没有热门链接接口，已从公开帖子中聚合。',
 	explore_links_shares: '{count} 次分享 | {count} 次分享',
+	explore_end_of_list: '已到达此列表的末尾。',
 	explore_trending: '趋势',
 	explore_see_all: '查看全部',
 	explore_tile_discover: '探索联邦宇宙',

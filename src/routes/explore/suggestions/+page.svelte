@@ -12,12 +12,13 @@
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import FeedEnd from '$lib/components/FeedEnd.svelte';
 	import type { Entity } from 'megalodon';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * People + suggested groups (/explore/suggestions): issue #49.
+	 * People + suggested groups (/explore/suggestions).
 	 *
 	 * A "people you might know" row on top (friends of friends ranked by past
  * interaction: the same cached lookup as Discover's widget, so opening this
@@ -189,6 +190,9 @@
 						<AccountTile {account} />
 					{/each}
 				</div>
+				<!-- Suggestions are one fixed-size fetch (suggestions → directory):
+				     no next page exists, so the list ends here on purpose. -->
+				<FeedEnd />
 			{/if}
 		</section>
 
@@ -253,7 +257,7 @@
 
 <style>
 	/* Same header and card tokens as Discover (/explore); the frame already
-	   gives this page Discovery's measure (#128). */
+	   gives this page Discovery's measure. */
 	.notice-row {
 		margin-bottom: 20px;
 	}
@@ -304,7 +308,7 @@
 		gap: 20px 24px;
 	}
 	/* A group tile is a card you can open: `.card-surface` owns hairline/radius/
-	   fill/rest shadow and the hover lift (#105). */
+	   fill/rest shadow and the hover lift. */
 	.group-tile {
 		display: flex;
 		align-items: center;

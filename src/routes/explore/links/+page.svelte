@@ -6,11 +6,12 @@
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import FeedEnd from '$lib/components/FeedEnd.svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Trending links (/explore/links): issue #49.
+	 * Trending links (/explore/links).
 	 *
 	 * PROBE FIRST, SYNTHESIZE SECOND: `GET /api/v1/trends/links` when the
 	 * server has it, else link cards aggregated from the public + local
@@ -116,6 +117,9 @@
 					</li>
 				{/each}
 			</ul>
+			<!-- One fixed-size fetch (probe or aggregate), no next page: end it
+			     explicitly instead of mid-card. -->
+			<FeedEnd />
 		{/if}
 	{/if}
 </div>
@@ -135,7 +139,7 @@
 		gap: 16px;
 	}
 	/* A link is a card you can open: `.card-surface` owns hairline/radius/fill/
-	   rest shadow and the hover lift (#105); `overflow` still clips the 160px
+	   rest shadow and the hover lift; `overflow` still clips the 160px
 	   link image to the shared corner. */
 	.link-card {
 		overflow: hidden;

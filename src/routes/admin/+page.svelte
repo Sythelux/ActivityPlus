@@ -206,6 +206,7 @@
 			<div class="search-row">
 				<input
 					class="field-input"
+					name="account_query"
 					placeholder={$t(I18nTags.admin.accounts_search_placeholder)}
 					aria-label={$t(I18nTags.admin.accounts_search_aria)}
 					bind:value={q}
@@ -269,17 +270,17 @@
 			{#if instanceLoading}
 				<EmptyState tone="loading" title={$t(I18nTags.admin.instance_loading)} compact />
 			{:else}
-				<label class="field"><span>Title</span><input class="field-input" bind:value={instanceTitle} /></label>
+				<label class="field"><span>Title</span><input class="field-input" name="instance_title" bind:value={instanceTitle} /></label>
 				<label class="field"
-					><span>Description</span><textarea class="field-input" bind:value={instanceDesc} rows={3}
+					><span>Description</span><textarea class="field-input" name="instance_description" bind:value={instanceDesc} rows={3}
 					></textarea></label
 				>
 				<label class="check"
-					><input type="checkbox" bind:checked={registrations} />
+					><input type="checkbox" name="registrations" bind:checked={registrations} />
 					{$t(I18nTags.admin.instance_registrations)}</label
 				>
 				<label class="check"
-					><input type="checkbox" bind:checked={approvalRequired} />
+					><input type="checkbox" name="approval_required" bind:checked={approvalRequired} />
 					{$t(I18nTags.admin.instance_approval)}</label
 				>
 				<button class="primary-action area-settings-bg-color" onclick={saveInstance}
@@ -309,6 +310,7 @@
 			<label class="check"
 				><input
 					type="checkbox"
+					name="registrations"
 					checked={features?.registrations ?? registrations}
 					onchange={(e) => onToggleFeature('registrations', (e.currentTarget as HTMLInputElement).checked)}
 				/>
@@ -317,13 +319,14 @@
 			<label class="check"
 				><input
 					type="checkbox"
+					name="approval_required"
 					checked={features?.approval_required ?? approvalRequired}
 					onchange={(e) => onToggleFeature('approval_required', (e.currentTarget as HTMLInputElement).checked)}
 				/>
 				{$t(I18nTags.admin.instance_approval)}</label
 			>
 			<label class="check"
-				><input type="checkbox" checked={locked} onchange={onToggleLocked} />
+				><input type="checkbox" name="locked" checked={locked} onchange={onToggleLocked} />
 				{$t(I18nTags.admin.locked_toggle)}</label
 			>
 			<p class="panel-sub">{$t(I18nTags.admin.locked_hint)}</p>

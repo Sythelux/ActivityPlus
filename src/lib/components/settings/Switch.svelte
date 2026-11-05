@@ -31,6 +31,7 @@
 	<input
 		type="checkbox"
 		role="switch"
+		name="switch"
 		{checked}
 		{disabled}
 		aria-checked={checked}

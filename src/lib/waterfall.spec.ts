@@ -16,10 +16,11 @@
  * their own internal padding first (the timeline passes measuredWidth − 2·24).
  */
 import { describe, expect, test } from 'vitest';
+import { readFileSync } from 'node:fs';
 
-import { STATUS_CARD_MAX_WIDTH, STATUS_CARD_MIN_WIDTH } from '$lib/constants';
+import { STATUS_CARD_MAX_WIDTH, STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
 
-import { waterfallCardWidth, waterfallColumnCount } from './waterfall';
+import { waterfallCardWidth, waterfallColumnCount, waterfallGridWidth, waterfallSpanWidth } from './waterfall';
 
 const AUTO = Number.POSITIVE_INFINITY;
 
@@ -110,5 +111,164 @@ describe('the user ceiling runs last', () => {
 		// Supersedes the stale §9 checkbox ("4 at viewport > 1584px"): under the
 		// gate the capped band decides 3 on 16:9; the setting only clamps down.
 		expect(waterfallColumnCount(available(1920, false), 4)).toBe(3);
+	});
+});
+
+/**
+ * One authority on width (issue #162).
+ *
+ * `/explore/tags` let the packer step 730.5px columns (`fitWidth(1485, 2)`,
+ * uncapped) while every tile was clamped to 530px, so two of them rendered a
+ * 225px gap and a dead strip off the right edge. The rule now is: the width the
+ * packer positions with is the width the tile renders at, and the container is
+ * exactly `cards + gutters`, which, where the band chose the count, is the
+ * available width again (no strip).
+ */
+describe('the packed grid leaves no dead strip', () => {
+	// The three pane widths the ticket names. The rule is width-independent, so
+	// these are probes of `availableWidth`, not a viewport table.
+	const PROBES: Array<[availableWidth: number, columns: number, card: number]> = [
+		[1080, 2, 528],
+		[1485, 3, 479],
+		[1900, 4, 457]
+	];
+
+	for (const [availableWidth, columns, card] of PROBES) {
+		test(`${availableWidth}px → ${columns} columns of ${card}`, () => {
+			expect(waterfallColumnCount(availableWidth, AUTO)).toBe(columns);
+			expect(waterfallCardWidth(availableWidth, columns)).toBeCloseTo(card, 6);
+			expect(waterfallGridWidth(availableWidth, columns)).toBeCloseTo(availableWidth, 6);
+		});
+	}
+
+	test('cards + gutters === container width, and every card stays under the ceiling', () => {
+		for (let availableWidth = 200; availableWidth <= 4000; availableWidth += 7) {
+			const columns = waterfallColumnCount(availableWidth, AUTO);
+			const card = waterfallCardWidth(availableWidth, columns);
+			const packed = card * columns + TIMELINE_WATER_FALL_GUTTER * (columns - 1);
+			// The container is the width the packer laid the tiles out in.
+			expect(waterfallGridWidth(availableWidth, columns)).toBeCloseTo(packed, 6);
+			expect(card).toBeLessThanOrEqual(STATUS_CARD_MAX_WIDTH);
+			// Within the band the count fills the measurement exactly; only a
+			// 530px-capped card (the ceiling, or the below-floor fallback) can
+			// leave the grid narrower than its pane.
+			if (card < STATUS_CARD_MAX_WIDTH) expect(packed).toBeCloseTo(availableWidth, 6);
+			else expect(packed).toBeLessThanOrEqual(availableWidth + 1e-6);
+		}
+	});
+
+	test('a single capped column is narrower than its pane, never a stretched tile', () => {
+		// The tags pane at ~1100px is 705 wide: below the band's floor, so one
+		// column, capped, and narrower than the pane (the caller centres it).
+		const columns = waterfallColumnCount(705, AUTO);
+		expect(columns).toBe(1);
+		expect(waterfallCardWidth(705, 1)).toBe(STATUS_CARD_MAX_WIDTH);
+		expect(waterfallGridWidth(705, 1)).toBe(STATUS_CARD_MAX_WIDTH);
+	});
+
+	test('the user ceiling still narrows the grid, with no strip inside it', () => {
+		// Cap 2 on the 1485 pane: two capped cards, a 1084 container, centred.
+		expect(waterfallGridWidth(1485, 2)).toBeCloseTo(530 * 2 + TIMELINE_WATER_FALL_GUTTER, 6);
+	});
+});
+
+/**
+ * Spans are expressed in the packer's terms (issue #166).
+ *
+ * `TimelineWaterfall` puts the inline `width` on the same element that carries
+ * the span class, so a class rule could never win: at 1880 (4 columns, 1777px
+ * grid) a `.span-2` card rendered at 426.25px, the column width, instead of
+ * spanning two columns. The width of a span is arithmetic, not a percentage:
+ * `span × column + (span − 1) × gutter`, clamped to the grid.
+ */
+describe('a spanning tile is exactly the columns it covers (#166)', () => {
+	// 1880px viewport, gate open, 4 columns: the ticket's own measurement.
+	const AVAILABLE = 1777;
+	const COLUMNS = 4;
+	const CARD = waterfallCardWidth(AVAILABLE, COLUMNS);
+
+	test('the ticket’s width: 4 columns, 426.25px cards', () => {
+		expect(COLUMNS).toBe(waterfallColumnCount(AVAILABLE, AUTO));
+		expect(CARD).toBeCloseTo(426.25, 6);
+	});
+
+	test('span-2 is 2 columns + 1 gutter', () => {
+		expect(waterfallSpanWidth(AVAILABLE, COLUMNS, 2)).toBeCloseTo(2 * CARD + TIMELINE_WATER_FALL_GUTTER, 6);
+		expect(waterfallSpanWidth(AVAILABLE, COLUMNS, 2)).toBeCloseTo(876.5, 6);
+	});
+
+	test('span-3 is 3 columns + 2 gutters', () => {
+		expect(waterfallSpanWidth(AVAILABLE, COLUMNS, 3)).toBeCloseTo(3 * CARD + 2 * TIMELINE_WATER_FALL_GUTTER, 6);
+		expect(waterfallSpanWidth(AVAILABLE, COLUMNS, 3)).toBeCloseTo(1326.75, 6);
+	});
+
+	test('a span never exceeds the grid it sits in', () => {
+		const grid = waterfallGridWidth(AVAILABLE, COLUMNS);
+		for (const span of [1, 2, 3, 4, 9]) {
+			expect(waterfallSpanWidth(AVAILABLE, COLUMNS, span)).toBeLessThanOrEqual(grid + 1e-6);
+		}
+		// A span as wide as the grid is the grid, and it is not a column over.
+		expect(waterfallSpanWidth(AVAILABLE, COLUMNS, 4)).toBeCloseTo(grid, 6);
+		expect(waterfallSpanWidth(AVAILABLE, COLUMNS, 9)).toBeCloseTo(grid, 6);
+	});
+
+	test('one column: every span degrades to that column’s full width', () => {
+		// Single-column mode has no columns to span, so span-2 and span-3 must be
+		// the same tile as span-1 rather than a wider one.
+		for (const [availableWidth, columns] of [
+			[705, 1],
+			[1240, 1]
+		] as const) {
+			const full = waterfallSpanWidth(availableWidth, columns, 1);
+			expect(waterfallSpanWidth(availableWidth, columns, 2)).toBeCloseTo(full, 6);
+			expect(waterfallSpanWidth(availableWidth, columns, 3)).toBeCloseTo(full, 6);
+			expect(full).toBeLessThanOrEqual(waterfallGridWidth(availableWidth, columns) + 1e-6);
+		}
+		// And that single column is the capped 530px card, not a stretched pane.
+		expect(waterfallSpanWidth(705, 1, 3)).toBe(STATUS_CARD_MAX_WIDTH);
+	});
+
+	test('a span is columns + gutters at every width, capped or not', () => {
+		for (let availableWidth = 300; availableWidth <= 4000; availableWidth += 13) {
+			const columns = waterfallColumnCount(availableWidth, AUTO);
+			const card = waterfallCardWidth(availableWidth, columns);
+			const grid = waterfallGridWidth(availableWidth, columns);
+			for (const span of [1, 2, 3]) {
+				const width = waterfallSpanWidth(availableWidth, columns, span);
+				expect(width).toBeLessThanOrEqual(grid + 1e-6);
+				// Never narrower than the columns it claims (unless clamped to the
+				// grid, which can only shorten the last, over-wide span).
+				const wanted = Math.min(span, columns);
+				expect(width).toBeCloseTo(
+					Math.min(card * wanted + TIMELINE_WATER_FALL_GUTTER * (wanted - 1), grid),
+					6
+				);
+			}
+		}
+	});
+});
+
+/**
+ * The one structural check in this file: the packer must not grow a second
+ * width authority again. `vitest.config.ts` runs Node only, so the component
+ * source is what can be asserted.
+ */
+describe('the packer consumes that number, not its own', () => {
+	const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+	const grid = read('lib/components/MasonryGrid.svelte');
+	const tagsPage = read('routes/explore/tags/+page.svelte');
+
+	test('the tile width and its cap come from the same custom property', () => {
+		expect(grid).toMatch(/width: var\(--masonry-item-width, 100%\)/);
+		expect(grid).toMatch(/max-width: var\(--masonry-item-width, 100%\)/);
+		// `max-width: 100%` was the clamp that disagreed with the columns.
+		expect(grid).not.toMatch(/max-width: 100%/);
+		expect(grid).toMatch(/waterfallGridWidth/);
+	});
+
+	test('the tags tiles carry no width or cap of their own', () => {
+		expect(tagsPage).toMatch(/fit="waterfall"/);
+		expect(tagsPage).not.toMatch(/max-width: \{STATUS_CARD_MAX_WIDTH\}/);
+		expect(tagsPage).not.toMatch(/minColumnWidth=/);
 	});
 });

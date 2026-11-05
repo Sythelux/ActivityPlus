@@ -194,6 +194,7 @@
 					<label class="picker-row" class:flash={flashId === list.id}>
 						<input
 							type="checkbox"
+							name="list"
 							checked={memberOf.has(list.id)}
 							disabled={busyIds.has(list.id)}
 							onchange={() => void toggle(list)}
@@ -215,6 +216,7 @@
 						<input
 							class="create-input"
 							type="text"
+							name="list_name"
 							bind:value={newName}
 							bind:this={nameInputEl}
 							aria-label={$t(I18nTags.lists.listName)}

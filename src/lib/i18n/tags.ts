@@ -578,7 +578,18 @@ export const I18nTags = {
 		empty_faved: 'notifications_empty_faved',
 		empty_faved_hint: 'notifications_empty_faved_hint',
 		empty_boosted: 'notifications_empty_boosted',
-		empty_boosted_hint: 'notifications_empty_boosted_hint'
+		empty_boosted_hint: 'notifications_empty_boosted_hint',
+
+		// Clear-all (issue #169): the destructive action and its per-family
+		// variant, the confirmation, and the two outcomes.
+		clear_all: 'notifications_clear_all',
+		clear_all_confirm: 'notifications_clear_all_confirm',
+		clear_all_done: 'notifications_clear_all_done',
+		clear_all_failed: 'notifications_clear_all_failed',
+		mark_all_read: 'notifications_mark_all_read',
+		mark_all_read_confirm: 'notifications_mark_all_read_confirm',
+		mark_all_read_done: 'notifications_mark_all_read_done',
+		mark_all_read_failed: 'notifications_mark_all_read_failed'
 	},
 
 	lists: {
@@ -770,6 +781,7 @@ export const I18nTags = {
 		tags_select_hint: 'explore_tags_select_hint',
 		tags_history_empty: 'explore_tags_history_empty',
 		tags_uses: 'explore_tags_uses',
+		tags_uses_compact: 'explore_tags_uses_compact',
 		tag_timeline_loading: 'explore_tag_timeline_loading',
 		tag_timeline_empty: 'explore_tag_timeline_empty',
 
@@ -797,6 +809,8 @@ export const I18nTags = {
 		// Discover widgets (/explore)
 		trending: 'explore_trending',
 		see_all: 'explore_see_all',
+		// End of a fixed-size list: Hot / Links / People have no next page (#164).
+		end_of_list: 'explore_end_of_list',
 		tile_discover: 'explore_tile_discover',
 		tile_discover_sub: 'explore_tile_discover_sub',
 		tile_verify: 'explore_tile_verify',

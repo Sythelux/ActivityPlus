@@ -50,9 +50,29 @@ const KEYS = {
 
 const DEFAULT_SERVER_URI = 'https://mastodon.social';
 const CLIENT_NAME = APP_NAME;
+/** Leading slash included: the one thing a join must not double. */
 const REDIRECT_PATH = '/login';
 /** sessionStorage key: where to go after OAuth returns (admin grant → /admin). */
 export const OAUTH_NEXT_KEY = 'oauth_next';
+
+/**
+ * The redirect URI sent to the provider, built in the one place both halves of
+ * the OAuth dance read (registration and code exchange must match to the
+ * character, or the exchange fails).
+ *
+ * `REDIRECT_PATH` already starts with `/`, so the origin and the path are
+ * joined directly: interpolating `origin + '/' + path` put a second slash on
+ * every request, `http://localhost:5173//login`, which the provider sends the
+ * browser to, and SvelteKit answers 404 while the code never gets exchanged
+ * (the admin re-grant). A trailing slash on the origin is
+ * dropped for the same reason, and no base path is derived: the app is served
+ * from the root.
+ *
+ * Pure and origin-injected so the unit assertion does not need a DOM.
+ */
+export function redirectUri(origin: string): string {
+	return `${origin.replace(/\/+$/, '')}${REDIRECT_PATH}`;
+}
 
 function read(key: string): string {
 	return typeof localStorage !== 'undefined' ? (localStorage.getItem(key) ?? '') : '';
@@ -168,7 +188,7 @@ function createAuthStore() {
 			const client = generator(sns, state.mastodonServerUri);
 			const supported = await fetchSupportedScopes(state.mastodonServerUri);
 			const scopes = scopesForMode(mode, supported);
-			const redirectUris = `${location.origin}/${REDIRECT_PATH}`;
+			const redirectUris = redirectUri(location.origin);
 
 			let appData: OAuth.AppData;
 			try {
@@ -206,7 +226,7 @@ function createAuthStore() {
 				state.clientId,
 				state.clientSecret,
 				code,
-				`${location.origin}/${REDIRECT_PATH}`
+				redirectUri(location.origin)
 			);
 			const tokenScope = tokenData.scope ?? '';
 			const next: OAuthState = {

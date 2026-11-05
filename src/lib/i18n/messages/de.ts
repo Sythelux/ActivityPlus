@@ -144,6 +144,16 @@ const notificationsNew: Record<string, string> = {
 		'Wenn jemand einen deiner Beiträge favorisiert, erscheint er hier.',
 	notifications_empty_boosted: 'Noch nichts geteilt.',
 	notifications_empty_boosted_hint: 'Wenn jemand einen deiner Beiträge teilt, erscheint er hier.',
+	// Clear-all und die Firefish-Variante (Issue #169).
+	notifications_clear_all: 'Alle löschen',
+	notifications_clear_all_confirm:
+		'Alle Benachrichtigungen löschen? Das lässt sich nicht rückgängig machen, und Benachrichtigungen über neue Folgende gehen mit.',
+	notifications_clear_all_done: 'Alle Benachrichtigungen gelöscht.',
+	notifications_clear_all_failed: 'Benachrichtigungen konnten nicht gelöscht werden. Es wurde nichts gelöscht.',
+	notifications_mark_all_read: 'Alle als gelesen markieren',
+	notifications_mark_all_read_confirm: 'Alle Benachrichtigungen als gelesen markieren?',
+	notifications_mark_all_read_done: 'Alle Benachrichtigungen als gelesen markiert.',
+	notifications_mark_all_read_failed: 'Benachrichtigungen konnten nicht als gelesen markiert werden.'
 };
 
 // Shell navigation words added by the rewrite (issue #105).
@@ -450,7 +460,9 @@ const explore: Record<string, string> = {
 	explore_tags_empty: 'Auf diesem Server gibt es keine Trending-Tags.',
 	explore_tags_select_hint: 'Wähle ein Tag, um seine Zeitleiste zu sehen.',
 	explore_tags_history_empty: 'Noch keine Historie',
-	explore_tags_uses: '{count} Nutzung | {count} Nutzungen',
+	explore_tags_uses:
+		'{count} Nutzung in den letzten 7 Tagen | {count} Nutzungen in den letzten 7 Tagen',
+	explore_tags_uses_compact: '{count} Nutzung · 7 Tage | {count} Nutzungen · 7 Tage',
 	explore_tag_timeline_loading: 'Tag-Zeitleiste wird geladen…',
 	explore_tag_timeline_empty: 'Noch keine Beiträge mit diesem Tag.',
 	explore_people_title: 'Personen',
@@ -475,6 +487,7 @@ const explore: Record<string, string> = {
 	explore_links_source_synth:
 		'Dieser Server hat keinen Trending-Links-Endpunkt. Links wurden aus öffentlichen Beiträgen zusammengefasst.',
 	explore_links_shares: '{count} Mal geteilt',
+	explore_end_of_list: 'Das ist das Ende dieser Liste.',
 	explore_trending: 'Im Trend',
 	explore_see_all: 'Alle ansehen',
 	explore_tile_discover: 'Entdecke das Fediverse',

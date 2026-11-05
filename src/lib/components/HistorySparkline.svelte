@@ -1,26 +1,24 @@
 <script lang="ts">
-	import type { Entity } from 'megalodon';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
+	import { tagHistoryDays, type TagHistoryDay } from '$lib/tagUsage';
 
 	/**
 	 * HistorySparkline: 7-day usage sparkline for a trending tag
-	 * (`Entity.History[]`, `day`/`uses`/`accounts`). Mastodon returns the
-	 * history newest-first, so it is sorted ascending here before drawing.
-	 * Fewer than 2 points (GTS returns `history: []`) renders a quiet dash,
-	 * degrade gracefully, never error.
+	 * (`TagHistoryDay[]`, `day`/`uses`/`accounts`, counts already coerced to
+	 * numbers at the API boundary, `$lib/tagUsage`). Mastodon
+	 * returns the history newest-first, so it is sorted ascending before
+	 * drawing.
+	 *
+	 * Fewer than 2 points still renders a quiet dash: that is a one-day history,
+	 * which cannot make a line. It is NOT the "no history" case any more, a tag
+	 * with an empty history draws no sparkline at all, because its call sites
+	 * omit this component rather than printing a placeholder next to a count the
+	 * server never sent.
 	 */
-	let { history = [] }: { history?: Entity.History[] } = $props();
+	let { history = [] }: { history?: TagHistoryDay[] } = $props();
 
-	const points = $derived(
-		[...(history ?? [])]
-			.filter((h) => Number.isFinite(h.uses))
-			.sort((a, b) => String(a.day).localeCompare(String(b.day)))
-			.map((h) => h.uses)
-	);
-
-	/** Total uses across the window (0 when unknown). */
-	const total = $derived(points.reduce((sum, uses) => sum + uses, 0));
+	const points = $derived(tagHistoryDays({ history }).map((day) => day.uses));
 
 	/** Up / down / flat vs the previous day, the 2013 Trending arrows. */
 	const trend = $derived.by(() => {
@@ -52,7 +50,7 @@
 		{#if trend === 'up'}▲{:else if trend === 'down'}▼{:else}▪{/if}
 	</span>
 {:else}
-	<span class="no-history secondary-read-text-color" title={$t(I18nTags.explore.tags_history_empty)}>-</span>
+	<span class="no-history secondary-read-text-color" title={$t(I18nTags.explore.tags_history_empty)}>&ndash;</span>
 {/if}
 
 <style>

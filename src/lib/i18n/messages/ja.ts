@@ -166,6 +166,16 @@ const notificationsNew: Record<string, string> = {
 	notifications_empty_faved_hint: '誰かがあなたの投稿をお気に入りにすると、ここに表示されます。',
 	notifications_empty_boosted: 'ブーストはまだありません。',
 	notifications_empty_boosted_hint: '誰かがあなたの投稿をブーストすると、ここに表示されます。',
+	// すべて削除と Firefish 向けの代替表記（#169）。
+	notifications_clear_all: 'すべて削除',
+	notifications_clear_all_confirm:
+		'すべての通知を削除しますか？元に戻せません。フォロー通知も一緒に削除されます。',
+	notifications_clear_all_done: 'すべての通知を削除しました。',
+	notifications_clear_all_failed: '通知を削除できませんでした。何も削除されていません。',
+	notifications_mark_all_read: 'すべて既読にする',
+	notifications_mark_all_read_confirm: 'すべての通知を既読にしますか？',
+	notifications_mark_all_read_done: 'すべての通知を既読にしました。',
+	notifications_mark_all_read_failed: '通知を既読にできませんでした。'
 };
 
 // Shell navigation words added by the rewrite (issue #105).
@@ -310,7 +320,8 @@ const explore: Record<string, string> = {
 	explore_tags_empty: 'このサーバーに急上昇タグはありません。',
 	explore_tags_select_hint: 'タグを選ぶとタイムラインを表示します。',
 	explore_tags_history_empty: '履歴はまだありません',
-	explore_tags_uses: '{count} 回使用 | {count} 回使用',
+	explore_tags_uses: '過去7日間に {count} 回使用 | 過去7日間に {count} 回使用',
+	explore_tags_uses_compact: '{count} 回 · 7日間 | {count} 回 · 7日間',
 	explore_tag_timeline_loading: 'タグのタイムラインを読み込んでいます…',
 	explore_tag_timeline_empty: 'このタグの投稿はまだありません。',
 	explore_people_title: 'おすすめの人',
@@ -334,6 +345,7 @@ const explore: Record<string, string> = {
 	explore_links_source_synth:
 		'このサーバーには急上昇リンク API がありません。公開投稿から集計しました。',
 	explore_links_shares: '{count} 回共有 | {count} 回共有',
+	explore_end_of_list: 'このリストはここで終わりです。',
 	explore_trending: '急上昇',
 	explore_see_all: 'すべて見る',
 	explore_tile_discover: 'フェディバースを探索',

@@ -7,7 +7,7 @@
 	import type Masonry from 'masonry-layout';
 	import { auth } from '$lib/stores/auth';
 	import { settings, columnCeiling } from '$lib/stores/settings';
-	import { waterfallCardWidth, waterfallColumnCount } from '$lib/waterfall';
+	import { waterfallCardWidth, waterfallColumnCount, waterfallSpanWidth } from '$lib/waterfall';
 	import { adminConfig } from '$lib/stores/adminConfig';
 	import { effectiveVideoProviders } from '$lib/config';
 	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline, openStream } from '$lib/api';
@@ -55,15 +55,19 @@
 	const maxColumns = $derived($settings.maximumNumberOfColumnsInMultiLineMode);
 
 	/**
-	 * Masonry span helper: determines how many columns a card spans.
-	 * span-3: >= 3000 chars plain text OR any image >= 3:1 aspect ratio
-	 * span-2: >= 500 chars plain text OR (>= 2 images AND any >= 2:1 aspect ratio)
-	 * span-1: everything else
+	 * Masonry span helper: how many columns a card wants to cover.
+	 * 3: >= 3000 chars plain text OR any image >= 3:1 aspect ratio
+	 * 2: >= 500 chars plain text OR (>= 2 images AND any >= 2:1 aspect ratio)
+	 * 1: everything else
+	 *
+	 * This answers in the packer's unit (columns), not in a class name: the width
+	 * that goes with it is `waterfallSpanWidth`, so the span and the width it
+	 * renders at come from the same place (#166).
 	 */
 	function stripHtml(html: string): string {
 		return html.replace(/<[^>]*>/g, '');
 	}
-	function spanClass(status: Entity.Status): string {
+	function spanColumns(status: Entity.Status): number {
 		const target = status.reblog ?? status;
 		const textLen = stripHtml(target.content).length;
 		const images = target.media_attachments.filter((m) => m.type === 'image');
@@ -76,9 +80,9 @@
 			return o?.width != null && o.height != null && o.width / o.height >= 2;
 		});
 
-		if (textLen >= 3000 || hasWide3) return 'span-3';
-		if (textLen >= 500 || (images.length >= 2 && hasWide2)) return 'span-2';
-		return '';
+		if (textLen >= 3000 || hasWide3) return 3;
+		if (textLen >= 500 || (images.length >= 2 && hasWide2)) return 2;
+		return 1;
 	}
 
 	const labels = $derived<Record<'home' | 'public' | 'local' | 'list', { loading: string; empty: string }>>({
@@ -287,6 +291,27 @@
 	const cardStyle = $derived(
 		waterfallLineCount === 1 ? '' : `width:${statusCardMultiLineFinalWidth}px;`
 	);
+
+	/**
+	 * One tile's inline style, in the packer's own terms (#166).
+	 *
+	 * A spanning tile is exactly as wide as the columns it replaces:
+	 * `span × column + (span - 1) × gutter` (`waterfallSpanWidth`). It has to be
+	 * inline here because masonry absolutely positions these items and the
+	 * `style` attribute is the only width the packer honours, which is precisely
+	 * why the old `.span-2 { width: 66.66% }` never applied: an inline width beats
+	 * any class rule.
+	 *
+	 * `max-width` is repeated inline for a span: the class cap is a *single*
+	 * column's 530px, and it would clamp a wider tile straight back down. The
+	 * clamp to the container is inside `waterfallSpanWidth`, so a span can never
+	 * be wider than the grid it sits in.
+	 */
+	function tileStyle(span: number): string {
+		if (waterfallLineCount === 1 || span <= 1) return cardStyle;
+		const width = waterfallSpanWidth(availableWidth, waterfallLineCount, span);
+		return `width:${width}px;max-width:${width}px;`;
+	}
 	// --- end waterfall geometry ---
 
 	// Measure the timeline root on mount and whenever it resizes (window
@@ -709,11 +734,13 @@
 						}}
 					>
 						<div class="collapsed-input-wrap">
+							<!-- The tail hangs off the input box itself (as in the mock), not
+							     off the wrapper: bottom:-8px must be measured from the
+							     input's bottom edge, not from the wrapper's padding box. -->
 							<div class="collapsed-input">
 								<span class="collapsed-placeholder">Share what's new...</span>
+								<div class="collapsed-tail"></div>
 							</div>
-							<div class="collapsed-tail"></div>
-							<div class="collapsed-tail-border"></div>
 						</div>
 						<div class="collapsed-actions">
 							<button class="collapsed-action" type="button">
@@ -761,7 +788,12 @@
 				</div>
 
 				{#each renderStatuses as status (status.id)}
-					<div class="status-card-container {spanClass(status)}" style={cardStyle} use:trackResize>
+					{@const span = spanColumns(status)}
+					<div
+						class="status-card-container {span > 1 ? `span-${span}` : ''}"
+						style={tileStyle(span)}
+						use:trackResize
+					>
 						<div class:post-enter={status.id === justPostedId}>
 							{#if detectEventStatus(status.reblog ?? status)}
 								<EventCard {status} />
@@ -828,20 +860,33 @@
 		padding-top: 20px;
 	}
 
+	/*
+	 * `width: 100%` is what makes a tile fill its column (issue #158).
+	 * Single-column mode leaves `cardStyle` empty, and masonry absolutely
+	 * positions every tile, so without a width each tile is shrink-to-fit: a
+	 * card whose max-content is under the cap renders narrower than its
+	 * neighbours (a short body collapsed to ~376px in a 530px column). In
+	 * multi-column mode the inline `width:<px>` from `cardStyle` still wins
+	 * over this rule.
+	 */
 	.status-card-container {
+		width: 100%;
 		max-width: 530px;
 		margin: 0 auto 20px;
 		break-inside: avoid;
 		box-sizing: border-box;
 	}
 
-	/* Masonry span classes, masonry-layout uses percentPosition */
-	.status-card-container.span-2 {
-		width: 66.66%;
-	}
-	.status-card-container.span-3 {
-		width: 100%;
-	}
+	/*
+	 * The span classes carry NO width (issue #166). They used to: `.span-2` was
+	 * `66.66%`, a percentage from the three-column layout, and it could never
+	 * apply anyway, `style={cardStyle}` puts an inline `width` on the same
+	 * element and an inline width outranks any class rule. The width now comes
+	 * from the packer's own terms (`waterfallSpanWidth`, inline, in `tileStyle`),
+	 * so the classes are the semantic marker of a span, not a second, losing
+	 * authority on it. That is also why the 530px cap above must be repeated
+	 * inline for a spanning tile: it is a *single* column's width.
+	 */
 
 	/* Collapsed composer card (masonry item), per Ref/mocks/stream mock */
 	.collapsed-composer {
@@ -866,6 +911,8 @@
 	}
 
 	.collapsed-input {
+		/* Positioning context for the speech-bubble tail */
+		position: relative;
 		background: var(--dialog-bg);
 		border: 1px solid var(--track);
 		border-radius: 2px;
@@ -880,7 +927,9 @@
 		color: var(--secondary-text);
 	}
 
-	/* Speech-bubble tail, double border trick (from mock) */
+	/* Speech-bubble tail: ONE white triangle, the 1px edge comes from a
+	   drop-shadow (as in the mock). A second, larger outline triangle would sit
+	   at the same origin and paint over the white one, hiding the fill. */
 	.collapsed-tail {
 		position: absolute;
 		bottom: -8px;
@@ -890,16 +939,7 @@
 		border-left: 8px solid transparent;
 		border-right: 8px solid transparent;
 		border-top: 8px solid var(--dialog-bg);
-	}
-	.collapsed-tail-border {
-		position: absolute;
-		bottom: -9px;
-		left: 24px;
-		width: 0;
-		height: 0;
-		border-left: 9px solid transparent;
-		border-right: 9px solid transparent;
-		border-top: 9px solid var(--track);
+		filter: drop-shadow(0 1px 0 var(--track));
 	}
 
 	.collapsed-actions {
