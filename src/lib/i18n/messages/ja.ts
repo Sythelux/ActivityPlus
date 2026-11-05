@@ -121,6 +121,11 @@ const settings: Record<string, string> = {
 	settings_web_label: 'ウェブ',
 	settings_changes_successfully_saved: '正常に変更されました！',
 
+	// Settings > About: how the app was made.
+	settings_about_made_title: 'これはどう作られたか',
+	settings_about_made_body:
+		'Activity+ は主に AI によって書かれ、人間が采配しました。指揮した人には、それを一人で書くスキルがありませんでした。これが作り方であり、粗い部分がそこにある理由です。',
+
 	// Issue #128: the strip's magnifier opens the cross-category search.
 	settings_search_placeholder: '設定を検索',
 	settings_search_aria: '設定を検索',

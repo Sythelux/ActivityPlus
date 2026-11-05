@@ -558,6 +558,9 @@ const settingsNew: Record<string, string> = {
 	settings_about_server: 'Connected to',
 	settings_about_license_label: 'Licence',
 	settings_about_license: 'MIT',
+	settings_about_made_title: 'How this was made',
+	settings_about_made_body:
+		"Activity+ was mainly written with AI, orchestrated by a human. The person steering it did not have the skill set to write it on their own. This is how it was made, and it's why the rough edges are where they are.",
 	settings_scope_server: 'Saved to your account',
 	settings_scope_browser: 'This browser only',
 	settings_undone: 'Change undone',

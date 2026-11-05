@@ -735,6 +735,9 @@ const settingsDeNew: Record<string, string> = {
 	settings_about_server: 'Verbunden mit',
 	settings_about_license_label: 'Lizenz',
 	settings_about_license: 'MIT',
+	settings_about_made_title: 'Wie das entstanden ist',
+	settings_about_made_body:
+		'Activity+ wurde hauptsächlich mit KI geschrieben, von einem Menschen orchestriert. Die Person, die das gesteuert hat, hatte nicht die Fähigkeiten, es allein zu schreiben. So ist es entstanden, und darum sind die rauen Stellen dort, wo sie sind.',
 	settings_scope_server: 'In deinem Konto gespeichert',
 	settings_scope_browser: 'Nur in diesem Browser',
 	settings_undone: 'Änderung rückgängig gemacht',

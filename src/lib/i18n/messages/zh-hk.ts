@@ -109,6 +109,11 @@ const settings: Record<string, string> = {
 	settings_web_label: '站内',
 	settings_changes_successfully_saved: '已成功儲存修改',
 
+	// Settings > About: how the app was made.
+	settings_about_made_title: '這是如何製作的',
+	settings_about_made_body:
+		'Activity+ 主要是由 AI 編寫的，由人類統籌。負責指揮的人並不具備獨自編寫它的技能。這就是它的製作方式，粗糙之處之所以在那裡，也是因為這個。',
+
 	// Issue #128: the strip's magnifier opens the cross-category search.
 	settings_search_placeholder: '搜尋設定',
 	settings_search_aria: '搜尋設定',

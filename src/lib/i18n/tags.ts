@@ -498,6 +498,8 @@ export const I18nTags = {
 		about_server: 'settings_about_server',
 		about_license_label: 'settings_about_license_label',
 		about_license: 'settings_about_license',
+		about_made_title: 'settings_about_made_title',
+		about_made_body: 'settings_about_made_body',
 		scope_server: 'settings_scope_server',
 		scope_browser: 'settings_scope_browser',
 		undone: 'settings_undone',
