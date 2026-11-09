@@ -33,6 +33,10 @@
 		<dt>{$t(I18nTags.settings.about_license_label)}</dt>
 		<dd>{$t(I18nTags.settings.about_license)}</dd>
 	</dl>
+	<div class="made">
+		<h4 class="made-title">{$t(I18nTags.settings.about_made_title)}</h4>
+		<p class="made-body">{$t(I18nTags.settings.about_made_body)}</p>
+	</div>
 </SettingsGroup>
 
 <style>
@@ -58,5 +62,25 @@
 		margin: 0;
 		color: var(--text);
 		overflow-wrap: anywhere;
+	}
+	/* How this was made: a heading and one paragraph, the same scale as the
+	   facts above, so the note reads as part of the Application block. */
+	.made {
+		margin-top: 8px;
+		padding-top: 10px;
+		border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
+	}
+	.made-title {
+		margin: 0;
+		font-size: var(--type-button-size);
+		line-height: var(--type-button-leading);
+		font-weight: 600;
+		color: var(--text);
+	}
+	.made-body {
+		margin: 2px 0 0;
+		font-size: var(--type-body-size);
+		line-height: var(--type-body-leading);
+		color: var(--secondary-text);
 	}
 </style>

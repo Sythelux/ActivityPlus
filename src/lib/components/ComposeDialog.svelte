@@ -220,6 +220,8 @@
 					<input
 						class="spoiler-input"
 						type="text"
+						name="spoiler_text"
+						aria-label={$t(I18nTags.common.write_your_warning_here)}
 						placeholder={$t(I18nTags.common.write_your_warning_here)}
 						bind:value={spoilerText}
 						maxlength={STATUS_MAX_LENGTH}
@@ -227,6 +229,8 @@
 				{/if}
 				<textarea
 					class="compose-textarea"
+					name="status"
+					aria-label={$t(I18nTags.statusCard.post_new_status_placeholder)}
 					placeholder={$t(I18nTags.statusCard.post_new_status_placeholder)}
 					bind:value={statusText}
 					bind:this={textareaEl}

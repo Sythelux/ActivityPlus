@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * Inline post video (issue #97). Replaces the browser's native
+	 * Inline post video. Replaces the browser's native
 	 * `<video controls>` so every browser shows the same player: a poster with
 	 * the house play button (`VideoCard`'s dark rounded rect) before play, then
 	 * a flat control bar that hides while the pointer is idle.
@@ -175,6 +175,7 @@
 			<input
 				class="seek"
 				type="range"
+				name="seek"
 				min="0"
 				max={shownDuration || 0}
 				step="0.1"
@@ -198,6 +199,7 @@
 			<input
 				class="volume"
 				type="range"
+				name="volume"
 				min="0"
 				max="1"
 				step="0.05"

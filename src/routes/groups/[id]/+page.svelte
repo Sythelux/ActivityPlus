@@ -430,6 +430,7 @@
 						<input
 							class="filter-input"
 							type="text"
+							name="member_search"
 							placeholder={$t(I18nTags.groups.search_community)}
 							aria-label={$t(I18nTags.groups.search_community_aria)}
 							bind:value={communityQuery}
@@ -595,6 +596,7 @@
 						>
 							<textarea
 								class="compose-input"
+								name="group_post"
 								placeholder={$t(I18nTags.groups.post_placeholder)}
 								aria-label={$t(I18nTags.groups.post_placeholder)}
 								bind:value={draft}

@@ -10,6 +10,7 @@
 	import { getHotStream, isDiscoveryPaused } from '$lib/api/discovery';
 	import { readHotCache } from '$lib/discovery/rank';
 	import StatusCard from '$lib/components/StatusCard.svelte';
+	import FeedEnd from '$lib/components/FeedEnd.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
@@ -207,6 +208,9 @@
 					</div>
 				{/each}
 			</div>
+			<!-- One fixed-size fetch: no next page exists, so say the list ended
+			     instead of stopping mid-card (#164). Not a pager. -->
+			<FeedEnd />
 		{/if}
 	{/if}
 </div>

@@ -15,15 +15,14 @@
 	import { COMPOSER_MORPH_MS, EASE_OUT, prefersReducedMotion } from '$lib/motion';
 
 	/**
-	 * ComposerCard: the expanded sharebox, reproducing the "About circles" reference video
-	 * 00:32-00:51 (see docs/Animations.md → "Sharebox morph").
+	 * ComposerCard: the expanded sharebox, reproducing the 2013 "About circles" walkthrough.
 	 *
-	 * What the video shows, and what this component does:
+	 * What the walkthrough shows, and what this component does:
 	 * - The collapsed feed card and the expanded sharebox are ONE surface. On
 	 *   click the card already shows the expanded content, then glides from its
 	 *   masonry slot to the centered row above the feed while growing (FLIP on
 	 *   top/left/width: width is animated, not scaled, so text reflows instead
-	 *   of stretching, exactly like the video).
+	 *   of stretching, exactly like the original).
 	 * - The collapsed slot leaves the masonry at the same moment, so every feed
 	 *   card re-flows under the sharebox and glides there (masonry transition).
 	 * - Only the page background dims (#f5f5f5 → #e5e5e5); feed cards stay white.
@@ -40,7 +39,7 @@
 
 	const STATUS_MAX_LENGTH = 500;
 	const EXPANDED_SHADOW = '0 8px 24px rgba(0,0,0,.18)';
-	/** Card rest shadow (#105): one ordinary resting-card recipe. */
+	/** Card rest shadow: one ordinary resting-card recipe. */
 	const COLLAPSED_SHADOW = '0 1px 4px rgba(0,0,0,.14)';
 	/** Border colours the flight animates between, read from the live theme. */
 	function cssVar(name: string): string {
@@ -155,13 +154,13 @@
 		audienceOpen = false;
 	}
 
-	// --- Recipients (issue #72: the old network's "To:" field also let you type a
+	// --- Recipients (the 2013 design's "To:" field also let you type a
 	// specific person's name directly into it ("+Name or email") rather
 	// than only picking a circle). Independent of `visibility` by design
 	// (confirmed): adding a recipient does not force Direct, the mention
 	// still delivers/notifies under whatever audience is already picked.
 	//
-	// Matches the real the old network interaction, not a bolted-on extra box: typing
+	// Matches the 2013 interaction, not a bolted-on extra box: typing
 	// directly into the SAME "To:" field, right after the existing pills,
 	// replaces the audience menu's contents with live account matches;
 	// there is no separate nested search field. Trigger is `@` only (not
@@ -303,7 +302,7 @@
 		flying = false;
 	}
 
-	// --- Open from the collapsed feed card (the video's path) ---
+	// --- Open from the collapsed feed card (the original's path) ---
 
 	async function openFromCollapsed() {
 		if (phase !== 'closed' || !collapsedEl || !expandedEl) return;
@@ -607,6 +606,8 @@
 						<div class="expanded-tail"></div>
 						<textarea
 							class="expanded-textarea"
+							name="status"
+							aria-label={$t(I18nTags.statusCard.post_new_status_placeholder)}
 							placeholder="Share what's new..."
 							bind:value={statusText}
 							bind:this={textareaEl}
@@ -644,9 +645,12 @@
 					<input
 						bind:this={fileInputEl}
 						type="file"
+						name="media"
 						accept="image/*,video/*"
 						multiple
 						class="file-input-hidden"
+						aria-label="Attach photos or videos"
+						tabindex="-1"
 						onchange={onFileInputChange}
 					/>
 					<div class="expanded-attach">
@@ -724,6 +728,7 @@
 									bind:this={toInputEl}
 									class="to-input"
 									type="text"
+									name="audience"
 									bind:value={toInput}
 									oninput={onToInput}
 									onfocus={() => void openAudience()}
@@ -919,7 +924,7 @@
 		outline: 2px solid transparent;
 		outline-offset: 6px;
 	}
-	/* Drag-over (video 00:36): yellow frame around the whole editor */
+	/* Drag-over: yellow frame around the whole editor */
 	.expanded-editor.dragging {
 		outline-color: var(--warning);
 	}
@@ -972,7 +977,7 @@
 		position: relative;
 	}
 
-	/* --- Media area (video 00:37): grey box + centered progress, then the photo fades in --- */
+	/* --- Media area: grey box + centered progress, then the photo fades in --- */
 	.media-area {
 		display: grid;
 		grid-template-columns: 1fr;
@@ -1094,7 +1099,7 @@
 		font-weight: 600;
 	}
 
-	/* --- Audience (video 00:44-00:49) --- */
+	/* --- Audience --- */
 	.expanded-to {
 		display: flex;
 		align-items: center;
@@ -1184,7 +1189,7 @@
 		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
 		max-height: 220px;
 		overflow-y: auto;
-		/* Settles down out of the "To" field over the 130ms menu step (#131);
+		/* Settles down out of the "To" field over the 130ms menu step;
 		   the declared entrance leaves no lifecycle code in the component. */
 		transform-origin: top center;
 		transition:

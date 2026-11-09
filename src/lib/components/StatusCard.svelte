@@ -94,6 +94,7 @@
 	import VideoCard from '$lib/components/VideoCard.svelte';
 	import type { PeerTubeVideo } from '$lib/api/peertube';
 	import { isLemmySourcedId } from '$lib/api/groups';
+	import { reconcileReaction } from '$lib/reactions';
 	import { EASE_LINEAR, FLIP_MS, FLIP_EASE, SETTLE_MS, prefersReducedMotion } from '$lib/motion';
 	import {
 		BOOSTER_FACES,
@@ -184,7 +185,6 @@
 		return computeHashtagBar(sanitized, target.tags, target.media_attachments.length > 0);
 	});
 	const content = $derived(hashtagBar.cleanContent);
-	const barTags = $derived(hashtagBar.barTags);
 	const avatar = $derived(target.account.avatar);
 	const createdAt = $derived(getFromNowTime(target.created_at));
 	const fullDate = $derived(formatFullDate(target.created_at));
@@ -274,7 +274,15 @@
 	// --- action bar state (optimistic overrides of the server-provided values) ---
 	let favOverrides = $state<{ favourited: boolean; count: number } | null>(null);
 	let reblogOverrides = $state<{ reblogged: boolean; count: number } | null>(null);
-	let actionBusy: 'reblog' | 'favourite' | null = $state(null);
+	// --- reaction busy state: one flag per chip (issue #156) ---
+	// These are two independent affordances, not one control. A single shared
+	// `actionBusy` flag made a favourite round-trip dim (`.action-btn:disabled`
+	// is 50% opacity) and disable the boost chip next to it, so on a slow server
+	// the neighbour greyed out for hundreds of milliseconds. Each flag guards
+	// exactly its own chip: that is what still stops a double press on the same
+	// chip from firing two requests, and nothing else is gated by them.
+	let favouriteBusy = $state(false);
+	let reblogBusy = $state(false);
 	// `bookmarked` is optimistic; seed from a fresh status only (id-keyed reset),
 	// so a card reused across statuses doesn't keep the previous post's state.
 	let bookmarked = $state(false);
@@ -356,7 +364,10 @@
 
 	let favouriteBtnEl = $state<HTMLButtonElement | null>(null);
 	let boostBtnEl = $state<HTMLButtonElement | null>(null);
-	let stampSettle: Animation | null = null;
+	// One settle handle per chip. They used to share a single handle, so a press
+	// on one chip cancelled the other chip's settle mid-flight (issue #156).
+	let favouriteSettle: Animation | null = null;
+	let boostSettle: Animation | null = null;
 
 	/**
 	 * Settle the 1px shadow under a pressed reaction chip, then fade it out:
@@ -365,15 +376,19 @@
 	 * the press itself is CSS `:active`, so keyboard activation gets it too.
 	 * Runs under reduced motion as well, press, colour and the settle survive;
 	 * only travel is silenced.
+	 *
+	 * `previous` is the PRESSED CHIP's own handle, returned again so the caller
+	 * keeps owning it: a repeated press restarts that chip's settle and cannot
+	 * touch the other chip's (issue #156).
 	 */
-	function settleStamp(el: HTMLElement | null): void {
-		if (!browser || !el) return;
-		stampSettle?.cancel();
+	function settleStamp(el: HTMLElement | null, previous: Animation | null): Animation | null {
+		if (!browser || !el) return previous;
+		previous?.cancel();
 		// The colour is mixed from `--text`, so the 1px shadow darkens under a
 		// Light chip and glints under a Dark one instead of vanishing on the
 		// near-black card.
 		const shadow = (alpha: string) => `0 1px 1px color-mix(in srgb, var(--text) ${alpha}, transparent)`;
-		stampSettle = el.animate([{ boxShadow: shadow('35%') }, { boxShadow: shadow('0%') }], {
+		return el.animate([{ boxShadow: shadow('35%') }, { boxShadow: shadow('0%') }], {
 			duration: SETTLE_MS,
 			easing: EASE_LINEAR
 		});
@@ -507,38 +522,54 @@
 	}
 
 	async function toggleFavourite() {
-		if (actionBusy || isRemote) return;
-		actionBusy = 'favourite';
-		settleStamp(favouriteBtnEl);
+		// Only this chip's flag, plus the remote (read-only) case: the boost chip
+		// must stay operable while this request is in flight (issue #156).
+		if (favouriteBusy || isRemote) return;
+		favouriteBusy = true;
+		favouriteSettle = settleStamp(favouriteBtnEl, favouriteSettle);
 		const prev = { favourited, count: favouritesCount };
-		favOverrides = { favourited: !prev.favourited, count: prev.count + (prev.favourited ? -1 : 1) };
+		const next = { active: !prev.favourited, count: prev.count + (prev.favourited ? -1 : 1) };
+		favOverrides = { favourited: next.active, count: next.count };
 		try {
 			const updated = prev.favourited
 				? await unfavouriteStatus(target.id)
 				: await favouriteStatus(target.id);
-			favOverrides = { favourited: Boolean(updated.favourited), count: updated.favourites_count };
+			// Mastodon ≥ 4.4 answers a federated un-favourite with the pre-change
+			// count; the helper keeps the gesture's number (issue #159).
+			const settled = reconcileReaction(next, prev.favourited ? 'remove' : 'add', {
+				active: updated.favourited,
+				count: updated.favourites_count
+			});
+			favOverrides = { favourited: settled.active, count: settled.count };
 		} catch {
 			favOverrides = prev;
 		} finally {
-			actionBusy = null;
+			favouriteBusy = false;
 		}
 	}
 
 	async function toggleReblog() {
-		if (actionBusy || !canBoost || isRemote) return;
-		actionBusy = 'reblog';
-		settleStamp(boostBtnEl);
+		if (reblogBusy || !canBoost || isRemote) return;
+		reblogBusy = true;
+		boostSettle = settleStamp(boostBtnEl, boostSettle);
 		const prev = { reblogged, count: reblogsCount };
-		reblogOverrides = { reblogged: !prev.reblogged, count: prev.count + (prev.reblogged ? -1 : 1) };
+		const next = { active: !prev.reblogged, count: prev.count + (prev.reblogged ? -1 : 1) };
+		reblogOverrides = { reblogged: next.active, count: next.count };
 		try {
 			const updated = prev.reblogged
 				? await unreblogStatus(target.id)
 				: await reblogStatus(target.id);
-			reblogOverrides = { reblogged: Boolean(updated.reblogged), count: updated.reblogs_count };
+			// Same rule as the favourite chip: a federated boost/unboost can come
+			// back with the pre-change count, and it must not undo the gesture.
+			const settled = reconcileReaction(next, prev.reblogged ? 'remove' : 'add', {
+				active: updated.reblogged,
+				count: updated.reblogs_count
+			});
+			reblogOverrides = { reblogged: settled.active, count: settled.count };
 		} catch {
 			reblogOverrides = prev;
 		} finally {
-			actionBusy = null;
+			reblogBusy = false;
 		}
 	}
 
@@ -623,19 +654,74 @@
 	// request per tag per card, never pay it for below-the-fold cards).
 	const tags = $derived(target.tags.map((tag) => tag.name));
 	let bandageTag = $state<string | null>(null);
+	/** Set once the reader picks a tag from the stack; the flip then keeps it. */
+	let bandagePicked = false;
+	/** Top of the stack (the trending pick); fixed while the reader clicks around. */
+	let stackLead = $state<string | null>(null);
 	$effect(() => {
 		if (tags.length === 0) {
-			bandageTag = null;
+			bandageTag = stackLead = null;
 			return;
 		}
 		// Paint the first tag immediately; upgrade when the trending pick lands.
-		bandageTag = tags[0];
+		bandageTag = stackLead = tags[0];
 		const snapshot = tags;
 		void getTrendingTagNames().then((trending) => {
 			const picked = pickBandageTag(snapshot, trending);
-			if (picked) bandageTag = picked;
+			if (picked && !bandagePicked) bandageTag = stackLead = picked;
 		}, () => undefined);
 	});
+
+	/**
+	 * The bandage stack: the trending pick leads, then every other tag on
+	 * the post in post order. Only the lead shows at rest; the rest open on
+	 * hover/focus (tap on touch). This is the post's whole tag list: the
+	 * old hashtag row under the media is gone, and the tag-only last line
+	 * is still stripped from the body (computeHashtagBar). Clicking any tab
+	 * flips the card to that tag.
+	 */
+	const BANDAGE_STACK_COLUMN_MAX = 25;
+	const bandageTags = $derived.by(() => {
+		if (!stackLead) return [];
+		const lead = stackLead.toLowerCase();
+		const seen = new Set([lead]);
+		const rest = tags.filter((tag) => {
+			const key = tag.toLowerCase();
+			if (seen.has(key)) return false;
+			seen.add(key);
+			return true;
+		});
+		return [stackLead, ...rest];
+	});
+	/**
+	 * Tabs per column: up to 25, but never past the card's bottom edge. When
+	 * the column would run off the card the list continues in a second
+	 * column to its left (and so on). Measured each time the list opens.
+	 */
+	let bandagePerColumn = $state(BANDAGE_STACK_COLUMN_MAX);
+	function measureBandageColumns() {
+		const stack = bandageEl;
+		const card = stack?.closest('.status-card');
+		const lead = stack?.querySelector<HTMLElement>('.bandage');
+		if (!stack || !card || !lead) return;
+		const GAP = 4;
+		const tab = lead.offsetHeight + GAP;
+		const top = stack.getBoundingClientRect().bottom + GAP;
+		const room = card.getBoundingClientRect().bottom - top - 8;
+		const fits = Math.floor((room + GAP) / tab);
+		bandagePerColumn = Math.max(3, Math.min(BANDAGE_STACK_COLUMN_MAX, fits));
+	}
+	const bandageColumns = $derived.by(() => {
+		const rest = bandageTags.slice(1);
+		const columns: string[][] = [];
+		for (let i = 0; i < rest.length; i += bandagePerColumn) {
+			columns.push(rest.slice(i, i + bandagePerColumn));
+		}
+		return columns;
+	});
+	/** Touch has no hover: the first tap on the lead opens the stack. */
+	let bandageOpen = $state(false);
+	const canHover = browser && window.matchMedia('(hover: hover)').matches;
 
 	// Visibility label (i18n; direct → "Shared with mentioned", etc.).
 	const visibilityLabel = $derived(
@@ -688,10 +774,29 @@
 		requestAnimationFrame(() => backFaceEl?.focus());
 	}
 
+	function flipToTag(tag: string, event: Event) {
+		if (!canHover && !bandageOpen && bandageTags.length > 1 && tag === stackLead) {
+			event.stopPropagation();
+			measureBandageColumns();
+			bandageOpen = true;
+			return;
+		}
+		bandageOpen = false;
+		// A tab click is an explicit choice: the back face shows exactly that
+		// tag, so the flip-time trending upgrade must not swap it.
+		bandagePicked = true;
+		bandageTag = tag;
+		flipToHashtag(event);
+	}
+
 	function flipBackFromHashtag() {
 		flipped = false;
 		void syncFlipHeight();
-		requestAnimationFrame(() => bandageEl?.focus());
+		requestAnimationFrame(() => {
+			const tabs = bandageEl?.querySelectorAll<HTMLElement>('.bandage');
+			const current = Array.from(tabs ?? []).find((tab) => tab.textContent?.trim() === `#${bandageTag}`);
+			(current ?? tabs?.[0])?.focus();
+		});
 	}
 
 	// Re-sync when the visible face's size changes (flip toggle, carousel
@@ -745,6 +850,10 @@
 		if (!flipped || !bandageTag) return;
 		if (hashTagKey !== bandageTag) {
 			hashTagKey = bandageTag;
+			if (bandagePicked) {
+				void loadHashData();
+				return;
+			}
 			// History-aware upgrade now that the user flipped (was mount-time).
 			void pickTrendingBandageTag(tags).then((picked) => {
 				if (picked && picked !== hashTagKey) {
@@ -975,8 +1084,9 @@
 
 	/** Close the menu on any outside click (attached once via <svelte:window>). */
 	function onOutsideClick(event: MouseEvent) {
-		if (!menuOpen) return;
 		const el = event.target as HTMLElement | null;
+		if (bandageOpen && !el?.closest('.bandage-stack')) bandageOpen = false;
+		if (!menuOpen) return;
 		if (el?.closest('.menu-wrap')) return;
 		// The dropdown is portalled to <body>, so it is no longer a descendant of
 		// .menu-wrap. composedPath() is fixed at dispatch time and stays valid even
@@ -1153,6 +1263,94 @@
 		</div>
 	{/if}
 
+	<!-- Card menu: the 2013 chevron, pinned to the card corner (above any
+	     "Boosted by" row), so it is positioned against .status-card. -->
+	<div class="corner">
+		<div class="menu-wrap">
+			<button
+				class="menu-btn"
+				type="button"
+				aria-label={$t(I18nTags.statusCard.more_options)}
+				aria-haspopup="true"
+				aria-expanded={menuOpen}
+				onclick={toggleMenu}
+				bind:this={menuBtnEl}
+			>
+				<span class="material-symbols-outlined menu-icon">expand_more</span>
+			</button>
+			{#if menuOpen}
+				<div
+					class="menu-dropdown"
+					role="menu"
+					bind:this={menuDropdownEl}
+					use:anchored={{ anchor: () => menuBtnEl, placement: 'bottom-right', gap: 4 }}
+				>
+					<!-- Common actions for every card (visual-review #18). -->
+					<button class="menu-item" type="button" role="menuitem" onclick={() => void runMenuAction('copy-link')}>
+						<span class="material-symbols-outlined menu-item-icon">link</span>
+						{$t(I18nTags.statusCard.menu_copy_link)}
+					</button>
+					<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('open-new-tab')}>
+						<span class="material-symbols-outlined menu-item-icon">open_in_new</span>
+						{$t(I18nTags.statusCard.menu_open_in_new_tab)}
+					</button>
+					<button
+						class="menu-item"
+						type="button"
+						role="menuitem"
+						onclick={() => {
+							menuOpen = false;
+							void toggleBookmark();
+						}}
+					>
+						<span class="material-symbols-outlined menu-item-icon">bookmark</span>
+						{$t(bookmarked ? I18nTags.statusCard.menu_unbookmark : I18nTags.statusCard.menu_bookmark)}
+					</button>
+					{#if isOwnPost}
+						<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('edit')}>
+							<span class="material-symbols-outlined menu-item-icon">edit</span>
+							{$t(I18nTags.statusCard.menu_edit)}
+						</button>
+						{#if menuConfirming === 'delete'}
+							<div class="menu-confirm">
+								<span class="menu-confirm-text">{$t(I18nTags.statusCard.confirm_delete)}</span>
+								<div class="menu-confirm-actions">
+									<button class="menu-confirm-btn" type="button" onclick={() => (menuConfirming = null)}>
+										{$t(I18nTags.statusCard.cancel_comment)}
+									</button>
+									<button
+										class="menu-confirm-btn danger"
+										type="button"
+										onclick={() => runMenuAction('delete')}
+									>
+										{$t(I18nTags.statusCard.menu_delete)}
+									</button>
+								</div>
+							</div>
+						{:else}
+							<button class="menu-item menu-item-danger" type="button" role="menuitem" onclick={() => runMenuAction('delete')}>
+								<span class="material-symbols-outlined menu-item-icon">delete</span>
+								{$t(I18nTags.statusCard.menu_delete)}
+							</button>
+						{/if}
+					{:else}
+						<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('mute')}>
+							<span class="material-symbols-outlined menu-item-icon">volume_off</span>
+							{$t(statusMuted ? I18nTags.statusCard.menu_unmute : I18nTags.statusCard.menu_mute)}
+						</button>
+						<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('block')}>
+							<span class="material-symbols-outlined menu-item-icon">block</span>
+							{$t(I18nTags.statusCard.menu_block)}
+						</button>
+						<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('report')}>
+							<span class="material-symbols-outlined menu-item-icon">flag</span>
+							{$t(I18nTags.statusCard.menu_report)}
+						</button>
+					{/if}
+				</div>
+			{/if}
+		</div>
+	</div>
 	<header class="status-header">
 		<div class="status-header-top">
 			<div class="person-hit" bind:this={personHitEl}>
@@ -1241,105 +1439,48 @@
 					</Popover>
 				{/if}
 			</div>
-			{#if bandageTag}
-				<button
-					class="bandage"
-					type="button"
-					bind:this={bandageEl}
-					aria-expanded={flipped}
-					aria-label={$t(I18nTags.statusCard.hashtag_flip_aria, { tag: bandageTag })}
-					title={$t(I18nTags.statusCard.hashtag_flip_aria, { tag: bandageTag })}
-					onclick={flipToHashtag}
-				>
-					#{bandageTag}
-				</button>
-			{/if}
-			<div class="menu-wrap">
-				<button
-					class="menu-btn"
-					type="button"
-					aria-label={$t(I18nTags.statusCard.more_options)}
-					aria-haspopup="true"
-					aria-expanded={menuOpen}
-					onclick={toggleMenu}
-					bind:this={menuBtnEl}
-				>
-					<span class="material-symbols-outlined menu-icon">more_horiz</span>
-				</button>
-				{#if menuOpen}
-					<div
-						class="menu-dropdown"
-						role="menu"
-						bind:this={menuDropdownEl}
-						use:anchored={{ anchor: () => menuBtnEl, placement: 'bottom-right', gap: 4 }}
+		</div>
+	</header>
+
+	<!-- Floated so the post text wraps beside the stack; pulled up level
+	     with the name row (see .bandage-stack). -->
+		{#if bandageTags.length > 0}
+			<div
+				class="bandage-stack"
+				role="group"
+				class:open={bandageOpen}
+				bind:this={bandageEl}
+				onpointerenter={measureBandageColumns}
+				onfocusin={measureBandageColumns}
+			>
+				{#snippet bandageTab(tag: string)}
+					<button
+						class="bandage"
+						type="button"
+						aria-expanded={flipped && tag === bandageTag}
+						aria-label={$t(I18nTags.statusCard.hashtag_flip_aria, { tag })}
+						title={$t(I18nTags.statusCard.hashtag_flip_aria, { tag })}
+						onclick={(event) => flipToTag(tag, event)}
 					>
-						<!-- Common actions for every card (visual-review #18). -->
-						<button class="menu-item" type="button" role="menuitem" onclick={() => void runMenuAction('copy-link')}>
-							<span class="material-symbols-outlined menu-item-icon">link</span>
-							{$t(I18nTags.statusCard.menu_copy_link)}
-						</button>
-						<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('open-new-tab')}>
-							<span class="material-symbols-outlined menu-item-icon">open_in_new</span>
-							{$t(I18nTags.statusCard.menu_open_in_new_tab)}
-						</button>
-						<button
-							class="menu-item"
-							type="button"
-							role="menuitem"
-							onclick={() => {
-								menuOpen = false;
-								void toggleBookmark();
-							}}
-						>
-							<span class="material-symbols-outlined menu-item-icon">bookmark</span>
-							{$t(bookmarked ? I18nTags.statusCard.menu_unbookmark : I18nTags.statusCard.menu_bookmark)}
-						</button>
-						{#if isOwnPost}
-							<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('edit')}>
-								<span class="material-symbols-outlined menu-item-icon">edit</span>
-								{$t(I18nTags.statusCard.menu_edit)}
-							</button>
-							{#if menuConfirming === 'delete'}
-								<div class="menu-confirm">
-									<span class="menu-confirm-text">{$t(I18nTags.statusCard.confirm_delete)}</span>
-									<div class="menu-confirm-actions">
-										<button class="menu-confirm-btn" type="button" onclick={() => (menuConfirming = null)}>
-											{$t(I18nTags.statusCard.cancel_comment)}
-										</button>
-										<button
-											class="menu-confirm-btn danger"
-											type="button"
-											onclick={() => runMenuAction('delete')}
-										>
-											{$t(I18nTags.statusCard.menu_delete)}
-										</button>
-									</div>
-								</div>
-							{:else}
-								<button class="menu-item menu-item-danger" type="button" role="menuitem" onclick={() => runMenuAction('delete')}>
-									<span class="material-symbols-outlined menu-item-icon">delete</span>
-									{$t(I18nTags.statusCard.menu_delete)}
-								</button>
-							{/if}
-						{:else}
-							<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('mute')}>
-								<span class="material-symbols-outlined menu-item-icon">volume_off</span>
-								{$t(statusMuted ? I18nTags.statusCard.menu_unmute : I18nTags.statusCard.menu_mute)}
-							</button>
-							<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('block')}>
-								<span class="material-symbols-outlined menu-item-icon">block</span>
-								{$t(I18nTags.statusCard.menu_block)}
-							</button>
-							<button class="menu-item" type="button" role="menuitem" onclick={() => runMenuAction('report')}>
-								<span class="material-symbols-outlined menu-item-icon">flag</span>
-								{$t(I18nTags.statusCard.menu_report)}
-							</button>
-						{/if}
+						#{tag}
+					</button>
+				{/snippet}
+				{@render bandageTab(bandageTags[0])}
+				{#if bandageTags.length > 1}
+					<!-- The rest hang below the lead on hover/focus, over the post,
+					     so they never make the card taller. -->
+					<div class="bandage-more">
+						{#each bandageColumns as column, index (index)}
+							<div class="bandage-column">
+								{#each column as tag (tag)}
+									{@render bandageTab(tag)}
+								{/each}
+							</div>
+						{/each}
 					</div>
 				{/if}
 			</div>
-		</div>
-	</header>
+		{/if}
 
 	{#if cardNotice}
 		<div class="card-notice card-notice-{cardNotice.kind}" role="status">
@@ -1532,13 +1673,6 @@
 		</div>
 	{/if}
 
-	{#if barTags.length > 0}
-		<div class="hashtags-row">
-			{#each barTags as tag (tag)}
-				<a class="hashtag-pill" href={`/tags/${encodeURIComponent(tag)}`}>#{tag}</a>
-			{/each}
-		</div>
-	{/if}
 
 	<footer class="action-bar">
 		<!-- +1 (favourite): own fave = brand red bg white text, others = white bg dark text -->
@@ -1548,7 +1682,7 @@
 			type="button"
 			aria-pressed={favourited}
 			aria-label={$t(I18nTags.statusCard.favourite)}
-			disabled={actionBusy !== null || isRemote}
+			disabled={favouriteBusy || isRemote}
 			title={isRemote ? remoteHint : favouriteLabel}
 			onclick={toggleFavourite}
 			bind:this={favouriteBtnEl}
@@ -1575,7 +1709,7 @@
 				type="button"
 				aria-pressed={reblogged}
 				aria-label={$t(I18nTags.statusCard.boost)}
-				disabled={actionBusy !== null || isRemote}
+				disabled={reblogBusy || isRemote}
 				title={isRemote ? remoteHint : boostLabel}
 				onclick={toggleReblog}
 				bind:this={boostBtnEl}
@@ -1590,6 +1724,8 @@
 			<input
 				class="comment-input"
 				type="text"
+				name="comment"
+				aria-label={$t(I18nTags.statusCard.add_a_comment)}
 				placeholder={$t(I18nTags.statusCard.add_a_comment)}
 				title={isRemote ? remoteHint : undefined}
 				disabled={isRemote}
@@ -1636,6 +1772,8 @@
 			<div class="comment-expanded">
 				<textarea
 					class="comment-textarea"
+					name="comment"
+					aria-label={$t(I18nTags.statusCard.add_a_comment)}
 					placeholder={$t(I18nTags.statusCard.add_a_comment)}
 					bind:value={commentText}
 					onclick={(e) => e.stopPropagation()}
@@ -1999,32 +2137,120 @@
 
 	/* ---- header ----
 	   One row, as in the 2013 card (Reading and responding, 0:40): the
-	   menu sits in the card's top-right corner and the hashtag bandage
-	   hangs on the name row directly under it, bleeding past the right
-	   border. The bandage is a flex child of that row (not absolute), so a
-	   long name shrinks around it instead of running underneath, and the
-	   menu is lifted out of flow into the corner so the two never share
-	   a slot (issue #22). */
+	   name block on the left, and on the right a corner column holding the
+	   small bare chevron (the card menu) with the hashtag bandages stacked
+	   under it, bleeding past the right border. The column is a flex child
+	   of the row, so a long name shrinks around it instead of running
+	   underneath, and menu and bandages never share a slot (issue #22). */
 	.status-header {
 		/* The inline padding is referenced by .bandage below, which cancels it
 		   to sit flush on the card's right border. Keep both sides on this
 		   token so they can never drift apart. */
 		--status-header-pad-x: 16px;
-		/* width kept free for the corner menu at the end of the name row */
-		--status-menu-clear: 20px;
 		display: flex;
 		flex-direction: column;
 		align-items: stretch;
 		gap: 6px;
-		padding: var(--status-header-pad-x) var(--status-header-pad-x) 12px;
+		/* right: the inline pad plus room for the absolute corner chevron */
+		padding: var(--status-header-pad-x) calc(var(--status-header-pad-x) + 20px) 12px
+			var(--status-header-pad-x);
 		position: relative;
 	}
 	.status-header-top {
 		display: flex;
 		align-items: flex-start;
 		gap: 8px;
-		/* room for the corner menu when there is no bandage on the row */
-		padding-right: var(--status-menu-clear);
+	}
+
+	/* Chevron over the bandage stack. Its right edge cancels the header
+	   padding and hangs 4px past the card border (the card is overflow:
+	   visible); the chevron itself stays centred over the tabs. */
+	/* The chevron belongs to the card's top-right corner, not the name
+	   row: on a boosted post the name row starts under "Boosted by", and
+	   the chevron must not follow it down. */
+	.corner {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+		z-index: 2;
+	}
+	/* The stack floats at the top of the post body and is pulled up by the
+	   name row's height (avatar 40px + header bottom pad 12px, less a 16px
+	   drop under the chevron), so the first tab sits on the name row and
+	   the post text wraps beside the rest instead of waiting below an
+	   empty column. Hangs 4px past the card's right border. */
+	.bandage-stack {
+		float: right;
+		position: relative;
+		z-index: 1;
+		max-width: 45%;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		margin: -36px -4px 8px 12px;
+	}
+	/* Columns run right to left: the first continues straight down from
+	   the lead tab, overflow columns open to its left. */
+	.bandage-more {
+		position: absolute;
+		top: 100%;
+		right: 0;
+		display: flex;
+		flex-direction: row-reverse;
+		align-items: flex-start;
+		gap: 4px;
+		padding-top: 4px;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(-4px);
+		/* Coyote time: the list lingers after the pointer leaves, so a
+		   diagonal move toward a lower tab, or a slip off the edge, does not
+		   snap it shut. Opening stays instant (see the open rule below). */
+		--bandage-linger: 400ms;
+		transition:
+			opacity var(--motion-fast) var(--ease-out) var(--bandage-linger),
+			transform var(--motion-fast) var(--ease-out) var(--bandage-linger),
+			visibility 0s linear calc(var(--bandage-linger) + var(--motion-fast));
+	}
+	.bandage-stack:hover .bandage-more,
+	.bandage-stack:focus-within .bandage-more,
+	.bandage-stack.open .bandage-more {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		transition-delay: 0s;
+	}
+	.bandage-column {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 4px;
+	}
+	/* Overlaid tabs sit on post text: give them the solid card behind the tint. */
+	/* Overlaid tabs sit on post text and media, where the resting grey
+	   disappears: give them an opaque fill, a hairline and a lift. */
+	.bandage-more .bandage {
+		background: color-mix(in srgb, var(--text) 7%, var(--card-bg));
+		color: var(--text);
+		box-shadow:
+			0 0 0 1px color-mix(in srgb, var(--text) 14%, transparent),
+			0 2px 6px color-mix(in srgb, var(--text) 22%, transparent);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		/* no slide or fade, but keep the coyote-time linger */
+		.bandage-more {
+			transform: none;
+			transition: visibility 0s linear var(--bandage-linger);
+		}
+	}
+	/* Boxes after the stack start below it; text blocks wrap beside it. */
+	.bandage-stack ~ :global(*) {
+		clear: right;
+	}
+	.bandage-stack ~ .card-notice,
+	.bandage-stack ~ .spoiler,
+	.bandage-stack ~ .content {
+		clear: none;
 	}
 
 	/* Avatar + name are one click target that opens the account popover. */
@@ -2125,30 +2351,27 @@
 	/* Positioning context for the non-portalled fallback; the dropdown itself
 	   is portalled to <body> (see `use:anchored`) so it can clear the card. */
 	.menu-wrap {
-		/* Out of flow, in the card's top-right corner (where 2013 put the
-		   chevron), so the bandage can take the end of the name row below it. */
-		position: absolute;
-		/* 28px button from 0 ends exactly where the bandage starts (28px) */
-		top: 0;
-		right: 2px;
+		position: relative;
 	}
 	.menu-btn {
 		display: flex;
 		align-self: center;
 		align-items: center;
 		justify-content: center;
+		/* 2013: a bare grey chevron glyph, no button chrome */
 		width: 28px;
-		height: 28px;
+		height: 20px;
+		padding: 0;
 		border: none;
 		background: transparent;
-		border-radius: 50%;
+		border-radius: 2px;
 		cursor: pointer;
 		color: var(--secondary-text);
 		transition: background var(--motion-fast) var(--ease-out);
 		flex-shrink: 0;
 	}
 	.menu-btn:hover {
-		background: color-mix(in srgb, var(--text) 5%, transparent);
+		color: var(--text);
 	}
 	.menu-icon {
 		font-size: var(--icon-nav);
@@ -2231,19 +2454,11 @@
 	   ~28px below the card's top edge, overhanging the right border by a
 	   few px. Hover fills it with the link blue and turns the text white. */
 	.bandage {
-		flex-shrink: 1;
-		min-width: 0;
-		max-width: 45%;
+		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
-		/* 16px header pad + 12px = the measured ~28px from the card top */
-		margin-top: 12px;
-		/* Cancel the header's right padding and the menu clearance, then
-		   hang 4px past the card border (the card is overflow: visible). */
-		margin-right: calc(-1 * (var(--status-header-pad-x) + var(--status-menu-clear)) - 4px);
-		margin-left: auto;
-		padding: 3px 12px 3px 8px;
-		background: color-mix(in srgb, var(--text) 4%, var(--card-bg, transparent));
+		padding: 4px 12px 4px 10px;
+		background: color-mix(in srgb, var(--text) 4%, var(--card-bg));
 		color: var(--secondary-text);
 		border: none;
 		border-radius: 0;
@@ -2390,22 +2605,6 @@
 		margin-bottom: 0;
 	}
 
-	/* ---- hashtags row below image (PostAnatomy.md §4) ---- */
-	.hashtags-row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		padding: 8px 16px;
-	}
-	.hashtag-pill {
-		font-size: var(--type-small-size);
-		color: var(--secondary);
-		text-decoration: none;
-	}
-	.hashtag-pill:hover {
-		text-decoration: underline;
-	}
-
 	/* ---- link preview ---- */
 	.video-card-slot {
 		margin: 0 16px 16px;
@@ -2472,6 +2671,9 @@
 	/* ---- media panel ---- */
 	.media {
 		position: relative;
+		/* Own stacking layer: the open button (z 1) and hover caption (z 2)
+		   inside must not rise above the hashtag list hanging over the media. */
+		isolation: isolate;
 		overflow: hidden;
 		border-radius: 2px;
 	}

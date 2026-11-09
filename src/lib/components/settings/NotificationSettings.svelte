@@ -150,6 +150,7 @@
 								<td class="check">
 									<input
 										type="checkbox"
+										name="notif_in_app"
 										checked={isNotificationInAppEnabled($settings, item.type)}
 										onchange={(e) => setInApp(item.type, e.currentTarget.checked)}
 										aria-label={`${$t(item.tag)}: ${$t(I18nTags.settings.notif_in_app)}`}
@@ -158,6 +159,7 @@
 								<td class="check" class:greyed={desktopColumnOff}>
 									<input
 										type="checkbox"
+										name="notif_desktop"
 										checked={isNotificationDesktopEnabled($settings, item.type)}
 										disabled={desktopColumnOff}
 										onchange={(e) => setDesktopType(item.type, e.currentTarget.checked)}

@@ -195,6 +195,7 @@
 						bind:this={searchInput}
 						class="search-input"
 						type="search"
+						name="settings_search"
 						value={rawQuery}
 						oninput={onSearchInput}
 						placeholder={$t(I18nTags.settings.search_placeholder)}

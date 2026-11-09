@@ -5,6 +5,7 @@
 	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
 	import { getTagDetail, getTagTimeline, isDiscoveryPaused } from '$lib/api/discovery';
+	import { tagHistoryTotal, type TagCounts } from '$lib/tagUsage';
 	import { getRelatedTags } from '$lib/api/tagInsights';
 	import StatusCard from '$lib/components/StatusCard.svelte';
 	import RateLimitNotice from '$lib/components/RateLimitNotice.svelte';
@@ -23,17 +24,18 @@
 	const tag = $derived((page.params.tag ?? '').replace(/^#/, '').toLowerCase());
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
-	let detail = $state<Entity.Tag | null>(null);
+	let detail = $state<TagCounts | null>(null);
 	let timeline = $state<Entity.Status[]>([]);
 	let related = $state<string[]>([]);
 	let loading = $state(false);
 	let rateLimited = $state(false);
 
-	/** Total uses over the 7-day history window (0 when the server sent none). */
-	function totalUses(tagDetail: Entity.Tag | null): number {
-		if (!tagDetail?.history?.length) return 0;
-		return tagDetail.history.reduce((sum, h) => sum + (Number.isFinite(h.uses) ? h.uses : 0), 0);
-	}
+	/**
+	 * Uses over the 7-day history window, or `null` when the server sent no
+	 * history at all (#163: "no usage reported" is not "0 uses", see
+	 * `$lib/tagUsage`).
+	 */
+	const totalUses = $derived(tagHistoryTotal(detail));
 
 	$effect(() => {
 		if (!browser || !isAuthenticated || !tag) return;
@@ -87,7 +89,13 @@
 		<header class="tag-header card-surface">
 			<h1 class="tag-title primary-read-text-color">#{tag}</h1>
 			<div class="tag-meta secondary-read-text-color">
-				{$t(I18nTags.explore.tags_uses, { count: totalUses(detail) })}
+				{#if totalUses !== null}
+					{$t(I18nTags.explore.tags_uses, { count: totalUses })}
+				{:else if !loading}
+					<!-- A server that reports no history has no count to give: say that,
+					     instead of "0 uses" (#163). -->
+					{$t(I18nTags.explore.tags_history_empty)}
+				{/if}
 			</div>
 			{#if related.length > 0}
 				<div class="tag-related">

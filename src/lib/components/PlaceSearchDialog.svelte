@@ -72,6 +72,7 @@
 					<input
 						class="search-input"
 						type="text"
+						name="place_query"
 						bind:value={query}
 						placeholder={$t(I18nTags.places.search_placeholder)}
 						aria-label={$t(I18nTags.places.search_placeholder)}

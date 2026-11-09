@@ -8,12 +8,20 @@ import {
 } from './stream';
 import type { StreamSocket } from './stream';
 
-/** A stand-in for megalodon's EventEmitter socket: records handlers, no network. */
+/**
+ * A stand-in for megalodon's EventEmitter socket: records handlers, no network.
+ *
+ * It models what the *factory* does with the real thing: the connector
+ * below calls `start()` once, the way `client.socket()` does, before handing the
+ * socket over. `starts` therefore counts factory-side starts, the hub adding
+ * another one is the regression.
+ */
 class FakeSocket implements StreamSocket {
 	readonly listeners = new Map<string, Array<(...args: any[]) => void>>();
-	started = false;
+	/** How many times `start()` was called: exactly one, by the factory. */
+	starts = 0;
 	stopped = false;
-	/** How many times `stop()` was called: the hub may stop one socket twice (#124). */
+	/** How many times `stop()` was called: the hub may stop one socket twice. */
 	stops = 0;
 
 	on(event: string, listener: (...args: any[]) => void) {
@@ -24,7 +32,7 @@ class FakeSocket implements StreamSocket {
 	}
 
 	start(): void {
-		this.started = true;
+		this.starts += 1;
 	}
 
 	stop(): void {
@@ -44,13 +52,19 @@ class FakeSocket implements StreamSocket {
 function fakeHub() {
 	const sockets: FakeSocket[] = [];
 	const log: string[] = [];
+	/** Sockets constructed, i.e. one per attempt. A factory-side counter. */
+	let constructions = 0;
 	const connect = vi.fn(async () => {
 		const socket = new FakeSocket();
+		constructions += 1;
 		sockets.push(socket);
+		// The factory owns starting it, exactly as megalodon's `client.socket()`
+		// does: the hub receives a socket that is already connecting.
+		socket.start();
 		return socket;
 	});
 	const hub = new StreamHub(connect, (message) => log.push(message));
-	return { hub, sockets, log, connect };
+	return { hub, sockets, log, connect, constructions: () => constructions };
 }
 
 /** Let the resolved `connect()` promise deliver the socket and run `.then`. */
@@ -94,7 +108,8 @@ describe('StreamHub', () => {
 
 		expect(connect).toHaveBeenCalledTimes(1);
 		expect(sockets.length).toBe(1);
-		expect(sockets[0].started).toBe(true);
+		// Started once, by the factory. The hub must not add a start.
+		expect(sockets[0].starts).toBe(1);
 
 		const seenByTimeline: string[] = [];
 		const seenByNotifications: string[] = [];
@@ -115,6 +130,30 @@ describe('StreamHub', () => {
 		expect(hub.size).toBe(0);
 	});
 
+	it('constructs one socket per attempt and never starts it from the hub', async () => {
+		const { hub, sockets, constructions } = fakeHub();
+		const handle = hub.subscribe('home');
+		await flush();
+
+		// The regression: the factory starts the socket it returns, and the hub
+		// started it again. The second `start()` closed a socket that was still
+		// CONNECTING (1006), which armed the library's own 10s reconnect, so one
+		// attempt ended up with a dead socket, a resurrected one and no settled
+		// connection. One attempt must therefore construct one socket and start
+		// it once.
+		expect(constructions()).toBe(1);
+		expect(sockets[0].starts).toBe(1);
+
+		sockets[0].emit('error', new Error('boom'));
+		await vi.advanceTimersByTimeAsync(STREAM_BACKOFF_MS[0]);
+		await flush();
+
+		// The retry is a second attempt: still exactly one socket, one start.
+		expect(constructions()).toBe(2);
+		expect(sockets.map((socket) => socket.starts)).toEqual([1, 1]);
+		handle.close();
+	});
+
 	it('keeps public and local streams separate from home', async () => {
 		const { hub, sockets, connect } = fakeHub();
 		const home = hub.subscribe('home');
@@ -128,13 +167,15 @@ describe('StreamHub', () => {
 		expect(sockets.every((socket) => socket.stopped)).toBe(true);
 	});
 
-	it('attaches an error handler before starting, so an emitted error never throws', async () => {
+	it('attaches an error handler to the started socket, so an emitted error never throws', async () => {
 		const { hub, sockets } = fakeHub();
 		const handle = hub.subscribe('home');
 		await flush();
 
+		// The factory has already started it; the listener the hub binds must
+		// exist before the socket can dispatch anything.
+		expect(sockets[0].starts).toBe(1);
 		expect(sockets[0].has('error')).toBe(true);
-		expect(sockets[0].started).toBe(true);
 		expect(() => sockets[0].emit('error', new Error('socket dropped'))).not.toThrow();
 		expect(handle.state).toBe('retrying');
 		handle.close();
@@ -227,7 +268,7 @@ describe('StreamHub', () => {
 
 		expect(connect).toHaveBeenCalledTimes(2);
 		expect(sockets.length).toBe(2);
-		expect(sockets[1].started).toBe(true);
+		expect(sockets[1].starts).toBe(1);
 
 		const delivered: string[] = [];
 		handle.onUpdate((status) => delivered.push(status.id));
@@ -245,7 +286,7 @@ describe('StreamHub', () => {
 		sockets[0].emit('error', new Error('boom'));
 		await vi.advanceTimersByTimeAsync(1_000);
 		await flush();
-		expect(sockets[1].started).toBe(true);
+		expect(sockets[1].starts).toBe(1);
 
 		// The old socket's `error` can land after the retry's socket is live.
 		// It must not stop the healthy one or buy another backoff step.
@@ -258,7 +299,7 @@ describe('StreamHub', () => {
 		handle.close();
 	});
 
-	it('drops handlers when the last subscriber leaves while a connect is in flight', async () => {
+	it('stops the socket when the last subscriber leaves while a connect is in flight', async () => {
 		const { hub, sockets, connect } = fakeHub();
 		const handle = hub.subscribe('home');
 		handle.onUpdate(() => {
@@ -268,9 +309,12 @@ describe('StreamHub', () => {
 		handle.close();
 		await flush();
 
+		// The factory had already started the socket by the time it resolved, so
+		// there is nothing to "not start": the hub's job is to close it, once.
 		expect(connect).toHaveBeenCalledTimes(1);
+		expect(sockets[0].starts).toBe(1);
 		expect(sockets[0].stopped).toBe(true);
-		expect(sockets[0].started).toBe(false);
+		expect(sockets[0].has('update')).toBe(false);
 		expect(hub.size).toBe(0);
 		expect(() => sockets[0].emit('update', { id: 'late' })).not.toThrow();
 	});
@@ -314,7 +358,7 @@ describe('StreamHub', () => {
 });
 
 /**
- * Issue #124: megalodon reports a *graceful* close (code 1000) as `close`, and
+ * megalodon reports a *graceful* close (code 1000) as `close`, and
  * a close with any other code as nothing at all (it silently reconnects). An
  * error-only listener therefore misses the whole class of "the connection went
  * away", which is the class a network change or a server restart produces.

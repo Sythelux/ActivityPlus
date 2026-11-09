@@ -1,15 +1,15 @@
 /**
- * The search surfaces against the style guide (issue #136).
+ * The search surfaces against the style guide.
  *
  * `vitest.config.ts` runs Node only: the SvelteKit plugin and jsdom are
  * deliberately unwired, so a component cannot be rendered here. What IS
  * testable is the source, and these rules are exactly the kind a rendered
  * assertion would have caught: tracked small caps, a hand-rolled card, a
  * motion value typed into a component, and a token that exists nowhere. The
- * last block holds #127's one-control-two-placements contract, so the bar and
+ * last block holds the one-control-two-placements contract, so the bar and
  * `/search` cannot quietly grow their own boxes again.
  *
- * Keep this narrow. It guards the search surfaces named in #136; it is not a
+ * Keep this narrow. It guards the search surfaces it names; it is not a
  * general CSS linter.
  */
 import { readFileSync } from 'node:fs';
@@ -60,7 +60,7 @@ describe('search surfaces', () => {
 	it('fill the field from an existing theme token, not a name nothing defines', () => {
 		// `--search-field-bg` was referenced and defined nowhere, so Dark fell back
 		// to the light literal. The field itself moved to SearchField.svelte with
-		// #135; check both files, so the rule holds wherever the field is drawn.
+		// Check both files, so the rule holds wherever the field is drawn.
 		const field = [source('SearchBox.svelte'), source('SearchField.svelte')].join('\n');
 		expect(field).not.toContain('--search-field-bg');
 		expect(field).toContain('background: var(--input-bg)');
@@ -68,7 +68,7 @@ describe('search surfaces', () => {
 });
 
 /**
- * One control, two placements (issue #127).
+ * One control, two placements.
  *
  * The bar and `/search` used to be two designs that happened to look similar:
  * different heights, a leading glyph on one and not the other, a clear button
@@ -126,11 +126,68 @@ describe('one search control, two placements', () => {
 	});
 
 	it('never puts a field inside the panel, so an entry cannot open a fieldless surface', () => {
-		// The invariant from #135 and DESIGN.md: a search entry is never an icon
+		// The invariant from the style guide: a search entry is never an icon
 		// that opens a surface without a field. The panel is a results surface,
 		// and the field it opens from stays where the person left it.
 		for (const name of ['SearchPanel.svelte', 'GroupedSearchResults.svelte', 'OperatorPanel.svelte']) {
 			expect(source(name), name).not.toMatch(/<input\b|<textarea\b|contenteditable/);
 		}
+	});
+});
+
+/**
+ * Dismissing the panel.
+ *
+ * Reported: "I click away the search popup, but the cursor is still inside the
+ * bar and ... it is retriggering the popup." A `close()` that only set
+ * `open = false` left the caret where it was, so the next keystroke walked back
+ * into the panel and the search could only be left by completing it. The rules
+ * below are the ones that keep that from coming back; the rendered half of the
+ * proof is a real-pointer run against the dev server (a Node-only runner cannot
+ * click), so this block pins the mechanism, not the pixels.
+ */
+describe('the search panel can be clicked away', () => {
+	const box = source('SearchBox.svelte');
+
+	it('releases the caret when a dismissal closes it', () => {
+		// `close(true)` is the dismissal: it latches and hands the focus back.
+		expect(box).toMatch(/function close\(dismiss = false\)/);
+		expect(box).toMatch(/dismissed = true;\s*\n\s*inputEl\?\.blur\(\);/);
+	});
+
+	it('keeps the caret for a close that navigates instead of dismissing', () => {
+		// Enter opens the results page (`submit`) and must not blur first; a
+		// route change closes the panel without pulling focus out of a click.
+		expect(box).toMatch(/function submit\(\)[\s\S]{0,220}?\n\t\tclose\(\);/);
+		expect(box).not.toMatch(/function submit\(\)[\s\S]{0,220}?close\(true\)/);
+		expect(box).toMatch(/afterNavigate\(/);
+	});
+
+	it('listens for the press in the capture phase, where a target cannot swallow it', () => {
+		expect(box).toContain("addEventListener('pointerdown', onPointerDown, { capture: true })");
+		expect(box).not.toMatch(/addEventListener\('pointerdown', onPointerDown\)/);
+	});
+
+	it('counts the panel itself as part of the surface, not as the outside', () => {
+		// The panel is `position: fixed`: a containment test that only knows the
+		// field's wrapper dismisses a press on the very results it opened.
+		expect(box).toMatch(/path\.includes\(wrapperEl\)/);
+		expect(box).toMatch(/path\.includes\(panelEl\)/);
+		expect(source('SearchPanel.svelte')).toMatch(/bind:this=\{rootEl\}/);
+	});
+
+	it('does not treat a focus it produced as intent to re-open', () => {
+		// Both entry points consult the latch: the focus handler and the input
+		// handler (typing straight after a click-away must not resurrect it).
+		expect(box).toMatch(/onfocus=\{onFieldFocus\}/);
+		expect(box).toMatch(/oninput=\{onFieldInput\}/);
+		expect(box).toMatch(/function onFieldFocus[\s\S]{0,320}?if \(dismissed\)/);
+		expect(box).toMatch(/function onFieldInput[\s\S]{0,200}?if \(dismissed\) return;/);
+	});
+
+	it('still closes on Escape and still opens the results page on Enter', () => {
+		expect(box).toMatch(/event\.key !== 'Escape'/);
+		expect(box).toMatch(/else close\(true\);/);
+		expect(box).toContain('onsubmit={() => (ready ? submit() : openPanel())}');
 	});
 });

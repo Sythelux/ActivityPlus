@@ -180,6 +180,7 @@
 					<input
 						class="rename-input"
 						type="text"
+						name="list_name"
 						bind:value={editingTitle}
 						aria-label={$t(I18nTags.lists.listName)}
 						onkeydown={(e) => {
@@ -234,6 +235,7 @@
 				<input
 					class="add-input"
 					type="text"
+					name="member_handle"
 					placeholder={$t(I18nTags.lists.add_by_handle_placeholder)}
 					aria-label={$t(I18nTags.lists.add_handle_aria)}
 					bind:value={addHandle}

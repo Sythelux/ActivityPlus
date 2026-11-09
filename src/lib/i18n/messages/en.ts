@@ -558,6 +558,9 @@ const settingsNew: Record<string, string> = {
 	settings_about_server: 'Connected to',
 	settings_about_license_label: 'Licence',
 	settings_about_license: 'MIT',
+	settings_about_made_title: 'How this was made',
+	settings_about_made_body:
+		"Activity+ was mainly written with AI, orchestrated by a human. The person steering it did not have the skill set to write it on their own. This is how it was made, and it's why the rough edges are where they are.",
 	settings_scope_server: 'Saved to your account',
 	settings_scope_browser: 'This browser only',
 	settings_undone: 'Change undone',
@@ -613,7 +616,17 @@ const notificationsNew: Record<string, string> = {
 	notifications_empty_faved: 'Nothing faved yet.',
 	notifications_empty_faved_hint: 'When someone favourites one of your posts, it shows up here.',
 	notifications_empty_boosted: 'Nothing boosted yet.',
-	notifications_empty_boosted_hint: 'When someone boosts one of your posts, it shows up here.'
+	notifications_empty_boosted_hint: 'When someone boosts one of your posts, it shows up here.',
+	// Clear-all and its Firefish variant (issue #169).
+	notifications_clear_all: 'Clear all',
+	notifications_clear_all_confirm:
+		'Delete every notification? This cannot be undone, and follow notifications go with them.',
+	notifications_clear_all_done: 'All notifications cleared.',
+	notifications_clear_all_failed: 'Could not clear your notifications. Nothing was deleted.',
+	notifications_mark_all_read: 'Mark all read',
+	notifications_mark_all_read_confirm: 'Mark every notification as read?',
+	notifications_mark_all_read_done: 'All notifications marked read.',
+	notifications_mark_all_read_failed: 'Could not mark your notifications read.'
 };
 
 const listsNew: Record<string, string> = {
@@ -913,7 +926,8 @@ const exploreNew: Record<string, string> = {
 	explore_tags_empty: 'No trending tags on this server.',
 	explore_tags_select_hint: 'Pick a tag to see its timeline.',
 	explore_tags_history_empty: 'No history yet',
-	explore_tags_uses: '{count} use | {count} uses',
+	explore_tags_uses: '{count} use in the last 7 days | {count} uses in the last 7 days',
+	explore_tags_uses_compact: '{count} use · 7d | {count} uses · 7d',
 	explore_tag_timeline_loading: 'Loading the tag timeline…',
 	explore_tag_timeline_empty: 'No posts with this tag yet.',
 	explore_people_title: 'People',
@@ -937,6 +951,7 @@ const exploreNew: Record<string, string> = {
 	explore_links_source_synth:
 		'This server has no trending-links endpoint, links were aggregated from public posts.',
 	explore_links_shares: '{count} share | {count} shares',
+	explore_end_of_list: 'You have reached the end of this list.',
 	explore_trending: 'Trending',
 	explore_see_all: 'See all',
 	explore_tile_discover: 'Discover the Fediverse',

@@ -43,7 +43,7 @@
 	const selected = $derived(chats.find((chat) => chat.key === selectedKey) ?? null);
 
 	function chatName(chat: ChatGroup): string {
-		return chat.accounts.map((a) => a.display_name || a.username).join(', ') || '-';
+		return chat.accounts.map((a) => a.display_name || a.username).join(', ') || '\u2013';
 	}
 
 	async function loadChats(): Promise<void> {
@@ -182,6 +182,7 @@
 				>
 					<input
 						type="text"
+						name="reply"
 						bind:value={draft}
 						placeholder={$t(I18nTags.gatherings.reply_placeholder)}
 						aria-label={$t(I18nTags.gatherings.reply_placeholder)}
@@ -194,7 +195,7 @@
 </div>
 
 <style>
-	/* The measure and the page's first step are the frame's (#128): Events and
+	/* The measure and the page's first step are the frame's: Events and
 	   Gatherings share the 1080px grid role. This rule owns the two columns. */
 	.gatherings {
 		display: grid;
@@ -202,7 +203,7 @@
 		gap: 16px;
 	}
 	/* Roster and chat are two ordinary cards: `.card-surface` owns hairline/
-	   radius/fill/rest shadow (#105), the padding and the shared min-height are
+	   radius/fill/rest shadow, the padding and the shared min-height are
 	   the row's role. */
 	.roster,
 	.chat {

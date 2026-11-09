@@ -492,7 +492,9 @@
 						<input
 							class="file-input"
 							type="file"
+							name="photo"
 							accept="image/*"
+							aria-label={$t(I18nTags.profile.picker_choose)}
 							bind:this={fileInputEl}
 							onchange={onFileInput}
 						/>

@@ -351,6 +351,7 @@
 						<input
 							class="search-input"
 							type="text"
+							name="group_query"
 							placeholder={$t(I18nTags.groups.search_placeholder)}
 							aria-label={$t(I18nTags.groups.search_aria)}
 							bind:this={searchInput}

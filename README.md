@@ -77,11 +77,31 @@ restart, no rebuild required. In Settings they show up read-only under
 - **Video (Jitsi) and identity (Keyoxide) providers**: the user's own pick wins;
   the admin's is the fallback when the user set nothing.
 
+### Publishing the image
+
+`Scripts/publish-image.sh` builds and, with `--push`, publishes the image to
+`registry.example.com/activityplus`:
+
+```sh
+# Local: explicit tags
+Scripts/publish-image.sh --push --tags "v0.9.1 sha-4f82553 latest develop"
+
+# CI: credentials via env, tags derived from the event
+CONTAINER_REGISTRY_USER=... CONTAINER_REGISTRY_TOKEN=... Scripts/publish-image.sh --push
+```
+
+The version comes from `package.json`. Without `--tags` the script always
+publishes an immutable `sha-<short>`, adds `v<version>` + `latest` on a tag push,
+and `develop` on a push to `develop`. Zot requires Basic auth, so the runner
+needs `CONTAINER_REGISTRY_USER`/`CONTAINER_REGISTRY_TOKEN` (fed through stdin) or a prior
+`podman login registry.example.com`.
+
 ## Documentation
 
 - [`docs/`](./docs/): feature docs and reference pages (Forgejo wiki clone)
 - [`Scripts/README.md`](./Scripts/README.md): the video → spec → parity harness
 - [`STYLE_GUIDE.md`](./STYLE_GUIDE.md): authoritative code and design conventions
+- [`RELEASING.md`](./RELEASING.md): branch, PR, SemVer and image-tag policy
 - [`learnings/`](./learnings/README.md): hard-won, non-obvious gotchas
 - [`AGENTS.md`](./AGENTS.md): agent entrypoint / repo map
 - [Roadmap](docs/Roadmap.md): release scope (v0.9 → v3.0) and the consolidated backlog

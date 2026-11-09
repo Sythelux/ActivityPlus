@@ -1,8 +1,8 @@
 /**
- * Discovery facade: the Explore surfaces of issue #49: trends
+ * Discovery facade for the Explore surfaces: trends
  * (tags / statuses / links), suggestions, directory, tag detail + timeline.
  *
- * Missing-API policy (locked decision #1): PROBE FIRST, SYNTHESIZE SECOND.
+ * Missing-API policy: PROBE FIRST, SYNTHESIZE SECOND.
  * megalodon 10.3.0 exposes trending TAGS only: there is no `getTrends()` for
  * statuses or links. For those we first probe the raw endpoint
  * (`GET {server}/api/v1/trends/statuses` / `/api/v1/trends/links`); if it
@@ -11,7 +11,7 @@
  * aggregate link cards: Phanpy's Top-Links style). We do NOT contribute
  * upstream. Every workaround site carries a `WORKAROUND:` comment.
  *
- * Rate-limit policy (issue #49 user report): a 429 is NOT "endpoint missing".
+ * Rate-limit policy: a 429 is NOT "endpoint missing".
  * `probeJson` distinguishes 404/other 4xx (→ synthesize path OK) from
  * 429 / Retry-After (→ stop: no synthesis, no further probes). After a 429
  * (or a run of unexpected failures) the circuit breaker in
@@ -21,7 +21,7 @@
  * `rateLimited: true`: callers (Explore pages) show what they already have
  * with a non-blocking notice instead of hammering the server.
  *
- * GTS realities this file fails soft against (see the #49 research comment):
+ * GTS realities this file fails soft against:
  * `GET /api/v1/trends` alias 404s, megalodon's GTS adapter rejects
  * `getInstanceTrends/getTag/getSuggestions/getDirectory/getFollowedTags`,
  * `/api/v1/suggestions` 404s → directory fallback, trends endpoints answer
@@ -35,6 +35,7 @@ import { locale } from '$lib/i18n';
 import { appCall, getPublicTimeline, getLocalTimeline, getFollowing } from './index';
 import { gateFetch, noteBudgetHeaders } from './http';
 import type { SNSType } from './detect';
+import { normalizeTag, normalizeTags, type TagCounts } from '$lib/tagUsage';
 import { rankHot, readHotCache, writeHotCache, type RankContext } from '$lib/discovery/rank';
 import {
 	interactionScores,
@@ -317,36 +318,41 @@ export async function getTrendingLinks(
  * When the adapter rejects it (GTS/Pixelfed) or the alias 404s, fall back to
  * a raw probe of the explicit `/api/v1/trends/tags` path (GTS answers
  * `200 []` there), else empty: never throws. Rate-limited → empty, no probe.
+ *
+ * History counts are repaired here, at the boundary: Mastodon sends
+ * them as strings while the `Entity.Tag` type claims numbers, so every
+ * consumer downstream would sum `NaN`s into `0` (`$lib/tagUsage`).
  */
-export async function getTrendingTags(limit = 20): Promise<Entity.Tag[]> {
+export async function getTrendingTags(limit = 20): Promise<TagCounts[]> {
 	if (isDiscoveryPaused()) return [];
 	try {
 		const res = await appCall((client) => client.getInstanceTrends(limit), { silent: true });
 		noteDiscoveryOk();
-		return res.data ?? [];
+		return normalizeTags(res.data ?? []);
 	} catch (err: unknown) {
 		// 429 / open breaker → bail before the fallback probe.
 		if (noteDiscoveryError(err) || isDiscoveryPaused()) return [];
 		// WORKAROUND: megalodon 10.3.0 adapters (gotosocial/pixelfed) reject getInstanceTrends(); probe the explicit path instead.
 		const probed = await probeJson<Entity.Tag[]>(`/api/v1/trends/tags?limit=${limit}`);
-		if (probed.kind === 'ok') return probed.data ?? [];
+		if (probed.kind === 'ok') return normalizeTags(probed.data ?? []);
 		return [];
 	}
 }
 
 /** Tag detail (`GET /api/v1/tags/:id`), name in, detail (with 7-day history) or null out. */
-export async function getTagDetail(name: string): Promise<Entity.Tag | null> {
+export async function getTagDetail(name: string): Promise<TagCounts | null> {
 	if (isDiscoveryPaused()) return null;
 	const clean = name.replace(/^#/, '');
 	try {
 		const res = await appCall((client) => client.getTag(clean), { silent: true });
 		noteDiscoveryOk();
-		return res.data;
+		// History counts arrive as strings, repair them at the boundary.
+		return res.data ? normalizeTag(res.data) : null;
 	} catch (err: unknown) {
 		if (noteDiscoveryError(err) || isDiscoveryPaused()) return null;
 		// WORKAROUND: megalodon 10.3.0's gotosocial adapter rejects getTag(); probe raw (history may be []).
 		const probed = await probeJson<Entity.Tag>(`/api/v1/tags/${encodeURIComponent(clean)}`);
-		return probed.kind === 'ok' ? probed.data : null;
+		return probed.kind === 'ok' && probed.data ? normalizeTag(probed.data) : null;
 	}
 }
 
@@ -648,7 +654,7 @@ let hotInflight: { key: string; promise: Promise<HotStreamResult> } | null = nul
  * 3. Otherwise probe/synthesize → rank context → `rankHot` → write cache,
  *    with a single in-flight request per server.
  *
- * Acceptance #3 from the rate-limit ticket: a fresh `readHotCache` must not
+ * A fresh `readHotCache` must not
  * re-run the full synthesize pipeline on every mount.
  */
 export async function getHotStream(
@@ -721,7 +727,7 @@ export async function getHotStream(
 
 // --- Server-variant feature detection (grey-not-hide, STYLE_GUIDE) ---
 
-/** Which Explore subtabs the detected server can feed (per the issue #49 variant table). */
+/** Which Explore subtabs the detected server can feed. */
 export interface DiscoveryTabSupport {
 	/** Trending tags (`/trends` family). */
 	tags: boolean;
@@ -734,11 +740,11 @@ export interface DiscoveryTabSupport {
 }
 
 /**
- * Static support per SNS, from the issue #49 server-variant table:
+ * Static support per SNS:
  *
  * - Pixelfed: tags ❌, suggestions ❌ (and directory ❌) → grey Tags + People.
  * - Friendica / Firefish: tags ❌ → grey Tags; suggestions = probe → keep People.
- * - hot / links columns marked ❌/probe are NEVER greyed: decision #1 makes
+ * - hot / links columns marked ❌/probe are NEVER greyed: the missing-API policy makes
  *   them probe-then-synthesize, so they always have a path (empty state at
  *   worst). Discover is always available.
  *

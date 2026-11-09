@@ -109,6 +109,11 @@ const settings: Record<string, string> = {
 	settings_web_label: '站内',
 	settings_changes_successfully_saved: '已成功儲存修改',
 
+	// Settings > About: how the app was made.
+	settings_about_made_title: '這是如何製作的',
+	settings_about_made_body:
+		'Activity+ 主要是由 AI 撰寫的，由人類統籌。負責指揮的人並不具備獨自撰寫它的技能。這就是它的製作方式，粗糙之處之所以在那裡，也是因為這個。',
+
 	// Issue #128: the strip's magnifier opens the cross-category search.
 	settings_search_placeholder: '搜尋設定',
 	settings_search_aria: '搜尋設定',
@@ -154,6 +159,15 @@ const notificationsNew: Record<string, string> = {
 	notifications_empty_faved_hint: '有人收藏你的文章時，它會出現在這裡。',
 	notifications_empty_boosted: '還沒有轉推。',
 	notifications_empty_boosted_hint: '有人轉推你的文章時，它會出現在這裡。',
+	// 全部清除及 Firefish 的替代說法（#169）。
+	notifications_clear_all: '全部清除',
+	notifications_clear_all_confirm: '清除所有通知？此操作無法復原，追蹤通知也會一併被刪除。',
+	notifications_clear_all_done: '已清除所有通知。',
+	notifications_clear_all_failed: '無法清除你的通知。沒有刪除任何內容。',
+	notifications_mark_all_read: '全部標為已讀',
+	notifications_mark_all_read_confirm: '把所有通知標為已讀？',
+	notifications_mark_all_read_done: '已把所有通知標為已讀。',
+	notifications_mark_all_read_failed: '無法把通知標為已讀。'
 };
 
 // Shell navigation words added by the rewrite (issue #105).
@@ -296,7 +310,8 @@ const explore: Record<string, string> = {
 	explore_tags_empty: '本伺服器沒有熱門標籤。',
 	explore_tags_select_hint: '選擇一個標籤查看它的時間線。',
 	explore_tags_history_empty: '尚無歷史資料',
-	explore_tags_uses: '{count} 次使用 | {count} 次使用',
+	explore_tags_uses: '最近 7 天 {count} 次使用 | 最近 7 天 {count} 次使用',
+	explore_tags_uses_compact: '{count} 次 · 7 天 | {count} 次 · 7 天',
 	explore_tag_timeline_loading: '正在載入標籤時間線…',
 	explore_tag_timeline_empty: '尚無帶此標籤的貼文。',
 	explore_people_title: '人物',
@@ -318,6 +333,7 @@ const explore: Record<string, string> = {
 	explore_links_source_server: '來自本伺服器的熱門連結。',
 	explore_links_source_synth: '本伺服器沒有熱門連結 API，已從公開貼文中彙總。',
 	explore_links_shares: '{count} 次分享 | {count} 次分享',
+	explore_end_of_list: '已經到達此清單的結尾。',
 	explore_trending: '趨勢',
 	explore_see_all: '檢視全部',
 	explore_tile_discover: '探索聯邦宇宙',

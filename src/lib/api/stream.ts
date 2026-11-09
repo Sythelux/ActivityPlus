@@ -2,7 +2,7 @@
  * Realtime stream hub: one socket per stream kind, many subscribers, and a
  * single place that owns the failure policy.
  *
- * Why this exists (issue #117): both streaming call sites used to open their
+ * Why this exists: both streaming call sites used to open their
  * own socket and attach only data handlers. `WebSocketInterface` is an
  * EventEmitter, so an emitted `error` with no listener throws, and the caller
  * was responsible for a handler it could forget. On top of that, Home mounted
@@ -15,6 +15,10 @@
  *   costs nothing and closing one does not disturb the other.
  * - The connection attaches `error`, `connect`, `update`, `delete` and
  *   `notification` handlers itself, so no caller can forget the error path.
+ * - Opening and starting a socket is the *factory's* job; this hub only
+ *   binds handlers, retries and sweeps. It used to start the socket too, and a
+ *   second `start()` resets a connection that is still CONNECTING, see the
+ *   ownership note on `StreamConnect`.
  * - Repeated failures back off (`STREAM_BACKOFF_MS`) instead of reconnecting on
  *   a fixed cadence, and stop after the last step: the REST poll the components
  *   already run takes over. The state is logged once per transition, not once
@@ -23,12 +27,12 @@
  *   throws, and never blocks the fetched feed.
  * - A socket that closes *without* an `error` (network change, server restart,
  *   laptop sleep) goes through the same failure path: the hub listens for
- *   `close` too (issue #124). See the library notes below for the part it
+ *   `close` too. See the library notes below for the part it
  *   cannot see.
  *
  * Not owned, but contained: megalodon reconnects on its own fixed 10s loop when
  * a socket closes with a code other than 1000, and `stop()` does not cancel a
- * reconnect that is already armed (`learnings/servers.md`). Two consequences
+ * reconnect that is already armed. Two consequences
  * and what this hub does about them:
  *
  * - that close emits no event at all, so the hub cannot report it: delivery
@@ -48,14 +52,30 @@ export type TimelineStreamKind = 'home' | 'public' | 'local' | 'list';
 /** Lifecycle state of a stream connection, surfaced to subscribers. */
 export type StreamState = 'connecting' | 'open' | 'retrying' | 'failed' | 'closed';
 
-/** The subset of megalodon's `WebSocketInterface` a connection needs. */
+/**
+ * The subset of megalodon's `WebSocketInterface` a connection needs.
+ *
+ * No `start()`: the socket handed over is already started, and starting it a
+ * second time is the bug this shape exists to prevent.
+ */
 export interface StreamSocket {
 	on(event: string, listener: (...args: any[]) => void): unknown;
-	start(): void;
 	stop(): void;
 }
 
-/** Opens a fresh socket for a stream. Rejects when the server cannot be reached. */
+/**
+ * Opens a stream's socket **and starts it**, resolving with the started socket.
+ * Rejects when the server cannot be reached.
+ *
+ * Ownership of `start()` is the point. megalodon's `client.socket()`
+ * calls `streaming.start()` before it returns the socket, in every adapter
+ * (mastodon / pleroma / gotosocial / firefish / friendica `api_client.js`). The
+ * hub used to call `start()` again, which runs `_startWebSocketConnection()` →
+ * `_resetConnection()`: it closed the socket that was still CONNECTING, the
+ * browser reported that as 1006, and `_bindSocket`'s `onclose` armed the
+ * library's own 10 s reconnect. That reconnect later opened a socket nobody
+ * owned and closed the healthy one on its way in, so no attempt ever settled.
+ */
 export type StreamConnect = (kind: TimelineStreamKind, listId?: string) => Promise<StreamSocket>;
 
 /** Delay in milliseconds before each retry, in order. Its length is the ceiling. */
@@ -65,7 +85,7 @@ export const STREAM_BACKOFF_MS: readonly number[] = [1_000, 2_000, 5_000, 10_000
 export const STREAM_MAX_ATTEMPTS = STREAM_BACKOFF_MS.length;
 
 /**
- * megalodon's own reconnect interval, in milliseconds (issue #124). Private to
+ * megalodon's own reconnect interval, in milliseconds. Private to
  * the library (`_reconnectInterval = 10000`, `_reconnectMaxAttempts =
  * Infinity`), read from `node_modules/megalodon/lib/esm/mastodon/web_socket.js`
  * rather than from its types. It matters here only because `stop()` cannot
@@ -116,7 +136,7 @@ class StreamConnection {
 	private subscribers = 0;
 	private attempts = 0;
 	private timer: ReturnType<typeof setTimeout> | null = null;
-	/** Late stops owed to sockets the library may reopen (#124). Self-clearing. */
+	/** Late stops owed to sockets the library may reopen. Self-clearing. */
 	private readonly leashes = new Set<ReturnType<typeof setTimeout>>();
 	private disposed = false;
 
@@ -183,6 +203,9 @@ class StreamConnection {
 					return;
 				}
 				this.socket = socket;
+				// The socket arrives already started. Binding here is still early
+				// enough: the factory resolves on a microtask, and a WebSocket
+				// dispatches open/error/close as tasks, so no listener can miss one.
 				// Every handler belongs to the socket that produced it. A socket a
 				// retry has already replaced keeps emitting until its close lands
 				// (and megalodon re-binds the same emitter on its own reconnect),
@@ -204,19 +227,20 @@ class StreamConnection {
 				socket.on('connect', () => {
 					if (current()) this.handleOpen();
 				});
-				// The fix for #117: a default error listener before the socket
-				// starts, so an emitted error can never become an unhandled throw.
+				// The fix: a default error listener bound before any event
+				// can be dispatched, so an emitted error can never become an
+				// unhandled throw. (The factory started the socket, so this is the
+				// first tick in which it could emit, see the note above.)
 				socket.on('error', (error: unknown) => {
 					if (current()) this.handleFailure(error);
 				});
-				// The fix for #124: a server-side close (code 1000) is reported as
+				// The fix: a server-side close (code 1000) is reported as
 				// `close`, never as `error`, so an error-only listener left the
 				// hub waiting on a socket that was already gone. Same failure
 				// path: our backoff, our ceiling, our "fall back to REST" state.
 				socket.on('close', () => {
 					if (current()) this.handleFailure('the socket closed');
 				});
-				socket.start();
 			})
 			.catch((error: unknown) => this.handleFailure(error));
 	}
@@ -270,7 +294,7 @@ class StreamConnection {
 	}
 
 	/**
-	 * Close a socket again after the library's own reconnect window (#124).
+	 * Close a socket again after the library's own reconnect window.
 	 *
 	 * `stop()` sets `_connectionClosed`, but an already-armed `_reconnect`
 	 * callback never reads it: it reopens the socket ~10s later, unowned. A late
