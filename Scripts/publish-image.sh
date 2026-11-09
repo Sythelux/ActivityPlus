@@ -217,14 +217,14 @@ esac
 if [ -n "$PLATFORM" ]; then
 	build_args+=(--platform "$PLATFORM")
 fi
-build_args+=(-f "$CONTAINERFILE" -t "${IMAGE}:${TAG}" .)
+build_args+=(-f "$CONTAINERFILE")
+for tag in "${TAGS[@]}"; do
+	build_args+=(-t "${IMAGE}:${tag}")
+done
+build_args+=(.)
 
 echo "==> $ENGINE ${build_args[*]}"
 "$ENGINE" "${build_args[@]}"
-
-for tag in "${TAGS[@]}"; do
-	"$ENGINE" tag "${IMAGE}:${TAG}" "${IMAGE}:${tag}"
-done
 
 # --- push -------------------------------------------------------------------
 push_image() {
