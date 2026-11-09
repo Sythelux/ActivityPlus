@@ -1,5 +1,6 @@
 # Activity+ (ActivityPlus)
 
+
 *The social network+ you knew in 2013, on the Fediverse.*
 
 A client for Mastodon and other Fediverse platforms (Pleroma, Akkoma, GoToSocial, …)

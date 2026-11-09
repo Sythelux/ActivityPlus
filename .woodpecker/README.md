@@ -78,6 +78,10 @@ ENGINE=buildah Scripts/publish-image.sh --push
 
 - **Tag grammar.** OCI tags allow `[A-Za-z0-9_.-]`; semver build metadata (`+`)
   is invalid. Use `vX.Y.Z-rc.N` or `sha-<short>`.
+- **Buildah tagging.** `buildah tag` uses the default overlay store and fails
+  over overlayfs (`'overlay' is not supported over overlayfs`). The script
+  therefore passes every `-t` to the single build, so all tags land in the same
+  `vfs` store the push reads. Do not reintroduce a separate `buildah tag` step.
 - **Moving tags.** If Zot's `detectManifestCollision` is enabled for the
   publisher, re-pushing `latest` or `develop` returns `409`. Disable that action
   for the CI user, or publish immutable tags only.
