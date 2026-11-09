@@ -1,0 +1,17 @@
+# Build and test Activity+ on every push, PR, tag and manual run.
+#
+# This is the gate; the publish pipeline assumes it passed. The commands are the
+# project's documented verify order, run with the pinned Bun version.
+when:
+  - event: [push, pull_request, tag, manual]
+
+steps:
+  test:
+    image: node:24
+    commands:
+      - apt-get update && apt-get install -y --no-install-recommends git ca-certificates
+      - npm install -g bun@1.3.8
+      - bun install --frozen-lockfile
+      - bun run test
+      - bun run check
+      - bun run build

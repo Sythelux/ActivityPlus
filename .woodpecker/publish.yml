@@ -1,0 +1,38 @@
+# Build and push the Activity+ image to the example Zot registry.
+#
+# Tags are derived from the event and package.json by Scripts/publish-image.sh;
+# see RELEASING.md and .woodpecker/README.md for the matrix.
+#
+#   develop push      -> develop, sha-<short>
+#   release/* push    -> vX.Y.Z-rc.N, sha-<short>
+#   vX.Y.Z tag        -> vX.Y.Z, latest, sha-<short>
+#   vX.Y.Z-rc.N tag   -> vX.Y.Z-rc.N, sha-<short>  (no latest)
+#
+# Rootless buildah: no privileged container, no docker socket, no trusted repo.
+# Requires the CONTAINER_REGISTRY_USER and CONTAINER_REGISTRY_TOKEN repo secrets.
+when:
+  - event: push
+    branch: [develop, 'release/**']
+  - event: tag
+  - event: manual
+
+# build.yml is the gate; publish only runs after it succeeds.
+depends_on:
+  - build
+
+labels:
+  type: image
+
+steps:
+  publish:
+    image: alpine:3.23
+    environment:
+      # Keep buildah's auth file inside the step; $HOME is not guaranteed.
+      REGISTRY_AUTH_FILE: /tmp/containers-auth.json
+      CONTAINER_REGISTRY_USER:
+        from_secret: CONTAINER_REGISTRY_USER
+      CONTAINER_REGISTRY_TOKEN:
+        from_secret: CONTAINER_REGISTRY_TOKEN
+    commands:
+      - apk add --no-cache bash buildah netavark aardvark-dns git nodejs
+      - ENGINE=buildah ./Scripts/publish-image.sh --push
