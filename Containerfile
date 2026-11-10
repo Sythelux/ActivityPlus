@@ -3,6 +3,7 @@
 #
 #   podman build -f Containerfile -t activityplus .
 #   podman run --rm -p 3000:3000 \
+#     -e PUBLIC_ORIGIN=https://plus.example.org \
 #     -e PUBLIC_ACTIVITYPLUS_VIDEO_PROVIDERS=meet.example.org \
 #     activityplus
 #

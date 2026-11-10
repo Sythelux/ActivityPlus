@@ -8,9 +8,29 @@
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/icons/apple-touch-icon.png" />
 		<link rel="manifest" href="%sveltekit.assets%/manifest.json" />
 		<meta name="theme-color" content="#fbf9f9" />
+		<!--
+			The app card. SSR is off, so this
+			template is the whole page a link crawler sees, for every URL: one card,
+			never a page's own content. Double-quoted `property="og:..."` on purpose
+			(Signal Android matches only that form). `og:image` must be absolute for
+			Signal Android and WhatsApp, so it takes the deployment's PUBLIC_ORIGIN,
+			substituted per request; unset, it falls back to root-relative. No
+			`og:url` and no `twitter:*`: no target needs them.
+		-->
+		<title>Activity+</title>
+		<meta name="description" content="The social network+ you knew in 2013, on the Fediverse." />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Activity+" />
+		<meta property="og:title" content="Activity+" />
+		<meta property="og:description" content="The social network+ you knew in 2013, on the Fediverse." />
+		<meta property="og:image" content="%sveltekit.env.PUBLIC_ORIGIN%/og-image.png" />
+		<meta property="og:image:type" content="image/png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="The Activity+ logo and name on a blue background" />
 		%sveltekit.head%
 		<script>
-			// Theme before the first paint (issue #172). `applyTheme()` makes the
+			// Theme before the first paint. `applyTheme()` makes the
 			// same choice from the settings store once Svelte hydrates; this only
 			// runs early enough that a Dark session never flashes the Light
 			// fallback on a hard load. The storage keys mirror

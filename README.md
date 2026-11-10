@@ -55,6 +55,7 @@ Build and run with Docker or Podman (the same `Containerfile` works for both):
 ```sh
 podman build -f Containerfile -t activityplus .
 podman run --rm -p 3000:3000 \
+  -e PUBLIC_ORIGIN=https://plus.example.org \
   -e PUBLIC_ACTIVITYPLUS_GROUP_PROVIDERS=groups.example.org,@art@gallery.example \
   -e PUBLIC_ACTIVITYPLUS_VIDEO_PROVIDERS=meet.example.org \
   -e PUBLIC_ACTIVITYPLUS_IDENTITY_PROVIDERS=keyoxide.example.org \
@@ -65,6 +66,15 @@ The image runs a **stateless** Node server: it serves the client app and a
 `/config.json` endpoint that exposes the admin-set values above. All user data
 lives in the browser's `localStorage`; the server stores nothing and sets no
 cookies, so no consent banner is needed.
+
+**Link previews.** Every Activity+ URL unfurls as one app card (title, a line of
+description, `static/og-image.png`); no page previews its own content. Set
+`PUBLIC_ORIGIN` to the deployment's public address so the card's image URL is
+absolute, which Signal on Android and WhatsApp require; it is read at runtime, so a
+restart applies it. To check a deployment, `curl -s https://your.host/ | grep og:`
+and paste a link with a fresh query (`?v=2`) into Telegram or Signal; Mastodon caches
+cards for about two weeks. The image is drawn from `Scripts/og-image/og-image.html`:
+re-render it at 1200x630 when the mark changes.
 
 (Build the image with `--format docker` so the `HEALTHCHECK` is kept. Podman
 adds it only for the docker image format; plain `podman build` and `docker build`
