@@ -1,12 +1,10 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
-	// Type-only: masonry-layout touches `window` at import time (SSR-unsafe).
-	import type Masonry from 'masonry-layout';
 	import type { Entity } from 'megalodon';
-	import { APP_NAME, STATUS_CARD_MIN_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
+	import { APP_NAME } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
 	import { settings, columnCeiling } from '$lib/stores/settings';
-	import { waterfallCardWidth, waterfallColumnCount } from '$lib/waterfall';
+	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
 	import { adminConfig } from '$lib/stores/adminConfig';
 	import { effectiveGroupProviders } from '$lib/config';
 	import {
@@ -30,7 +28,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * Discover (/explore): issue #49's landing surface.
+	 * Discover (/explore): landing surface.
 	 *
 	 * A 2013-style mix in one masonry: three onboarding hint tiles, a
 	 * Trending-tags widget, an "N people you might know" widget, suggested groups
@@ -70,92 +68,11 @@
 	// Bail-out signal: server rate-limited us / circuit breaker is open.
 	let rateLimited = $state(false);
 
-	// --- masonry geometry (same fit rules as TimelineWaterfall) ---
-	let rootEl = $state<HTMLElement | null>(null);
-	let containerEl = $state<HTMLDivElement | null>(null);
-	let containerWidth = $state(0);
-	let masonry: Masonry | null = null;
-
-	// The shared band rule (issue #88), with the user's column ceiling. A
-	// single column keeps this page's full-width card, as before.
-	const columnCount = $derived(
-		containerWidth > 0
-			? waterfallColumnCount(containerWidth, columnCeiling($settings.maximumNumberOfColumnsInMultiLineMode))
-			: 1
+	// Packed by the one packer: band rule, user ceiling, and re-packing
+	// on any tile growing (the "See all" source paragraph) all live there.
+	const tileCount = $derived(
+		trendingTags.length + knownPeople.length + groupSuggestions.length + hotStatuses.length
 	);
-	const cardWidth = $derived(
-		containerWidth <= 0
-			? STATUS_CARD_MIN_WIDTH
-			: columnCount === 1
-				? containerWidth
-				: waterfallCardWidth(containerWidth, columnCount)
-	);
-	const containerStyle = $derived(
-		containerWidth > 0
-			? `width:${cardWidth * columnCount + TIMELINE_WATER_FALL_GUTTER * (columnCount - 1)}px;`
-			: ''
-	);
-
-	$effect(() => {
-		if (!browser || !rootEl) return;
-		const measure = () => {
-			containerWidth = rootEl?.getBoundingClientRect().width ?? 0;
-		};
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(rootEl);
-		return () => observer.disconnect();
-	});
-
-	$effect(() => {
-		if (!browser || !containerEl || !isAuthenticated) return;
-		void cardWidth;
-
-		let cancelled = false;
-		let instance: Masonry | null = null;
-
-		import('masonry-layout').then(({ default: MasonryCtor }) => {
-			if (cancelled || !containerEl) return;
-			instance = new MasonryCtor(containerEl, {
-				itemSelector: '.explore-item',
-				gutter: TIMELINE_WATER_FALL_GUTTER,
-				columnWidth: cardWidth,
-				percentPosition: false,
-				initLayout: false
-			});
-			masonry = instance;
-			instance.reloadItems?.();
-			instance.layout?.();
-		});
-
-		return () => {
-			cancelled = true;
-			instance?.destroy?.();
-			if (masonry === instance) masonry = null;
-			instance = null;
-		};
-	});
-
-	// Re-layout when the tile set changes, hot cards, trending tags, people,
-	// groups, the rate-limit notice, or the loading↔empty swap. Masonry only
-	// measures what it knows, so widgets appearing later need an explicit
-	// reload or they overlap the absolute-positioned tiles. (Column geometry
-	// is the create-effect above.)
-	$effect(() => {
-		void trendingTags.length;
-		void knownPeople.length;
-		void groupSuggestions.length;
-		void hotStatuses.length;
-		void loadingHot;
-		void rateLimited;
-		// The "See all" card grows a source paragraph when the loader reports one,
-		// a tick after `loadingHot` flips, no length above changes, so without
-		// this the tile keeps its earlier height and overlaps what follows. (#164)
-		void hotSource;
-		if (!browser || !masonry) return;
-		masonry.reloadItems?.();
-		masonry.layout?.();
-	});
 
 	// --- data loading (browser-only: auth token lives in localStorage) ---
 	$effect(() => {
@@ -297,27 +214,28 @@
 	<title>{$t(I18nTags.explore.title)}, {APP_NAME}</title>
 </svelte:head>
 
-<div class="page-frame page-frame--tight" bind:this={rootEl}>
+<div class="page-frame page-frame--tight">
 	{#if !isAuthenticated}
 		<EmptyState tone="signedOut" title={$t(I18nTags.explore.sign_in)} />
 	{:else}
 		<PageHeader description={$t(I18nTags.explore.tile_discover_sub)} />
 
-		<div
-			class="explore-masonry"
-			style={containerStyle}
-			bind:this={containerEl}
+		<MasonryGrid
+			fit="waterfall"
+			maxColumns={columnCeiling($settings.maximumNumberOfColumnsInMultiLineMode)}
+			rowGap={20}
+			itemCount={tileCount}
 		>
 			<!-- Non-blocking rate-limit bail-out (spans the masonry width). -->
 			{#if rateLimited}
-				<div class="explore-item" style="width:{cardWidth}px;">
+				<div class="explore-item masonry-item">
 					<RateLimitNotice empty={!loadingHot && hotStatuses.length === 0} />
 				</div>
 			{/if}
 
 			<!-- Onboarding hint tiles -->
 			{#each hintTiles as tile (tile.href + tile.titleKey)}
-				<div class="explore-item hint-tile card-surface card-surface--interactive" style="width:{cardWidth}px;">
+				<div class="explore-item masonry-item hint-tile card-surface card-surface--interactive">
 					<a class="hint-link" href={tile.href}>
 						<span class="material-symbols-outlined hint-icon primary-text-color">{tile.icon}</span>
 						<span class="hint-body">
@@ -330,7 +248,7 @@
 			{/each}
 
 			<!-- Trending tags widget -->
-			<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
+			<div class="explore-item masonry-item widget card-surface">
 				<div class="widget-head">
 					<h2 class="widget-title">{$t(I18nTags.explore.trending)}</h2>
 					<a class="widget-more" href="/explore/tags">{$t(I18nTags.explore.see_all)}</a>
@@ -353,7 +271,7 @@
 
 			<!-- People you might know -->
 			{#if knownPeople.length > 0}
-				<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
+				<div class="explore-item masonry-item widget card-surface">
 					<div class="widget-head">
 						<h2 class="widget-title">
 							{$t(I18nTags.explore.people_you_might_know, { count: knownPeople.length })}
@@ -370,7 +288,7 @@
 
 			<!-- Suggested groups -->
 			{#if groupSuggestions.length > 0}
-				<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
+				<div class="explore-item masonry-item widget card-surface">
 					<div class="widget-head">
 						<h2 class="widget-title">{$t(I18nTags.explore.groups_title)}</h2>
 						<a class="widget-more" href="/groups/suggested">{$t(I18nTags.explore.see_all)}</a>
@@ -391,11 +309,11 @@
 
 			<!-- ~9 hot status cards -->
 			{#if loadingHot}
-				<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
+				<div class="explore-item masonry-item widget card-surface">
 					<EmptyState tone="loading" title={$t(I18nTags.explore.hot_loading)} compact />
 				</div>
 			{:else if hotStatuses.length === 0}
-				<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
+				<div class="explore-item masonry-item widget card-surface">
 					<div class="widget-head">
 						<h2 class="widget-title">{$t(I18nTags.explore.hot_title)}</h2>
 						<a class="widget-more" href="/explore/hot">{$t(I18nTags.explore.see_all)}</a>
@@ -409,20 +327,20 @@
 				</div>
 			{:else}
 				{#each hotStatuses as status (status.id)}
-					<div class="explore-item status-card-container" style="width:{cardWidth}px;">
+					<div class="explore-item masonry-item status-card-container">
 						<StatusCard {status} />
 					</div>
 				{/each}
 				<!--
 					Discover is a widget page: it ranks ~9 cards and does not paginate,
-					so this card IS its end of list, the hand-off to /explore/hot
-					(#164). It used to be gated on `hotSource`, which only the network
+					so this card IS its end of list, the hand-off to /explore/hot.
+					It used to be gated on `hotSource`, which only the network
 					path assigns: a warm cache sets the statuses from localStorage and
 					the entry cannot restore a source, so every load after the first
 					ended on a bare status card with no way onward. Gate on the list
 					being ready instead, and keep only the source PARAGRAPH conditional.
 				-->
-				<div class="explore-item widget card-surface" style="width:{cardWidth}px;">
+				<div class="explore-item masonry-item widget card-surface">
 					<div class="widget-head">
 						<h2 class="widget-title">{$t(I18nTags.explore.hot_title)}</h2>
 						<a class="widget-more" href="/explore/hot">{$t(I18nTags.explore.see_all)}</a>
@@ -436,22 +354,15 @@
 					{/if}
 				</div>
 			{/if}
-		</div>
+		</MasonryGrid>
 	{/if}
 </div>
 
 <style>
-	.explore-masonry {
-		margin: 0 auto;
-	}
-	.explore-item {
-		margin-bottom: 20px;
-		box-sizing: border-box;
-		transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-	}
+	/* Width, gap and position come from MasonryGrid. */
 
 	/* A hint tile is a card you can open: `.card-surface` owns hairline/radius/
-	   fill/rest shadow and the hover lift (#105), so only the row layout lives
+	   fill/rest shadow and the hover lift, so only the row layout lives
 	   below. */
 	.hint-link {
 		display: flex;
@@ -485,7 +396,7 @@
 	}
 
 	/* Widgets (Trending / people / groups / source hint): `.card-surface` owns
-	   the chrome (#105), the widget keeps its own padding. */
+	   the chrome, the widget keeps its own padding. */
 	.widget {
 		padding: 14px 16px;
 	}
@@ -574,13 +485,4 @@
 		vertical-align: middle;
 	}
 
-	.status-card-container {
-		transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.explore-item {
-			transition: none;
-		}
-	}
 </style>

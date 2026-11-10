@@ -19,7 +19,6 @@
 		"@sveltejs/adapter-node": "^5",
 		"@sveltejs/kit": "^2.63.0",
 		"@sveltejs/vite-plugin-svelte": "^7.1.2",
-		"@types/masonry-layout": "^4.2.8",
 		"svelte": "^5.56.1",
 		"svelte-check": "^4.6.0",
 		"typescript": "^6.0.3",
@@ -28,7 +27,6 @@
 	},
 	"dependencies": {
 		"dompurify": "^3.4.13",
-		"masonry-layout": "^4.2.2",
 		"megalodon": "^10.3.0",
 		"opening_hours": "3.15.0"
 	}

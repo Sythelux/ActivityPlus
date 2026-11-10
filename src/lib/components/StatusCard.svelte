@@ -1219,16 +1219,16 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -- the card is only
      interactive (role/tabindex) when `navigable`; static analysis can't
      resolve the conditional, so the guard is intentional. -->
-<div class="perspective" use:observeNearViewport>
+<div class="perspective packer-fill" use:observeNearViewport>
 <div
-	class="flip-inner"
+	class="flip-inner packer-fill"
 	class:flipped={flipped}
 	style:transition={flipTransition}
 	bind:this={flipInnerEl}
 >
 <!-- FRONT face: the card -->
 <div
-	class="status-card {chrome === 'flat'
+	class="status-card packer-fill {chrome === 'flat'
 		? 'status-card--flat'
 		: 'card-surface card-surface--interactive'} flip-face flip-front"
 	class:navigable
@@ -1537,6 +1537,11 @@
 	{#if placeLink}
 		<PlaceCard link={placeLink} />
 	{/if}
+
+	<!-- Leveling (#185): when the packer stretches this card to meet a wide
+	     tile, the extra height opens here, between the words and the media,
+	     not under the action bar. Zero height otherwise. -->
+	<div class="packer-gap" aria-hidden="true"></div>
 
 	{#if hasCard}
 		<div class="link-preview" data-no-nav onclick={onLinkPreviewClick} role="link" tabindex="0"

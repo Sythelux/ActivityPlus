@@ -65,10 +65,12 @@ describe('Discover keeps its hand-off on a warm cache', () => {
 		expect(gate).not.toContain('widget-head');
 	});
 
-	it('re-runs the masonry layout when the source paragraph arrives', () => {
+	it('re-packs when the source paragraph arrives', () => {
 		// The paragraph appears after `loadingHot` flips and changes the card's
-		// height; masonry caches item sizes, so the change needs a dependency.
-		expect(routes.discover).toContain('void hotSource;');
+		// height. The one packer re-plans on any tile resizing (#185), so the
+		// page must use it rather than a private copy that caches sizes.
+		expect(routes.discover).toContain('<MasonryGrid');
+		expect(routes.discover).not.toContain("import('masonry-layout')");
 	});
 });
 

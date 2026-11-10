@@ -1,13 +1,10 @@
 <script lang="ts">
+	import { spanColumns } from '$lib/packer/spans';
 	import { browser } from '$app/environment';
-	import { tick } from 'svelte';
 	import type { Entity } from 'megalodon';
-	// Type-only: masonry-layout touches `window` at import time, so it can only
-	// be loaded (dynamically) in the browser, never during SSR.
-	import type Masonry from 'masonry-layout';
 	import { auth } from '$lib/stores/auth';
 	import { settings, columnCeiling } from '$lib/stores/settings';
-	import { waterfallCardWidth, waterfallColumnCount, waterfallSpanWidth } from '$lib/waterfall';
+	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
 	import { adminConfig } from '$lib/stores/adminConfig';
 	import { effectiveVideoProviders } from '$lib/config';
 	import { getHomeTimeline, getListTimeline, getLocalTimeline, getPublicTimeline, openStream } from '$lib/api';
@@ -27,7 +24,6 @@
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import NewPostsNotice from '$lib/components/NewPostsNotice.svelte';
 	import { COMPOSER_MORPH_MS } from '$lib/motion';
-	import { STATUS_CARD_MAX_WIDTH, TIMELINE_WATER_FALL_GUTTER } from '$lib/constants';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 
@@ -40,7 +36,7 @@
 		/** The list (circle) id to render when `kind` is 'list'. */
 		listId?: string;
 		/**
-		 * The page's one description line (issue #105). Following (`/`) is the
+		 * The page's one description line. Following (`/`) is the
 		 * only timeline route without one: the Menubar tab names it and the
 		 * composer is the page.
 		 */
@@ -53,37 +49,6 @@
 	// Defaults when unset: multi-line on, capped at the store's default (3).
 	const multiLineMode = $derived($settings.multiLineMode);
 	const maxColumns = $derived($settings.maximumNumberOfColumnsInMultiLineMode);
-
-	/**
-	 * Masonry span helper: how many columns a card wants to cover.
-	 * 3: >= 3000 chars plain text OR any image >= 3:1 aspect ratio
-	 * 2: >= 500 chars plain text OR (>= 2 images AND any >= 2:1 aspect ratio)
-	 * 1: everything else
-	 *
-	 * This answers in the packer's unit (columns), not in a class name: the width
-	 * that goes with it is `waterfallSpanWidth`, so the span and the width it
-	 * renders at come from the same place (#166).
-	 */
-	function stripHtml(html: string): string {
-		return html.replace(/<[^>]*>/g, '');
-	}
-	function spanColumns(status: Entity.Status): number {
-		const target = status.reblog ?? status;
-		const textLen = stripHtml(target.content).length;
-		const images = target.media_attachments.filter((m) => m.type === 'image');
-		const hasWide3 = images.some((m) => {
-			const o = m.meta?.original;
-			return o?.width != null && o.height != null && o.width / o.height >= 3;
-		});
-		const hasWide2 = images.some((m) => {
-			const o = m.meta?.original;
-			return o?.width != null && o.height != null && o.width / o.height >= 2;
-		});
-
-		if (textLen >= 3000 || hasWide3) return 3;
-		if (textLen >= 500 || (images.length >= 2 && hasWide2)) return 2;
-		return 1;
-	}
 
 	const labels = $derived<Record<'home' | 'public' | 'local' | 'list', { loading: string; empty: string }>>({
 		home: {
@@ -108,15 +73,15 @@
 	let loading: boolean = $state(false);
 	let error: string | null = $state(null);
 
-	// Issue #63: a group boosting its own event duplicates it in the feed
+	// A group boosting its own event duplicates it in the feed
 	// (the status + the group's reblog of it). Dedupe for RENDERING only:
 	// `statuses` itself stays untouched so pagination cursors and the
 	// mutation sites below (new-post prepend, delete, etc.) don't need to
-	// special-case events. Issue #98: the same post boosted again later comes
+	// special-case events. The same post boosted again later comes
 	// back further down the feed; only its newest appearance is rendered.
 	const renderStatuses = $derived(dedupeRepeatedStatuses(dedupeEventStatuses(statuses)));
 
-	// Boosters (issue #101): one card per boosted post, one facepile of everyone
+	// Boosters: one card per boosted post, one facepile of everyone
 	// who shared it. Collection runs here rather than inside
 	// `dedupeRepeatedStatuses`, which stays a pure render filter (it lives in a
 	// `$derived` that re-runs on every scroll). Merging is idempotent, so a
@@ -125,7 +90,7 @@
 		collectBoosters(statuses);
 	});
 
-	// --- Pagination (issue #55) ---
+	// --- Pagination ---
 	// `loading` is reserved for the FIRST page: it swaps the whole grid for the
 	// skeleton/hint. Paging older posts appends, so it needs its own flag,
 	// reusing `loading` would throw the rendered timeline away on every page.
@@ -140,7 +105,7 @@
 	// writes this; an effect below turns it into a fetch, so a page appended
 	// while the sentinel is still on screen keeps filling the viewport.
 	let sentinelVisible: boolean = $state(false);
-	// A failed page, surfaced as a `status-hint` with a retry button (issue #55).
+	// A failed page, surfaced as a `status-hint` with a retry button.
 	// Paging never touches the initial `error` state, so without this a failed
 	// page would be invisible. STYLE_GUIDE.md: "UI shows status-hint, not
 	// exceptions". Cleared when the next page attempt starts.
@@ -177,15 +142,16 @@
 	const NEW_POSTS_TOP_THRESHOLD = 120;
 
 	let collapsedComposerEl = $state<HTMLDivElement | null>(null);
-	// Sharebox morph state, driven by ComposerCard (docs/Animations.md → "Sharebox morph").
+	// Sharebox morph state, driven by ComposerCard.
 	let composing = $state(false);
 	let composerSlotRemoved = $state(false);
 	let composerSlotHidden = $state(false);
 	// The status the user just shared gets an entrance animation once.
 	let justPostedId = $state<string | null>(null);
-	let masonry: Masonry | null = null;
+	// The one packer; `relayout()` is how the sharebox morph re-packs.
+	let grid = $state<ReturnType<typeof MasonryGrid> | null>(null);
 
-	// The whole page dims, not just the timeline column (video 00:33).
+	// The whole page dims, not just the timeline column .
 	$effect(() => {
 		if (!browser) return;
 		document.body.classList.toggle('composing', composing);
@@ -193,52 +159,7 @@
 	});
 
 	function relayout(): void {
-		masonry?.reloadItems?.();
-		masonry?.layout?.();
-	}
-
-	/**
-	 * Lay out without the stagger animation, for appended pages: a staggered
-	 * layout delays the n-th tile by n x 12ms, so after a few pages the new
-	 * tiles sat at their old spot for seconds (issue #100).
-	 */
-	function relayoutInstant(): void {
-		const m = masonry as (Masonry & { options?: { transitionDuration?: string | number } }) | null;
-		if (!m?.options) return relayout();
-		const duration = m.options.transitionDuration;
-		m.options.transitionDuration = 0;
-		relayout();
-		m.options.transitionDuration = duration;
-	}
-
-	/**
-	 * Watch one masonry item's size and re-layout when it changes (issue #53):
-	 * expanding comments and the flip grow a status card's height, but masonry
-	 * items are `position:absolute` and are never told again: the taller tile
-	 * would overlap the one below (learnings/motion.md "masonry-layout items are
-	 * position:absolute"). Debounced via rAF; resizes only (masonry's layout
-	 * moves existing items, it never changes their size, so no feedback loop).
-	 */
-	function trackResize(node: HTMLElement): { destroy: () => void } {
-		let raf = 0;
-		// ResizeObserver always fires once on observe() with the initial size,
-		// skip it (layout already ran); only react to actual size changes.
-		let first = true;
-		const observer = new ResizeObserver(() => {
-			if (first) {
-				first = false;
-				return;
-			}
-			cancelAnimationFrame(raf);
-			raf = requestAnimationFrame(() => relayout());
-		});
-		observer.observe(node);
-		return {
-			destroy: () => {
-				observer.disconnect();
-				cancelAnimationFrame(raf);
-			}
-		};
+		grid?.relayout();
 	}
 
 	function onPosted(status: Entity.Status): void {
@@ -250,133 +171,10 @@
 		justPostedId = status.id;
 	}
 
-	let containerEl = $state<HTMLDivElement | null>(null);
-	// The waterfall measures the ACTUAL width of its own wrapper (the timeline
-	// root), not `documentWidth - drawer`: the shell now centers a max-width
-	// container, and the masonry must fit inside it. The root element is a
-	// plain block whose width tracks the centered container, so measuring it
-	// gives the true available width regardless of drawer/sidebar geometry.
-	let rootEl = $state<HTMLElement | null>(null);
-	let containerWidth: number = $state(0);
-
-	// Track if masonry-layout is available (lazy-loaded)
-	let masonryReady = $state(false);
-
-	const contentAreaWidth = $derived(containerWidth);
-
-	// --- Waterfall geometry: the shared band rule ($lib/waterfall, issue #88) ---
-	// The waterfall pads itself by one gutter on each side.
-	const availableWidth = $derived(contentAreaWidth - TIMELINE_WATER_FALL_GUTTER * 2);
-
-	// The number of columns the timeline currently fits into (1 = single column).
 	// Multi-line mode honors the settings page's column cap; single-line mode
 	// always renders one centered column (max-width 530px), like the old app.
-	const waterfallLineCount = $derived(
-		multiLineMode
-			? waterfallColumnCount(availableWidth, columnCeiling(maxColumns))
-			: 1
-	);
-
-	const statusCardMultiLineFinalWidth = $derived(waterfallCardWidth(availableWidth, waterfallLineCount));
-
-	const containerStyle = $derived(
-		waterfallLineCount === 1
-			? `max-width:${STATUS_CARD_MAX_WIDTH}px;`
-			: `width:${statusCardMultiLineFinalWidth * waterfallLineCount +
-					TIMELINE_WATER_FALL_GUTTER * (waterfallLineCount - 1)}px;`
-	);
-
-	// Each masonry item gets an explicit width in multi-column mode; single-column
-	// cards just centre inside the capped container (max-width 530px).
-	const cardStyle = $derived(
-		waterfallLineCount === 1 ? '' : `width:${statusCardMultiLineFinalWidth}px;`
-	);
-
-	/**
-	 * One tile's inline style, in the packer's own terms (#166).
-	 *
-	 * A spanning tile is exactly as wide as the columns it replaces:
-	 * `span × column + (span - 1) × gutter` (`waterfallSpanWidth`). It has to be
-	 * inline here because masonry absolutely positions these items and the
-	 * `style` attribute is the only width the packer honours, which is precisely
-	 * why the old `.span-2 { width: 66.66% }` never applied: an inline width beats
-	 * any class rule.
-	 *
-	 * `max-width` is repeated inline for a span: the class cap is a *single*
-	 * column's 530px, and it would clamp a wider tile straight back down. The
-	 * clamp to the container is inside `waterfallSpanWidth`, so a span can never
-	 * be wider than the grid it sits in.
-	 */
-	function tileStyle(span: number): string {
-		if (waterfallLineCount === 1 || span <= 1) return cardStyle;
-		const width = waterfallSpanWidth(availableWidth, waterfallLineCount, span);
-		return `width:${width}px;max-width:${width}px;`;
-	}
-	// --- end waterfall geometry ---
-
-	// Measure the timeline root on mount and whenever it resizes (window
-	// resize, sidebar/menu changes, font zoom…). ResizeObserver on the
-	// UNCONSTRAINED root element, the grid container's own width is derived
-	// from this measurement, so observing the grid itself would loop.
-	$effect(() => {
-		if (!browser || !rootEl) return;
-		const measure = () => {
-			containerWidth = rootEl?.getBoundingClientRect().width ?? 0;
-		};
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(rootEl);
-		return () => observer.disconnect();
-	});
-
-	// Appended or removed items: lay out the SAME instance. Destroying it here
-	// reset every tile and the container height for a frame, and the browser
-	// clamped the scroll position back to the top (issue #100).
-	$effect(() => {
-		void statuses.length;
-		if (!masonry) return;
-		void tick().then(relayoutInstant);
-	});
-
-	// Re-instantiate masonry whenever its dependencies change (items appear,
-	// column width changes on resize). destroy() on teardown. masonry-layout is
-	// imported lazily here so it never loads during SSR (it reads `window` at
-	// module load, which crashes the server render).
-	$effect(() => {
-		if (!browser || !containerEl) return;
-		void statusCardMultiLineFinalWidth;
-
-		let cancelled = false;
-		let instance: Masonry | null = null;
-
-		import('masonry-layout').then(({ default: MasonryCtor }) => {
-			if (cancelled || !containerEl) return;
-			masonryReady = true;
-			instance = new MasonryCtor(containerEl, {
-				itemSelector: '.status-card-container',
-				gutter: TIMELINE_WATER_FALL_GUTTER,
-				// Explicit: without it masonry measures the FIRST item, the composer
-				// slot, which is display:none while the sharebox is open.
-				columnWidth: waterfallLineCount === 1 ? undefined : statusCardMultiLineFinalWidth,
-				percentPosition: true,
-				// Same duration as the sharebox morph so the feed glides with it;
-				// the stagger makes the top cards move first (easing set in CSS).
-				transitionDuration: `${COMPOSER_MORPH_MS}ms`,
-				stagger: 12,
-				initLayout: false
-			});
-			masonry = instance;
-			instance.reloadItems?.();
-			instance.layout?.();
-		});
-
-		return () => {
-			cancelled = true;
-			instance?.destroy?.();
-			if (masonry === instance) masonry = null;
-			instance = null;
-		};
-	});
+	// Geometry, spans and placement all live in MasonryGrid + $lib/packer.
+	const columnCap = $derived(multiLineMode ? columnCeiling(maxColumns) : 1);
 
 	// One timeline page. `maxId` paginates: pass the oldest id already held and
 	// the server returns only statuses older than it. The read of `kind`/
@@ -446,7 +244,7 @@
 	});
 
 	/**
-	 * Append the next page of older statuses (issue #55). The cursor is the
+	 * Append the next page of older statuses. The cursor is the
 	 * oldest status we already hold: matching the old Vue store, which walked
 	 * `list[list.length - 1]`. Stops (latching `atEndOfFeed`) on a page that
 	 * adds nothing new.
@@ -482,11 +280,8 @@
 			}
 			statuses = [...statuses, ...fresh];
 			upsertStatuses(fresh);
-			// Masonry is re-instantiated on `statuses.length`, but the new nodes
-			// are not in the DOM until the flush, relayout too early measures
-			// the pre-append list and the appended tiles overlap the ones below.
-			await tick();
-			relayoutInstant();
+			// The packer sees the new tiles itself (MutationObserver) and places
+			// them from the current column bottoms without moving the rest.
 		} catch (err) {
 			if (run !== feedRun) return;
 			// Paging is best-effort and never replaces the fetched feed. Drop the
@@ -587,8 +382,7 @@
 		if (knownStatusIds.has(status.id)) return;
 		knownStatusIds.add(status.id);
 		upsertStatus(status);
-		// A boost arriving live joins the pile of the post it shares (issue
-		// #101), even while it waits behind the "N new posts" notice.
+		// A boost arriving live joins the pile of the post it shares, even while it waits behind the "N new posts" notice.
 		collectBoosters([status]);
 		if (isNearTop()) {
 			statuses = [status, ...statuses];
@@ -639,7 +433,7 @@
 	});
 
 	// Gathering button: only live once a video call provider is set in Settings.
-	// Like the old network, it starts a call (new tab) and drafts a post inviting people.
+	// Like the 2013 design, it starts a call (new tab) and drafts a post inviting people.
 	// Creators with a livestream channel get "Announce livestream" instead; with
 	// both set, both buttons show. With neither, the Gathering button is greyed.
 	const videoProvider = $derived(
@@ -663,7 +457,7 @@
 		composerTrigger.set('collapsed-card');
 	}
 
-	// "📍 Place" (issue #67 §3): only live once a Maps search provider is set,
+	// "📍 Place": only live once a Maps search provider is set,
 	// same "off until configured" rule as Gathering's video providers.
 	const placesAvailable = $derived(Boolean($settings.mapsSearchProvider));
 	let placeDialogOpen = $state(false);
@@ -679,7 +473,7 @@
 	}
 </script>
 
-<main class="timeline" class:composing bind:this={rootEl}>
+<main class="timeline" class:composing>
 	{#if pendingStatuses.length > 0}
 		<NewPostsNotice count={pendingStatuses.length} onclick={onNewPostsClick} />
 	{/if}
@@ -711,13 +505,20 @@
 				onRelayout={relayout}
 				{onPosted}
 			/>
-			<div class="status-cards-container" style={containerStyle} bind:this={containerEl}>
-				<!-- Collapsed composer card (masonry item), FLIP target for expanded composer -->
+			<div class="status-cards-container">
+			<MasonryGrid
+				bind:this={grid}
+				fit="waterfall"
+				maxColumns={columnCap}
+				rowGap={20}
+				transitionMs={COMPOSER_MORPH_MS}
+				itemCount={renderStatuses.length}
+			>
+				<!-- Collapsed composer card (packer tile), FLIP target for expanded composer -->
 				<div
-					class="status-card-container composer-slot"
+					class="status-card-container masonry-item composer-slot"
 					class:slot-removed={composerSlotRemoved}
 					class:slot-hidden={composerSlotHidden}
-					style={cardStyle}
 					bind:this={collapsedComposerEl}
 				>
 					<div
@@ -789,12 +590,8 @@
 
 				{#each renderStatuses as status (status.id)}
 					{@const span = spanColumns(status)}
-					<div
-						class="status-card-container {span > 1 ? `span-${span}` : ''}"
-						style={tileStyle(span)}
-						use:trackResize
-					>
-						<div class:post-enter={status.id === justPostedId}>
+					<div class="status-card-container masonry-item" data-span={span}>
+						<div class="packer-fill" class:post-enter={status.id === justPostedId}>
 							{#if detectEventStatus(status.reblog ?? status)}
 								<EventCard {status} />
 							{:else}
@@ -803,12 +600,12 @@
 						</div>
 					</div>
 				{/each}
+			</MasonryGrid>
 			</div>
 			<!--
-				End-of-feed sentinel. Deliberately OUTSIDE .status-cards-container and
-				without the .status-card-container class, masonry picks every
-				`.status-card-container` up as an item, and an absolutely-positioned
-				placeholder tile would break the waterfall. `aria-live` announces the
+				End-of-feed sentinel. Deliberately OUTSIDE the packer and without the
+				.masonry-item class: an absolutely-positioned placeholder tile would
+				break the waterfall. `aria-live` announces the
 				hint (paging in / end of feed / failed) as it changes.
 			-->
 			<div class="load-more-sentinel" aria-live="polite" use:observeLoadMore>
@@ -831,7 +628,7 @@
 
 <style>
 	/*
-	 * Timeline waterfall: mock tokens from Ref/mocks/stream.
+	 * Timeline waterfall.
 	 * page/token surfaces, 24px gutter, cards var(--card-bg) + 1px var(--border-color).
 	 */
 	.timeline {
@@ -841,7 +638,7 @@
 		min-height: 100svh;
 		transition: background-color 260ms ease;
 	}
-	/* Sharebox open: only the page dims, the feed cards stay white (video 00:33) */
+	/* Sharebox open: only the page dims, the feed cards stay white  */
 	.timeline.composing,
 	:global(body.composing) {
 		background-color: color-mix(in srgb, var(--background) 90%, var(--shade));
@@ -855,40 +652,18 @@
 		margin-bottom: 0;
 	}
 
+	/* The packer centres its own grid; the 4px sides keep the old width
+	 * (root minus one gutter each side, inside the timeline's 20px padding). */
 	.status-cards-container {
-		margin: 0 auto;
-		padding-top: 20px;
+		padding: 20px 4px 0;
 	}
 
-	/*
-	 * `width: 100%` is what makes a tile fill its column (issue #158).
-	 * Single-column mode leaves `cardStyle` empty, and masonry absolutely
-	 * positions every tile, so without a width each tile is shrink-to-fit: a
-	 * card whose max-content is under the cap renders narrower than its
-	 * neighbours (a short body collapsed to ~376px in a 530px column). In
-	 * multi-column mode the inline `width:<px>` from `cardStyle` still wins
-	 * over this rule.
-	 */
+	/* Width, gap and position come from MasonryGrid. */
 	.status-card-container {
-		width: 100%;
-		max-width: 530px;
-		margin: 0 auto 20px;
 		break-inside: avoid;
-		box-sizing: border-box;
 	}
 
-	/*
-	 * The span classes carry NO width (issue #166). They used to: `.span-2` was
-	 * `66.66%`, a percentage from the three-column layout, and it could never
-	 * apply anyway, `style={cardStyle}` puts an inline `width` on the same
-	 * element and an inline width outranks any class rule. The width now comes
-	 * from the packer's own terms (`waterfallSpanWidth`, inline, in `tileStyle`),
-	 * so the classes are the semantic marker of a span, not a second, losing
-	 * authority on it. That is also why the 530px cap above must be repeated
-	 * inline for a spanning tile: it is a *single* column's width.
-	 */
-
-	/* Collapsed composer card (masonry item), per Ref/mocks/stream mock */
+	/* Collapsed composer card (packer tile) */
 	.collapsed-composer {
 		background: var(--card-bg);
 		border: 1px solid var(--border-color);
@@ -981,11 +756,6 @@
 		font-weight: 400;
 	}
 
-	/* masonry-layout sets transition property/duration/delay inline, never the curve */
-	.status-card-container {
-		transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-	}
-
 	/* Sharebox morph: the slot leaves the masonry while open… */
 	.composer-slot.slot-removed {
 		display: none;
@@ -1006,8 +776,7 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.timeline,
-		.status-card-container {
+		.timeline {
 			transition: none;
 		}
 		.post-enter {
