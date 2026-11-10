@@ -301,7 +301,7 @@
 		border-radius: 50%;
 	}
 	.back-link:hover {
-		background: rgba(0, 0, 0, 0.05);
+		background: var(--surface-hover);
 		text-decoration: none;
 	}
 	.circle-heading {
@@ -350,7 +350,7 @@
 	}
 	.circle-actions :global(.circle-btn:hover),
 	.members-section :global(.circle-btn:hover) {
-		background: rgba(0, 0, 0, 0.05);
+		background: var(--surface-hover);
 		box-shadow: none;
 	}
 	.circle-actions :global(.circle-btn:disabled),

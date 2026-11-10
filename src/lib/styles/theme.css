@@ -1,10 +1,13 @@
 /* Activity+ theme tokens.
  *
- * The `:root` block below is the *pre-hydration fallback*: it mirrors the
+ * The first `:root` block below is the *pre-hydration fallback*: it mirrors the
  * Light preset (src/lib/themes/presets.ts) so the app renders identically
- * before JS runs. Once hydrated, applyTheme() (src/lib/themes/index.ts) sets
- * the active preset's variables on <html>, overriding this block, so a theme
- * switch re-themes everything that reads the variables.
+ * before JS runs. `:root[data-theme='dark']` is the same mirror for Dark, which
+ * `app.html` selects on <html> before the first paint (issue #172). Once
+ * hydrated, applyTheme() (src/lib/themes/index.ts) sets the active preset's
+ * variables on <html>, overriding both, so a theme switch re-themes everything
+ * that reads the variables. `theme-css.spec.ts` fails when a mirror drifts
+ * from its preset.
  */
 
 /*
@@ -66,8 +69,13 @@
 	--measure-prose: 68ch;
 }
 
+/* mirror of the Light preset, the pre-hydration Light. Dark's mirror is the
+ * `:root[data-theme='dark']` block further down; `theme-css.spec.ts` holds both
+ * to their presets. */
 :root {
-	/* mirror of the Light preset */
+	/* Native scrollbars, date pickers, autofill and the overscroll canvas
+	 * follow this, not the custom properties (issue #172). */
+	color-scheme: light;
 	--primary: #0058bd;
 	--secondary: #4285f4;
 	--success: #0f9d58;
@@ -254,6 +262,78 @@
 	 * The sweep must leave these alone. */
 	--hairline: 1px;
 	--radius-surface: 2px;
+}
+
+/*
+ * mirror of the Dark preset, the pre-hydration Dark (issue #172).
+ *
+ * `app.html` reads the stored theme in a head script and sets `data-theme` on
+ * <html> before the first paint, so a Dark session never flashes Light on a
+ * hard load. Once Svelte hydrates, `applyTheme()` sets the same values as
+ * inline custom properties on <html>, which win over this block; this one
+ * only has to be right for the frames before that runs.
+ *
+ * Every value is a copy of `DARK_COLORS` (`src/lib/themes/presets.ts`), and
+ * `theme-css.spec.ts` fails when the two drift apart. Light needs no second
+ * block: the fallback above already is Light.
+ */
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--primary: #7cacf8;
+	--secondary: #a8c7fa;
+	--success: #6dd58c;
+	--warning: #fdd663;
+	--info: #7cacf8;
+	--error: #f28b82;
+	--alternate-text: #0b1a33;
+
+	--track: #5f6368;
+
+	--text: #e6e6e6;
+	--secondary-text: #a5a8b0;
+	--disabled: rgba(230, 230, 230, 0.38);
+
+	--background: #161718;
+	--dialog-bg: #212224;
+	--card-bg: #212224;
+	--border-color: #34363a;
+
+	--brand-mark: #f28b82;
+	--accent-purple: #d7a1e8;
+	--accent-orange: #ffb36b;
+
+	--area-home: #00787d;
+	--area-home-ink: #4aa9ae;
+	--area-profile: #c61d91;
+	--area-profile-ink: #f04fb7;
+	--area-explore: #6f7001;
+	--area-explore-ink: #9d9e43;
+	--area-events: #624bff;
+	--area-events-ink: #8688ff;
+	--area-groups: #0d68db;
+	--area-groups-ink: #5097ff;
+	--area-people: #b05111;
+	--area-people-ink: #dd7a42;
+	--area-notifications: #91640c;
+	--area-notifications-ink: #be8f43;
+	--area-whats-hot: #b323cb;
+	--area-whats-hot-ink: #d952f2;
+	--area-gatherings: #007f32;
+	--area-gatherings-ink: #4cb161;
+	--area-places: #d5211a;
+	--area-places-ink: #ff5545;
+	--area-settings: #676e76;
+	--area-settings-ink: #9299a2;
+	--area-on-fill: #ffffff;
+	--composer-submit: #007e44;
+	--composer-on-fill: #ffffff;
+
+	--shade: #000000;
+
+	--topbar-bg: #1b1c1e;
+	--menubar-bg: #202123;
+	--surface-hover: #2a2b2d;
+	--input-bg: #2b2c2f;
 }
 
 *,

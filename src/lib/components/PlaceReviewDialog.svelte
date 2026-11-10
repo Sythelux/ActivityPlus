@@ -7,11 +7,11 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * The mid-2013 Local review popup (issue #67 §3), rebuilt from
-	 * `Scripts/.out/specs/local-mid2013-write-review-search/` 0010-0011:
+	 * The mid-2013 Local review popup, rebuilt from
+	 * the 2013 design:
 	 * the place name as the title over a small grey address, a row of five
 	 * stars with a label beside it ("Rate it" until hovered/picked, then the
-	 * star's word: "Loved it" for 5 is frame-verified, 1-4 follow the
+	 * star's word: "Loved it" for 5 is verified against the original, 1-4 follow the
 	 * same-era wording), a "Describe your experience" box, and the buttons
 	 * left-aligned under it. The original posted publicly from here; on the
 	 * fediverse "Next" hands the text to the real composer instead, so the
@@ -132,7 +132,7 @@
 	.dialog-overlay {
 		position: fixed;
 		inset: 0;
-		background: rgba(0, 0, 0, 0.12);
+		background: color-mix(in srgb, var(--shade) 12%, transparent);
 		display: flex;
 		align-items: flex-start;
 		justify-content: center;
@@ -185,7 +185,7 @@
 		font-variation-settings: 'FILL' 1;
 	}
 
-	/* The rating colour: the old network Local's lit stars and label were orange-yellow,
+	/* The rating colour: the 2013 Local design's lit stars and label were orange-yellow,
 	   which is the theme's --warning; red stays reserved for the wordmark. */
 	.star.lit,
 	.rating-label.lit {

@@ -46,7 +46,7 @@
 	let loading = $state(false);
 	let error = $state<string | null>(null);
 
-	// PeerTube-backed channel state (issue #73). A non-null `channel` switches
+	// PeerTube-backed channel state. A non-null `channel` switches
 	// the feed column from the generic post feed to a video grid.
 	let channel = $state<PeerTubeChannel | null>(null);
 	let videos = $state<PeerTubeVideo[]>([]);
@@ -70,7 +70,7 @@
 	let communityQuery = $state('');
 	let membersExpanded = $state(false);
 
-	// Lemmy peer enrichment (issue #57, read-only): when the outbox is
+	// Lemmy peer enrichment: when the outbox is
 	// empty, the branch feeds the same `statuses` array from the
 	// community's own Lemmy API. `lemmyCursor` is a Lemmy `next_page`
 	// cursor, never interleaved with Mastodon `max_id`.
@@ -208,7 +208,7 @@
 				members = memberAccounts;
 				membership = rel;
 
-				// PeerTube channel page (issue #73): classify the group and, when
+				// PeerTube channel page: classify the group and, when
 				// its home instance is PeerTube, load the first page of videos.
 				// Fail closed: a non-channel group, or an unreachable instance,
 				// keeps the generic post feed.
@@ -660,7 +660,7 @@
 </div>
 
 <style>
-	/* Group detail is a lake page (the frame's measure, #128); this rule owns the
+	/* Group detail is a lake page (the frame measure); this rule owns the
 	   rail + column split. */
 	.group-layout {
 		display: grid;
@@ -669,7 +669,7 @@
 		align-items: start;
 	}
 	/* A PeerTube channel has no left rail: identity moves into a full-width
-	   channel header above the video grid (see the mock on issue #73). */
+	   channel header above the video grid. */
 	.group-layout.channel-layout {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -694,7 +694,7 @@
 		min-width: 0;
 	}
 
-	/* Card chrome is `.card-surface` (#105); the rail keeps its own clipping so a
+	/* Card chrome is `.card-surface`; the rail keeps its own clipping so a
 	   cover in the card cannot spill past the shared corner. */
 	.rail-card {
 		overflow: hidden;
@@ -717,7 +717,7 @@
 		align-self: center;
 	}
 	.back-link:hover {
-		background: rgba(0, 0, 0, 0.05);
+		background: var(--surface-hover);
 		text-decoration: none;
 	}
 
@@ -904,7 +904,7 @@
 		color: var(--text);
 	}
 
-	/* Card chrome is `.card-surface` (#105); the row layout is the prompt's role. */
+	/* Card chrome is `.card-surface`; the row layout is the prompt's role. */
 	.join-prompt {
 		display: flex;
 		align-items: center;
@@ -924,7 +924,7 @@
 		color: var(--text);
 	}
 
-	/* Card chrome is `.card-surface` (#105); padding is the composer's role. */
+	/* Card chrome is `.card-surface`; padding is the composer's role. */
 	.compose-section {
 		padding: 16px;
 	}
@@ -991,7 +991,7 @@
 	}
 
 	/* ---- PeerTube channel header (no left rail) ---- */
-	/* Card chrome is `.card-surface` (#105); the 180px cover is a full-bleed
+	/* Card chrome is `.card-surface`; the 180px cover is a full-bleed
 	   band, so the header keeps its own clipping. */
 	.channel-header {
 		overflow: hidden;

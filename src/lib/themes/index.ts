@@ -2,8 +2,8 @@
  * Theme registry and runtime application.
  *
  * Each preset resolves to the CSS custom properties the components read
- * (`theme.css`), set on <html> at runtime. The picker UI is hidden for now
- * (see `docs/Themes.md`); the mechanism stays so themes can ship later.
+ * (`theme.css`), set on <html> at runtime. The pre-hydration copy of each
+ * preset lives in `theme.css` so the first paint is already the chosen theme. The picker is in Appearance settings.
  */
 import { LIGHT_COLORS, DARK_COLORS, type ThemeColors } from './presets';
 import { AREA_COLOURS } from '$lib/areas';
@@ -76,7 +76,7 @@ export function prefersDarkScheme(): boolean {
  */
 export function resolveThemeVariables(name: ThemeName): Record<string, string> {
 	const { colors } = getThemePreset(name);
-	// Area identities (issues #105, #125): every area's two tones, from the one
+	// Area identities: every area's two tones, from the one
 	// map in `$lib/areas`, so a token cannot be added on one side only. The
 	// fill carries a white label, the ink is the area's mark on the chrome (the
 	// active destination and tab); both are the same hue.
@@ -125,15 +125,27 @@ export function resolveThemeVariables(name: ThemeName): Record<string, string> {
 /**
  * Apply a preset by setting its CSS custom properties on <html>. Browser-only
  * (guarded for SSR, where `document` does not exist). Until this runs, the
- * `:root` fallback block in `theme.css` keeps the Light default rendering.
+ * `theme.css` blocks keep the chosen preset painting (Light by default, Dark
+ * when `app.html` saw a Dark session), so hydration changes nothing visible.
+ *
+ * `data-theme` is what carries `color-scheme`: native scrollbars, date inputs,
+ * autofill and the overscroll canvas follow it, and it is the only signal the
+ * pre-hydration Dark block reads.
  */
 export function applyTheme(themeName: ThemeName): void {
 	if (typeof document === 'undefined') return;
 	const name = resolveThemeName(themeName, prefersDarkScheme());
 	const root = document.documentElement;
+	root.dataset.theme = name === ThemeNames.DARK ? 'dark' : 'light';
 	for (const [property, value] of Object.entries(resolveThemeVariables(name))) {
 		root.style.setProperty(property, value);
 	}
+	const preset = getThemePreset(name);
 	const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-	if (icon) icon.href = getThemePreset(name).icon;
+	if (icon) icon.href = preset.icon;
+	// The browser's own chrome (a phone's status bar, a PWA title bar) has no
+	// CSS form either: it reads this meta, and the topbar is the colour it sits
+	// next to.
+	const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+	if (themeColor) themeColor.content = preset.colors.topbarBackground;
 }

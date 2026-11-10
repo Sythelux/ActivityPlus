@@ -7,8 +7,35 @@
 		<link rel="icon" href="%sveltekit.assets%/icons/icon.svg" type="image/svg+xml" />
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/icons/apple-touch-icon.png" />
 		<link rel="manifest" href="%sveltekit.assets%/manifest.json" />
-		<meta name="theme-color" content="#00897b" />
+		<meta name="theme-color" content="#fbf9f9" />
 		%sveltekit.head%
+		<script>
+			// Theme before the first paint (issue #172). `applyTheme()` makes the
+			// same choice from the settings store once Svelte hydrates; this only
+			// runs early enough that a Dark session never flashes the Light
+			// fallback on a hard load. The storage keys mirror
+			// `src/lib/stores/settings.ts`, including the keys older builds used.
+			(() => {
+				try {
+					const stored =
+						localStorage.getItem('activityTheme') ??
+						localStorage.getItem('cuckooTheme') ??
+						localStorage.getItem('theme');
+					const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+					const dark = stored === 'Dark' || (stored === 'System' && prefersDark);
+					document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+					// The meta colour has no CSS form, so read the resolved surface
+					// (the stylesheet above is loaded before this classic script runs).
+					const meta = document.querySelector('meta[name="theme-color"]');
+					const topbar = getComputedStyle(document.documentElement)
+						.getPropertyValue('--topbar-bg')
+						.trim();
+					if (meta && topbar) meta.content = topbar;
+				} catch {
+					// Storage blocked (private mode): keep the Light fallback.
+				}
+			})();
+		</script>
 	</head>
 	<body data-sveltekit-preload-data="hover">
 		<div style="display: contents">%sveltekit.body%</div>

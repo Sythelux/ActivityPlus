@@ -6,7 +6,7 @@
 	 *
 	 * **Click-to-load**: tiles reveal what you're looking at to the tile
 	 * server, so nothing fetches until `revealed` is true, same pattern as
-	 * the Jitsi/Owncast embeds (`docs/research/places-local.md` §3).
+	 * the Jitsi/Owncast embeds.
 	 *
 	 * Composes a fixed 3×3 grid of 256px tiles around the point (Web Mercator
 	 * tile math, public-domain formulas, not any one app's invention) so the
@@ -116,7 +116,7 @@
 		position: relative;
 		overflow: hidden;
 		border-radius: 2px;
-		background: #e5e3e0;
+		background: var(--track);
 	}
 	.reveal-btn {
 		width: 100%;
@@ -127,7 +127,7 @@
 		justify-content: center;
 		gap: 4px;
 		border: none;
-		background: #e5e3e0;
+		background: var(--track);
 		cursor: pointer;
 		color: var(--secondary-text);
 		font-family: inherit;

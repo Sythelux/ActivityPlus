@@ -327,7 +327,7 @@
 	.dialog-overlay {
 		position: fixed;
 		inset: 0;
-		background: rgba(0, 0, 0, 0.12);
+		background: color-mix(in srgb, var(--shade) 12%, transparent);
 		display: flex;
 		align-items: flex-start;
 		justify-content: center;

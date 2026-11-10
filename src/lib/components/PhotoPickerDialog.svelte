@@ -10,7 +10,7 @@
 
 	/**
 	 * PhotoPickerDialog: the shared "Select photo" dialog from the 2013
-	 * profile flow (docs/research/reference-2013-2013-profile.md §7). One picker
+	 * profile flow. One picker
 	 * for both the profile photo and the cover; only the title, crop aspect and
 	 * confirm label change (`mode`). Upload from disk or pick one of your own
 	 * photos, then crop and save.
@@ -586,7 +586,7 @@
 		border-radius: 50%;
 	}
 	.icon-btn:hover {
-		background: rgba(0, 0, 0, 0.06);
+		background: var(--surface-hover);
 	}
 	.dialog-body {
 		display: grid;
@@ -615,7 +615,7 @@
 		cursor: pointer;
 	}
 	.source-btn:hover {
-		background: rgba(0, 0, 0, 0.05);
+		background: var(--surface-hover);
 	}
 	.source-btn.active {
 		color: var(--brand-mark, #db4437);
