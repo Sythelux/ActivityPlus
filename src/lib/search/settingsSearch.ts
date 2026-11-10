@@ -63,10 +63,9 @@ export interface SettingsRowDef {
 /**
  * Whether the Settings page renders the theme choice. It lives here, next to
  * the row metadata, so the search index and the template can never disagree:
- * a row that cannot render is not indexed, and vice versa (issue #69). Off
- * until Dark reaches every component (AGENTS.md).
+ * a row that cannot render is not indexed, and vice versa (issue #69).
  */
-export const SHOW_THEME_PICKER = false;
+export const SHOW_THEME_PICKER = true;
 
 /** Categories in nav order (issue #107). */
 export const SETTINGS_CATEGORIES: readonly SettingsCategoryDef[] = [

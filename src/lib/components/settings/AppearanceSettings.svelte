@@ -10,7 +10,6 @@
 	import SettingsGroup from './SettingsGroup.svelte';
 	import SettingRow from './SettingRow.svelte';
 	import Switch from './Switch.svelte';
-	import RadioGroup from './RadioGroup.svelte';
 
 	/** Appearance: language, theme and reduce motion (Accessibility merged in). */
 	const page = getSettingsPage();
@@ -64,12 +63,11 @@
 	{#if SHOW_THEME_PICKER}
 		<SettingRow id="appearance.theme" label={$t(I18nTags.settings.theme_label)}>
 			{#snippet control({ labelId })}
-				<RadioGroup
-					name="theme"
+				<SelectMenu
 					value={$settings.themeName}
 					options={themeOptions}
-					labelledby={labelId}
 					onchange={changeTheme}
+					labelledby={labelId}
 				/>
 			{/snippet}
 		</SettingRow>
