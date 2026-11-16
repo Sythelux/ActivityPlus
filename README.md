@@ -1,6 +1,5 @@
 # Activity+ (ActivityPlus)
 
-
 *The social network+ you knew in 2013, on the Fediverse.*
 
 A client for Mastodon and other Fediverse platforms (Pleroma, Akkoma, GoToSocial, …)
@@ -15,7 +14,7 @@ place (`src/lib/api/`); features a server can't do are shown greyed out, not hid
 ## Status
 
 Pre-alpha. Timelines, profiles, notifications, compose, lists, groups, settings and the
-admin pages work against a real server; details per feature live in the docs.
+admin pages work against a real server.
 
 ## Parts
 
@@ -24,10 +23,9 @@ admin pages work against a real server; details per feature live in the docs.
 | `src/lib/` | Shared code (`$lib` alias): API facade over `megalodon` (`api/`), stores, i18n, themes, motion tokens, components |
 | `src/routes/` | File-based pages, timelines, profile, notifications, settings, lists, groups, admin, login |
 | `static/` | Fonts, app icons (placeholder mark), PWA manifest, robots |
-| `Scripts/` | Python harness: reference videos → frames → spec packs → parity scoring, plus a mocked-API recorder (not shipped) |
-| `docs/` | Product/feature docs, a clone of the Forgejo wiki (separate git repo, gitignored here) |
-| `Ref/` | Gitignored reference material, 2013 how-to videos, mocks, upstream source (read-only) |
-| `.tmp/` | Gitignored scratch space; safe to delete |
+| `Scripts/` | `publish-image.sh` (container build and publish) and `type-pass/` (the typography checker behind `bun run check`) |
+| `tests/server/` | Server-response specs that boot the built server |
+| `.woodpecker/` | CI pipelines |
 
 ## Quick start
 
@@ -40,13 +38,15 @@ bun run dev       # Vite dev server (opens a browser)
 bun run check     # svelte-kit sync + svelte-check (types + templates)
 bun run build     # production build
 bun run preview   # preview the production build
+bun run test      # Vitest suite
+bun run lint:dashes  # check tracked text files for em and en dashes
 ```
 
+`bun install` also runs `git config core.hooksPath .githooks`, which enables a
+pre-commit hook that runs the dash check.
+
 Copy `.env.example` to `.env.local` for local overrides (`.env`/`.env.local` are
-gitignored). `bun run test` runs the Vitest suite (413 tests / 43 files at v0.9.0). To click
-through the app without a server, run the mocked-API recorder:
-`Scripts/.venv/bin/python Scripts/mock_record.py --headed` (with `bun run dev --port 5199`
-running).
+gitignored).
 
 ## Deployment (container)
 
@@ -73,8 +73,7 @@ description, `static/og-image.png`); no page previews its own content. Set
 absolute, which Signal on Android and WhatsApp require; it is read at runtime, so a
 restart applies it. To check a deployment, `curl -s https://your.host/ | grep og:`
 and paste a link with a fresh query (`?v=2`) into Telegram or Signal; Mastodon caches
-cards for about two weeks. The image is drawn from `Scripts/og-image/og-image.html`:
-re-render it at 1200x630 when the mark changes.
+cards for about two weeks.
 
 (Build the image with `--format docker` so the `HEALTHCHECK` is kept. Podman
 adds it only for the docker image format; plain `podman build` and `docker build`
@@ -84,18 +83,24 @@ The env vars are comma-separated and read at container start, change them and
 restart, no rebuild required. In Settings they show up read-only under
 "Set by your server admin", and users can still add their own entries on top:
 
-- **Group providers**: admin entries come first and are locked; user additions follow.
-- **Video (Jitsi) and identity (Keyoxide) providers**: the user's own pick wins;
-  the admin's is the fallback when the user set nothing.
+For group providers, admin entries come first and are locked, and user additions
+follow. For video (Jitsi) and identity (Keyoxide) providers, the user's own pick
+wins and the admin's is the fallback when the user set nothing.
 
 ### Publishing the image
 
-`Scripts/publish-image.sh` builds and, with `--push`, publishes the image to
-`registry.example.com/activityplus`:
+`Scripts/publish-image.sh` builds and, with `--push`, publishes the image to the
+configured registry. The default is the example Zot registry
+(`registry.example.com/activityplus`); override `REGISTRY`/`REPOSITORY` to
+publish elsewhere (Docker Hub, GHCR, a Forgejo package registry):
 
 ```sh
 # Local: explicit tags
 Scripts/publish-image.sh --push --tags "v0.9.1 sha-4f82553 latest develop"
+
+# Another registry
+REGISTRY=docker.io REPOSITORY=<user>/activityplus \
+  Scripts/publish-image.sh --push --tags "v0.9.1 latest"
 
 # CI: credentials via env, tags derived from the event
 CONTAINER_REGISTRY_USER=... CONTAINER_REGISTRY_TOKEN=... Scripts/publish-image.sh --push
@@ -103,19 +108,15 @@ CONTAINER_REGISTRY_USER=... CONTAINER_REGISTRY_TOKEN=... Scripts/publish-image.s
 
 The version comes from `package.json`. Without `--tags` the script always
 publishes an immutable `sha-<short>`, adds `v<version>` + `latest` on a tag push,
-and `develop` on a push to `develop`. Zot requires Basic auth, so the runner
-needs `CONTAINER_REGISTRY_USER`/`CONTAINER_REGISTRY_TOKEN` (fed through stdin) or a prior
-`podman login registry.example.com`.
+and `develop` on a push to `develop`. A Zot registry uses Basic auth, so the
+runner needs `CONTAINER_REGISTRY_USER`/`CONTAINER_REGISTRY_TOKEN` (fed through
+stdin) or a prior `podman login "$REGISTRY"`.
 
 ## Documentation
 
-- [`docs/`](./docs/): feature docs and reference pages (Forgejo wiki clone)
-- [`Scripts/README.md`](./Scripts/README.md): the video → spec → parity harness
-- [`STYLE_GUIDE.md`](./STYLE_GUIDE.md): authoritative code and design conventions
+- [`STYLE_GUIDE.md`](./STYLE_GUIDE.md): code and design conventions
 - [`RELEASING.md`](./RELEASING.md): branch, PR, SemVer and image-tag policy
-- [`learnings/`](./learnings/README.md): hard-won, non-obvious gotchas
-- [`AGENTS.md`](./AGENTS.md): agent entrypoint / repo map
-- [Roadmap](docs/Roadmap.md): release scope (v0.9 → v3.0) and the consolidated backlog
+- [`NOTICE.md`](./NOTICE.md): upstream credit and bundled font licences
 
 ## License
 
