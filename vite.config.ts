@@ -3,6 +3,11 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+	define: {
+		// Short commit hash of a develop image (see Containerfile); empty for
+		// releases and local builds, which then show the bare version.
+		__BUILD_COMMIT__: JSON.stringify(process.env.BUILD_COMMIT ?? '')
+	},
 	plugins: [
 		sveltekit({
 			compilerOptions: {

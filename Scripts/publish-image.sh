@@ -218,6 +218,11 @@ if [ -n "$PLATFORM" ]; then
 	build_args+=(--platform "$PLATFORM")
 fi
 build_args+=(-f "$CONTAINERFILE")
+# Develop builds carry the commit so Settings > About can say which one it is.
+# Releases and release candidates leave it empty and show the version alone.
+case " ${TAGS[*]} " in
+	*" ${PUBLISH_DEV_TAG} "*) build_args+=(--build-arg "BUILD_COMMIT=${SHORT_SHA}") ;;
+esac
 for tag in "${TAGS[@]}"; do
 	build_args+=(-t "${IMAGE}:${tag}")
 done

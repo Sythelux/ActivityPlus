@@ -30,6 +30,10 @@ the event:
 
 `latest` is stable-only. A pre-release never moves it.
 
+Images that get the `develop` tag are built with `--build-arg BUILD_COMMIT=<short>`, so
+Settings > About reads `Activity+ 0.9.1 (0bf431b)`. Release and release-candidate
+images leave it empty and show the version alone.
+
 ## Secrets (repo level)
 
 | Secret | Used by | Value |
