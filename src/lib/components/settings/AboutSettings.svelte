@@ -8,6 +8,8 @@
 	import SettingRow from './SettingRow.svelte';
 
 	/** About: app name, version, licence and the server you are connected to. */
+	// Develop images append their commit; releases show the version alone.
+	const buildCommit = __BUILD_COMMIT__;
 	const serverHost = $derived.by(() => {
 		try {
 			return new URL($auth.mastodonServerUri || '').host;
@@ -24,7 +26,9 @@
 		hint={$t(I18nTags.settings.about_tagline, { app: APP_NAME })}
 	>
 		{#snippet control()}
-			<span class="value">{APP_NAME} {version}</span>
+			<span class="value"
+				>{APP_NAME} {version}{#if buildCommit}<span class="commit"> ({buildCommit})</span>{/if}</span
+			>
 		{/snippet}
 	</SettingRow>
 	<dl class="facts">
@@ -44,6 +48,10 @@
 		font-size: var(--type-button-size);
 		font-weight: 600;
 		color: var(--text);
+	}
+	.commit {
+		font-weight: 400;
+		color: var(--secondary-text);
 	}
 	.facts {
 		display: grid;

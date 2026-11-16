@@ -20,7 +20,13 @@
 #   Scripts/publish-image.sh
 #   -> builds and tags locally only
 #
-# Auth: either run `podman login registry.example.com` first, or export
+# Registry: the defaults target the example Zot registry
+# (registry.example.com/activityplus). That is a default, not a rule:
+# override REGISTRY and REPOSITORY for Docker Hub, GHCR, Forgejo Packages or
+# any other OCI registry:
+#   REGISTRY=docker.io REPOSITORY=<user>/activityplus Scripts/publish-image.sh --push
+#
+# Auth: either run `podman login "$REGISTRY"` first, or export
 # CONTAINER_REGISTRY_USER + CONTAINER_REGISTRY_TOKEN. The token is always fed
 # through stdin, never as an argv value.
 #
@@ -43,6 +49,8 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # --- configuration (override with env vars) ---------------------------------
+# Defaults for this deployment; override both to move the image to another
+# registry (docker.io, ghcr.io, a Forgejo package registry, ...).
 REGISTRY="${REGISTRY:-registry.example.com}"
 REPOSITORY="${REPOSITORY:-activityplus/activityplus}"
 IMAGE="${REGISTRY}/${REPOSITORY}"
@@ -218,6 +226,11 @@ if [ -n "$PLATFORM" ]; then
 	build_args+=(--platform "$PLATFORM")
 fi
 build_args+=(-f "$CONTAINERFILE")
+# Develop builds carry the commit so Settings > About can say which one it is.
+# Releases and release candidates leave it empty and show the version alone.
+case " ${TAGS[*]} " in
+	*" ${PUBLISH_DEV_TAG} "*) build_args+=(--build-arg "BUILD_COMMIT=${SHORT_SHA}") ;;
+esac
 for tag in "${TAGS[@]}"; do
 	build_args+=(-t "${IMAGE}:${tag}")
 done

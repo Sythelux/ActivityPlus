@@ -33,6 +33,12 @@ steps:
         from_secret: CONTAINER_REGISTRY_USER
       CONTAINER_REGISTRY_TOKEN:
         from_secret: CONTAINER_REGISTRY_TOKEN
+      # The script defaults to registry.example.com/activityplus. To move
+      # the image, create these two secrets and uncomment the mappings:
+      # REGISTRY:
+      #   from_secret: CONTAINER_REGISTRY
+      # REPOSITORY:
+      #   from_secret: CONTAINER_REPOSITORY
     commands:
       - apk add --no-cache bash buildah netavark aardvark-dns git nodejs
       - ENGINE=buildah ./Scripts/publish-image.sh --push

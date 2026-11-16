@@ -18,7 +18,11 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 COPY . .
-RUN bun run build
+# Short commit hash shown next to the version in Settings > About. Only
+# Scripts/publish-image.sh sets it, and only for develop images; .git is not in
+# the build context, so the build cannot read it itself.
+ARG BUILD_COMMIT=""
+RUN BUILD_COMMIT="$BUILD_COMMIT" bun run build
 
 # --- Production dependencies only ---
 FROM docker.io/oven/bun:1 AS prod-deps

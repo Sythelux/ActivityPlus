@@ -30,20 +30,27 @@ the event:
 
 `latest` is stable-only. A pre-release never moves it.
 
+Images that get the `develop` tag are built with `--build-arg BUILD_COMMIT=<short>`, so
+Settings > About reads `Activity+ 0.9.1 (0bf431b)`. Release and release-candidate
+images leave it empty and show the version alone.
+
 ## Secrets (repo level)
 
 | Secret | Used by | Value |
 |---|---|---|
-| `CONTAINER_REGISTRY_USER` | `publish` | Zot user with `read` + `create` + `update` on `activityplus/activityplus` |
-| `CONTAINER_REGISTRY_TOKEN` | `publish` | That user's htpasswd password/token |
+| `CONTAINER_REGISTRY_USER` | `publish` | Registry user with `read` + `create` + `update` on the repository |
+| `CONTAINER_REGISTRY_TOKEN` | `publish` | That user's password/token |
 
-The registry itself defaults to `registry.example.com` in the script. Set a
-`REGISTRY` secret only if the image should move to another registry.
+The registry defaults to `registry.example.com/activityplus` in the script.
+To move it (Docker Hub, GHCR, a Forgejo package registry), create
+`CONTAINER_REGISTRY` and `CONTAINER_REPOSITORY` secrets and uncomment the two
+mappings in `publish.yml`, or change the two defaults in
+`Scripts/publish-image.sh`. Nothing else in the release flow changes.
 
 ## Runner
 
 `publish` declares `labels: type: image`, matching the dedicated image agent
-used by the other repos on this Woodpecker. It uses **rootless buildah** inside
+on the Woodpecker instance. It uses **rootless buildah** inside
 the step:
 
 - `alpine:3.23` with `buildah`, `netavark`, `aardvark-dns`, `bash`, `git`,
