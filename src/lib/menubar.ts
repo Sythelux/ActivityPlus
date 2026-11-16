@@ -1,8 +1,8 @@
 /**
- * Menubar items (issues #105, #128).
+ * Menubar items.
  *
  * A tab set is mostly links: the home stream filters, a profile's panes, a
- * place's panes, a workspace's categories, a set of query tabs. Since #128 a
+ * place's panes, a workspace's categories, a set of query tabs. A
  * tab set may also end with an **action**, one control that opens a surface
  * rather than navigating. The Settings strip's magnifier is the first user of
  * it (it opens the cross-category search); Groups, Places and Events may adopt
@@ -29,7 +29,7 @@ export interface MenubarLink {
 /**
  * A trailing control that opens a surface instead of navigating.
  *
- * `label` is its accessible name and tooltip. `icon` is what the bar shows
+ * `label` is its accessible name and tooltip. `icon` is what the bar shows,
  * a magnifier has no room for words, and an action without an icon renders
  * the label as its face.
  */
@@ -40,6 +40,10 @@ export interface MenubarAction {
 	label: string;
 	icon?: string;
 	title?: string;
+	/** Draw the label beside the icon (a verb needs words; a magnifier does not). */
+	labelled?: boolean;
+	/** The action is a toggle and is on: `aria-pressed` and the active mark. */
+	pressed?: boolean;
 	/** Opens the surface this action names. */
 	onselect: () => void;
 }

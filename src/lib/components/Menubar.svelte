@@ -70,6 +70,8 @@
 			<button
 				type="button"
 				class="tab action"
+				class:pressed={action.pressed}
+				aria-pressed={action.pressed}
 				title={action.title ?? action.label}
 				aria-label={action.label}
 				onclick={action.onselect}
@@ -78,6 +80,7 @@
 					<span class="material-symbols-outlined tab-icon action-icon" aria-hidden="true"
 						>{action.icon}</span
 					>
+					{#if action.labelled}<span class="action-label">{action.label}</span>{/if}
 				{:else}
 					{action.label}
 				{/if}
@@ -181,8 +184,15 @@
 		outline: 2px solid var(--area-current-ink, var(--primary));
 		outline-offset: -2px;
 	}
+	.tab.action.pressed {
+		color: var(--area-current-ink, var(--primary));
+		border-bottom-color: var(--area-current-ink, var(--primary));
+	}
 	.tab.action .action-icon {
 		margin-right: 0;
 		font-size: var(--icon-nav);
+	}
+	.tab.action .action-icon + .action-label {
+		margin-left: 4px;
 	}
 </style>

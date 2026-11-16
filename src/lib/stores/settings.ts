@@ -3,6 +3,7 @@ import { ThemeNames, isThemeName, type ThemeName } from '$lib/themes';
 import { FALLBACK_LOCALE, isLocaleCode, type LocaleCode } from '$lib/i18n/locales';
 import { migrateStorageKey } from '$lib/storage';
 import { normalizeStreamLink } from '$lib/api/gatherings';
+import { auth } from '$lib/stores/auth';
 
 /**
  * Client-side settings. Like the auth store, everything is persisted to
@@ -10,7 +11,7 @@ import { normalizeStreamLink } from '$lib/api/gatherings';
  * meaningful in the browser: never read during SSR (all readers guard on
  * `typeof localStorage`).
  *
- * Muting: the server owns the mute state of a post (issue #116). `mutedStatusIds`
+ * Muting: the server owns the mute state of a post. `mutedStatusIds`
  * is an OBSERVATION LOG, not the account's mute list: an entry is recorded when
  * this browser's mute call to the server succeeds, so the settings view can show
  * what was muted here. A Mastodon server publishes no list of muted posts, so
@@ -44,7 +45,7 @@ export interface SettingsState {
 	streamLinks: string[];
 	/** Event-server domains (Mobilizon for now) that feed the "Groups' events" tab. */
 	eventProviders: string[];
-	/** Nominatim instance for place search/lookup (issue #67). Empty = Places feature off, same "off until configured" rule as every other provider. */
+	/** Nominatim instance for place search/lookup. Empty = Places feature off, same "off until configured" rule as every other provider. */
 	mapsSearchProvider: string;
 	/** XYZ tile URL template (`{z}/{x}/{y}`) for the map preview. Empty = text-only place cards, no tile fetches. */
 	mapsTileTemplate: string;
@@ -54,6 +55,12 @@ export interface SettingsState {
 	 * area, the landing then ranks without a distance filter.
 	 */
 	mapsHomeArea: MapsHomeArea | null;
+	/**
+	 * The middle step of the catch-up window, in whole hours. The
+	 * window is 1h, this value, 12h; the value is always an integer in
+	 * `CATCH_UP_MIDDLE_MIN..CATCH_UP_MIDDLE_MAX`. Stored per server + account.
+	 */
+	catchUpMiddleHours: number;
 	/** Respect the OS "reduce motion" preference for app animations. */
 	reduceMotion: boolean;
 	/** Master switch for browser (desktop) notifications. */
@@ -111,9 +118,9 @@ migrateStorageKey(DESKTOP_NOTIFICATIONS_STORAGE_KEY, ['cuckooNotificationsEnable
 const DEFAULT_THEME_NAME: ThemeName = ThemeNames.LIGHT;
 const DEFAULT_MULTI_LINE_MODE = true;
 /**
- * Column ceiling (issue #88). `0` is Auto: the measured band decides with no
+ * Column ceiling. `0` is Auto: the measured band decides with no
  * user ceiling, and it is the default, so a browser that never stored a value
- * moves from the old fixed 3 to Auto. Stored manual values (1-4 before #88)
+ * moves from the old fixed 3 to Auto. Stored manual values (1-4 before the Auto default)
  * stay as they were.
  */
 export const MAX_COLUMNS_AUTO = 0;
@@ -123,6 +130,44 @@ const DEFAULT_MAX_COLUMNS = MAX_COLUMNS_AUTO;
 /** The setting as a ceiling for `waterfallColumnCount`: Auto is no ceiling. */
 export function columnCeiling(maxColumns: number): number {
 	return maxColumns === MAX_COLUMNS_AUTO ? Number.POSITIVE_INFINITY : maxColumns;
+}
+
+/** Catch-up window ends are fixed; the middle step is user-set in between. */
+export const CATCH_UP_MIDDLE_MIN = 1;
+export const CATCH_UP_MIDDLE_MAX = 12;
+export const CATCH_UP_MIDDLE_DEFAULT = 6;
+const CATCH_UP_MIDDLE_KEY = 'activityCatchUpMiddleHours';
+
+/**
+ * Coerce any input to a stored-safe middle step: finite numbers (or numeric
+ * strings) are rounded to whole hours and clamped to 1-12; anything else
+ * (NaN, null, garbage) falls back to the default. Never throws.
+ */
+export function clampCatchUpMiddleHours(value: unknown): number {
+	const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+	if (typeof n !== 'number' || !Number.isFinite(n)) return CATCH_UP_MIDDLE_DEFAULT;
+	return Math.min(CATCH_UP_MIDDLE_MAX, Math.max(CATCH_UP_MIDDLE_MIN, Math.round(n)));
+}
+
+/**
+ * Storage key for the signed-in server + account (same owner shape as
+ * `stores/notificationRead.ts`), or the unscoped key while signed out.
+ */
+function catchUpMiddleKey(): string {
+	try {
+		const { mastodonServerUri, currentUserAccount } = get(auth);
+		const server = (mastodonServerUri ?? '').replace(/\/+$/, '');
+		const accountId = currentUserAccount?.id ?? '';
+		return server && accountId
+			? `${CATCH_UP_MIDDLE_KEY}:${server}:${accountId}`
+			: CATCH_UP_MIDDLE_KEY;
+	} catch {
+		return CATCH_UP_MIDDLE_KEY;
+	}
+}
+
+function readCatchUpMiddleHours(): number {
+	return clampCatchUpMiddleHours(readString(catchUpMiddleKey()) ?? CATCH_UP_MIDDLE_DEFAULT);
 }
 
 function readString(key: string): string | null {
@@ -211,6 +256,7 @@ function createSettingsStore() {
 		mapsSearchProvider: readString(MAPS_SEARCH_PROVIDER_STORAGE_KEY) ?? '',
 		mapsTileTemplate: readString(MAPS_TILE_TEMPLATE_STORAGE_KEY) ?? '',
 		mapsHomeArea: readHomeArea(),
+		catchUpMiddleHours: readCatchUpMiddleHours(),
 		reduceMotion: readBoolean(REDUCE_MOTION_STORAGE_KEY, false),
 		desktopNotifications: readBoolean(DESKTOP_NOTIFICATIONS_STORAGE_KEY, false),
 		notificationInApp: readBooleanRecord(NOTIF_IN_APP_STORAGE_KEY),
@@ -392,6 +438,21 @@ function createSettingsStore() {
 			update((state) => ({ ...state, mutedStatusIds: next }));
 		},
 
+		/**
+		 * Set the catch-up middle step. The value is clamped to whole hours
+		 * 1-12 (garbage becomes the default) before it is stored or published.
+		 */
+		setCatchUpMiddleHours: (hours: number) => {
+			const catchUpMiddleHours = clampCatchUpMiddleHours(hours);
+			persist(catchUpMiddleKey(), String(catchUpMiddleHours));
+			update((state) => ({ ...state, catchUpMiddleHours }));
+		},
+
+		/** Re-read the per-account values after a login / account switch. */
+		reloadAccountScoped: () => {
+			update((state) => ({ ...state, catchUpMiddleHours: readCatchUpMiddleHours() }));
+		},
+
 		setReduceMotion: (reduceMotion: boolean) => {
 			persist(REDUCE_MOTION_STORAGE_KEY, JSON.stringify(reduceMotion));
 			update((state) => ({ ...state, reduceMotion }));
@@ -431,3 +492,17 @@ export function isNotificationDesktopEnabled(state: SettingsState, type: string)
 }
 
 export const settings = createSettingsStore();
+
+// Per-account values follow the signed-in owner: reload them when the
+// server + account changes (login, logout, switch), as notificationRead does.
+let lastCatchUpKey = catchUpMiddleKey();
+try {
+	auth.subscribe(() => {
+		const key = catchUpMiddleKey();
+		if (key === lastCatchUpKey) return;
+		lastCatchUpKey = key;
+		settings.reloadAccountScoped();
+	});
+} catch {
+	// store unavailable (SSR / test): skip
+}

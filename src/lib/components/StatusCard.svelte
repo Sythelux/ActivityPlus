@@ -132,9 +132,12 @@
 		detailMode = false,
 		onreply,
 		remoteReadonly = false,
-		chrome = 'card'
+		chrome = 'card',
+		rail = null
 	}: {
 		status: Entity.Status;
+		/** Why the post is in a catch-up set (#179): a 3px top rail (Cap rule). Null draws none. */
+		rail?: 'reply' | 'boost' | null;
 		/** When true (default), clicking the card body opens the status detail page. */
 		navigable?: boolean;
 		/**
@@ -1233,6 +1236,7 @@
 		: 'card-surface card-surface--interactive'} flip-face flip-front"
 	class:navigable
 	class:detail={detailMode}
+	data-rail={rail ?? undefined}
 	role={navigable ? 'button' : undefined}
 	tabindex={navigable ? 0 : undefined}
 	aria-label={navigable ? $t(I18nTags.statusCard.open_status_detail) : undefined}
@@ -2081,6 +2085,22 @@
 		border-radius: 0;
 		background: transparent;
 		box-shadow: none;
+	}
+
+	/* The catch-up rail (#179) is a Cap rule: 3px on the top edge, which already
+	   means "what kind of card this is" (the profile About cards). The left edge
+	   is the Flag rule (warning) and stays free. Square top corners so the rule
+	   meets the edge flat. */
+	.status-card[data-rail] {
+		border-top-width: 3px;
+		border-top-style: solid;
+		border-radius: 0 0 2px 2px;
+	}
+	.status-card[data-rail='reply'] {
+		border-top-color: var(--accent-orange);
+	}
+	.status-card[data-rail='boost'] {
+		border-top-color: var(--accent-purple);
 	}
 
 	.status-card.navigable {

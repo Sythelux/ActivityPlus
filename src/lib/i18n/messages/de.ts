@@ -907,6 +907,85 @@ const areaFilterDe: Record<string, string> = {
 	places_no_matches: 'Keine Orte passen zu „{term}“',
 };
 
+// Catch up (issue #173): the bounded view of a feed.
+const catchUpNew: Record<string, string> = {
+	catchUp_action: 'Aufholen',
+	catchUp_action_title: 'Die letzte Stunde dieses Feeds als abgeschlossene Auswahl zeigen',
+	catchUp_scope_title: '{feed}: Aufholen',
+	catchUp_feed_home: 'Folge ich',
+	catchUp_posts: '{count} Beitrag | {count} Beiträge',
+	catchUp_people: '{count} Person | {count} Personen',
+	catchUp_summary: '{posts} von {people}, {from} bis {to}.',
+	catchUp_empty: 'In diesem Zeitraum ist nichts eingetroffen.',
+	catchUp_partial: 'Nur ein Teil des Zeitraums konnte gelesen werden. Gezeigt wird, was wir gefunden haben.',
+	catchUp_done: 'Fertig',
+	catchUp_end: 'Du hast das Ende erreicht.',
+	catchUp_loading: 'Dein Feed wird zurückgelesen…',
+	catchUp_failed: 'Dein Feed konnte nicht gelesen werden.',
+	catchUp_feed_local: 'Lokal',
+	catchUp_feed_public: 'Öffentlich',
+	catchUp_window_label: 'Wie weit zurück',
+	catchUp_window_option_title: 'Beiträge der letzten {count} Stunde | Beiträge der letzten {count} Stunden',
+	catchUp_caught_up: 'Alles gelesen!',
+	catchUp_covers_complete: 'Umfasst {from} bis {to}.',
+	catchUp_covers_partial: 'Wir haben nur ab {from} gesehen. Ältere Beiträge können fehlen.',
+	catchUp_covers_unknown: 'Wir konnten deinen Feed nicht lesen und wissen daher nicht, was du verpasst hast.',
+	catchUp_unreadable: 'Nachsehen nicht möglich'
+};
+
+/** Catch-up window setting (issue #183). */
+const catchUpSettings: Record<string, string> = {
+	settings_group_catch_up: 'Aufholen',
+	settings_catch_up_middle: 'Aufhol-Zeitfenster',
+	settings_catch_up_middle_hint: 'Die mittlere Stufe des Aufhol-Zeitfensters, zwischen den festen 1 und 12 Stunden.',
+	settings_catch_up_hours_option: '{n} Std.',
+	settings_search_kw_catch_up: 'aufholen, zeitfenster, stunden, timeline, verpasst',
+	settings_catch_up_across: 'Kachel „Über alle deine Listen“',
+	settings_catch_up_across_hint: 'Eine Kachel im Aufholen einer Liste, die auf Beiträge außerhalb der Liste zeigt. Ausblenden gilt für dieses Konto.',
+	settings_catch_up_across_restore: 'Wieder zeigen',
+	settings_catch_up_across_shown: 'Die Kachel wird angezeigt.',
+	settings_search_kw_catch_up_tile: 'alle listen, kachel, ausgeblendet, wiederherstellen, wieder zeigen'
+};
+
+const catchUpViewNew: Record<string, string> = {
+	catchUp_controls_label: 'Filtern, sortieren und gruppieren',
+	catchUp_facets_label: 'Anzeigen',
+	catchUp_facet_all: 'Alle',
+	catchUp_facet_original: 'Originale',
+	catchUp_facet_reply: 'Antworten',
+	catchUp_facet_boost: 'Geteilt',
+	catchUp_facet_empty: 'In diesem Filter ist nichts.',
+	catchUp_sort_label: 'Sortieren',
+	catchUp_sort_date: 'Datum',
+	catchUp_sort_replies: 'Antworten',
+	catchUp_sort_likes: 'Gefällt mir',
+	catchUp_sort_boosts: 'Geteilt',
+	catchUp_sort_density: 'Dichte',
+	catchUp_sort_asc: 'Aufsteigend',
+	catchUp_sort_desc: 'Absteigend',
+	catchUp_group_label: 'Gruppieren',
+	catchUp_group_none: 'Keine',
+	catchUp_group_authors: 'Autoren',
+	catchUp_reset: 'Zurücksetzen',
+	catchUp_reset_title: 'Zurück zu neueste zuerst, ohne Gruppen',
+	catchUp_order_changed: 'Die Ansicht ist nicht mehr nach Datum geordnet.',
+	catchUp_list_title: 'In dieser Liste',
+	catchUp_list_summary: '{name} · {people} · {posts}',
+	catchUp_people_label: 'Personen in dieser Liste, die meisten Beiträge zuerst',
+	catchUp_face_label: '{name}, {count} Beitrag | {name}, {count} Beiträge',
+	catchUp_people_more: '+{count}',
+	catchUp_people_less: 'Weniger Personen zeigen',
+	catchUp_gear_label: 'Diese Liste verwalten',
+	catchUp_window_prompt: 'Die letzten',
+	catchUp_trending_title: 'Im Trend in {list}',
+	catchUp_trending_count: '{count} Beitrag | {count} Beiträge',
+	catchUp_across_title: 'Über alle deine Listen',
+	catchUp_across_body: '{posts} in „Folge ich“ in diesem Zeitfenster sind nicht in {list}.',
+	catchUp_across_body_more: 'Mindestens {posts} in „Folge ich“ in diesem Zeitfenster sind nicht in {list}. Wir haben nur die neueste Seite gelesen.',
+	catchUp_across_link: '„Folge ich“ aufholen',
+	catchUp_across_dismiss: '„Über alle deine Listen“ für immer ausblenden'
+};
+
 export default {
 	...statusPageNew,
 	...oauth,
@@ -929,5 +1008,8 @@ export default {
 	...searchOperatorsDe,
 	...pageCopy,
 	...shellNavNew,
-	...areaFilterDe
+	...areaFilterDe,
+	...catchUpNew,
+	...catchUpSettings,
+	...catchUpViewNew
 };

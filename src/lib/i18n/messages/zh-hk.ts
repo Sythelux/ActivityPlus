@@ -505,6 +505,85 @@ const areaFilterZhHk: Record<string, string> = {
 	places_no_matches: '冇地點符合「{term}」。',
 };
 
+// Catch up (issue #173): the bounded view of a feed.
+const catchUpNew: Record<string, string> = {
+	catchUp_action: '追趕',
+	catchUp_action_title: '把此動態最近一小時顯示為有終點的合集',
+	catchUp_scope_title: '追趕{feed}',
+	catchUp_feed_home: '關注中',
+	catchUp_posts: '{count}則帖文',
+	catchUp_people: '{count}人',
+	catchUp_summary: '來自{people}的{posts}，{from}至{to}。',
+	catchUp_empty: '此時段內沒有新帖文。',
+	catchUp_partial: '只讀取了時段的一部分，顯示已找到的內容。',
+	catchUp_done: '完成',
+	catchUp_end: '已經到底了。',
+	catchUp_loading: '正在回溯你的動態…',
+	catchUp_failed: '無法讀取你的動態。',
+	catchUp_feed_local: '本站',
+	catchUp_feed_public: '公開',
+	catchUp_window_label: '回溯多久',
+	catchUp_window_option_title: '最近 {count} 小時的帖文 | 最近 {count} 小時的帖文',
+	catchUp_caught_up: '已全部睇晒!',
+	catchUp_covers_complete: '涵蓋 {from} 至 {to}。',
+	catchUp_covers_partial: '我們只看到 {from} 之後的內容,更早的帖文可能缺失。',
+	catchUp_covers_unknown: '無法讀取你的動態,因此不確定你錯過了甚麼。',
+	catchUp_unreadable: '無法查看'
+};
+
+/** Catch-up window setting (issue #183). */
+const catchUpSettings: Record<string, string> = {
+	settings_group_catch_up: '補睇',
+	settings_catch_up_middle: '補睇時間窗口',
+	settings_catch_up_middle_hint: '補睇時間窗口嘅中間檔位，介乎固定嘅 1 小時同 12 小時之間。',
+	settings_catch_up_hours_option: '{n} 小時',
+	settings_search_kw_catch_up: '補睇, 時間窗口, 小時, 時間線, 錯過',
+	settings_catch_up_across: '「你嘅所有清單」卡片',
+	settings_catch_up_across_hint: '清單補睇入面嘅一張卡片，指向清單以外等緊睇嘅帖文。關閉後此帳戶唔會再顯示。',
+	settings_catch_up_across_restore: '重新顯示',
+	settings_catch_up_across_shown: '卡片正在顯示。',
+	settings_search_kw_catch_up_tile: '所有清單, 卡片, 已關閉, 還原, 重新顯示'
+};
+
+const catchUpViewNew: Record<string, string> = {
+	catchUp_controls_label: '篩選、排序和分組',
+	catchUp_facets_label: '顯示',
+	catchUp_facet_all: '全部',
+	catchUp_facet_original: '原創',
+	catchUp_facet_reply: '回覆',
+	catchUp_facet_boost: '轉發',
+	catchUp_facet_empty: '此篩選中沒有內容。',
+	catchUp_sort_label: '排序',
+	catchUp_sort_date: '日期',
+	catchUp_sort_replies: '回覆',
+	catchUp_sort_likes: '讚',
+	catchUp_sort_boosts: '轉發',
+	catchUp_sort_density: '熱度',
+	catchUp_sort_asc: '升序',
+	catchUp_sort_desc: '降序',
+	catchUp_group_label: '分組',
+	catchUp_group_none: '無',
+	catchUp_group_authors: '作者',
+	catchUp_reset: '重設',
+	catchUp_reset_title: '還原為最新優先、不分組',
+	catchUp_order_changed: '目前檢視不是按日期排序。',
+	catchUp_list_title: '此清單',
+	catchUp_list_summary: '{name} · {people} · {posts}',
+	catchUp_people_label: '此清單入面嘅人，按帖文數由多到少',
+	catchUp_face_label: '{name}，{count}則帖文',
+	catchUp_people_more: '+{count}',
+	catchUp_people_less: '顯示少啲人',
+	catchUp_gear_label: '管理此清單',
+	catchUp_window_prompt: '顯示最近',
+	catchUp_trending_title: '{list}入面嘅熱門',
+	catchUp_trending_count: '{count}則帖文',
+	catchUp_across_title: '你嘅所有清單',
+	catchUp_across_body: '此時間窗口內，追蹤中有{posts}唔喺{list}入面。',
+	catchUp_across_body_more: '此時間窗口內，追蹤中至少有{posts}唔喺{list}入面。我哋只睇咗最新一頁。',
+	catchUp_across_link: '補睇追蹤',
+	catchUp_across_dismiss: '永久關閉「你嘅所有清單」'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -521,5 +600,8 @@ export default {
 	...searchI18nZhHk,
 	...pageCopy,
 	...shellNavNew,
-	...areaFilterZhHk
+	...areaFilterZhHk,
+	...catchUpNew,
+	...catchUpSettings,
+	...catchUpViewNew
 };

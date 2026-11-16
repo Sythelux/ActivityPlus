@@ -1,5 +1,5 @@
 /**
- * Settings structure and search metadata (issues #69 and #107).
+ * Settings structure and search metadata.
  *
  * The Settings page is a category list with a detail pane. This module is the
  * single source for that structure: the categories (in nav order), the groups
@@ -63,11 +63,11 @@ export interface SettingsRowDef {
 /**
  * Whether the Settings page renders the theme choice. It lives here, next to
  * the row metadata, so the search index and the template can never disagree:
- * a row that cannot render is not indexed, and vice versa (issue #69).
+ * a row that cannot render is not indexed, and vice versa.
  */
 export const SHOW_THEME_PICKER = true;
 
-/** Categories in nav order (issue #107). */
+/** Categories in nav order. */
 export const SETTINGS_CATEGORIES: readonly SettingsCategoryDef[] = [
 	{
 		id: 'account',
@@ -168,6 +168,12 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
 		scope: 'browser'
 	},
 	{
+		id: 'timeline.catch_up',
+		category: 'timeline',
+		titleTag: I18nTags.settings.group_catch_up,
+		scope: 'browser'
+	},
+	{
 		id: 'notifications.desktop',
 		category: 'notifications',
 		titleTag: I18nTags.settings.desktop_alerts,
@@ -243,7 +249,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
 export interface NotificationTypeDef {
 	type: NotificationTypes;
 	tag: string;
-	/** Extra search words for the row (issue #69). */
+	/** Extra search words for the row. */
 	keywordsTag?: string;
 	/** Matching server push alert, when the server supports one. */
 	push?: 'mention' | 'reblog' | 'favourite' | 'follow' | 'poll';
@@ -346,7 +352,7 @@ export function notificationRowId(type: string): string {
 
 export const SETTINGS_ROWS: readonly SettingsRowDef[] = [
 	// Account. One row per tile: the identity block, the profile link and the
-	// account link each get their own card on the right (issue #107 rework).
+	// account link each get their own card on the right.
 	{
 		id: 'account.identity',
 		group: 'account.identity',
@@ -419,7 +425,7 @@ export const SETTINGS_ROWS: readonly SettingsRowDef[] = [
 		keywordsTag: I18nTags.settings.search_kw_language
 	},
 	// Only indexed while the theme choice actually renders, so a query that
-	// matches only its keyword cannot surface an empty group (issue #69).
+	// matches only its keyword cannot surface an empty group.
 	...(SHOW_THEME_PICKER
 		? [
 				{
@@ -451,6 +457,20 @@ export const SETTINGS_ROWS: readonly SettingsRowDef[] = [
 		labelTag: I18nTags.settings.maximum_columns,
 		helpTag: I18nTags.settings.maximum_columns_hint,
 		keywordsTag: I18nTags.settings.search_kw_columns
+	},
+	{
+		id: 'timeline.catch_up_middle',
+		group: 'timeline.catch_up',
+		labelTag: I18nTags.settings.catch_up_middle,
+		helpTag: I18nTags.settings.catch_up_middle_hint,
+		keywordsTag: I18nTags.settings.search_kw_catch_up
+	},
+	{
+		id: 'timeline.catch_up_across',
+		group: 'timeline.catch_up',
+		labelTag: I18nTags.settings.catch_up_across,
+		helpTag: I18nTags.settings.catch_up_across_hint,
+		keywordsTag: I18nTags.settings.search_kw_catch_up_tile
 	},
 	// Notifications
 	{

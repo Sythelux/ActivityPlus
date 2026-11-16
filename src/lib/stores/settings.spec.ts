@@ -1,5 +1,5 @@
 // The settings store reads localStorage once, at module import, so every case
-// here seeds storage, resets the module registry and imports the store fresh
+// here seeds storage, resets the module registry and imports the store fresh,
 // the same thing a page reload does.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
@@ -112,7 +112,7 @@ describe('desktop notifications master switch', () => {
 });
 
 describe('muted posts are an observation log, not the account mute list', () => {
-	// Issue #116: the mute action is a server call, and the settings view can
+	// The mute action is a server call, and the settings view can
 	// only list what this browser muted. The store records exactly that.
 	const MUTED_STATUSES_KEY = 'statusMuteList';
 
@@ -178,5 +178,83 @@ describe('other boolean settings survive a reload', () => {
 		const reloaded = await loadSettings(storage);
 		expect(get(reloaded).reduceMotion).toBe(false);
 		expect(get(reloaded).multiLineMode).toBe(false);
+	});
+});
+
+describe('catch-up middle step', () => {
+	const KEY = 'activityCatchUpMiddleHours';
+
+	async function load(storage: MemoryStorage) {
+		vi.resetModules();
+		vi.stubGlobal('localStorage', storage);
+		return import('./settings');
+	}
+
+	it('clamps to whole hours 1-12', async () => {
+		const { clampCatchUpMiddleHours: clamp } = await load(new MemoryStorage());
+		expect(clamp(1)).toBe(1);
+		expect(clamp(12)).toBe(12);
+		expect(clamp(6)).toBe(6);
+		expect(clamp(0)).toBe(1);
+		expect(clamp(13)).toBe(12);
+		expect(clamp(-4)).toBe(1);
+		expect(clamp(7.4)).toBe(7);
+		expect(clamp(7.6)).toBe(8);
+		expect(clamp('9')).toBe(9);
+	});
+
+	it('falls back to the default for nonsense', async () => {
+		const { clampCatchUpMiddleHours: clamp } = await load(new MemoryStorage());
+		for (const junk of [NaN, Infinity, 'abc', '', null, undefined, {}, []]) {
+			expect(clamp(junk)).toBe(6);
+		}
+	});
+
+	it('defaults to 6 with nothing stored', async () => {
+		const { settings } = await load(new MemoryStorage());
+		expect(get(settings).catchUpMiddleHours).toBe(6);
+	});
+
+	it('never stores an out-of-range value and notifies subscribers', async () => {
+		const storage = new MemoryStorage();
+		const { settings } = await load(storage);
+		const seen: number[] = [];
+		const stop = settings.subscribe((s) => seen.push(s.catchUpMiddleHours));
+		settings.setCatchUpMiddleHours(99);
+		settings.setCatchUpMiddleHours(NaN);
+		stop();
+		expect(seen).toEqual([6, 12, 6]);
+		expect(storage.getItem(KEY)).toBe('6');
+	});
+
+	it('persists across a reload and repairs a corrupt stored value', async () => {
+		const storage = new MemoryStorage();
+		const first = await load(storage);
+		first.settings.setCatchUpMiddleHours(9);
+		expect(get((await load(storage)).settings).catchUpMiddleHours).toBe(9);
+
+		storage.setItem(KEY, '400');
+		expect(get((await load(storage)).settings).catchUpMiddleHours).toBe(12);
+		storage.setItem(KEY, 'garbage');
+		expect(get((await load(storage)).settings).catchUpMiddleHours).toBe(6);
+	});
+
+	it('is stored per server and account and follows an account switch', async () => {
+		const storage = new MemoryStorage({
+			mastodonServerUri: 'https://a.example',
+			currentUserAccount: JSON.stringify({ id: '1' })
+		});
+		const { settings } = await load(storage);
+		const { auth } = await import('./auth');
+		settings.setCatchUpMiddleHours(3);
+		expect(storage.getItem(`${KEY}:https://a.example:1`)).toBe('3');
+		expect(storage.getItem(KEY)).toBeNull();
+
+		auth.setCurrentUserAccount({ id: '2' } as never);
+		expect(get(settings).catchUpMiddleHours).toBe(6);
+		settings.setCatchUpMiddleHours(10);
+
+		auth.setCurrentUserAccount({ id: '1' } as never);
+		expect(get(settings).catchUpMiddleHours).toBe(3);
 	});
 });

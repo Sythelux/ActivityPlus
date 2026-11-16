@@ -27,6 +27,9 @@
 	import { ADMIN_TABS, adminTabHref } from '$lib/adminTabs';
 	import { menubarLinks, type MenubarItem } from '$lib/menubar';
 	import { openSettingsSearch } from '$lib/stores/settingsSearch';
+	import { CATCH_UP_PARAM, parseCatchUp } from '$lib/catchUp/model';
+	import { scopeOfPath } from '$lib/catchUp/scope';
+	import { rememberedWindow } from '$lib/stores/catchUpWindow';
 	import { areaFilterFor, type AreaFilterArea } from '$lib/areaFilter';
 	import { openAreaFilter } from '$lib/stores/areaFilter';
 	import {
@@ -200,12 +203,48 @@
 			: []
 	);
 
+	/**
+	 * Catch up (issue #173): the one action at the end of the Following strip.
+	 * It is a state of this route, `?catch-up=1h`, not a page: turning it on and
+	 * off is a navigation, so browser back leaves the view and a link can name
+	 * it. It sits on every stream tab (Following, Local, Public, each circle) and
+	 * opens with the window last chosen for that scope (#175).
+	 */
+	const catchUpScope = $derived(scopeOfPath(path));
+	const catchUpOn = $derived(parseCatchUp(page.url.searchParams.get(CATCH_UP_PARAM)) !== null);
+	const catchUpAction = $derived<TabItem[]>(
+		isAuthenticated && catchUpScope
+			? [
+					{
+						kind: 'action' as const,
+						id: 'catch-up',
+						label: $t(I18nTags.catchUp.action),
+						title: $t(I18nTags.catchUp.action_title),
+						icon: 'history',
+						labelled: true,
+						pressed: catchUpOn,
+						onselect: () => {
+							const url = new URL(page.url);
+							if (catchUpOn) url.searchParams.delete(CATCH_UP_PARAM);
+							else
+								url.searchParams.set(
+									CATCH_UP_PARAM,
+									rememberedWindow(catchUpScope, $settings.catchUpMiddleHours)
+								);
+							void goto(`${url.pathname}${url.search}`, { keepFocus: true, noScroll: true });
+						}
+					}
+				]
+			: []
+	);
+
 	const homeTabs = $derived<TabItem[]>([
 		{ label: 'Following', href: '/', title: 'Home feed (GET /api/v1/timelines/home)' },
 		{ label: 'Local', href: '/local', title: 'Local timeline (GET /api/v1/timelines/public?local=true)' },
 		{ label: 'Public', href: '/public', title: 'Public/federated (GET /api/v1/timelines/public)' },
 		...listTabs,
-		...moreTab
+		...moreTab,
+		...catchUpAction
 	]);
 
 	// Explore tabs (issue #49): Discover · Hot · Tags · People · Links.

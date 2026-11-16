@@ -524,6 +524,85 @@ const areaFilterJa: Record<string, string> = {
 	places_no_matches: '「{term}」に一致する場所はありません。',
 };
 
+// Catch up (issue #173): the bounded view of a feed.
+const catchUpNew: Record<string, string> = {
+	catchUp_action: '追いつく',
+	catchUp_action_title: 'このフィードの直近1時間を区切りのある一覧として表示',
+	catchUp_scope_title: '{feed}に追いつく',
+	catchUp_feed_home: 'フォロー中',
+	catchUp_posts: '{count}件の投稿 | {count}件の投稿',
+	catchUp_people: '{count}人 | {count}人',
+	catchUp_summary: '{people}の{posts}、{from}から{to}まで。',
+	catchUp_empty: 'この期間に届いた投稿はありません。',
+	catchUp_partial: '期間の一部しか読み込めませんでした。見つかった分を表示しています。',
+	catchUp_done: '完了',
+	catchUp_end: '最後まで表示しました。',
+	catchUp_loading: 'フィードをさかのぼっています…',
+	catchUp_failed: 'フィードを読み込めませんでした。',
+	catchUp_feed_local: 'ローカル',
+	catchUp_feed_public: '公開',
+	catchUp_window_label: 'どこまで遡るか',
+	catchUp_window_option_title: '直近{count}時間の投稿 | 直近{count}時間の投稿',
+	catchUp_caught_up: 'すべて確認済みです!',
+	catchUp_covers_complete: '{from}から{to}までを対象にしています。',
+	catchUp_covers_partial: '{from}以降のみ確認できました。それ以前の投稿は含まれていない可能性があります。',
+	catchUp_covers_unknown: 'フィードを読み込めなかったため、見逃した内容は分かりません。',
+	catchUp_unreadable: '確認できませんでした'
+};
+
+/** Catch-up window setting (issue #183). */
+const catchUpSettings: Record<string, string> = {
+	settings_group_catch_up: '追いつく',
+	settings_catch_up_middle: '追いつく期間',
+	settings_catch_up_middle_hint: '「追いつく」期間の中間のステップ。固定の1時間と12時間の間で設定します。',
+	settings_catch_up_hours_option: '{n}時間',
+	settings_search_kw_catch_up: '追いつく, 期間, 時間, タイムライン, 見逃し',
+	settings_catch_up_across: '「すべてのリスト」タイル',
+	settings_catch_up_across_hint: 'リストの「追いつく」に表示され、リスト外で待っている投稿を示すタイルです。非表示にするとこのアカウントで隠れます。',
+	settings_catch_up_across_restore: '再表示',
+	settings_catch_up_across_shown: 'タイルは表示されています。',
+	settings_search_kw_catch_up_tile: 'すべてのリスト, タイル, 非表示, 元に戻す, 再表示'
+};
+
+const catchUpViewNew: Record<string, string> = {
+	catchUp_controls_label: '絞り込み、並べ替え、グループ化',
+	catchUp_facets_label: '表示',
+	catchUp_facet_all: 'すべて',
+	catchUp_facet_original: 'オリジナル',
+	catchUp_facet_reply: '返信',
+	catchUp_facet_boost: 'ブースト',
+	catchUp_facet_empty: 'この絞り込みに該当する投稿はありません。',
+	catchUp_sort_label: '並べ替え',
+	catchUp_sort_date: '日付',
+	catchUp_sort_replies: '返信',
+	catchUp_sort_likes: 'いいね',
+	catchUp_sort_boosts: 'ブースト',
+	catchUp_sort_density: '密度',
+	catchUp_sort_asc: '昇順',
+	catchUp_sort_desc: '降順',
+	catchUp_group_label: 'グループ',
+	catchUp_group_none: 'なし',
+	catchUp_group_authors: '投稿者',
+	catchUp_reset: 'リセット',
+	catchUp_reset_title: '新しい順、グループなしに戻す',
+	catchUp_order_changed: '表示は日付順ではありません。',
+	catchUp_list_title: 'このリスト',
+	catchUp_list_summary: '{name} · {people} · {posts}',
+	catchUp_people_label: 'このリストの人、投稿が多い順',
+	catchUp_face_label: '{name}、{count}件の投稿 | {name}、{count}件の投稿',
+	catchUp_people_more: '+{count}',
+	catchUp_people_less: '表示する人を減らす',
+	catchUp_gear_label: 'このリストを管理',
+	catchUp_window_prompt: '直近',
+	catchUp_trending_title: '{list}のトレンド',
+	catchUp_trending_count: '{count}件の投稿 | {count}件の投稿',
+	catchUp_across_title: 'すべてのリスト',
+	catchUp_across_body: 'この期間、フォロー中で{list}にない投稿は{posts}です。',
+	catchUp_across_body_more: 'この期間、フォロー中で{list}にない投稿は少なくとも{posts}です。最新の1ページだけを確認しました。',
+	catchUp_across_link: 'フォロー中で追いつく',
+	catchUp_across_dismiss: '「すべてのリスト」を今後表示しない'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -540,5 +619,8 @@ export default {
 	...searchI18nJa,
 	...pageCopy,
 	...shellNavNew,
-	...areaFilterJa
+	...areaFilterJa,
+	...catchUpNew,
+	...catchUpSettings,
+	...catchUpViewNew
 };

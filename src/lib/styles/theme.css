@@ -3,7 +3,7 @@
  * The first `:root` block below is the *pre-hydration fallback*: it mirrors the
  * Light preset (src/lib/themes/presets.ts) so the app renders identically
  * before JS runs. `:root[data-theme='dark']` is the same mirror for Dark, which
- * `app.html` selects on <html> before the first paint (issue #172). Once
+ * `app.html` selects on <html> before the first paint. Once
  * hydrated, applyTheme() (src/lib/themes/index.ts) sets the active preset's
  * variables on <html>, overriding both, so a theme switch re-themes everything
  * that reads the variables. `theme-css.spec.ts` fails when a mirror drifts
@@ -11,7 +11,7 @@
  */
 
 /*
- * The content cap (issue #88). 1240px keeps every 16:9 display, 4K included,
+ * The content cap. 1240px keeps every 16:9 display, 4K included,
  * on the reference's 3-column composition. Only a genuinely ultrawide window
  * lifts it; `min-width` keeps landscape phones (~844x390, aspect 2.16) out,
  * so their columns never reflow when the URL bar collapses. This is the one
@@ -27,7 +27,7 @@
 }
 
 /*
- * Shell geometry and page measures (issue #128).
+ * Shell geometry and page measures.
  *
  * `--shell-offset` is the height of the fixed chrome above the content: the
  * 64px Topbar, the 48px Menubar and the 12px breathing step the shell adds.
@@ -59,7 +59,7 @@
 	--measure-reading: 720px;
 	--measure-card: 530px;
 
-	/* The prose measure (issue #133). Running copy caps at 68 characters, not
+	/* The prose measure. Running copy caps at 68 characters, not
 	 * at a page width: the reading role runs about 104 characters at 13px, and
 	 * capping the *text* leaves the shell, the lake and the named widths
 	 * untouched. `ch` resolves against the element's own font-size, so a block
@@ -74,7 +74,7 @@
  * to their presets. */
 :root {
 	/* Native scrollbars, date pickers, autofill and the overscroll canvas
-	 * follow this, not the custom properties (issue #172). */
+	 * follow this, not the custom properties. */
 	color-scheme: light;
 	--primary: #0058bd;
 	--secondary: #4285f4;
@@ -102,7 +102,7 @@
 	--accent-purple: #9c27b0;
 	--accent-orange: #ef6c00;
 
-	/* area identities (issues #105, #125): one hue per area, two tones each
+	/* area identities: one hue per area, two tones each.
 	 * `--area-*` is a filled control's background (an area action, the Waffle
 	 * swatch) with a white label, `--area-*-ink` is the same hue drawn as the
 	 * current area's mark on the chrome: the active destination's label and 3px
@@ -141,7 +141,7 @@
 	--composer-submit: #007e44;
 	--composer-on-fill: #ffffff;
 
-	/* The one darkening endpoint (issue #105): the 10-12% `color-mix` partner
+	/* The one darkening endpoint: the 10-12% `color-mix` partner
 	 * of a hover darken or the composing-page dim. A mixing value only, never a
 	 * fill, and identical in both themes (DESIGN.md Colors). This is the
 	 * pre-hydration fallback: `resolveThemeVariables` sets the value from the
@@ -160,7 +160,7 @@
 	--motion-fast: 150ms;
 	--ease-out: cubic-bezier(0.2, 0, 0, 1);
 
-	/* The stamp ladder (#131), mirrored from `src/lib/motion.ts` for entrances
+	/* The stamp ladder, mirrored from `src/lib/motion.ts` for entrances
 	 * that are declared in CSS (@starting-style, keyframes). The module is the
 	 * source of truth: scripted flights read its exports, and a change here is
 	 * a change there too. Three distances, not a duration table. */
@@ -172,8 +172,8 @@
 	/* typography: Roboto Flex is the canonized family: the 2013 reference
 	 * (measured 13/20 from the canonical mocks, see DESIGN.md Typography).
 	 *
-	 * The face itself is vendored and served by the app, `static/fonts/`
-	 * (issue #133, phase 3), not linked from a font CDN, so loading a page
+	 * The face itself is vendored and served by the app (`static/fonts/`),
+	 * not linked from a font CDN, so loading a page
 	 * tells no third party that the reader exists. `'Roboto Flex Fallback'` is
 	 * the `local()`-only face in that stylesheet carrying the same ascent,
 	 * descent and average width, so `font-display: swap` costs neither a
@@ -188,7 +188,7 @@
 		'Roboto Flex', Roboto, 'Roboto Flex Fallback', system-ui, -apple-system, 'Segoe UI',
 		sans-serif;
 
-	/* The type ramp (issue #133): seven roles, each a size/leading pair.
+	/* The type ramp: seven roles, each a size/leading pair.
 	 *
 	 * This block is the only place a type size is declared. A component that
 	 * writes its own size is a defect, and `type-ramp.spec.ts` fails on one:
@@ -227,7 +227,7 @@
 	--type-meta-size: 0.6875rem; /* 11px */
 	--type-meta-leading: 1rem; /* 16px */
 
-	/* The icon ladder (issue #133): six steps, a separate axis from type.
+	/* The icon ladder: six steps, a separate axis from type.
 	 *
 	 * Icon size is not type size even though the icon face is a font, so an
 	 * icon glyph is measured in `font-size` exactly like a heading. The two
@@ -265,7 +265,7 @@
 }
 
 /*
- * mirror of the Dark preset, the pre-hydration Dark (issue #172).
+ * mirror of the Dark preset, the pre-hydration Dark.
  *
  * `app.html` reads the stored theme in a head script and sets `data-theme` on
  * <html> before the first paint, so a Dark session never flashes Light on a
@@ -480,7 +480,46 @@ a:hover {
 }
 
 /*
- * Page frame (issue #128): the one way a route opens its content.
+ * Flat icon button (DESIGN Buttons, "Icon (flat)"): the icon-only control
+ * inside a card or header. 32x32, 2px radius, no resting chrome, 5% ink on
+ * hover. The full circle (`.circle-btn`) is reserved for the waffle, the bell
+ * and the profile photo, so a card's own icon control never takes it.
+ */
+.icon-flat {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: none;
+	border-radius: 2px;
+	background: none;
+	color: var(--secondary-text);
+	cursor: pointer;
+	text-decoration: none;
+	transition:
+		background var(--motion-fast) var(--ease-out),
+		color var(--motion-fast) var(--ease-out);
+}
+
+.icon-flat:hover {
+	background: color-mix(in srgb, var(--text) 5%, transparent);
+	color: var(--text);
+	text-decoration: none;
+}
+
+.icon-flat:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
+
+.icon-flat .material-symbols-outlined {
+	font-size: var(--icon-standard);
+}
+
+/*
+ * Page frame: the one way a route opens its content.
  *
  * It is **not** a landmark. The layout's `<main>` is the page's only one, so a
  * route's frame is a plain `<div>`. A second `<main>` inside the first hid a
@@ -499,7 +538,7 @@ a:hover {
  * this replaces. Nor the bottom: the shell already ends the page with 40px.
  *
  * The "nothing here yet" panel is a component (`EmptyState.svelte`), not a
- * global rule (issue #105).
+ * global rule.
  */
 .page-frame {
 	width: 100%;
@@ -532,7 +571,7 @@ a:hover {
 }
 
 /*
- * Ordinary card surface (issue #105): the one chrome every plain card shares:
+ * Ordinary card surface: the one chrome every plain card shares:
  * hairline, 2px corner, card fill, ambient rest shadow. Every tile used to
  * re-declare this recipe, so a drifted border or shadow in one component read
  * as a different kind of surface.
@@ -619,7 +658,7 @@ a:hover {
 }
 
 /*
- * Area fill utilities (issue #105). An area's local primary action carries its
+ * Area fill utilities. An area's local primary action carries its
  * section identity; the Waffle item reads the same token. Pair these with
  * `.primary-action`: they only decide the fill and the white label, never the
  * box. The label stays white in both themes, so these deliberately do not use

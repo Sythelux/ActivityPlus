@@ -511,6 +511,85 @@ const areaFilterZhCn: Record<string, string> = {
 	places_no_matches: '没有与“{term}”匹配的地点。',
 };
 
+// Catch up (issue #173): the bounded view of a feed.
+const catchUpNew: Record<string, string> = {
+	catchUp_action: '追赶',
+	catchUp_action_title: '把此信息流最近一小时显示为有终点的合集',
+	catchUp_scope_title: '追赶{feed}',
+	catchUp_feed_home: '关注中',
+	catchUp_posts: '{count}条帖子',
+	catchUp_people: '{count}人',
+	catchUp_summary: '来自{people}的{posts}，{from}至{to}。',
+	catchUp_empty: '此时间段内没有新帖子。',
+	catchUp_partial: '只读取了时间段的一部分，显示已找到的内容。',
+	catchUp_done: '完成',
+	catchUp_end: '已经到底了。',
+	catchUp_loading: '正在回溯你的信息流…',
+	catchUp_failed: '无法读取你的信息流。',
+	catchUp_feed_local: '本站',
+	catchUp_feed_public: '公开',
+	catchUp_window_label: '回溯多久',
+	catchUp_window_option_title: '最近 {count} 小时的帖子 | 最近 {count} 小时的帖子',
+	catchUp_caught_up: '已全部看完!',
+	catchUp_covers_complete: '涵盖 {from} 至 {to}。',
+	catchUp_covers_partial: '我们只看到了 {from} 之后的内容,更早的帖子可能缺失。',
+	catchUp_covers_unknown: '无法读取你的动态,因此不确定你错过了什么。',
+	catchUp_unreadable: '无法查看'
+};
+
+/** Catch-up window setting (issue #183). */
+const catchUpSettings: Record<string, string> = {
+	settings_group_catch_up: '补看',
+	settings_catch_up_middle: '补看时间窗口',
+	settings_catch_up_middle_hint: '补看时间窗口的中间档位，介于固定的 1 小时和 12 小时之间。',
+	settings_catch_up_hours_option: '{n} 小时',
+	settings_search_kw_catch_up: '补看, 时间窗口, 小时, 时间线, 错过',
+	settings_catch_up_across: '“你的所有列表”卡片',
+	settings_catch_up_across_hint: '列表补看中的一张卡片，指向列表之外等待阅读的帖子。关闭后此账号不再显示。',
+	settings_catch_up_across_restore: '重新显示',
+	settings_catch_up_across_shown: '卡片正在显示。',
+	settings_search_kw_catch_up_tile: '所有列表, 卡片, 已关闭, 恢复, 重新显示'
+};
+
+const catchUpViewNew: Record<string, string> = {
+	catchUp_controls_label: '筛选、排序和分组',
+	catchUp_facets_label: '显示',
+	catchUp_facet_all: '全部',
+	catchUp_facet_original: '原创',
+	catchUp_facet_reply: '回复',
+	catchUp_facet_boost: '转发',
+	catchUp_facet_empty: '此筛选中没有内容。',
+	catchUp_sort_label: '排序',
+	catchUp_sort_date: '日期',
+	catchUp_sort_replies: '回复',
+	catchUp_sort_likes: '赞',
+	catchUp_sort_boosts: '转发',
+	catchUp_sort_density: '热度',
+	catchUp_sort_asc: '升序',
+	catchUp_sort_desc: '降序',
+	catchUp_group_label: '分组',
+	catchUp_group_none: '无',
+	catchUp_group_authors: '作者',
+	catchUp_reset: '重置',
+	catchUp_reset_title: '恢复为最新优先、不分组',
+	catchUp_order_changed: '当前视图不是按日期排序。',
+	catchUp_list_title: '此列表',
+	catchUp_list_summary: '{name} · {people} · {posts}',
+	catchUp_people_label: '此列表中的人，按帖子数从多到少',
+	catchUp_face_label: '{name}，{count}条帖子',
+	catchUp_people_more: '+{count}',
+	catchUp_people_less: '显示更少的人',
+	catchUp_gear_label: '管理此列表',
+	catchUp_window_prompt: '显示最近',
+	catchUp_trending_title: '{list}中的热门',
+	catchUp_trending_count: '{count}条帖子',
+	catchUp_across_title: '你的所有列表',
+	catchUp_across_body: '此时间窗口内，关注中有{posts}不在{list}里。',
+	catchUp_across_body_more: '此时间窗口内，关注中至少有{posts}不在{list}里。我们只查看了最新的一页。',
+	catchUp_across_link: '补看关注',
+	catchUp_across_dismiss: '永久关闭“你的所有列表”'
+};
+
 export default {
 	...oauth,
 	...common,
@@ -527,5 +606,8 @@ export default {
 	...searchI18nZhCn,
 	...pageCopy,
 	...shellNavNew,
-	...areaFilterZhCn
+	...areaFilterZhCn,
+	...catchUpNew,
+	...catchUpSettings,
+	...catchUpViewNew
 };

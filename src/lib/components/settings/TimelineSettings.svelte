@@ -1,5 +1,12 @@
 <script lang="ts">
-	import { settings, MAX_COLUMNS_AUTO, MAX_COLUMNS_MAX } from '$lib/stores/settings';
+	import {
+		settings,
+		MAX_COLUMNS_AUTO,
+		MAX_COLUMNS_MAX,
+		CATCH_UP_MIDDLE_MIN,
+		CATCH_UP_MIDDLE_MAX
+	} from '$lib/stores/settings';
+	import { acrossDismissed, dismissAcross, restoreAcross } from '$lib/stores/catchUpTiles';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import SelectMenu from '$lib/components/SelectMenu.svelte';
@@ -39,6 +46,26 @@
 		{ value: MAX_COLUMNS_AUTO, label: $t(I18nTags.settings.columns_auto_recommended) },
 		...columnChoices.map((count) => ({ value: count, label: String(count) }))
 	]);
+
+	const catchUpHours = $derived($settings.catchUpMiddleHours);
+	const catchUpOptions = $derived(
+		Array.from({ length: CATCH_UP_MIDDLE_MAX - CATCH_UP_MIDDLE_MIN + 1 }, (_, i) => {
+			const hours = CATCH_UP_MIDDLE_MIN + i;
+			return { value: hours, label: $t(I18nTags.settings.catch_up_hours_option, { n: hours }) };
+		})
+	);
+
+	function changeCatchUp(next: number): void {
+		const previous = catchUpHours;
+		settings.setCatchUpMiddleHours(next);
+		page.notify(() => settings.setCatchUpMiddleHours(previous));
+	}
+
+	// Dismissing "Across all your lists" is permanent, so Settings is its undo.
+	function showAcrossAgain(): void {
+		restoreAcross();
+		page.notify(() => dismissAcross());
+	}
 
 	function changeLayout(next: Layout): void {
 		const previous = $settings.multiLineMode;
@@ -82,6 +109,43 @@
 				labelledby={labelId}
 				describedby={describedBy}
 			/>
+		{/snippet}
+	</SettingRow>
+</SettingsGroup>
+
+<SettingsGroup groupId="timeline.catch_up">
+	<SettingRow
+		id="timeline.catch_up_middle"
+		label={$t(I18nTags.settings.catch_up_middle)}
+		hint={$t(I18nTags.settings.catch_up_middle_hint)}
+	>
+		{#snippet control({ labelId, describedBy })}
+			<SelectMenu
+				value={catchUpHours}
+				options={catchUpOptions}
+				onchange={changeCatchUp}
+				labelledby={labelId}
+				describedby={describedBy}
+			/>
+		{/snippet}
+	</SettingRow>
+	<SettingRow
+		id="timeline.catch_up_across"
+		label={$t(I18nTags.settings.catch_up_across)}
+		hint={$t(I18nTags.settings.catch_up_across_hint)}
+		disabled={!$acrossDismissed}
+		reason={$t(I18nTags.settings.catch_up_across_shown)}
+	>
+		{#snippet control({ describedBy })}
+			<button
+				type="button"
+				class="secondary-action"
+				disabled={!$acrossDismissed}
+				aria-describedby={describedBy}
+				onclick={showAcrossAgain}
+			>
+				{$t(I18nTags.settings.catch_up_across_restore)}
+			</button>
 		{/snippet}
 	</SettingRow>
 </SettingsGroup>

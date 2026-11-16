@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends string | number">
 	import { tick } from 'svelte';
+	import { anchored } from '$lib/anchored';
 
 	/**
 	 * SelectMenu: the one custom dropdown Activity+ uses wherever a native
@@ -231,7 +232,9 @@
 	$effect(() => {
 		if (!expanded) return;
 		function onDocumentClick(event: MouseEvent): void {
-			if (rootEl && !event.composedPath().includes(rootEl)) closeMenu(false);
+			// The menu is portalled to <body>, so it is outside rootEl: test both.
+			const path = event.composedPath();
+			if (rootEl && !path.includes(rootEl) && !(menuEl && path.includes(menuEl))) closeMenu(false);
 		}
 		function onDocumentKeydown(event: KeyboardEvent): void {
 			if (event.key === 'Escape') closeMenu(true);
@@ -302,6 +305,12 @@
 			role="listbox"
 			aria-labelledby={menuLabelIds}
 			bind:this={menuEl}
+			use:anchored={{
+				anchor: () => triggerEl,
+				placement: align === 'left' ? 'bottom-left' : 'bottom-right',
+				gap: 4,
+				matchWidth: true
+			}}
 			onclick={(event) => event.stopPropagation()}
 			onkeydown={onMenuKeydown}
 		>
@@ -392,7 +401,10 @@
 		color: var(--secondary-text);
 	}
 
+	/* The chevron sits on the trigger's far edge, not after the label, so a
+	   column of controls lines its arrows up whatever each value's length. */
 	.chevron {
+		margin-left: auto;
 		font-size: var(--icon-nav);
 		color: var(--secondary-text);
 		transition: transform var(--motion-fast) var(--ease-out);
@@ -402,13 +414,15 @@
 	}
 
 	/* In-surface menu: the tight 0 2px 10px recipe, right-aligned under the
-	   trigger unless the caller asks for the left edge. */
+	   trigger unless the caller asks for the left edge. Portalled to <body> and
+	   pinned by `anchored` (position/offsets come from there; the rules below
+	   are the pre-measure fallback), so no card or panel can clip it. */
 	.select-menu {
 		position: absolute;
 		top: calc(100% + 4px);
 		right: 0;
-		z-index: 50;
-		min-width: max(100%, 11rem);
+		z-index: 60;
+		min-width: 11rem;
 		max-width: min(20rem, calc(100vw - 24px));
 		/* The longest list here is 11 column counts: cap it and scroll so the
 		   menu cannot run off the bottom of a short window. */
@@ -420,7 +434,7 @@
 		border: 1px solid var(--track);
 		border-radius: 2px;
 		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
-		/* Settles out of the trigger over the 130ms menu step (#131); leaving
+		/* Settles out of the trigger over the 130ms menu step; leaving
 		   is instant, since the menu is removed rather than animated out. */
 		transform-origin: top right;
 		transition:

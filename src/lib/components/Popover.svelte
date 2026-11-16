@@ -1,18 +1,22 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { anchored } from '$lib/anchored';
+	import { anchored, anchorTrigger, type AnchoredActionOptions } from '$lib/anchored';
 
 	/**
 	 * Popover: reusable 320px popup anchored to a trigger button.
-	 * Tokens from Ref/mocks/stream: bg #fff, 1px #c2c6d5, 2px, 0 8px 24px shadow.
+	 * Tokens: bg #fff, 1px #c2c6d5, 2px, 0 8px 24px shadow.
 	 * role=dialog, clickOutside to close, Escape to close.
 	 *
-	 * Pass `anchor` when the caller cannot rely on the popover staying inside a
-	 * stacking context of its own (a status card is one, thanks to the flip
-	 * transform): the popover is then portalled to `document.body` and pinned
-	 * to the trigger, so it can never be covered by a neighbouring tile.
+	 * Every popover is portalled to `document.body` and pinned to its trigger by
+	 * `$lib/anchored`, so no ancestor (an `overflow: hidden` band, a flip
+	 * transform, the masonry tiles) can clip or cover it, and it flips above
+	 * the trigger or slides inside the viewport when there is no room. The
+	 * trigger is `anchor()` when given, else the element the popover was
+	 * rendered into (the trigger's wrapper, e.g. `PopupButton`). Escape closes
+	 * and returns focus to the trigger, and `aria-controls` on the trigger
+	 * points at the popover while it is open.
 	 *
-	 * Entrance is declared, not scripted (#131): a `@starting-style` block plus
+	 * Entrance is declared, not scripted: a `@starting-style` block plus
 	 * a transition settles the popover out of its trigger over the 130ms menu
 	 * step, and it leaves the instant it is dismissed. Browsers without
 	 * `@starting-style` get today's instant appearance.
@@ -26,7 +30,7 @@
 	}: {
 		/** Called when the popover should close (click outside, Escape). */
 		onclose: () => void;
-		/** Trigger element getter; enables the body portal. */
+		/** Trigger element getter; defaults to the element the popover was rendered into. */
 		anchor?: (() => HTMLElement | null) | null;
 		/** Gap between trigger and popover when portalled. */
 		gap?: number;
@@ -38,13 +42,18 @@
 
 	let popoverEl = $state<HTMLDivElement | null>(null);
 
-	// Always an action: with no `anchor` the getter resolves to null, so the
-	// action leaves the popover in its original absolute-anchored place.
-	function noAnchor(): null {
-		return null;
+	const uid = $props.id();
+	// The element the popover is rendered into, read before it is portalled.
+	let host: HTMLElement | null = null;
+	function portal(node: HTMLElement, options: AnchoredActionOptions) {
+		host = node.parentElement;
+		return anchored(node, options);
+	}
+	function trigger(): HTMLElement | null {
+		return anchor?.() ?? host;
 	}
 	const anchorOptions = $derived({
-		anchor: anchor ?? noAnchor,
+		anchor: trigger,
 		gap,
 		placement
 	});
@@ -62,7 +71,10 @@
 			}
 		}
 		function handleKeydown(event: KeyboardEvent) {
-			if (event.key === 'Escape') onclose();
+			if (event.key !== 'Escape') return;
+			const el = trigger();
+			onclose();
+			if (el) anchorTrigger(el).focus();
 		}
 
 		// Delay to avoid closing on the same click that opened
@@ -71,7 +83,11 @@
 			document.addEventListener('keydown', handleKeydown);
 		});
 
+		const controls = !anchor && host ? anchorTrigger(host) : null;
+		controls?.setAttribute('aria-controls', uid);
+
 		return () => {
+			controls?.removeAttribute('aria-controls');
 			document.removeEventListener('click', handleClickOutside);
 			document.removeEventListener('keydown', handleKeydown);
 		};
@@ -80,10 +96,11 @@
 
 <div
 	class="popover"
+	id={uid}
 	class:align-left={placement === 'bottom-left'}
 	bind:this={popoverEl}
 	role="dialog"
-	use:anchored={anchorOptions}
+	use:portal={anchorOptions}
 >
 	{@render children()}
 </div>
@@ -91,12 +108,13 @@
 <style>
 	/* Global/base popover rect (waffle, notifications, account): broad
 	   floating shadow because it floats above the whole page. Small in-card
-	   context menus keep the tight 0 2px 10px recipe instead (#105). */
+	   context menus keep the tight 0 2px 10px recipe instead. */
 	.popover {
 		position: absolute;
 		top: calc(100% + 8px);
 		right: 0;
 		width: 320px;
+		max-width: calc(100vw - 16px);
 		background: var(--card-bg);
 		border: 1px solid var(--track);
 		border-radius: 2px;

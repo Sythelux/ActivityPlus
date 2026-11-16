@@ -13,14 +13,15 @@
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { HOVER_INTENT_MS } from '$lib/motion';
+	import { anchored } from '$lib/anchored';
 
 	/**
-	 * ListPicker: the "Add" button from the "Find people you know" reference video
-	 * 00:09-00:16 (docs/Animations.md → "Circle picker").
+	 * ListPicker: the "Add" button from the "Find people you know" walkthrough
+	 * from the 2013 design.
 	 *
 	 * - Resting on the button opens the circle list after a short hover intent
 	 *   (a click opens it at once); it settles out of the button over the 130ms
-	 *   menu step and leaves instantly when the pointer goes (#131).
+	 *   menu step and leaves instantly when the pointer goes.
 	 * - "Create new circle" turns into an inline name field + Create; while the
 	 *   request runs a spinner replaces the button; the new row arrives checked
 	 *   and flashes yellow.
@@ -28,7 +29,7 @@
 	 *   transition).
 	 *
 	 * Mastodon only lets you add accounts you follow to a list, so ticking a
-	 * circle follows first: the same "add = follow + circle" the video shows.
+	 * circle follows first: the same "add = follow + circle" the original shows.
 	 */
 
 	let {
@@ -55,6 +56,11 @@
 	let createBusy = $state(false);
 	let flashId = $state<string | null>(null);
 	let nameInputEl = $state<HTMLInputElement | null>(null);
+	let rootEl = $state<HTMLDivElement | null>(null);
+	let btnEl = $state<HTMLButtonElement | null>(null);
+	let menuEl = $state<HTMLDivElement | null>(null);
+	const uid = $props.id();
+	const menuId = $derived(`${uid}-menu`);
 
 	let hoverTimer: ReturnType<typeof setTimeout> | undefined;
 	let leaveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -102,7 +108,33 @@
 		leaveTimer = setTimeout(close, LEAVE_GRACE_MS);
 	}
 
+	// The menu is portalled to <body> (so the profile cover's overflow can never
+	// clip it), which makes it a sibling of the picker, not a descendant: outside
+	// clicks must test both, and Escape returns focus to the button.
+	$effect(() => {
+		if (!open) return;
+		function onDocumentClick(event: MouseEvent) {
+			const path = event.composedPath();
+			if (rootEl && path.includes(rootEl)) return;
+			if (menuEl && path.includes(menuEl)) return;
+			close();
+		}
+		function onDocumentKeydown(event: KeyboardEvent) {
+			if (event.key !== 'Escape') return;
+			close();
+			btnEl?.focus();
+		}
+		document.addEventListener('click', onDocumentClick);
+		document.addEventListener('keydown', onDocumentKeydown);
+		return () => {
+			document.removeEventListener('click', onDocumentClick);
+			document.removeEventListener('keydown', onDocumentKeydown);
+		};
+	});
+
 	function close() {
+		clearTimeout(hoverTimer);
+		clearTimeout(leaveTimer);
 		open = false;
 		creating = false;
 		newName = '';
@@ -119,7 +151,7 @@
 		const next = new Set(memberOf);
 		if (wasIn) next.delete(list.id);
 		else next.add(list.id);
-		memberOf = next; // optimistic, like the video's instant tick
+		memberOf = next; // optimistic, like the original's instant tick
 		busyIds = new Set([...busyIds, list.id]);
 		error = null;
 		try {
@@ -172,9 +204,11 @@
 	}
 </script>
 
-<div class="picker" role="group" onpointerenter={onEnter} onpointerleave={onLeave}>
+<div class="picker" role="group" bind:this={rootEl} onpointerenter={onEnter} onpointerleave={onLeave}>
 	<button
 		type="button"
+		bind:this={btnEl}
+		aria-controls={open ? menuId : undefined}
 		class="picker-btn"
 		class:in-circles={inCircles.length > 0}
 		aria-haspopup="true"
@@ -186,7 +220,17 @@
 	</button>
 
 	{#if open}
-		<div class="picker-menu">
+		<!-- Portalled: the profile cover is overflow:hidden and would cut the list. -->
+		<div
+			class="picker-menu"
+			id={menuId}
+			role="group"
+			aria-label={label}
+			bind:this={menuEl}
+			use:anchored={{ anchor: () => btnEl, placement: 'overlay-left' }}
+			onpointerenter={onEnter}
+			onpointerleave={onLeave}
+		>
 			{#if lists === null}
 				<div class="picker-row muted"><span class="spinner"></span></div>
 			{:else}
@@ -271,10 +315,10 @@
 		border-color: var(--secondary-text);
 		box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
 	}
-	/* In a list: shows the list name (switches in one frame, video 00:10.25).
+	/* In a list: shows the list name (switches in one frame).
 	   Membership is a selected state, not the Lists section action, so it takes
 	   the global selected role: the section CTA would read as a second action
-	   beside the real one (issue #105). */
+	   beside the real one. */
 	.picker-btn.in-circles {
 		background: var(--primary);
 		border-color: var(--primary);
@@ -290,15 +334,17 @@
 		text-overflow: ellipsis;
 	}
 
-	/* Opens over the button, left-aligned to it (video 00:09.5), and settles
+	/* Opens over the button, left-aligned to it, and settles
 	   out of it: the trigger IS the top-left corner, so the origin is that
-	   corner and the menu travels 4px down its own axis (#131). */
+	   corner and the menu travels 4px down its own axis. */
 	.picker-menu {
 		position: absolute;
 		top: 0;
 		left: 0;
-		z-index: 50;
+		z-index: 60;
 		min-width: 220px;
+		max-height: calc(100vh - 16px);
+		overflow-y: auto;
 		background: var(--card-bg);
 		border: 1px solid var(--track);
 		border-radius: 2px;

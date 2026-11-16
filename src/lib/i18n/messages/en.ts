@@ -1257,6 +1257,85 @@ const areaFilterNew: Record<string, string> = {
 	places_no_matches: 'No places match “{term}”.'
 };
 
+// Catch up (issue #173): the bounded view of a feed.
+const catchUpNew: Record<string, string> = {
+	catchUp_action: 'Catch up',
+	catchUp_action_title: 'Show the last hour of this feed as a finite set',
+	catchUp_scope_title: 'Catch up on {feed}',
+	catchUp_feed_home: 'Following',
+	catchUp_posts: '{count} post | {count} posts',
+	catchUp_people: '{count} person | {count} people',
+	catchUp_summary: '{posts} from {people}, {from} to {to}.',
+	catchUp_empty: 'Nothing arrived in this window.',
+	catchUp_partial: 'Only part of the window could be read. Showing what we found.',
+	catchUp_done: 'Done',
+	catchUp_end: 'It looks like you\'ve reached the end.',
+	catchUp_loading: 'Reading back through your feed…',
+	catchUp_failed: 'Could not read your feed.',
+	catchUp_feed_local: 'Local',
+	catchUp_feed_public: 'Public',
+	catchUp_window_label: 'How far back',
+	catchUp_window_option_title: 'Posts from the last {count} hour | Posts from the last {count} hours',
+	catchUp_caught_up: 'All caught up!',
+	catchUp_covers_complete: 'Covers {from} to {to}.',
+	catchUp_covers_partial: 'We only saw from {from}. Earlier posts may be missing.',
+	catchUp_covers_unknown: 'We could not read your feed, so we cannot say what you missed.',
+	catchUp_unreadable: 'Could not look'
+};
+
+/** Catch-up window setting (issue #183). */
+const catchUpSettings: Record<string, string> = {
+	settings_group_catch_up: 'Catch up',
+	settings_catch_up_middle: 'Catch-up window',
+	settings_catch_up_middle_hint: 'The middle step of the catch-up window, between the fixed 1 hour and 12 hours.',
+	settings_catch_up_hours_option: '{n}h',
+	settings_search_kw_catch_up: 'catch up, window, hours, timeline, missed',
+	settings_catch_up_across: 'Across all your lists tile',
+	settings_catch_up_across_hint: 'A tile on a list\'s catch-up that points to the posts waiting outside it. Dismissing it hides it for this account.',
+	settings_catch_up_across_restore: 'Show again',
+	settings_catch_up_across_shown: 'The tile is showing.',
+	settings_search_kw_catch_up_tile: 'across all lists, tile, dismissed, restore, show again'
+};
+
+const catchUpViewNew: Record<string, string> = {
+	catchUp_controls_label: 'Filter, sort and group',
+	catchUp_facets_label: 'Show',
+	catchUp_facet_all: 'All',
+	catchUp_facet_original: 'Original',
+	catchUp_facet_reply: 'Replies',
+	catchUp_facet_boost: 'Boosts',
+	catchUp_facet_empty: 'Nothing in this filter.',
+	catchUp_sort_label: 'Sort',
+	catchUp_sort_date: 'Date',
+	catchUp_sort_replies: 'Replies',
+	catchUp_sort_likes: 'Likes',
+	catchUp_sort_boosts: 'Boosts',
+	catchUp_sort_density: 'Density',
+	catchUp_sort_asc: 'Oldest first or lowest first',
+	catchUp_sort_desc: 'Newest first or highest first',
+	catchUp_group_label: 'Group',
+	catchUp_group_none: 'None',
+	catchUp_group_authors: 'Authors',
+	catchUp_reset: 'Reset',
+	catchUp_reset_title: 'Back to newest first, ungrouped',
+	catchUp_order_changed: 'The view is no longer in date order.',
+	catchUp_list_title: 'In this list',
+	catchUp_list_summary: '{name} · {people} · {posts}',
+	catchUp_people_label: 'People in this list, most posts first',
+	catchUp_face_label: '{name}, {count} post | {name}, {count} posts',
+	catchUp_people_more: '+{count}',
+	catchUp_people_less: 'Show fewer people',
+	catchUp_gear_label: 'Manage this list',
+	catchUp_window_prompt: 'Show the last',
+	catchUp_trending_title: 'Trending in {list}',
+	catchUp_trending_count: '{count} post | {count} posts',
+	catchUp_across_title: 'Across all your lists',
+	catchUp_across_body: '{posts} in Following this window are not in {list}.',
+	catchUp_across_body_more: 'At least {posts} in Following this window are not in {list}. We only looked at the newest page.',
+	catchUp_across_link: 'Catch up on Following',
+	catchUp_across_dismiss: 'Dismiss "Across all your lists" for good'
+};
+
 export default {
 	...oauth,
 	...statusPageNew,
@@ -1287,5 +1366,8 @@ export default {
 	...searchNew,
 	...searchOperators,
 	...pageCopy,
-	...areaFilterNew
+	...areaFilterNew,
+	...catchUpNew,
+	...catchUpSettings,
+	...catchUpViewNew
 };

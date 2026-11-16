@@ -16,8 +16,12 @@ import type { Action } from 'svelte/action';
  * mount, e.g. a confirm row appearing in a menu).
  */
 
-/** Which horizontal edge of the trigger the overlay lines up with. */
-export type AnchoredPlacement = 'bottom-left' | 'bottom-right';
+/**
+ * Which horizontal edge of the trigger the overlay lines up with.
+ * `overlay-left` is the list picker's recipe: the overlay opens over the
+ * trigger, its top-left corner on the trigger's, instead of below it.
+ */
+export type AnchoredPlacement = 'bottom-left' | 'bottom-right' | 'overlay-left';
 
 /** Minimal `DOMRect` shape the math needs, keeps the helpers unit-testable. */
 export interface AnchoredRect {
@@ -67,8 +71,18 @@ export function computeAnchoredPosition(
 	const minLeft = margin;
 	const maxLeft = Math.max(minLeft, options.viewportWidth - size.width - margin);
 
-	let left = options.placement === 'bottom-left' ? rect.left : rect.right - size.width;
+	let left = options.placement === 'bottom-right' ? rect.right - size.width : rect.left;
 	left = Math.min(Math.max(left, minLeft), maxLeft);
+
+	if (options.placement === 'overlay-left') {
+		// Over the trigger; when the bottom would overflow, grow upward from the
+		// trigger's bottom edge instead, then squeeze inside the viewport.
+		let overlayTop = rect.top;
+		if (overlayTop + size.height > options.viewportHeight - margin) {
+			overlayTop = Math.max(margin, Math.min(rect.bottom - size.height, options.viewportHeight - size.height - margin));
+		}
+		return { top: overlayTop, left };
+	}
 
 	let top = rect.bottom + options.gap;
 	if (top + size.height > options.viewportHeight - margin) {
@@ -81,11 +95,25 @@ export function computeAnchoredPosition(
 	return { top, left };
 }
 
+const FOCUSABLE =
+	'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+function focusables(node: HTMLElement): HTMLElement[] {
+	return Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => !el.hasAttribute('hidden'));
+}
+
+/** The element to hand focus back to: the anchor itself, or its first button. */
+export function anchorTrigger(anchor: HTMLElement): HTMLElement {
+	return anchor.matches('button,a[href],input') ? anchor : (anchor.querySelector<HTMLElement>('button') ?? anchor);
+}
+
 export interface AnchoredActionOptions {
 	/** Trigger element getter, re-read on every reposition, so it stays live. */
 	anchor: () => HTMLElement | null;
 	placement?: AnchoredPlacement;
 	gap?: number;
+	/** Give the overlay a `min-width` equal to the trigger's width (select menus). */
+	matchWidth?: boolean;
 }
 
 /**
@@ -109,6 +137,7 @@ export const anchored: Action<HTMLElement, AnchoredActionOptions> = (node, initi
 			active = true;
 		}
 
+		if (options.matchWidth) node.style.minWidth = `${Math.round(anchor.getBoundingClientRect().width)}px`;
 		const { top, left } = computeAnchoredPosition(
 			anchor.getBoundingClientRect(),
 			{ width: node.offsetWidth, height: node.offsetHeight },
@@ -139,6 +168,28 @@ export const anchored: Action<HTMLElement, AnchoredActionOptions> = (node, initi
 		});
 	}
 
+	// A portalled node sits at the end of <body>, so the natural Tab order would
+	// skip it. Tab from the trigger enters it; Shift+Tab off its first control
+	// returns to the trigger.
+	function onAnchorKeydown(event: KeyboardEvent) {
+		const anchor = options.anchor();
+		if (!active || !anchor || event.key !== 'Tab' || event.shiftKey) return;
+		if (event.target !== anchorTrigger(anchor)) return;
+		const first = focusables(node)[0];
+		if (!first) return;
+		event.preventDefault();
+		first.focus();
+	}
+	function onNodeKeydown(event: KeyboardEvent) {
+		const anchor = options.anchor();
+		if (!anchor || event.key !== 'Tab' || !event.shiftKey) return;
+		if (event.target !== focusables(node)[0]) return;
+		event.preventDefault();
+		anchorTrigger(anchor).focus();
+	}
+	node.addEventListener('keydown', onNodeKeydown);
+	let keyTarget: HTMLElement | null = null;
+
 	const onViewportChange = () => schedule();
 	window.addEventListener('resize', onViewportChange, { passive: true });
 	// Capture: the page scrolls in nested containers, not just on window.
@@ -157,6 +208,11 @@ export const anchored: Action<HTMLElement, AnchoredActionOptions> = (node, initi
 			if (anchor.isConnected) observer.observe(anchor);
 			observerTarget = anchor;
 		}
+		if (anchor && anchor !== keyTarget) {
+			keyTarget?.removeEventListener('keydown', onAnchorKeydown);
+			anchor.addEventListener('keydown', onAnchorKeydown);
+			keyTarget = anchor;
+		}
 	}
 	syncAnchor();
 	schedule();
@@ -170,6 +226,8 @@ export const anchored: Action<HTMLElement, AnchoredActionOptions> = (node, initi
 		destroy() {
 			if (frame) cancelAnimationFrame(frame);
 			observer.disconnect();
+			node.removeEventListener('keydown', onNodeKeydown);
+			keyTarget?.removeEventListener('keydown', onAnchorKeydown);
 			window.removeEventListener('resize', onViewportChange);
 			window.removeEventListener('scroll', onViewportChange, true);
 			// The node was reparented out of Svelte's DOM range, so Svelte cannot

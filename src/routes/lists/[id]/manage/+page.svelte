@@ -21,9 +21,12 @@
 	import { I18nTags } from '$lib/i18n/tags';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import { BACK_PARAM, safeBackPath } from '$lib/backLink';
 
 	// Reached only from `/lists`; the list's timeline is `/lists/[id]`.
 	const circleId = $derived(page.params.id ?? '');
+	// Back returns to where the page was opened from (a list's catch-up), else the lists page.
+	const backHref = $derived(safeBackPath(page.url.searchParams.get(BACK_PARAM), '/lists'));
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
 	let circle = $state<Entity.List | null>(null);
@@ -168,11 +171,11 @@
 	{:else if circle}
 		<!-- The page's one description opens the page; it used to sit between the
 		     identity header and the member list, where it read as a caption for
-		     the list rather than for the page (#128). -->
+		     the list rather than for the page. -->
 		<PageHeader description={$t(I18nTags.pageCopy.lists_manage_sub)} />
 
 		<header class="circle-header card-surface">
-			<a class="back-link secondary-read-text-color" href="/lists" title={$t(I18nTags.lists.back_to_lists)}>
+			<a class="back-link secondary-read-text-color" href={backHref} title={$t(I18nTags.lists.back_to_lists)}>
 				<span class="material-symbols-outlined">arrow_back</span>
 			</a>
 			<div class="circle-heading">
@@ -283,8 +286,8 @@
 </div>
 
 <style>
-	/* Lists use the wide card-lake role (#105). */
-	/* Card chrome is `.card-surface` (#105); the header row keeps its padding. */
+	/* Lists use the wide card-lake role. */
+	/* Card chrome is `.card-surface`; the header row keeps its padding. */
 	.circle-header {
 		display: flex;
 		align-items: center;
@@ -359,7 +362,7 @@
 		cursor: default;
 	}
 
-	/* Card chrome is `.card-surface` (#105). */
+	/* Card chrome is `.card-surface`. */
 	.members-section {
 		padding: 16px;
 		margin-bottom: 24px;
