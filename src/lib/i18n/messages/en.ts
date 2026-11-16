@@ -202,7 +202,7 @@ const statusCardNew: Record<string, string> = {
 	// politely when the number beside the chip changes.
 	statusCard_favourites_count: '{count} favourite | {count} favourites',
 
-	// Issue #53 polish: visibility, comments, media, menu, flip, people.
+	// Polish: visibility, comments, media, menu, flip, people.
 	statusCard_visibility_public: 'Shared publicly',
 	statusCard_visibility_unlisted: 'Shared quietly',
 	statusCard_visibility_private: 'Shared with followers',
@@ -257,8 +257,8 @@ const statusCardNew: Record<string, string> = {
 	statusCard_block_success: 'Account blocked',
 	statusCard_action_failed: 'Action failed',
 
-	// Visual-review fixes (#53 round 3).
-	// Boosters as a facepile (#101): the label carries no name, the faces do.
+	// Visual-review fixes.
+	// Boosters as a facepile: the label carries no name, the faces do.
 	statusCard_boosted_by_prefix: 'Boosted by:',
 	statusCard_menu_unmute: 'Unmute',
 	statusCard_menu_copy_link: 'Copy post link',
@@ -267,10 +267,10 @@ const statusCardNew: Record<string, string> = {
 	statusCard_menu_open_in_new_tab: 'Open in new tab',
 	statusCard_link_copied: 'Post link copied',
 
-	// Long-post clamp (#60).
+	// Long-post clamp.
 	statusCard_expand_post: 'Show more',
 	statusCard_collapse_post: 'Show less',
-	// Inline video player (#97).
+	// Inline video player.
 	statusCard_video_play: 'Play',
 	statusCard_video_pause: 'Pause',
 	statusCard_video_mute: 'Mute',
@@ -316,7 +316,7 @@ const settingsNew: Record<string, string> = {
 	settings_max_columns_aria: 'Maximum columns',
 	settings_muted: 'Muted',
 	settings_muted_sub:
-		'Muting a post from its card mutes it on your server; muting a user is kept in this browser. Either way the lists below only show what was muted from here, your server publishes no complete list.',
+		'Muting a post from its card mutes it on your server; muting a user is kept in this browser. Either way the lists below only show what was muted from here. Your server publishes no complete list.',
 	settings_muted_users: 'Muted users',
 	settings_muted_posts: 'Muted posts',
 	settings_no_muted_users: 'No muted users. Mute a user from their profile to see them here.',
@@ -371,7 +371,7 @@ const settingsNew: Record<string, string> = {
 	settings_maps_home_area_placeholder: 'e.g. Berlin',
 	settings_maps_home_area_not_found: 'No place called "{query}" was found.',
 
-	// the old network 2013 settings rebuild.
+	// the 2013 settings rebuild.
 	settings_section_interact: 'Who can interact with you and your posts',
 	settings_interact_sub: 'Choose the audience new posts go to, and whether people need your approval to follow.',
 	settings_default_visibility: 'Who can see your posts by default?',
@@ -439,12 +439,9 @@ const settingsNew: Record<string, string> = {
 	settings_account_link_hint: 'Opens your server’s account page in a new tab.',
 	settings_learn_more: 'Learn more',
 
-	// Issue #69: live settings search, field copy and the per-row / per-section
+	// live settings search, field copy and the per-row / per-section
 	// search words. Keywords are comma-separated synonyms, translated per locale.
-	settings_search_placeholder: 'Search settings',
 	settings_search_aria: 'Search settings',
-	settings_search_clear: 'Clear search',
-	settings_search_close: 'Close search',
 	settings_search_no_matches: "No settings match '{query}'.",
 	settings_search_count: '1 setting shown | {count} settings shown',
 	settings_search_section_interact: 'interactions, comments, replies, followers, audience, privacy, visibility',
@@ -497,7 +494,7 @@ const settingsNew: Record<string, string> = {
 	settings_search_kw_notif_update: 'edit, edits, update, updates',
 	settings_search_kw_notif_move: 'move, moves, migrate, migration',
 
-	// Issue #107: the category list + detail pane.
+	// the category list + detail pane.
 	settings_cat_account: 'Account',
 	settings_cat_account_sub: 'Who you are on your server.',
 	settings_cat_posting: 'Posting and privacy',
@@ -606,7 +603,7 @@ const notificationsNew: Record<string, string> = {
 		'Blocked by your browser, enable notifications in its settings.',
 	notifications_see_all: 'See all',
 	notifications_sign_in_to_view: 'Sign in to view your notifications.',
-	// Menubar filters and their empty states (issue #105).
+	// Menubar filters and their empty states.
 	notifications_filter_all: 'All',
 	notifications_filter_mentions: 'Mentions',
 	notifications_filter_faved: 'Faved',
@@ -617,7 +614,7 @@ const notificationsNew: Record<string, string> = {
 	notifications_empty_faved_hint: 'When someone favourites one of your posts, it shows up here.',
 	notifications_empty_boosted: 'Nothing boosted yet.',
 	notifications_empty_boosted_hint: 'When someone boosts one of your posts, it shows up here.',
-	// Clear-all and its Firefish variant (issue #169).
+	// Clear-all and its Firefish variant.
 	notifications_clear_all: 'Clear all',
 	notifications_clear_all_confirm:
 		'Delete every notification? This cannot be undone, and follow notifications go with them.',
@@ -709,7 +706,7 @@ const profileNew: Record<string, string> = {
 	profile_about_locked: 'Private account',
 	profile_account_type_bot: 'Automated account',
 	profile_account_type_person: 'Person',
-	// About enrichment (#68).
+	// About enrichment.
 	profile_about_interests: 'Interests',
 	profile_about_verified_identities: 'Verified identities',
 	profile_about_contact: 'Contact information',
@@ -782,10 +779,9 @@ const communitiesNew: Record<string, string> = {
 	groups_discover_head: 'Groups · Discover',
 	groups_find_a_group: 'Find a group',
 	groups_create_group: 'Create group',
-	groups_create_group_hint: 'Creating groups is not supported on this server.',
+	groups_create_group_hint: 'Creating a group needs a linked Lemmy, Mbin or Mobilizon account, which Activity+ doesn\'t support yet.',
 	groups_search_placeholder: 'Search by group handle, e.g. books@example.org',
 	groups_search_aria: 'Group handle to search',
-	groups_search_btn: 'Search',
 	groups_searching: 'Searching…',
 	groups_working: 'Working…',
 	groups_not_found: 'No group found at @{acct}.',
@@ -854,7 +850,7 @@ const communitiesNew: Record<string, string> = {
 	groups_recheck_title: 'Ask the group server whether this is still a group',
 	groups_recheck_running: 'Re-checking…',
 	groups_recheck_none: 'Nothing to re-check.',
-	// PeerTube-channel-backed groups render as a video channel (issue #73).
+	// PeerTube-channel-backed groups render as a video channel.
 	groups_channel_label: 'PeerTube channel',
 	groups_channel_videos: 'Videos',
 	groups_channel_latest: 'Latest upload',
@@ -877,10 +873,6 @@ const adminNew: Record<string, string> = {
 	admin_sign_in: 'Sign in',
 	admin_tab_accounts: 'Accounts',
 	admin_tab_instance: 'Instance',
-	admin_tab_features: 'Features',
-	admin_accounts_search_placeholder: 'Search accounts…',
-	admin_accounts_search_aria: 'Search accounts',
-	admin_accounts_search_btn: 'Search',
 	admin_accounts_role: 'Role',
 	admin_accounts_locked: 'Locked',
 	admin_accounts_suspend: 'Suspend',
@@ -895,18 +887,28 @@ const adminNew: Record<string, string> = {
 	admin_instance_saved: 'Instance settings saved.',
 	admin_instance_failed: 'Failed to save instance settings.',
 	admin_instance_loading: 'Loading instance…',
-	admin_features_title: 'Feature toggles',
-	admin_features_hint: 'Toggle instance features. Changes are applied via the admin API.',
-	admin_features_failed: 'Failed to update feature toggle.',
-	admin_locked_toggle: 'Lock account (require approval for new followers)',
-	admin_locked_hint: 'When locked, follow requests need your approval.',
+	admin_role_admin: 'Admin',
+	admin_role_moderator: 'Moderator',
+	admin_role_user: 'User',
+	admin_origin_label: 'Accounts to show',
+	admin_origin_local: 'Local accounts',
+	admin_origin_remote: 'Remote accounts',
+	admin_accounts_system: 'Server account',
+	admin_accounts_suspended: 'Suspended',
+	admin_accounts_load_more: 'Load more',
+	admin_accounts_loading_more: 'Loading more…',
+	admin_instance_name: 'Title',
+	admin_instance_short_description: 'Short description',
+	admin_instance_description: 'Description',
+	admin_instance_readonly: 'This server does not let apps change instance settings. Use its own admin interface.',
+	admin_instance_registrations_reason: 'Set in the server’s configuration, not through its API.',
 	admin_insufficient_scope: 'Your admin token is missing permissions.',
 	admin_insufficient_scope_hint:
 		'You logged in before admin permissions were added. Please log out and log in again to grant the admin scope, then the accounts list will load.',
 	admin_relogin: 'Log out and log in again'
 };
 
-/* Explore / What's Hot (issue #49). */
+/* Explore / What's Hot. */
 const exploreNew: Record<string, string> = {
 	explore_title: 'Explore',
 	explore_sign_in: 'Sign in to explore the Fediverse.',
@@ -1008,7 +1010,7 @@ const placesNew: Record<string, string> = {
 	places_search_placeholder: 'Search for a place…',
 	places_search_button: 'Search',
 	places_no_maps_provider: 'Places needs a map search provider.',
-	places_no_maps_provider_hint: 'Set one up in Settings → Providers → Maps.',
+	places_no_maps_provider_hint: 'Set one up in Settings → Services → Maps and places.',
 	places_recent_reviews: 'Recent reviews',
 	places_discover_empty: 'No reviewed places found yet. Try a different search.',
 	places_following_empty: 'No places shared by people you follow yet.',
@@ -1040,7 +1042,7 @@ const placesNew: Record<string, string> = {
 	places_category_shopping: 'Shopping',
 	places_category_other: 'More places',
 	places_show_less: 'Show less',
-	places_set_home_area: 'Set your home area in Settings → Providers → Maps to see places near you.',
+	places_set_home_area: 'Set your home area in Settings → Services → Maps and places to see places near you.',
 	places_loading_places: 'Finding places…',
 	places_tab_about: 'About',
 	places_tab_posts: 'Posts',
@@ -1101,7 +1103,7 @@ const gatheringsNew: Record<string, string> = {
 	gatherings_sign_in: 'Sign in to see your gatherings.'
 };
 
-// Issue #128: one Menubar tab on a status page.
+// one Menubar tab on a status page.
 const statusPageNew: Record<string, string> = {
 	statuses_thread: 'Thread'
 };
@@ -1201,7 +1203,7 @@ const searchOperators: Record<string, string> = {
 	search_note_pleroma_public: 'This server only searches public posts.',
 };
 const pageCopy: Record<string, string> = {
-	// Page descriptions (issue #105): one line per route, sentence case.
+	// Page descriptions: one line per route, sentence case.
 	page_local_sub: 'Posts from people on this server.',
 	page_public_sub: 'Posts from every instance this server knows about.',
 	page_notifications_sub: 'Mentions, boosts, favourites and new followers.',
@@ -1214,9 +1216,9 @@ const pageCopy: Record<string, string> = {
 	page_events_past_sub: 'Events that have already ended.',
 	page_lists_manage_sub: 'Rename this list and choose who is in it.',
 	page_lists_timeline_sub: 'Posts from the people in this list.',
-	page_admin_sub: 'Manage accounts, instance settings and features.',
+	page_admin_sub: 'Manage accounts and instance settings.',
 
-	// Empty-state titles and descriptions (issue #105).
+	// Empty-state titles and descriptions.
 	page_empty_no_saved_events_title: 'No saved events.',
 	page_empty_no_group_events_title: 'No group events.',
 	page_empty_no_past_events_title: 'No past events.',
@@ -1246,7 +1248,7 @@ const pageCopy: Record<string, string> = {
 	page_empty_place_photos_hint: 'Photos from posts about this place appear here.'
 };
 
-// Issue #147: the area filter, the Menubar's trailing magnifier, the one row
+// The area filter: the Menubar's trailing magnifier, the one row
 // it opens, and the Places surface's empty result. The three `filter_*` strings
 // belong to the control (`SearchField.svelte`), so every area that renders a
 // filter says the same thing.
@@ -1257,7 +1259,7 @@ const areaFilterNew: Record<string, string> = {
 	places_no_matches: 'No places match “{term}”.'
 };
 
-// Catch up (issue #173): the bounded view of a feed.
+// Catch up: the bounded view of a feed.
 const catchUpNew: Record<string, string> = {
 	catchUp_action: 'Catch up',
 	catchUp_action_title: 'Show the last hour of this feed as a finite set',
@@ -1283,7 +1285,7 @@ const catchUpNew: Record<string, string> = {
 	catchUp_unreadable: 'Could not look'
 };
 
-/** Catch-up window setting (issue #183). */
+/** Catch-up window setting. */
 const catchUpSettings: Record<string, string> = {
 	settings_group_catch_up: 'Catch up',
 	settings_catch_up_middle: 'Catch-up window',

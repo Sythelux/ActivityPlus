@@ -3,9 +3,10 @@
 	import { settings } from '$lib/stores/settings';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
+	import SearchField from '$lib/components/SearchField.svelte';
 
 	/**
-	 * The composer's "📍 Place" search (issue #67 §3). Search-on-submit only
+	 * The composer's "📍 Place" search. Search-on-submit only
 	 * (Enter / the Search button), never as-you-type; the Nominatim usage
 	 * policy explicitly forbids autocomplete-style querying.
 	 */
@@ -14,11 +15,12 @@
 	const searchProvider = $derived($settings.mapsSearchProvider);
 
 	let query = $state('');
+	let inputEl = $state<HTMLInputElement | null>(null);
 	let searching = $state(false);
 	let results = $state<PlaceSearchResult[]>([]);
 
 	async function runSearch(): Promise<void> {
-		if (!searchProvider || !query.trim()) return;
+		if (!searchProvider || searching || !query.trim()) return;
 		searching = true;
 		try {
 			results = await searchPlaces(searchProvider, query);
@@ -40,9 +42,10 @@
 		open = false;
 	}
 
-	function focusOnMount(node: HTMLElement): void {
-		node.focus();
-	}
+	// Focus on open: the field mounts with the dialog, so this runs once per open.
+	$effect(() => {
+		inputEl?.focus();
+	});
 </script>
 
 {#if open}
@@ -62,26 +65,17 @@
 				<p class="hint">{$t(I18nTags.places.no_maps_provider)}</p>
 				<a class="hint-link" href="/settings">{$t(I18nTags.places.no_maps_provider_hint)}</a>
 			{:else}
-				<form
-					class="search-form"
-					onsubmit={(e) => {
-						e.preventDefault();
-						void runSearch();
-					}}
-				>
-					<input
-						class="search-input"
-						type="text"
-						name="place_query"
+				<div class="search-form">
+					<SearchField
+						variant="lookup"
 						bind:value={query}
+						bind:inputEl
 						placeholder={$t(I18nTags.places.search_placeholder)}
-						aria-label={$t(I18nTags.places.search_placeholder)}
-						use:focusOnMount
+						label={$t(I18nTags.places.search_placeholder)}
+						submitLabel={$t(I18nTags.places.search_button)}
+						onsubmit={() => void runSearch()}
 					/>
-					<button class="search-submit" type="submit" disabled={searching || !query.trim()}>
-						{$t(I18nTags.places.search_button)}
-					</button>
-				</form>
+				</div>
 				<ul class="results">
 					{#each results as result (`${result.osmType}:${result.osmId}`)}
 						<li>
@@ -124,30 +118,7 @@
 		box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
 	}
 	.search-form {
-		display: flex;
-		gap: 8px;
 		margin-bottom: 12px;
-	}
-	.search-input {
-		flex: 1;
-		height: 36px;
-		padding: 0 12px;
-		border: 1px solid var(--track);
-		border-radius: 4px;
-		font-size: var(--type-button-size);
-	}
-	.search-submit {
-		padding: 0 16px;
-		border-radius: 4px;
-		border: 1px solid var(--primary);
-		background: var(--primary);
-		color: var(--alternate-text);
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.search-submit:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
 	}
 	.results {
 		list-style: none;

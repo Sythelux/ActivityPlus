@@ -32,7 +32,7 @@ const common: Record<string, string> = {
 };
 
 const statusCard: Record<string, string> = {
-	// Boosters as a facepile (#101): label only, the faces carry the names.
+	// Boosters as a facepile: label only, the faces carry the names.
 	statusCard_boosted_by_prefix: '轉推者：',
 	statusCard_post_new_status_placeholder: '最近有什麼新鮮事？',
 	statusCard_reply_to_main_status: '發表留言...',
@@ -49,10 +49,10 @@ const statusCard: Record<string, string> = {
 	statusCard_originally_shared_by: '{displayName}<span class="at-name">@{atName}</span>最先分享這則訊息',
 	statusCard_sensitive_media_alert: '隐藏內容 <br/> 點來看',
 
-	// Long-post clamp (#60).
+	// Long-post clamp.
 	statusCard_expand_post: '顯示更多',
 	statusCard_collapse_post: '收起',
-	// Inline video player (#97).
+	// Inline video player.
 	statusCard_video_play: '播放',
 	statusCard_video_pause: '暫停',
 	statusCard_video_mute: '靜音',
@@ -84,7 +84,7 @@ const drawer: Record<string, string> = {
 const settings: Record<string, string> = {
 	settings_columns_auto: '自動',
 	settings_muted_sub:
-		'從嘟文選單封鎖的嘟文會在你的伺服器上封鎖；你封鎖的使用者保存在此瀏覽器中。兩個清單都只顯示在此瀏覽器中封鎖的內容, , 你的伺服器不會公布完整清單。',
+		'從嘟文選單封鎖的嘟文會在你的伺服器上封鎖；你封鎖的使用者保存在此瀏覽器中。兩個清單都只顯示在此瀏覽器中封鎖的內容。你的伺服器不會公布完整清單。',
 	settings_no_muted_posts:
 		'還沒有在此應用程式中封鎖的嘟文。用嘟文的選單封鎖後，它會出現在這裡。',
 	settings_muted_posts_partial:
@@ -119,11 +119,8 @@ const settings: Record<string, string> = {
 	settings_about_made_body:
 		'Activity+ 主要是由 AI 撰寫的，由人類統籌。負責指揮的人並不具備獨自撰寫它的技能。這就是它的製作方式，粗糙之處之所以在那裡，也是因為這個。',
 
-	// Issue #128: the strip's magnifier opens the cross-category search.
-	settings_search_placeholder: '搜尋設定',
+	// the strip's magnifier opens the cross-category search.
 	settings_search_aria: '搜尋設定',
-	settings_search_clear: '清除搜尋',
-	settings_search_close: '關閉搜尋',
 	settings_search_no_matches: '沒有與「{query}」相符的設定。',
 	settings_search_count: '顯示 1 項設定 | 顯示 {count} 項設定'
 };
@@ -164,7 +161,7 @@ const notificationsNew: Record<string, string> = {
 	notifications_empty_faved_hint: '有人收藏你的文章時，它會出現在這裡。',
 	notifications_empty_boosted: '還沒有轉推。',
 	notifications_empty_boosted_hint: '有人轉推你的文章時，它會出現在這裡。',
-	// 全部清除及 Firefish 的替代說法（#169）。
+	// 全部清除及 Firefish 的替代說法。
 	notifications_clear_all: '全部清除',
 	notifications_clear_all_confirm: '清除所有通知？此操作無法復原，追蹤通知也會一併被刪除。',
 	notifications_clear_all_done: '已清除所有通知。',
@@ -175,10 +172,10 @@ const notificationsNew: Record<string, string> = {
 	notifications_mark_all_read_failed: '無法把通知標為已讀。'
 };
 
-// Shell navigation words added by the rewrite (issue #105).
+// Shell navigation words added by the rewrite.
 const shellNavNew: Record<string, string> = {
 	nav_admin: '管理',
-	// Issue #128: one Menubar tab on a status page.
+	// one Menubar tab on a status page.
 	statuses_thread: '討論串'
 };
 
@@ -189,10 +186,9 @@ const communities: Record<string, string> = {
 	groups_discover_head: '群組 · 發掘',
 	groups_find_a_group: '尋找群組',
 	groups_create_group: '建立群組',
-	groups_create_group_hint: '此伺服器不支援建立群組。',
+	groups_create_group_hint: '建立群組需要連結 Lemmy、Mbin 或 Mobilizon 帳號，Activity+ 目前尚不支援。',
 	groups_search_placeholder: '依社群帳號搜尋，例如 books@example.org',
 	groups_search_aria: '要搜尋的社群帳號',
-	groups_search_btn: '搜尋',
 	groups_searching: '搜尋中…',
 	groups_working: '處理中…',
 	groups_not_found: '在 @{acct} 找不到社群。',
@@ -271,10 +267,6 @@ const admin: Record<string, string> = {
 	admin_sign_in: 'Sign in',
 	admin_tab_accounts: 'Accounts',
 	admin_tab_instance: 'Instance',
-	admin_tab_features: 'Features',
-	admin_accounts_search_placeholder: 'Search accounts…',
-	admin_accounts_search_aria: 'Search accounts',
-	admin_accounts_search_btn: 'Search',
 	admin_accounts_role: 'Role',
 	admin_accounts_locked: 'Locked',
 	admin_accounts_suspend: 'Suspend',
@@ -289,14 +281,24 @@ const admin: Record<string, string> = {
 	admin_instance_saved: 'Instance settings saved.',
 	admin_instance_failed: 'Failed to save instance settings.',
 	admin_instance_loading: 'Loading instance…',
-	admin_features_title: 'Feature toggles',
-	admin_features_hint: 'Toggle instance features. Changes are applied via the admin API.',
-	admin_features_failed: 'Failed to update feature toggle.',
-	admin_locked_toggle: 'Lock account (require approval for new followers)',
-	admin_locked_hint: 'When locked, follow requests need your approval.'
+	admin_role_admin: '管理員',
+	admin_role_moderator: '版主',
+	admin_role_user: '使用者',
+	admin_origin_label: '要顯示的帳號',
+	admin_origin_local: '本站帳號',
+	admin_origin_remote: '遠端帳號',
+	admin_accounts_system: '伺服器帳號',
+	admin_accounts_suspended: '已停權',
+	admin_accounts_load_more: '載入更多',
+	admin_accounts_loading_more: '正在載入更多…',
+	admin_instance_name: '標題',
+	admin_instance_short_description: '簡短說明',
+	admin_instance_description: '說明',
+	admin_instance_readonly: '此伺服器不允許應用程式變更站台設定。請使用其內建的管理介面。',
+	admin_instance_registrations_reason: '於伺服器設定中指定，無法透過 API 變更。',
 };
 
-// Explore / What's Hot (issue #49).
+// Explore / What's Hot.
 const explore: Record<string, string> = {
 	explore_title: '探索',
 	explore_sign_in: '登入後即可探索聯邦宇宙。',
@@ -443,15 +445,15 @@ const searchI18nZhTw: Record<string, string> = {
 	search_note_pleroma_public: "該伺服器只搜尋公開貼文。",
 };
 /**
- * Page descriptions and empty-state copy (issue #105). English for now: the
+ * Page descriptions and empty-state copy. English for now: the
  * shape is what a translation pass needs.
  */
 /**
- * Page descriptions and empty-state copy (issue #105). English for now: the
+ * Page descriptions and empty-state copy. English for now: the
  * shape is what a translation pass needs.
  */
 const pageCopy: Record<string, string> = {
-	// Page descriptions (issue #105): one line per route, sentence case.
+	// Page descriptions: one line per route, sentence case.
 	page_local_sub: 'Posts from people on this server.',
 	page_public_sub: 'Posts from every instance this server knows about.',
 	page_notifications_sub: 'Mentions, boosts, favourites and new followers.',
@@ -464,17 +466,17 @@ const pageCopy: Record<string, string> = {
 	page_events_past_sub: 'Events that have already ended.',
 	page_lists_manage_sub: 'Rename this list and choose who is in it.',
 	page_lists_timeline_sub: 'Posts from the people in this list.',
-	page_admin_sub: 'Manage accounts, instance settings and features.',
+	page_admin_sub: 'Manage accounts and instance settings.',
 
-	// Empty-state titles and descriptions (issue #105).
+	// Empty-state titles and descriptions.
 	page_empty_no_saved_events_title: 'No saved events.',
 	page_empty_no_group_events_title: 'No group events.',
 	page_empty_no_past_events_title: 'No past events.',
 	page_empty_no_members_title: 'No members yet.',
 	page_empty_add_member_hint: 'Search for a handle above to add someone.',
-	page_empty_no_places_title: 'No places yet.',
+	page_empty_no_places_title: '還沒有地點。',
 	page_empty_no_posts_title: 'No posts yet.',
-	page_empty_no_reviews_title: 'No reviews yet.',
+	page_empty_no_reviews_title: '還沒有評價。',
 	page_empty_server_hint: 'Join a group and its server appears here.',
 	page_empty_group_server_hint: 'Join a group on this server and it appears here.',
 	page_empty_notifications_hint: 'New activity on your posts and profile shows up here.',
@@ -493,10 +495,10 @@ const pageCopy: Record<string, string> = {
 	page_empty_accounts_hint: 'Try a different search term.',
 	page_empty_no_videos_title: 'No videos yet.',
 	page_empty_no_people_here_title: 'No people yet.',
-	page_empty_place_photos_hint: 'Photos from posts about this place appear here.'
+	page_empty_place_photos_hint: '關於這個地點的貼文中的照片會顯示在這裡。'
 };
 
-// Issue #147: the area filter (Menubar magnifier, its row, and the Places
+// the area filter (Menubar magnifier, its row, and the Places
 // empty result).
 const areaFilterZhTw: Record<string, string> = {
 	filter_label: '篩選此頁面',
@@ -505,7 +507,85 @@ const areaFilterZhTw: Record<string, string> = {
 	places_no_matches: '沒有符合「{term}」的地點。',
 };
 
-// Catch up (issue #173): the bounded view of a feed.
+// the Places surfaces (Discover, Following, Your reviews, place page).
+const placesZhTw: Record<string, string> = {
+	places_title: '地點',
+	places_page_sub: '探索並評價 Fediverse 中的地點，資料來自 OpenStreetMap。',
+	places_tab_discover: '探索',
+	places_tab_following: '關注中',
+	places_tab_your_reviews: '你的評價',
+	places_search_placeholder: '搜尋地點…',
+	places_search_button: '搜尋',
+	places_no_maps_provider: '地點功能需要一個地圖搜尋提供者。',
+	places_no_maps_provider_hint: '請在「設定 → Services → Maps and places」中新增。',
+	places_recent_reviews: '最新評價',
+	places_discover_empty: '還沒有找到被評價的地點。試試換個搜尋詞。',
+	places_following_empty: '你關注的人還沒有分享任何地點。',
+	places_your_reviews_empty: '你還沒有評價過任何地點。',
+	places_open_osm: '在 OSM 中開啟 ↗',
+	places_directions: '路線 ↗',
+	places_score_stars: '{score} ★',
+	places_few_reviews: '目前只有少量評價',
+	places_no_reviews: '尚無評價',
+	places_review_count: '{count} 則評價',
+	places_review_count_one: '1 則評價',
+	places_reviewed_by: '{name} 的評價',
+	places_write_a_review: '撰寫評價',
+	places_write_your_review: '寫下你的評價',
+	places_review_placeholder: '描述你的體驗',
+	places_review_next: '下一步',
+	places_recommended_near: '{area}附近的推薦地點',
+	places_recommended: '推薦地點',
+	places_previous: '上一個',
+	places_next: '下一個地點',
+	places_your_places: '你的地點',
+	places_your_places_count: '{count} 則評價',
+	places_your_places_one: '1 則評價',
+	places_your_places_none: '你還沒有評價過任何地點。',
+	places_category_food: '餐飲',
+	places_category_culture: '文化與景點',
+	places_category_outdoors: '戶外',
+	places_category_sports: '運動',
+	places_category_shopping: '購物',
+	places_category_other: '更多地點',
+	places_show_less: '收合',
+	places_set_home_area: '在「設定 → Services → Maps and places」中設定你的常駐地區，即可查看附近的地點。',
+	places_loading_places: '正在尋找地點…',
+	places_tab_about: '關於',
+	places_tab_posts: '貼文',
+	places_tab_photos: '照片',
+	places_contact_information: '聯絡資訊',
+	places_review_summary: '評價摘要',
+	places_photos: '照片',
+	places_people: '使用者',
+	places_people_talk_about: '大家在聊',
+	places_today_hours: '今天 {hours}',
+	places_closed_today: '今天休息',
+	places_closed: '已打烊',
+	places_open_24_hours: '24 小時營業',
+	places_follow: '關注',
+	places_follow_unavailable: '目前還不能關注地點',
+	places_add_photo: '新增照片',
+	places_share_place: '分享這個地點',
+	places_view_all: '查看全部',
+	places_no_photos: '尚無照片',
+	places_no_people: '你認識的人還沒有發過關於這個地點的貼文。',
+	places_n_star: '{n} 星',
+	places_posts_empty: '還沒有關於這個地點的貼文。',
+	places_posts_filtered: '提到「{q}」的貼文',
+	places_clear_filter: '顯示全部',
+	places_people_posted_here: '在這裡發過文的人',
+	places_following_sub: '你關注的人分享並評價過的地點。',
+	places_your_reviews_sub: '你分享或評價過的地點。',
+	places_review_rate_it: '給個評分',
+	places_review_star_1: '非常討厭',
+	places_review_star_2: '不喜歡',
+	places_review_star_3: '普通',
+	places_review_star_4: '喜歡',
+	places_review_star_5: '非常喜歡'
+};
+
+// Catch up: the bounded view of a feed.
 const catchUpNew: Record<string, string> = {
 	catchUp_action: '追趕',
 	catchUp_action_title: '把此動態最近一小時顯示為有終點的合集',
@@ -531,7 +611,7 @@ const catchUpNew: Record<string, string> = {
 	catchUp_unreadable: '無法查看'
 };
 
-/** Catch-up window setting (issue #183). */
+/** Catch-up window setting. */
 const catchUpSettings: Record<string, string> = {
 	settings_group_catch_up: '補看',
 	settings_catch_up_middle: '補看時間窗口',
@@ -601,6 +681,7 @@ export default {
 	...pageCopy,
 	...shellNavNew,
 	...areaFilterZhTw,
+	...placesZhTw,
 	...catchUpNew,
 	...catchUpSettings,
 	...catchUpViewNew

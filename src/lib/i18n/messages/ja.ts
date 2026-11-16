@@ -31,7 +31,7 @@ const common: Record<string, string> = {
 };
 
 const statusCard: Record<string, string> = {
-	// Boosters as a facepile (#101): label only, the faces carry the names.
+	// Boosters as a facepile: label only, the faces carry the names.
 	statusCard_boosted_by_prefix: 'ブーストした人:',
 	statusCard_post_new_status_placeholder: '今なにしてる？',
 	statusCard_reply_to_main_status: 'コメントを追加してください...',
@@ -57,10 +57,10 @@ const statusCard: Record<string, string> = {
 	statusCard_change_visibility: '表示/非表示を切り替え',
 	statusCard_add_photos: '画像を追加',
 
-	// Long-post clamp (#60).
+	// Long-post clamp.
 	statusCard_expand_post: 'もっと見る',
 	statusCard_collapse_post: '閉じる',
-	// Inline video player (#97).
+	// Inline video player.
 	statusCard_video_play: '再生',
 	statusCard_video_pause: '一時停止',
 	statusCard_video_mute: 'ミュート',
@@ -131,11 +131,8 @@ const settings: Record<string, string> = {
 	settings_about_made_body:
 		'Activity+ は主に AI によって書かれ、人間が采配しました。指揮した人には、それを一人で書くスキルがありませんでした。これが作り方であり、粗い部分がそこにある理由です。',
 
-	// Issue #128: the strip's magnifier opens the cross-category search.
-	settings_search_placeholder: '設定を検索',
+	// the strip's magnifier opens the cross-category search.
 	settings_search_aria: '設定を検索',
-	settings_search_clear: '検索を消去',
-	settings_search_close: '検索を閉じる',
 	settings_search_no_matches: '「{query}」に一致する設定はありません。',
 	settings_search_count: '設定 1 件を表示 | 設定 {count} 件を表示'
 };
@@ -176,7 +173,7 @@ const notificationsNew: Record<string, string> = {
 	notifications_empty_faved_hint: '誰かがあなたの投稿をお気に入りにすると、ここに表示されます。',
 	notifications_empty_boosted: 'ブーストはまだありません。',
 	notifications_empty_boosted_hint: '誰かがあなたの投稿をブーストすると、ここに表示されます。',
-	// すべて削除と Firefish 向けの代替表記（#169）。
+	// すべて削除と Firefish 向けの代替表記。
 	notifications_clear_all: 'すべて削除',
 	notifications_clear_all_confirm:
 		'すべての通知を削除しますか？元に戻せません。フォロー通知も一緒に削除されます。',
@@ -188,10 +185,10 @@ const notificationsNew: Record<string, string> = {
 	notifications_mark_all_read_failed: '通知を既読にできませんでした。'
 };
 
-// Shell navigation words added by the rewrite (issue #105).
+// Shell navigation words added by the rewrite.
 const shellNavNew: Record<string, string> = {
 	nav_admin: '管理',
-	// Issue #128: one Menubar tab on a status page.
+	// one Menubar tab on a status page.
 	statuses_thread: 'スレッド'
 };
 
@@ -202,10 +199,9 @@ const communities: Record<string, string> = {
 	groups_discover_head: 'グループ · 見つける',
 	groups_find_a_group: 'グループを探す',
 	groups_create_group: 'グループを作成',
-	groups_create_group_hint: 'このサーバーではグループの作成はサポートされていません。',
+	groups_create_group_hint: 'グループの作成には Lemmy、Mbin、または Mobilizon のアカウント連携が必要ですが、Activity+ はまだ対応していません。',
 	groups_search_placeholder: 'コミュニティのハンドルで検索（例: books@example.org）',
 	groups_search_aria: '検索するコミュニティのハンドル',
-	groups_search_btn: '検索',
 	groups_searching: '検索中…',
 	groups_working: '処理中…',
 	groups_not_found: '@{acct} にコミュニティが見つかりません。',
@@ -285,10 +281,6 @@ const admin: Record<string, string> = {
 	admin_sign_in: 'Sign in',
 	admin_tab_accounts: 'Accounts',
 	admin_tab_instance: 'Instance',
-	admin_tab_features: 'Features',
-	admin_accounts_search_placeholder: 'Search accounts…',
-	admin_accounts_search_aria: 'Search accounts',
-	admin_accounts_search_btn: 'Search',
 	admin_accounts_role: 'Role',
 	admin_accounts_locked: 'Locked',
 	admin_accounts_suspend: 'Suspend',
@@ -303,14 +295,24 @@ const admin: Record<string, string> = {
 	admin_instance_saved: 'Instance settings saved.',
 	admin_instance_failed: 'Failed to save instance settings.',
 	admin_instance_loading: 'Loading instance…',
-	admin_features_title: 'Feature toggles',
-	admin_features_hint: 'Toggle instance features. Changes are applied via the admin API.',
-	admin_features_failed: 'Failed to update feature toggle.',
-	admin_locked_toggle: 'Lock account (require approval for new followers)',
-	admin_locked_hint: 'When locked, follow requests need your approval.'
+	admin_role_admin: '管理者',
+	admin_role_moderator: 'モデレーター',
+	admin_role_user: 'ユーザー',
+	admin_origin_label: '表示するアカウント',
+	admin_origin_local: 'ローカルアカウント',
+	admin_origin_remote: 'リモートアカウント',
+	admin_accounts_system: 'サーバーアカウント',
+	admin_accounts_suspended: '停止中',
+	admin_accounts_load_more: 'さらに読み込む',
+	admin_accounts_loading_more: '読み込み中…',
+	admin_instance_name: 'タイトル',
+	admin_instance_short_description: '短い説明',
+	admin_instance_description: '説明',
+	admin_instance_readonly: 'このサーバーはアプリからインスタンス設定を変更できません。サーバー自体の管理画面を使用してください。',
+	admin_instance_registrations_reason: 'サーバーの設定ファイルで指定されており、API からは変更できません。',
 };
 
-// Explore / What's Hot (issue #49).
+// Explore / What's Hot.
 const explore: Record<string, string> = {
 	explore_title: '探索',
 	explore_sign_in: 'サインインしてフェディバースを探索しましょう。',
@@ -462,15 +464,15 @@ const searchI18nJa: Record<string, string> = {
 	search_note_pleroma_public: "このサーバーは公開投稿だけを検索します。",
 };
 /**
- * Page descriptions and empty-state copy (issue #105). English for now: the
+ * Page descriptions and empty-state copy. English for now: the
  * shape is what a translation pass needs.
  */
 /**
- * Page descriptions and empty-state copy (issue #105). English for now: the
+ * Page descriptions and empty-state copy. English for now: the
  * shape is what a translation pass needs.
  */
 const pageCopy: Record<string, string> = {
-	// Page descriptions (issue #105): one line per route, sentence case.
+	// Page descriptions: one line per route, sentence case.
 	page_local_sub: 'Posts from people on this server.',
 	page_public_sub: 'Posts from every instance this server knows about.',
 	page_notifications_sub: 'Mentions, boosts, favourites and new followers.',
@@ -483,17 +485,17 @@ const pageCopy: Record<string, string> = {
 	page_events_past_sub: 'Events that have already ended.',
 	page_lists_manage_sub: 'Rename this list and choose who is in it.',
 	page_lists_timeline_sub: 'Posts from the people in this list.',
-	page_admin_sub: 'Manage accounts, instance settings and features.',
+	page_admin_sub: 'Manage accounts and instance settings.',
 
-	// Empty-state titles and descriptions (issue #105).
+	// Empty-state titles and descriptions.
 	page_empty_no_saved_events_title: 'No saved events.',
 	page_empty_no_group_events_title: 'No group events.',
 	page_empty_no_past_events_title: 'No past events.',
 	page_empty_no_members_title: 'No members yet.',
 	page_empty_add_member_hint: 'Search for a handle above to add someone.',
-	page_empty_no_places_title: 'No places yet.',
+	page_empty_no_places_title: '場所はまだありません。',
 	page_empty_no_posts_title: 'No posts yet.',
-	page_empty_no_reviews_title: 'No reviews yet.',
+	page_empty_no_reviews_title: 'レビューはまだありません。',
 	page_empty_server_hint: 'Join a group and its server appears here.',
 	page_empty_group_server_hint: 'Join a group on this server and it appears here.',
 	page_empty_notifications_hint: 'New activity on your posts and profile shows up here.',
@@ -512,10 +514,10 @@ const pageCopy: Record<string, string> = {
 	page_empty_accounts_hint: 'Try a different search term.',
 	page_empty_no_videos_title: 'No videos yet.',
 	page_empty_no_people_here_title: 'No people yet.',
-	page_empty_place_photos_hint: 'Photos from posts about this place appear here.'
+	page_empty_place_photos_hint: 'この場所についての投稿の写真がここに表示されます。'
 };
 
-// Issue #147: the area filter (Menubar magnifier, its row, and the Places
+// the area filter (Menubar magnifier, its row, and the Places
 // empty result).
 const areaFilterJa: Record<string, string> = {
 	filter_label: 'このページを絞り込む',
@@ -524,7 +526,85 @@ const areaFilterJa: Record<string, string> = {
 	places_no_matches: '「{term}」に一致する場所はありません。',
 };
 
-// Catch up (issue #173): the bounded view of a feed.
+// the Places surfaces (Discover, Following, Your reviews, place page).
+const placesJa: Record<string, string> = {
+	places_title: '場所',
+	places_page_sub: 'OpenStreetMap をもとに、フェディバースの場所を見つけてレビューしましょう。',
+	places_tab_discover: '見つける',
+	places_tab_following: 'フォロー中',
+	places_tab_your_reviews: 'あなたのレビュー',
+	places_search_placeholder: '場所を検索…',
+	places_search_button: '検索',
+	places_no_maps_provider: '場所を使うには地図検索プロバイダーが必要です。',
+	places_no_maps_provider_hint: '設定 → Services → Maps and places で追加してください。',
+	places_recent_reviews: '最近のレビュー',
+	places_discover_empty: 'レビューされた場所はまだ見つかりません。別の検索をお試しください。',
+	places_following_empty: 'フォロー中の人が共有した場所はまだありません。',
+	places_your_reviews_empty: 'まだレビューした場所はありません。',
+	places_open_osm: 'OSM で開く ↗',
+	places_directions: '経路 ↗',
+	places_score_stars: '{score} ★',
+	places_few_reviews: 'レビューはまだ少数です',
+	places_no_reviews: 'レビューはまだありません',
+	places_review_count: '{count}件のレビュー',
+	places_review_count_one: '1件のレビュー',
+	places_reviewed_by: '{name}さんのレビュー',
+	places_write_a_review: 'レビューを書く',
+	places_write_your_review: 'レビューを書きましょう',
+	places_review_placeholder: '体験を書いてください',
+	places_review_next: '次へ',
+	places_recommended_near: '{area}周辺のおすすめの場所',
+	places_recommended: 'おすすめの場所',
+	places_previous: '前へ',
+	places_next: '次の場所',
+	places_your_places: 'あなたの場所',
+	places_your_places_count: '{count}件のレビュー',
+	places_your_places_one: '1件のレビュー',
+	places_your_places_none: 'まだレビューした場所はありません。',
+	places_category_food: '飲食',
+	places_category_culture: '文化・名所',
+	places_category_outdoors: 'アウトドア',
+	places_category_sports: 'スポーツ',
+	places_category_shopping: 'ショッピング',
+	places_category_other: 'その他の場所',
+	places_show_less: '表示を減らす',
+	places_set_home_area: '近くの場所を表示するには、設定 → Services → Maps and places でホームエリアを設定してください。',
+	places_loading_places: '場所を探しています…',
+	places_tab_about: '概要',
+	places_tab_posts: '投稿',
+	places_tab_photos: '写真',
+	places_contact_information: '連絡先',
+	places_review_summary: 'レビューの概要',
+	places_photos: '写真',
+	places_people: '人',
+	places_people_talk_about: '話題になっていること',
+	places_today_hours: '本日 {hours}',
+	places_closed_today: '本日休業',
+	places_closed: '休業',
+	places_open_24_hours: '24時間営業',
+	places_follow: 'フォロー',
+	places_follow_unavailable: '場所はまだフォローできません',
+	places_add_photo: '写真を追加',
+	places_share_place: 'この場所を共有',
+	places_view_all: 'すべて表示',
+	places_no_photos: '写真はまだありません',
+	places_no_people: '知り合いでこの場所について投稿した人はまだいません。',
+	places_n_star: '星{n}つ',
+	places_posts_empty: 'この場所についての投稿はまだありません。',
+	places_posts_filtered: '「{q}」に言及した投稿',
+	places_clear_filter: 'すべて表示',
+	places_people_posted_here: 'ここに投稿した人',
+	places_following_sub: 'フォロー中の人が共有・レビューした場所です。',
+	places_your_reviews_sub: 'あなたが共有またはレビューした場所です。',
+	places_review_rate_it: '評価する',
+	places_review_star_1: '最悪だった',
+	places_review_star_2: 'いまいちだった',
+	places_review_star_3: 'まあまあ',
+	places_review_star_4: 'よかった',
+	places_review_star_5: '最高だった'
+};
+
+// Catch up: the bounded view of a feed.
 const catchUpNew: Record<string, string> = {
 	catchUp_action: '追いつく',
 	catchUp_action_title: 'このフィードの直近1時間を区切りのある一覧として表示',
@@ -550,7 +630,7 @@ const catchUpNew: Record<string, string> = {
 	catchUp_unreadable: '確認できませんでした'
 };
 
-/** Catch-up window setting (issue #183). */
+/** Catch-up window setting. */
 const catchUpSettings: Record<string, string> = {
 	settings_group_catch_up: '追いつく',
 	settings_catch_up_middle: '追いつく期間',
@@ -620,6 +700,7 @@ export default {
 	...pageCopy,
 	...shellNavNew,
 	...areaFilterJa,
+	...placesJa,
 	...catchUpNew,
 	...catchUpSettings,
 	...catchUpViewNew

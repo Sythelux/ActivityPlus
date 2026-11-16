@@ -15,6 +15,7 @@
 	} from '$lib/search/settingsSearch';
 	import { SETTINGS_PANES } from '$lib/components/settings/panes';
 	import { SettingsPageState, setSettingsPage } from '$lib/settings/settingsPage.svelte';
+	import { endsSettingsSearch } from '$lib/settings/searchNavigation';
 	import {
 		closeSettingsSearch,
 		openSettingsSearch,
@@ -22,16 +23,17 @@
 	} from '$lib/stores/settingsSearch';
 	import Notice from '$lib/components/Notice.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
+	import SearchField from '$lib/components/SearchField.svelte';
 
 	/**
-	 * Settings shell (issues #107, #128 Step 2): one `SettingsPageState` in
+	 * Settings shell: one `SettingsPageState` in
 	 * context for every pane, and the cross-category search.
 	 *
 	 * The Menubar strip is the only category list, at every width, the page has
 	 * no side nav and no category index of its own. The strip's trailing
 	 * magnifier opens the search row above the pane; while a query is active the
 	 * pane shows the matching rows of every category, grouped under category
-	 * headings (#69 behaviour). The row is the surface; the Menubar action and
+	 * headings. The row is the surface; the Menubar action and
 	 * `$lib/stores/settingsSearch` are only how it gets opened.
 	 */
 	let { children } = $props();
@@ -41,11 +43,11 @@
 	const activeCategory = $derived(isSettingsCategory(segment) ? segment : null);
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
-	// --- Live settings search (#69), cross-category (#107) ------------------
+	// --- Live settings search, cross-category ------------------
 	const initialQuery = page.url.searchParams.get('q') ?? '';
 	let rawQuery = $state<string>(initialQuery);
 	let query = $state<string>(initialQuery);
-	let searchInput = $state<HTMLInputElement | undefined>(undefined);
+	let searchInput = $state<HTMLInputElement | null>(null);
 	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
 	// Built once per locale change; the panes filter their own rows from it.
@@ -97,8 +99,8 @@
 		void goto(url, { replaceState: true, keepFocus: true, noScroll: true });
 	}
 
-	function onSearchInput(event: Event): void {
-		rawQuery = (event.currentTarget as HTMLInputElement).value;
+	/** The field is two-way bound to `rawQuery`; this only debounces what the pane sees. */
+	function onSearchInput(): void {
 		clearTimeout(debounceTimer);
 		debounceTimer = setTimeout(() => {
 			query = rawQuery;
@@ -125,7 +127,7 @@
 		const typing =
 			tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(target?.isContentEditable);
 		// `/` is the shortcut into the filter row. The row is rendered only while
-		// it is open (#128 Step 2), so the key has to open it first: on a closed
+		// it is open, so the key has to open it first: on a closed
 		// row `searchInput` is undefined, and without this the handler swallowed
 		// the keystroke and did nothing. The focus effect below takes the caret
 		// once the row exists.
@@ -148,8 +150,7 @@
 	 * tab.
 	 */
 	afterNavigate(({ from, to }) => {
-		if (!from || !to || from.url.pathname === to.url.pathname) return;
-		if (!to.url.searchParams.get('q')) {
+		if (endsSettingsSearch(from, to)) {
 			clearTimeout(debounceTimer);
 			rawQuery = '';
 			query = '';
@@ -189,29 +190,14 @@
 	{:else}
 		{#if searchOpen}
 			<div class="search-row">
-				<div class="search-field">
-					<span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
-					<input
-						bind:this={searchInput}
-						class="search-input"
-						type="search"
-						name="settings_search"
-						value={rawQuery}
-						oninput={onSearchInput}
-						placeholder={$t(I18nTags.settings.search_placeholder)}
-						aria-label={$t(I18nTags.settings.search_aria)}
-					/>
-					<button
-						type="button"
-						class="search-clear"
-						onclick={rawQuery ? clearSearch : closeSearch}
-						aria-label={rawQuery
-							? $t(I18nTags.settings.search_clear)
-							: $t(I18nTags.settings.search_close)}
-					>
-						<span class="material-symbols-outlined" aria-hidden="true">close</span>
-					</button>
-				</div>
+				<SearchField
+					variant="filter"
+					bind:value={rawQuery}
+					bind:inputEl={searchInput}
+					oninput={onSearchInput}
+					onclear={clearSearch}
+					onclose={closeSearch}
+				/>
 				{#if isQueryActive}
 					<p class="sr-only" aria-live="polite">
 						{$t(I18nTags.settings.search_count, { count: visibleCount })}
@@ -264,7 +250,7 @@
 {/if}
 
 <style>
-	/* The measure is the frame's 1080px grid role (#128); only the block steps
+	/* The measure is the frame's 1080px grid role; only the block steps
 	   are this page's own: 16px under the Menubar, 40px of tail. */
 	.settings {
 		padding-block: 16px 40px;
@@ -274,55 +260,8 @@
 	   Menubar strip's magnifier. It is not a card: it is the page's filter, so
 	   it sits directly on the frame like a Topbar field would. */
 	.search-row {
-		margin-bottom: 16px;
-	}
-	.search-field {
-		display: flex;
-		align-items: center;
-		gap: 8px;
 		max-width: 420px;
-		padding: 6px 10px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		background: var(--card-bg);
-	}
-	.search-field:focus-within {
-		border-color: var(--area-settings-ink, var(--secondary));
-	}
-	.search-icon {
-		font-size: var(--icon-nav);
-		color: var(--secondary-text);
-		flex-shrink: 0;
-	}
-	.search-input {
-		flex: 1;
-		min-width: 0;
-		border: none;
-		outline: none;
-		background: none;
-		font-family: var(--font-family);
-		font-size: var(--type-button-size);
-		color: var(--text);
-	}
-	.search-clear {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 24px;
-		height: 24px;
-		padding: 0;
-		border: none;
-		border-radius: 50%;
-		background: none;
-		color: var(--secondary-text);
-		cursor: pointer;
-		flex-shrink: 0;
-	}
-	.search-clear:hover {
-		background: color-mix(in srgb, var(--text) 8%, transparent);
-	}
-	.search-clear .material-symbols-outlined {
-		font-size: var(--icon-nav);
+		margin-bottom: 16px;
 	}
 	.sr-only {
 		position: absolute;
@@ -371,10 +310,10 @@
 
 	@media (max-width: 899px) {
 		.settings {
-			/* Block only: the shell already owns the horizontal gutter (#128). */
+			/* Block only: the shell already owns the horizontal gutter. */
 			padding-block: 12px;
 		}
-		.search-field {
+		.search-row {
 			max-width: none;
 		}
 	}

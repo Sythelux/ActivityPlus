@@ -24,7 +24,7 @@ export const I18nTags = {
 		cancel: 'common_cancel',
 		save: 'common_save',
 
-		// Shared empty-state actions (#105): one retry, one sign-in and the
+		// Shared empty-state actions: one retry, one sign-in and the
 		// signed-out explanation every route uses.
 		sign_in: 'common_sign_in',
 		retry: 'common_retry',
@@ -84,7 +84,7 @@ export const I18nTags = {
 		add_content_warning: 'statusCard_add_content_warning',
 		favourites_count: 'statusCard_favourites_count',
 
-		// Issue #53 polish: visibility, comments, media, menu, flip, people.
+		// Polish: visibility, comments, media, menu, flip, people.
 		visibility_public: 'statusCard_visibility_public',
 		visibility_unlisted: 'statusCard_visibility_unlisted',
 		visibility_private: 'statusCard_visibility_private',
@@ -141,8 +141,8 @@ export const I18nTags = {
 		block_success: 'statusCard_block_success',
 		action_failed: 'statusCard_action_failed',
 
-		// Visual-review fixes (#53 round 3).
-		/** Booster facepile label (#101): the line reads "Boosted by:" + faces. */
+		// Visual-review fixes.
+		/** Booster facepile label: the line reads "Boosted by:" + faces. */
 		boosted_by_prefix: 'statusCard_boosted_by_prefix',
 		menu_unmute: 'statusCard_menu_unmute',
 		menu_copy_link: 'statusCard_menu_copy_link',
@@ -151,7 +151,7 @@ export const I18nTags = {
 		menu_open_in_new_tab: 'statusCard_menu_open_in_new_tab',
 		link_copied: 'statusCard_link_copied',
 
-		// Long-post clamp (#60). Deliberately NOT the legacy
+		// Long-post clamp. Deliberately NOT the legacy
 		// `statusCard_show_content` / `hide_content` keys (dead from the Vue
 		// port, casing disagrees with the CW button) nor the CW wording
 		// `show_content_now` / `hide_content_now` ("Show content" is wrong for
@@ -159,7 +159,7 @@ export const I18nTags = {
 		expand_post: 'statusCard_expand_post',
 		collapse_post: 'statusCard_collapse_post',
 
-		// Inline video player (#97).
+		// Inline video player.
 		video_play: 'statusCard_video_play',
 		video_pause: 'statusCard_video_pause',
 		video_mute: 'statusCard_video_mute',
@@ -187,7 +187,7 @@ export const I18nTags = {
 		welcome: 'timeLines_welcome',
 		sign_in: 'timeLines_sign_in',
 
-		// A failed page load (issue #55): hint + manual retry.
+		// A failed page load: hint + manual retry.
 		load_more_failed: 'timeLines_load_more_failed',
 		load_more_retry: 'timeLines_load_more_retry'
 	},
@@ -264,7 +264,7 @@ export const I18nTags = {
 		muted_posts: 'settings_muted_posts',
 		no_muted_users: 'settings_no_muted_users',
 		no_muted_posts: 'settings_no_muted_posts',
-		// The server cannot enumerate muted posts (#116), so the view states
+		// The server cannot enumerate muted posts, so the view states
 		// what it does not know instead of showing a list that reads complete.
 		muted_posts_partial: 'settings_muted_posts_partial',
 		unmute_failed: 'settings_unmute_failed',
@@ -311,7 +311,7 @@ export const I18nTags = {
 		maps_home_area_placeholder: 'settings_maps_home_area_placeholder',
 		maps_home_area_not_found: 'settings_maps_home_area_not_found',
 
-		// New keys: the old network 2013 settings rebuild (docs/research/reference-2013-2013-settings.md).
+		// New keys: the 2013 settings rebuild.
 		section_interact: 'settings_section_interact',
 		interact_sub: 'settings_interact_sub',
 		default_visibility: 'settings_default_visibility',
@@ -379,11 +379,8 @@ export const I18nTags = {
 		account_link_hint: 'settings_account_link_hint',
 		learn_more: 'settings_learn_more',
 
-		// Issue #69: live search field + per-row / per-section search words.
-		search_placeholder: 'settings_search_placeholder',
+		// live search field + per-row / per-section search words.
 		search_aria: 'settings_search_aria',
-		search_clear: 'settings_search_clear',
-		search_close: 'settings_search_close',
 		search_no_matches: 'settings_search_no_matches',
 		search_count: 'settings_search_count',
 		search_section_interact: 'settings_search_section_interact',
@@ -436,7 +433,7 @@ export const I18nTags = {
 		search_kw_notif_update: 'settings_search_kw_notif_update',
 		search_kw_notif_move: 'settings_search_kw_notif_move',
 
-		// Issue #107: categories, groups and pane wording for the redesigned
+		// categories, groups and pane wording for the redesigned
 		// category list + detail pane.
 		cat_account: 'settings_cat_account',
 		cat_account_sub: 'settings_cat_account_sub',
@@ -580,7 +577,7 @@ export const I18nTags = {
 		see_all: 'notifications_see_all',
 		sign_in_to_view: 'notifications_sign_in_to_view',
 
-		// Menubar filters on /notifications (issue #105) and their empty states.
+		// Menubar filters on /notifications and their empty states.
 		filter_all: 'notifications_filter_all',
 		filter_mentions: 'notifications_filter_mentions',
 		filter_faved: 'notifications_filter_faved',
@@ -592,7 +589,7 @@ export const I18nTags = {
 		empty_boosted: 'notifications_empty_boosted',
 		empty_boosted_hint: 'notifications_empty_boosted_hint',
 
-		// Clear-all (issue #169): the destructive action and its per-family
+		// Clear-all: the destructive action and its per-family
 		// variant, the confirmation, and the two outcomes.
 		clear_all: 'notifications_clear_all',
 		clear_all_confirm: 'notifications_clear_all_confirm',
@@ -684,7 +681,6 @@ export const I18nTags = {
 		create_group_hint: 'groups_create_group_hint',
 		search_placeholder: 'groups_search_placeholder',
 		search_aria: 'groups_search_aria',
-		search_btn: 'groups_search_btn',
 		searching: 'groups_searching',
 		working: 'groups_working',
 		not_found: 'groups_not_found',
@@ -722,20 +718,20 @@ export const I18nTags = {
 		menubar_more_title: 'groups_menubar_more_title',
 		menubar_group_title: 'groups_menubar_group_title',
 
-		// New keys: single-group detail two-column layout (issue #50).
+		// New keys: single-group detail two-column layout.
 		search_community: 'groups_search_community',
 		search_community_aria: 'groups_search_community_aria',
 		see_all: 'groups_see_all',
 		show_less: 'groups_show_less',
 		join_to_post: 'groups_join_to_post',
 
-		// New keys: Lemmy peer enrichment (issue #57, read-only).
+		// New keys: Lemmy peer enrichment.
 		lemmy_source: 'groups_lemmy_source',
 		lemmy_readonly_hint: 'groups_lemmy_readonly_hint',
 		lemmy_readonly_reason: 'groups_lemmy_readonly_reason',
 		load_more: 'groups_load_more',
 
-		// New keys: "My groups" + the /groups tab set (issue #61).
+		// New keys: "My groups" + the /groups tab set.
 		mine_title: 'groups_mine_title',
 		mine_loading: 'groups_mine_loading',
 		mine_empty: 'groups_mine_empty',
@@ -756,7 +752,7 @@ export const I18nTags = {
 		recheck_none: 'groups_recheck_none',
 
 		// New keys: PeerTube-channel-backed groups render as a video channel
-		// (issue #73) instead of the generic post feed.
+		// instead of the generic post feed.
 		channel_label: 'groups_channel_label',
 		channel_videos: 'groups_channel_videos',
 		channel_latest: 'groups_channel_latest',
@@ -821,7 +817,7 @@ export const I18nTags = {
 		// Discover widgets (/explore)
 		trending: 'explore_trending',
 		see_all: 'explore_see_all',
-		// End of a fixed-size list: Hot / Links / People have no next page (#164).
+		// End of a fixed-size list: Hot / Links / People have no next page.
 		end_of_list: 'explore_end_of_list',
 		tile_discover: 'explore_tile_discover',
 		tile_discover_sub: 'explore_tile_discover_sub',
@@ -830,7 +826,7 @@ export const I18nTags = {
 		tile_move: 'explore_tile_move',
 		tile_move_sub: 'explore_tile_move_sub',
 
-		// Rate-limit bail-out (issue #49 user report), non-blocking notices.
+		// Rate-limit bail-out, non-blocking notices.
 		rate_limited: 'explore_rate_limited',
 		rate_limited_empty: 'explore_rate_limited_empty'
 	},
@@ -884,7 +880,7 @@ export const I18nTags = {
 		about_locked: 'profile_about_locked',
 		account_type_bot: 'profile_account_type_bot',
 		account_type_person: 'profile_account_type_person',
-		// About enrichment (#68).
+		// About enrichment.
 		about_interests: 'profile_about_interests',
 		about_verified_identities: 'profile_about_verified_identities',
 		about_contact: 'profile_about_contact',
@@ -926,7 +922,7 @@ export const I18nTags = {
 		complete_step_links: 'profile_complete_step_links',
 		complete_step_links_sub: 'profile_complete_step_links_sub',
 
-		// Following/followers subpages (issue #70 facepile "View all" target).
+		// Following/followers subpages.
 		people_explainer_title: 'profile_people_explainer_title',
 		people_explainer_body: 'profile_people_explainer_body',
 		people_empty: 'profile_people_empty',
@@ -962,10 +958,6 @@ export const I18nTags = {
 		sign_in: 'admin_sign_in',
 		tab_accounts: 'admin_tab_accounts',
 		tab_instance: 'admin_tab_instance',
-		tab_features: 'admin_tab_features',
-		accounts_search_placeholder: 'admin_accounts_search_placeholder',
-		accounts_search_aria: 'admin_accounts_search_aria',
-		accounts_search_btn: 'admin_accounts_search_btn',
 		accounts_role: 'admin_accounts_role',
 		accounts_locked: 'admin_accounts_locked',
 		accounts_suspend: 'admin_accounts_suspend',
@@ -980,11 +972,21 @@ export const I18nTags = {
 		instance_saved: 'admin_instance_saved',
 		instance_failed: 'admin_instance_failed',
 		instance_loading: 'admin_instance_loading',
-		features_title: 'admin_features_title',
-		features_hint: 'admin_features_hint',
-		features_failed: 'admin_features_failed',
-		locked_toggle: 'admin_locked_toggle',
-		locked_hint: 'admin_locked_hint',
+		role_admin: 'admin_role_admin',
+		role_moderator: 'admin_role_moderator',
+		role_user: 'admin_role_user',
+		origin_label: 'admin_origin_label',
+		origin_local: 'admin_origin_local',
+		origin_remote: 'admin_origin_remote',
+		accounts_system: 'admin_accounts_system',
+		accounts_suspended: 'admin_accounts_suspended',
+		accounts_load_more: 'admin_accounts_load_more',
+		accounts_loading_more: 'admin_accounts_loading_more',
+		instance_name: 'admin_instance_name',
+		instance_short_description: 'admin_instance_short_description',
+		instance_description: 'admin_instance_description',
+		instance_readonly: 'admin_instance_readonly',
+		instance_registrations_reason: 'admin_instance_registrations_reason',
 		insufficient_scope: 'admin_insufficient_scope',
 		insufficient_scope_hint: 'admin_insufficient_scope_hint',
 		relogin: 'admin_relogin'
@@ -1030,7 +1032,7 @@ export const I18nTags = {
 		tab_your_reviews: 'places_tab_your_reviews',
 		search_placeholder: 'places_search_placeholder',
 		search_button: 'places_search_button',
-		/** The area filter removed every place the page had (issue #147). */
+		/** The area filter removed every place the page had. */
 		no_matches: 'places_no_matches',
 		no_maps_provider: 'places_no_maps_provider',
 		no_maps_provider_hint: 'places_no_maps_provider_hint',
@@ -1109,7 +1111,7 @@ export const I18nTags = {
 
 	/**
 	 * Page descriptions and empty-state copy introduced by the page-consistency
-	 * pass (issue #105). Keys live in one namespace so the catalog block is
+	 * pass. Keys live in one namespace so the catalog block is
 	 * easy to audit against the pages that use it.
 	 */
 	pageCopy: {
@@ -1266,13 +1268,13 @@ export const I18nTags = {
 		sign_in: 'gatherings_sign_in'
 	},
 
-	// A status page owns one Menubar tab (issue #128 Step 2): the thread you
+	// A status page owns one Menubar tab: the thread you
 	// followed the link into. No area, no Topbar destination.
 	statuses: {
 		thread: 'statuses_thread'
 	},
 
-	// The area filter (issue #147): the Menubar's trailing magnifier and the one
+	// The area filter: the Menubar's trailing magnifier and the one
 	// row it opens. These three strings belong to the *control*, not to the area
 	// that renders it, a page never labels its own filter, so the idiom cannot
 	// drift into five different vocabularies (`SearchField.svelte` reads them).

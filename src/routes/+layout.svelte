@@ -32,6 +32,7 @@
 	import { rememberedWindow } from '$lib/stores/catchUpWindow';
 	import { areaFilterFor, type AreaFilterArea } from '$lib/areaFilter';
 	import { openAreaFilter } from '$lib/stores/areaFilter';
+	import { groupLookupOpen, openGroupLookup, closeGroupLookup } from '$lib/stores/groupLookup';
 	import {
 		NOTIFICATION_FILTERS,
 		notificationFilterHref
@@ -115,16 +116,16 @@
 		scheduleIdleConnectionsWarmup();
 	});
 
-	// Load the notifications once after sign-in (issue #167). The bell's badge is
+	// Load the notifications once after sign-in. The bell's badge is
 	// an unread count, so both halves have to exist before anyone clicks: the
-	// read marker (issue #168) and the list it is counted against. Idle-scheduled
+	// read marker and the list it is counted against. Idle-scheduled
 	// and `GET`-only: nothing is published until a surface is actually opened.
 	$effect(() => {
 		if (!isAuthenticated || !currentUserId) return;
 		scheduleIdleNotificationsWarmup();
 	});
 
-	// Publish the read watermark when the tab is hidden or closed (issue #168).
+	// Publish the read watermark when the tab is hidden or closed.
 	// This is the last moment a page is guaranteed to run code before the OS can
 	// freeze or discard it, so a reading that ends in a tab close is not lost.
 	$effect(() => {
@@ -135,17 +136,17 @@
 	// Menubar items are filters, not nav. List tabs are the user's real lists
 	// (capped, then "More" → /lists), no fabricated entries. A set may also end
 	// with one action that opens a surface (`$lib/menubar`): Settings' search and,
-	// since #147, an area's filter (`activeAreaFilter` below).
+	// since then, an area's filter (`activeAreaFilter` below).
 	type TabItem = MenubarItem;
 
 	/**
-	 * The area filter this route opens (issue #147), or `null` when its page has
+	 * The area filter this route opens, or `null` when its page has
 	 * no filter surface. A set ends with a magnifier only where there is
 	 * something to narrow: an action that opened nothing would be a dead control,
 	 * and the row it opens is the page's *only* filter, an area never keeps a
 	 * second box beside it.
 	 */
-	const activeAreaFilter = $derived(areaFilterFor(path));
+	const activeAreaFilter = $derived(areaFilterFor(path, page.url.search));
 
 	/**
 	 * The trailing magnifier for one area filter. It has no href, it opens a
@@ -162,12 +163,33 @@
 		};
 	}
 
+	/**
+	 * Suggested's lookup: the one action at the end of that strip.
+	 * Labelled, like Catch up, because the magnifier alone reads as the area
+	 * filter and this one resolves a group rather than narrowing the page.
+	 */
+	const groupLookupAction = $derived<TabItem[]>(
+		isAuthenticated && path.replace(/\/+$/, '') === '/groups/suggested'
+			? [
+					{
+						kind: 'action' as const,
+						id: 'find-group',
+						label: $t(I18nTags.groups.find_a_group),
+						icon: 'search',
+						labelled: true,
+						pressed: $groupLookupOpen,
+						onselect: () => ($groupLookupOpen ? closeGroupLookup() : openGroupLookup())
+					}
+				]
+			: []
+	);
+
 	/** How many list tabs fit before they collapse into the "More" tab. */
 	const LIST_TAB_CAP = 3;
 
 	/**
 	 * How many per-server group tabs fit before they collapse into "More".
-	 * Domain, not group: one Pleroma instance hosts many groups (issue #61).
+	 * Domain, not group: one Pleroma instance hosts many groups.
 	 */
 	const GROUP_TAB_CAP = 3;
 
@@ -204,11 +226,11 @@
 	);
 
 	/**
-	 * Catch up (issue #173): the one action at the end of the Following strip.
+	 * Catch up: the one action at the end of the Following strip.
 	 * It is a state of this route, `?catch-up=1h`, not a page: turning it on and
 	 * off is a navigation, so browser back leaves the view and a link can name
 	 * it. It sits on every stream tab (Following, Local, Public, each circle) and
-	 * opens with the window last chosen for that scope (#175).
+	 * opens with the window last chosen for that scope.
 	 */
 	const catchUpScope = $derived(scopeOfPath(path));
 	const catchUpOn = $derived(parseCatchUp(page.url.searchParams.get(CATCH_UP_PARAM)) !== null);
@@ -247,7 +269,7 @@
 		...catchUpAction
 	]);
 
-	// Explore tabs (issue #49): Discover · Hot · Tags · People · Links.
+	// Explore tabs: Discover · Hot · Tags · People · Links.
 	// Grey-not-hide: unsupported subtabs stay visible but disabled
 	// (Menubar renders `disabled` as opacity-40). hot/links are always
 	// enabled, probe fails soft into client-side synthesis.
@@ -309,17 +331,20 @@
 		},
 		...groupsServerTabs,
 		...groupsMoreTab,
-		// Only on My groups: that page narrows the tiles it holds. Suggested is a
-		// lookup over remote providers and a group's own page filters its member
-		// list inside its card, so neither is this area's filter.
-		...(activeAreaFilter === 'groups' ? [areaFilterAction('groups')] : [])
+		// My groups ends with the area filter: that page narrows the tiles it holds.
+		// A group's own page filters its member list inside its card, so it is not
+		// this area's filter either.
+		...(activeAreaFilter === 'groups' ? [areaFilterAction('groups')] : []),
+		// Suggested ends with the lookup instead: a handle resolved against
+		// remote providers, not a narrowing of loaded tiles, so it is its own action.
+		...groupLookupAction
 	]);
 
 	const isHome = $derived(isHomePath(path));
 	const isExplore = $derived(path.startsWith('/explore'));
 	const isGroups = $derived(path.startsWith('/groups'));
 
-	// Issue #67: Discover · Your circles · Your reviews. Marketplace (the
+	// Discover · Your circles · Your reviews. Marketplace (the
 	// Flohmarkt shelf) is a later phase, not shipped yet, same reasoning as
 	// Events' deferred "Groups' events" tab initially.
 	const isPlaces = $derived(path.startsWith('/places'));
@@ -335,8 +360,7 @@
 	]);
 
 	// A place detail is an identity page, so its About/Posts/Photos panes belong
-	// in the Menubar, exactly like a profile's (issue #128 Step 2, following the
-	// profile precedent in #70). About is the place base itself
+	// in the Menubar, exactly like a profile's. About is the place base itself
 	// (`/places/<osmType>/<id>`), Posts and Photos are its children. The `isPlaces`
 	// index tabs stay for the list routes: `/places`, `/places/following` and
 	// `/places/your-reviews` have two path segments, a place detail has at least
@@ -352,7 +376,7 @@
 		{ label: $t(I18nTags.places.tab_photos), href: `${placeBase}/photos` }
 	]);
 
-	// Issue #63: Upcoming · Your events · Groups' events · Past.
+	// Upcoming · Your events · Groups' events · Past.
 	const isEvents = $derived(path.startsWith('/events'));
 	const eventsTabs = $derived<TabItem[]>([
 		{ label: $t(I18nTags.events.tab_upcoming), href: '/events' },
@@ -371,7 +395,7 @@
 	// search. It has no href, it opens a surface, not a page, which is why a
 	// tab set is allowed to carry one (`$lib/menubar`) and why it never takes
 	// part in active matching. This replaces the in-page category card and its
-	// search field (the #105 exception), now documented in STYLE_GUIDE.
+	// search field (the exception), now documented in STYLE_GUIDE.
 	//
 	// `/settings` forwards to a category, so no tab is active there;
 	// `/settings/muted` is the muted-list manager, not a category, so it lights
@@ -406,13 +430,13 @@
 	);
 
 	// A status page is a single destination rather than a slice of an area, so
-	// it owns one tab (issue #128 Step 2, the Gatherings precedent): the 48px
+	// it owns one tab: the 48px
 	// bar stays, names the page you are on, and the content offset below it
 	// never changes. It must not fall through to the home tabs, which is what
 	// used to happen, with nothing lit, on every route without a branch. It
 	// belongs to no area (`areaFor` -> null), so no active-only Topbar link
 	// appears and the permanent five light nothing, exactly as on a profile.
-	// A tag is not one: it is the selection inside Explore > Tags (#149), so
+	// A tag is not one: it is the selection inside Explore > Tags, so
 	// `/explore/tags/<tag>` shows the Explore tabs with Tags lit, in Explore's hue.
 	const isStatusPage = $derived(path.startsWith('/statuses/'));
 	const statusPageTabs = $derived<TabItem[]>([
@@ -438,22 +462,24 @@
 		{ label: $t(I18nTags.gatherings.title), href: '/gatherings', icon: 'videocam' }
 	]);
 
-	// Admin is a Workspace page and works like Settings (issue #128 Step 2): its
+	// Admin is a Workspace page and works like Settings: its
 	// three panes are query tabs on the one route (`$lib/adminTabs`), the
 	// Notifications precedent, so the bar and the offset stay put instead of the
 	// page growing a fourth tab chrome of its own.
 	const isAdmin = $derived(matchesPath(path, '/admin'));
-	const adminTabs = $derived<TabItem[]>(
-		ADMIN_TABS.map((adminTab) => ({
+	const adminTabs = $derived<TabItem[]>([
+		...ADMIN_TABS.map((adminTab) => ({
 			label: $t(adminTab.labelTag),
 			href: adminTabHref(adminTab.id)
-		}))
-	);
+		})),
+		// Only the Accounts pane holds a list; the other two are forms.
+		...(activeAreaFilter === 'admin' ? [areaFilterAction('admin')] : [])
+	]);
 
 	// On a profile the sub bar shows the profile's own tabs, not stream filters
-	// (docs/research/reference-2013-2013-profile.md §1). About comes first and is
+	// About comes first and is
 	// the profile base itself: `/accounts/<acct>` renders the About pane, and
-	// `/accounts/<acct>/about` is its alias (issue #70). Posts lives at `/posts`.
+	// `/accounts/<acct>/about` is its alias. Posts lives at `/posts`.
 	const isProfile = $derived(path.startsWith('/accounts/'));
 	const profileBase = $derived.by(() => {
 		const segment = path.slice('/accounts/'.length).split('/')[0];
@@ -600,9 +626,9 @@
 	/*
 	 * Main content area. When the shell is visible, content sits below the
 	 * fixed Topbar + Menubar plus one breathing step (`--shell-offset`, 124px).
-	 * Max-width `--content-max-width` (lifted on ultrawide, #88), centered.
+	 * Max-width `--content-max-width` (lifted on ultrawide), centered.
 	 * This is the page's only 20px gutter (`--page-gutter`): a route frame
-	 * never adds a second one (issue #128).
+	 * never adds a second one.
 	 */
 	.content {
 		min-height: 100vh; /* fallback: no svh support */

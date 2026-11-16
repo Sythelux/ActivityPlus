@@ -2,9 +2,6 @@
 	import { APP_NAME } from '$lib/constants';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/environment';
-	import { tick } from 'svelte';
-	import { slide } from 'svelte/transition';
-	import { cubicOut } from 'svelte/easing';
 	import type { Entity } from 'megalodon';
 	import { auth } from '$lib/stores/auth';
 	import { settings } from '$lib/stores/settings';
@@ -22,13 +19,13 @@
 		type ProviderKind
 	} from '$lib/api/groups';
 	import { isDiscoveryPaused } from '$lib/api/rateLimit';
-	import { DROPDOWN_FADE_MS } from '$lib/motion';
 	import { t, translateCurrent } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import MasonryGrid from '$lib/components/MasonryGrid.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import GroupTile from '$lib/components/GroupTile.svelte';
+	import GroupLookup from '$lib/components/GroupLookup.svelte';
 
 	const isAuthenticated = $derived(Boolean($auth.accessToken));
 
@@ -36,14 +33,6 @@
 	let searching = $state(false);
 	let result = $state<Entity.Account | null>(null);
 	let resultError = $state<string | null>(null);
-
-	// The head's single search affordance: `Find a group` slides the handle
-	// input open to its left (see the discovery screenshots). The input only
-	// exists in the DOM while open, so it is never tab-focusable when closed.
-	let searchOpen = $state(false);
-	let searchInput = $state<HTMLInputElement | null>(null);
-	let actionsEl = $state<HTMLDivElement | null>(null);
-	let findButton = $state<HTMLButtonElement | null>(null);
 
 	// Suggestions come from the group providers in Settings. Each provider's
 	// suggestions render as Group tiles in a masonry grid.
@@ -275,49 +264,6 @@
 	function openGroup(account: Entity.Account): void {
 		void goto(`/groups/${encodeURIComponent(account.id)}`);
 	}
-
-	async function openSearch(): Promise<void> {
-		searchOpen = true;
-		await tick();
-		searchInput?.focus();
-	}
-
-	function closeSearch(): void {
-		if (!searchOpen) return;
-		searchOpen = false;
-	}
-
-	function toggleSearch(): void {
-		if (searchOpen) closeSearch();
-		else void openSearch();
-	}
-
-	/** Escape closes the search and returns focus to its trigger. */
-	function onSearchKeydown(event: KeyboardEvent): void {
-		if (event.key !== 'Escape') return;
-		event.preventDefault();
-		closeSearch();
-		findButton?.focus();
-	}
-
-	/** Tabbing or clicking out of the head closes the search. */
-	function onActionsFocusOut(event: FocusEvent): void {
-		const next = event.relatedTarget as Node | null;
-		if (!next || !actionsEl?.contains(next)) closeSearch();
-	}
-
-	// A pointer down anywhere outside the head closes the open search. Uses
-	// composedPath() (fixed at dispatch) like Popover, so a click that mutates
-	// the DOM cannot be misread as "inside".
-	$effect(() => {
-		if (!browser || !searchOpen) return;
-		const onPointerDown = (event: PointerEvent) => {
-			if (actionsEl && event.composedPath().includes(actionsEl)) return;
-			closeSearch();
-		};
-		document.addEventListener('pointerdown', onPointerDown);
-		return () => document.removeEventListener('pointerdown', onPointerDown);
-	});
 </script>
 
 <svelte:head>
@@ -330,65 +276,32 @@
 	{:else}
 		<PageHeader description={$t(I18nTags.groups.recommended_hint)} />
 
+		<!-- Create group stays visible but unavailable. It is not impossible: Lemmy
+		     has `POST /api/v3/community`, Mobilizon creates groups over GraphQL and
+		     Mbin (the kbin fork) has a magazine creation API (path not verified
+		     locally), each behind a linked account of that service, which is the
+		     linked-accounts work. Until then it is grey WITH its reason as visible text
+		     in its own row (STYLE_GUIDE, Grey needs a visible reason). It stays in the
+		     page head, where this page's secondary actions live now that the lookup
+		     has moved to the strip. -->
 		<header class="discover-head">
-			<div
-				class="discover-actions"
-				bind:this={actionsEl}
-				onfocusout={onActionsFocusOut}
+			<span
+				class="create-link"
+				role="link"
+				aria-disabled="true"
+				aria-describedby="create-group-reason"
 			>
-				{#if searchOpen}
-					<form
-						class="search-row card-surface"
-						transition:slide={{ duration: DROPDOWN_FADE_MS, easing: cubicOut, axis: 'x' }}
-						onsubmit={(e) => {
-							e.preventDefault();
-							void runSearch();
-						}}
-					>
-						<span class="material-symbols-outlined search-icon secondary-read-text-color" aria-hidden="true"
-							>search</span
-						>
-						<input
-							class="search-input"
-							type="text"
-							name="group_query"
-							placeholder={$t(I18nTags.groups.search_placeholder)}
-							aria-label={$t(I18nTags.groups.search_aria)}
-							bind:this={searchInput}
-							bind:value={query}
-							onkeydown={onSearchKeydown}
-						/>
-						<button
-							class="search-btn primary-theme-bg-color"
-							type="submit"
-							disabled={searching || !query.trim()}
-						>
-							{searching ? $t(I18nTags.groups.searching) : $t(I18nTags.groups.search_btn)}
-						</button>
-					</form>
-				{/if}
-				<button
-					class="find-btn"
-					type="button"
-					bind:this={findButton}
-					aria-expanded={searchOpen}
-					onclick={toggleSearch}
-				>
-					<span class="material-symbols-outlined" aria-hidden="true">search</span>
-					{$t(I18nTags.groups.find_a_group)}
-				</button>
-				<!-- Grey-not-hide: no Group-creation endpoint exists, so this stays
-				     visible but disabled (Ref/mocks/groups README → Unsupported). -->
-				<span
-					class="create-link disabled"
-					role="link"
-					aria-disabled="true"
-					title={$t(I18nTags.groups.create_group_hint)}
-				>
-					{$t(I18nTags.groups.create_group)}
-				</span>
-			</div>
+				{$t(I18nTags.groups.create_group)}
+			</span>
+			<p id="create-group-reason" class="create-reason secondary-read-text-color">
+				{$t(I18nTags.groups.create_group_hint)}
+			</p>
 		</header>
+
+		<GroupLookup bind:query onsubmit={() => void runSearch()} />
+		{#if searching}
+			<p class="status-hint">{$t(I18nTags.groups.searching)}</p>
+		{/if}
 
 		<section class="explainer card-surface">
 			<h2 class="explainer-title">{$t(I18nTags.groups.explainer_title)}</h2>
@@ -472,86 +385,20 @@
 <style>
 	.discover-head {
 		display: flex;
-		align-items: center;
+		align-items: baseline;
 		flex-wrap: wrap;
-		gap: 12px;
+		gap: 4px 12px;
 		margin-bottom: 16px;
-	}
-	.discover-actions {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 12px;
-		min-width: 0;
-	}
-	.find-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		padding: 6px 12px;
-		border: 1px solid var(--border-color);
-		border-radius: 2px;
-		background: var(--dialog-bg);
-		color: var(--text);
-		font-family: var(--font-family);
-		font-size: var(--type-button-size);
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.find-btn:hover {
-		background: color-mix(in srgb, var(--text) 6%, transparent);
-	}
-	.find-btn .material-symbols-outlined {
-		font-size: var(--icon-inline);
 	}
 	.create-link {
 		font-size: var(--type-button-size);
 		color: var(--secondary);
-	}
-	/* Grey-not-hide, visible but disabled (README → Unsupported). */
-	.create-link.disabled {
 		opacity: 0.4;
 		pointer-events: none;
 	}
-
-	/* The sliding handle search, inline to the left of `Find a group`. The
-	   container is a card surface; the field inside stays a bare input. */
-	.search-row {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		width: 320px;
-		max-width: 44vw;
-		padding: 5px 6px 5px 12px;
-	}
-	.search-icon {
-		font-size: var(--icon-nav);
-		flex-shrink: 0;
-	}
-	.search-input {
-		flex: 1;
-		min-width: 0;
-		border: none;
-		outline: none;
-		background: none;
-		font-family: var(--font-family);
-		font-size: var(--type-button-size);
-		color: var(--text);
-	}
-	.search-btn {
-		border: none;
-		border-radius: 4px;
-		padding: 6px 12px;
-		color: var(--alternate-text);
-		font-family: var(--font-family);
-		font-size: var(--type-button-size);
-		font-weight: 600;
-		cursor: pointer;
-		flex-shrink: 0;
-	}
-	.search-btn:disabled {
-		opacity: 0.6;
-		cursor: default;
+	.create-reason {
+		margin: 0;
+		font-size: var(--type-small-size);
 	}
 
 	.status-hint {
@@ -582,7 +429,7 @@
 		color: var(--error);
 	}
 
-	/* `.card-surface` owns hairline/radius/fill/rest shadow (#105). */
+	/* `.card-surface` owns hairline/radius/fill/rest shadow. */
 	.explainer {
 		max-width: 720px;
 		margin-bottom: 24px;
@@ -598,7 +445,7 @@
 		margin: 0;
 		font-size: var(--type-body-size);
 		line-height: 1.4;
-		/* running copy: the prose measure (issue #133) */
+		/* running copy: the prose measure */
 		max-inline-size: var(--measure-prose);
 	}
 

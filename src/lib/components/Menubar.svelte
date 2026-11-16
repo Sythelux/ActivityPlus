@@ -11,8 +11,8 @@
 
 	/**
 	 * Menubar: 48px filter tabs below Topbar.
-	 * Tokens from Ref/mocks/stream: bg #f5f3f3, height 48px, border-bottom 1px #e3e2e2.
-	 * Active tab: border-b-3 in the current area's ink (issue #125; `--primary`
+	 * Tokens: bg #f5f3f3, height 48px, border-bottom 1px #e3e2e2.
+	 * Active tab: border-b-3 in the current area's ink (`--primary`
 	 * on a route outside every area), font-bold, text in that same ink.
 	 * Swappable per route: Home shows Following/Local/Public/<lists>/More,
 	 * Explore shows Discover/Hot/Tags/People/Links, Groups shows the
@@ -34,7 +34,7 @@
 		activeHref: string;
 	} = $props();
 
-	// The area the shell is in (issue #125). The layout chooses the tab set; this
+	// The area the shell is in. The layout chooses the tab set; this
 	// resolves the same URL the Topbar does, through the one route→area map, so
 	// the active tab here and the active destination above cannot disagree about
 	// the hue. Derived from the path rather than passed in: a prop would be a
@@ -70,6 +70,7 @@
 			<button
 				type="button"
 				class="tab action"
+				data-action-id={action.id}
 				class:pressed={action.pressed}
 				aria-pressed={action.pressed}
 				title={action.title ?? action.label}
@@ -91,8 +92,7 @@
 
 <style>
 	/* Menubar: 48px contextual filter bar. Unlike the viewport-anchored Topbar,
-	   its tabs align with the centred content they filter (issue #105
-	   decision 8): same cap and same 20px gutter as the lake. */
+	   its tabs align with the centred content they filter: same cap and same 20px gutter as the lake. */
 	.menubar {
 		position: fixed;
 		top: 64px;
@@ -151,7 +151,7 @@
 		color: var(--area-current-ink, var(--primary));
 		text-decoration: none;
 	}
-	/* The active tab is the current area's mark (issue #125), not the global
+	/* The active tab is the current area's mark, not the global
 	   active role: on Explore › Hot it is the same What's Hot hue the Topbar's
 	   Explore destination and the Waffle tile carry. */
 	.tab.active {

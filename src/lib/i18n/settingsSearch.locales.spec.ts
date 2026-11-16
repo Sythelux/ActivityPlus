@@ -1,6 +1,5 @@
 /**
- * The Settings search surface's copy exists in every shipped locale
- * (issue #128 Step 2).
+ * The Settings search surface's copy exists in every shipped locale.
  *
  * The strip's magnifier is the only way into the cross-category search, so its
  * surface is the whole search affordance in Settings: a field, a clear, a
@@ -19,12 +18,12 @@ import { SUPPORTED_LOCALES } from './locales';
 /** Every tag the cross-category search row and its results render. */
 function settingsSearchSurfaceTags(): string[] {
 	return [
-		// The field itself: placeholder and accessible name.
-		I18nTags.settings.search_placeholder,
+		// The strip action's accessible name.
 		I18nTags.settings.search_aria,
-		// The one button: clears the query, then closes the row.
-		I18nTags.settings.search_clear,
-		I18nTags.settings.search_close,
+		// The field and its one button are SearchField's filter copy.
+		I18nTags.filter.label,
+		I18nTags.filter.clear,
+		I18nTags.filter.close,
 		// Empty result and the live count.
 		I18nTags.settings.search_no_matches,
 		I18nTags.settings.search_count
@@ -49,7 +48,7 @@ describe('settings search strings', () => {
 	});
 
 	it('does not fall back to English for the field or the close control', () => {
-		for (const key of [I18nTags.settings.search_placeholder, I18nTags.settings.search_close]) {
+		for (const key of [I18nTags.filter.label, I18nTags.filter.close]) {
 			const english = translate('en', key);
 			const fallingBack = SUPPORTED_LOCALES.filter(
 				(locale) => locale !== 'en' && translate(locale, key) === english

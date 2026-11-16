@@ -1,5 +1,5 @@
 /**
- * Area filters (issue #147).
+ * Area filters.
  *
  * The rule: an area's filter belongs at the end of that area's strip, as a
  * magnifier that opens a surface, never in a box of the area's own. The strip
@@ -15,6 +15,18 @@ describe('areaFilterFor', () => {
 	it('gives an area whose page narrows its own data its filter', () => {
 		expect(areaFilterFor('/groups')).toBe('groups');
 		expect(areaFilterFor('/places')).toBe('places');
+	});
+
+	it('gives Admin its filter on the Accounts pane only', () => {
+		// The panes are query tabs on one route: Accounts is the default and holds
+		// the list; Instance is a form with nothing to narrow.
+		expect(areaFilterFor('/admin')).toBe('admin');
+		expect(areaFilterFor('/admin', '')).toBe('admin');
+		expect(areaFilterFor('/admin', '?tab=unknown')).toBe('admin');
+		expect(areaFilterFor('/admin', '?tab=instance')).toBeNull();
+		// A stale link to the retired Features pane lands on Accounts, which filters.
+		expect(areaFilterFor('/admin', '?tab=features')).toBe('admin');
+		expect(areaFilterFor('/administrator')).toBeNull();
 	});
 
 	it('carries no magnifier on a route whose page has no filter', () => {
@@ -36,7 +48,7 @@ describe('areaFilterFor', () => {
 		}
 	});
 
-	it('decides Events and Explore have no search (#147, documented)', () => {
+	it('decides Events and Explore have no search', () => {
 		// Events: a bounded home-timeline scan, narrowed already by when (Upcoming
 		// / Past) and whose (Your events / Groups'). Explore: its tabs are
 		// destinations, not slices of one list. Neither grows a filter, so neither

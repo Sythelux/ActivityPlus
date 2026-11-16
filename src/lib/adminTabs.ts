@@ -1,5 +1,5 @@
 /**
- * Admin tabs (issue #128 Step 2): the three panes above `/admin`.
+ * Admin tabs: the two panes above `/admin`.
  *
  * Admin is a Workspace page, so it navigates the way Settings does. The tabs
  * are query params on the one route (`/admin?tab=instance`), the Notifications
@@ -11,7 +11,7 @@
  */
 import { I18nTags } from '$lib/i18n/tags';
 
-export type AdminTabId = 'accounts' | 'instance' | 'features';
+export type AdminTabId = 'accounts' | 'instance';
 
 export interface AdminTabDef {
 	id: AdminTabId;
@@ -21,11 +21,15 @@ export interface AdminTabDef {
 	param: string | null;
 }
 
-/** Tab order: people first, then the instance they are on, then its switches. */
+/**
+ * Tab order: people first, then the instance they are on. There is no third
+ * "Features" pane: the registration switches belong to the instance, and the
+ * lock-account switch is the signed-in user's own (Settings > Posting), so
+ * nothing real was left for it. A stale `?tab=features` falls back to Accounts.
+ */
 export const ADMIN_TABS: readonly AdminTabDef[] = [
 	{ id: 'accounts', labelTag: I18nTags.admin.tab_accounts, param: null },
-	{ id: 'instance', labelTag: I18nTags.admin.tab_instance, param: 'instance' },
-	{ id: 'features', labelTag: I18nTags.admin.tab_features, param: 'features' }
+	{ id: 'instance', labelTag: I18nTags.admin.tab_instance, param: 'instance' }
 ];
 
 /** The tab with no `?tab=` value. */

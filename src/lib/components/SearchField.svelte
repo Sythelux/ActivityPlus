@@ -3,7 +3,7 @@
 	import { I18nTags } from '$lib/i18n/tags';
 
 	/**
-	 * The search control: one surface, two placements (issues #76, #127, #135).
+	 * The search control: one surface, two placements.
 	 *
 	 * `bar` is the Topbar's slot, `page` is `/search`'s first row, and they are
 	 * the same control, not two designs that agree: one geometry (36px tall, the
@@ -16,15 +16,24 @@
 	 *
 	 * `entry` is that magnifier: a **link** to `/search`, never a button, because
 	 * the invariant is that a search entry never opens a surface without a field
-	 * (#135). `SearchPanel` therefore holds no input of its own, and the phone's
+	 *. `SearchPanel` therefore holds no input of its own, and the phone's
 	 * magnifier lands on a page whose first row is this same control.
 	 *
-	 * `filter` is the third placement (issue #147): the row an area's Menubar
+	 * `filter` is the third placement: the row an area's Menubar
 	 * magnifier opens, which narrows the page underneath as you type. It has
 	 * nothing to submit, so it has no `<form>` and no submit glyph, filtering is
 	 * live, and its one button clears the text or, once the field is empty,
 	 * closes the row. Its copy is the filter's own (`I18nTags.filter`), so no area
 	 * labels its filter differently from another.
+	 *
+	 * `lookup` is the fourth: the row Groups → Suggested's "Find a
+	 * group" action opens. It is the `page` placement's form (field, clear while
+	 * it holds text, the 40px magnifier submit) whose submit lands on `onsubmit`
+	 * and goes nowhere else, so it never navigates to `/search`. Its copy names
+	 * what it does, a group handle lookup, not a search of everything. Another
+	 * lookup (the composer's place search) passes its own `placeholder`,
+	 * `label` and `submitLabel` rather than getting a second field; they apply to
+	 * `lookup` only.
 	 */
 	let {
 		variant = 'bar',
@@ -37,9 +46,12 @@
 		onkeydown,
 		onfocus,
 		onclick,
-		onkeyup
+		onkeyup,
+		placeholder: placeholderProp,
+		label: labelProp,
+		submitLabel: submitLabelProp
 	}: {
-		variant?: 'bar' | 'page' | 'entry' | 'filter';
+		variant?: 'bar' | 'page' | 'entry' | 'filter' | 'lookup';
 		value?: string;
 		inputEl?: HTMLInputElement | null;
 		/** Enter, the magnifier, and the keyboard's Search key all land here. */
@@ -53,11 +65,24 @@
 		onfocus?: () => void;
 		onclick?: () => void;
 		onkeyup?: () => void;
+		/** `lookup` only: what the field says when empty (default: the group lookup's). */
+		placeholder?: string;
+		/** `lookup` only: the field's accessible name (default: the group lookup's). */
+		label?: string;
+		/** `lookup` only: the magnifier submit's accessible name (default: the group lookup's). */
+		submitLabel?: string;
 	} = $props();
 
 	const placeholder = $derived(
-		variant === 'filter' ? $t(I18nTags.filter.label) : $t(I18nTags.drawer.search_placeholder)
+		variant === 'filter'
+			? $t(I18nTags.filter.label)
+			: variant === 'lookup'
+				? (placeholderProp ?? $t(I18nTags.groups.search_placeholder))
+				: $t(I18nTags.drawer.search_placeholder)
 	);
+	/** The field's accessible name: the lookup says what it takes, a handle. */
+	const fieldLabel = $derived(variant === 'lookup' ? (labelProp ?? $t(I18nTags.groups.search_aria)) : placeholder);
+	const submitLabel = $derived(variant === 'lookup' ? (submitLabelProp ?? $t(I18nTags.groups.find_a_group)) : placeholder);
 	const clearLabel = $derived(
 		variant === 'filter' ? $t(I18nTags.filter.clear) : $t(I18nTags.search.clear)
 	);
@@ -127,7 +152,7 @@
 					bind:value
 					enterkeyhint="search"
 					placeholder={placeholder}
-					aria-label={placeholder}
+					aria-label={fieldLabel}
 					{onfocus}
 					{oninput}
 					{onclick}
@@ -140,7 +165,7 @@
 					</button>
 				{/if}
 			</div>
-			<button class="go" type="submit" aria-label={placeholder}>
+			<button class="go" type="submit" aria-label={submitLabel}>
 				<span class="material-symbols-outlined go-icon" aria-hidden="true">search</span>
 			</button>
 		</form>

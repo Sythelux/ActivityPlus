@@ -31,7 +31,7 @@ const common: Record<string, string> = {
 };
 
 const statusCard: Record<string, string> = {
-	// Boosters as a facepile (#101): label only, the faces carry the names.
+	// Boosters as a facepile: label only, the faces carry the names.
 	statusCard_boosted_by_prefix: 'Erneut geteilt von:',
 	statusCard_post_new_status_placeholder: "Gibt's etwas Neues?",
 	statusCard_reply_to_main_status: 'Kommentieren...',
@@ -50,10 +50,10 @@ const statusCard: Record<string, string> = {
 	statusCard_sensitive_media_alert: 'Ausgeblendeter Inhalt <br/> Tippen zum Anzeigen',
 	statusCard_change_visibility: 'Sichtbarkeit ändern',
 	statusCard_add_photos: 'Fotos hinzufügen',
-	// Long-post clamp (#60).
+	// Long-post clamp.
 	statusCard_expand_post: 'Mehr anzeigen',
 	statusCard_collapse_post: 'Weniger anzeigen',
-	// Inline video player (#97).
+	// Inline video player.
 	statusCard_video_play: 'Abspielen',
 	statusCard_video_pause: 'Pause',
 	statusCard_video_mute: 'Stumm',
@@ -144,7 +144,7 @@ const notificationsNew: Record<string, string> = {
 		'Wenn jemand einen deiner Beiträge favorisiert, erscheint er hier.',
 	notifications_empty_boosted: 'Noch nichts geteilt.',
 	notifications_empty_boosted_hint: 'Wenn jemand einen deiner Beiträge teilt, erscheint er hier.',
-	// Clear-all und die Firefish-Variante (Issue #169).
+	// Clear-all und die Firefish-Variante.
 	notifications_clear_all: 'Alle löschen',
 	notifications_clear_all_confirm:
 		'Alle Benachrichtigungen löschen? Das lässt sich nicht rückgängig machen, und Benachrichtigungen über neue Folgende gehen mit.',
@@ -156,7 +156,7 @@ const notificationsNew: Record<string, string> = {
 	notifications_mark_all_read_failed: 'Benachrichtigungen konnten nicht als gelesen markiert werden.'
 };
 
-// Shell navigation words added by the rewrite (issue #105).
+// Shell navigation words added by the rewrite.
 const shellNavNew: Record<string, string> = {
 	nav_admin: 'Verwaltung',
 };
@@ -168,10 +168,9 @@ const communities: Record<string, string> = {
 	groups_discover_head: 'Gruppen · Entdecken',
 	groups_find_a_group: 'Gruppe finden',
 	groups_create_group: 'Gruppe erstellen',
-	groups_create_group_hint: 'Das Erstellen von Gruppen wird auf diesem Server nicht unterstützt.',
+	groups_create_group_hint: 'Zum Erstellen einer Gruppe braucht es ein verknüpftes Lemmy-, Mbin- oder Mobilizon-Konto, das Activity+ noch nicht unterstützt.',
 	groups_search_placeholder: 'Nach Gruppen-Handle suchen, z. B. books@example.org',
 	groups_search_aria: 'Gruppen-Handle zum Suchen',
-	groups_search_btn: 'Suchen',
 	groups_searching: 'Suche…',
 	groups_working: 'Wird ausgeführt…',
 	groups_not_found: 'Keine Gruppe unter @{acct} gefunden.',
@@ -265,7 +264,7 @@ const communities: Record<string, string> = {
 	settings_no_stream_links: 'Noch keine Livestream-Kanäle.',
 	profile_verify_identity: 'Verknüpfte Konten auf Keyoxide prüfen',
 
-	// the old network 2013 Settings-Umbau.
+	// the 2013 Settings-Umbau.
 	settings_section_interact: 'Wer mit dir und deinen Beiträgen interagieren kann',
 	settings_interact_sub: 'Wähle die Zielgruppe für neue Beiträge und ob dir Menschen erst folgen dürfen, nachdem du zustimmst.',
 	settings_default_visibility: 'Wer kann deine Beiträge standardmäßig sehen?',
@@ -333,11 +332,8 @@ const communities: Record<string, string> = {
 	settings_account_link_hint: 'Öffnet die Kontoseite deines Servers in einem neuen Tab.',
 	settings_learn_more: 'Mehr erfahren',
 
-	// Issue #69: Live-Suche in den Einstellungen. Feldtexte und Suchwörter.
-	settings_search_placeholder: 'Einstellungen durchsuchen',
+	// Live-Suche in den Einstellungen. Feldtexte und Suchwörter.
 	settings_search_aria: 'Einstellungen durchsuchen',
-	settings_search_clear: 'Suche löschen',
-	settings_search_close: 'Suche schließen',
 	settings_search_no_matches: "Keine Einstellung passt zu '{query}'.",
 	settings_search_count: '1 Einstellung angezeigt | {count} Einstellungen angezeigt',
 	settings_search_section_interact: 'Interaktionen, Kommentare, Antworten, Folgende, Zielgruppe, Privatsphäre, Sichtbarkeit',
@@ -398,10 +394,6 @@ const admin: Record<string, string> = {
 	admin_sign_in: 'Sign in',
 	admin_tab_accounts: 'Accounts',
 	admin_tab_instance: 'Instance',
-	admin_tab_features: 'Features',
-	admin_accounts_search_placeholder: 'Search accounts…',
-	admin_accounts_search_aria: 'Search accounts',
-	admin_accounts_search_btn: 'Search',
 	admin_accounts_role: 'Role',
 	admin_accounts_locked: 'Locked',
 	admin_accounts_suspend: 'Suspend',
@@ -416,11 +408,21 @@ const admin: Record<string, string> = {
 	admin_instance_saved: 'Instance settings saved.',
 	admin_instance_failed: 'Failed to save instance settings.',
 	admin_instance_loading: 'Loading instance…',
-	admin_features_title: 'Feature toggles',
-	admin_features_hint: 'Toggle instance features. Changes are applied via the admin API.',
-	admin_features_failed: 'Failed to update feature toggle.',
-	admin_locked_toggle: 'Lock account (require approval for new followers)',
-	admin_locked_hint: 'When locked, follow requests need your approval.'
+	admin_role_admin: 'Admin',
+	admin_role_moderator: 'Moderator',
+	admin_role_user: 'Nutzer',
+	admin_origin_label: 'Anzuzeigende Konten',
+	admin_origin_local: 'Lokale Konten',
+	admin_origin_remote: 'Externe Konten',
+	admin_accounts_system: 'Serverkonto',
+	admin_accounts_suspended: 'Gesperrt',
+	admin_accounts_load_more: 'Mehr laden',
+	admin_accounts_loading_more: 'Lädt mehr…',
+	admin_instance_name: 'Titel',
+	admin_instance_short_description: 'Kurzbeschreibung',
+	admin_instance_description: 'Beschreibung',
+	admin_instance_readonly: 'Dieser Server erlaubt Apps nicht, Instanzeinstellungen zu ändern. Nutze seine eigene Admin-Oberfläche.',
+	admin_instance_registrations_reason: 'In der Serverkonfiguration festgelegt, nicht über die API änderbar.',
 };
 
 // List editor + list picker (docs/Animations.md).
@@ -440,7 +442,7 @@ const listsMotion: Record<string, string> = {
 	lists_picker_create_btn: 'Erstellen'
 };
 
-// Explore / What's Hot (issue #49).
+// Explore / What's Hot.
 const explore: Record<string, string> = {
 	explore_title: 'Entdecken',
 	explore_sign_in: 'Melde dich an, um das Fediverse zu erkunden.',
@@ -522,7 +524,7 @@ const gatherings: Record<string, string> = {
 	gatherings_sign_in: 'Melde dich an, um deine Treffen zu sehen.'
 };
 
-// Issue #128: one Menubar tab on a status page.
+// one Menubar tab on a status page.
 const statusPageNew: Record<string, string> = {
 	statuses_thread: 'Thread'
 };
@@ -550,7 +552,7 @@ const profileNewDe: Record<string, string> = {
 	profile_about_locked: 'Privates Konto',
 	profile_account_type_bot: 'Automatisiertes Konto',
 	profile_account_type_person: 'Person',
-	// About enrichment (#68).
+	// About enrichment.
 	profile_about_interests: 'Interessen',
 	profile_about_verified_identities: 'Bestätigte Identitäten',
 	profile_about_contact: 'Kontaktdaten',
@@ -591,7 +593,7 @@ const profileNewDe: Record<string, string> = {
 	profile_complete_step_links_sub: 'Verlinke deine anderen Profile und Websites.',
 	profile_people_explainer_title: 'Warum diese Liste kurz sein kann',
 	profile_people_explainer_body:
-		'Das Fediverse teilt die vollständige Folge-/Follower-Liste eines Kontos nur mit dessen eigenem Heimserver - alle anderen bekommen nur die Zahl. Was du unten siehst, beschränkt sich auf die Konten, die hier bereits bekannt sind, und kann deshalb unvollständig oder leer sein, selbst wenn die Zahl oben etwas anderes sagt.',
+		'Das Fediverse teilt die vollständige Folge-/Follower-Liste eines Kontos nur mit dessen eigenem Heimserver, alle anderen bekommen nur die Zahl. Was du unten siehst, beschränkt sich auf die Konten, die hier bereits bekannt sind, und kann deshalb unvollständig oder leer sein, selbst wenn die Zahl oben etwas anderes sagt.',
 	profile_people_empty: 'Noch keine Konten zum Anzeigen.',
 	profile_people_hidden: 'Diese Liste ist von ihrem Konto ausgeblendet oder auf diesem Server nicht verfügbar.',
 	profile_people_load_more: 'Mehr anzeigen',
@@ -618,7 +620,7 @@ const profileNewDe: Record<string, string> = {
 };
 
 const settingsDeNew: Record<string, string> = {
-	// Issue #107: category list + detail pane.
+	// category list + detail pane.
 	settings_appearance: 'Darstellung',
 	settings_appearance_sub:
 		'Sprache, Design und Bewegung. Deine Wahl wird in diesem Browser gespeichert.',
@@ -630,7 +632,7 @@ const settingsDeNew: Record<string, string> = {
 	settings_maximum_columns_hint: 'Die meisten Spalten, die die Timeline im mehrspaltigen Modus nutzt.',
 	settings_muted: 'Stummgeschaltet',
 	settings_muted_sub:
-		'Einen Beitrag über seine Karte stummzuschalten gilt auf deinem Server; stummgeschaltete Konten bleiben in diesem Browser. Beide Listen zeigen nur, was hier stummgeschaltet wurde, dein Server veröffentlicht keine vollständige Liste.',
+		'Einen Beitrag über seine Karte stummzuschalten gilt auf deinem Server; stummgeschaltete Konten bleiben in diesem Browser. Beide Listen zeigen nur, was hier stummgeschaltet wurde. Dein Server veröffentlicht keine vollständige Liste.',
 	settings_muted_users: 'Stummgeschaltete Konten',
 	settings_muted_posts: 'Stummgeschaltete Beiträge',
 	settings_no_muted_users:
@@ -849,11 +851,11 @@ const searchOperatorsDe: Record<string, string> = {
 	search_note_pleroma_public: 'Dieser Server durchsucht nur öffentliche Beiträge.',
 };
 /**
- * Page descriptions and empty-state copy (issue #105). English for now: the
+ * Page descriptions and empty-state copy. English for now: the
  * shape is what a translation pass needs.
  */
 const pageCopy: Record<string, string> = {
-	// Page descriptions (issue #105): one line per route, sentence case.
+	// Page descriptions: one line per route, sentence case.
 	page_local_sub: 'Posts from people on this server.',
 	page_public_sub: 'Posts from every instance this server knows about.',
 	page_notifications_sub: 'Mentions, boosts, favourites and new followers.',
@@ -866,17 +868,17 @@ const pageCopy: Record<string, string> = {
 	page_events_past_sub: 'Events that have already ended.',
 	page_lists_manage_sub: 'Rename this list and choose who is in it.',
 	page_lists_timeline_sub: 'Posts from the people in this list.',
-	page_admin_sub: 'Manage accounts, instance settings and features.',
+	page_admin_sub: 'Manage accounts and instance settings.',
 
-	// Empty-state titles and descriptions (issue #105).
+	// Empty-state titles and descriptions.
 	page_empty_no_saved_events_title: 'No saved events.',
 	page_empty_no_group_events_title: 'No group events.',
 	page_empty_no_past_events_title: 'No past events.',
 	page_empty_no_members_title: 'No members yet.',
 	page_empty_add_member_hint: 'Search for a handle above to add someone.',
-	page_empty_no_places_title: 'No places yet.',
+	page_empty_no_places_title: 'Noch keine Orte.',
 	page_empty_no_posts_title: 'No posts yet.',
-	page_empty_no_reviews_title: 'No reviews yet.',
+	page_empty_no_reviews_title: 'Noch keine Bewertungen.',
 	page_empty_server_hint: 'Join a group and its server appears here.',
 	page_empty_group_server_hint: 'Join a group on this server and it appears here.',
 	page_empty_notifications_hint: 'New activity on your posts and profile shows up here.',
@@ -895,10 +897,10 @@ const pageCopy: Record<string, string> = {
 	page_empty_accounts_hint: 'Try a different search term.',
 	page_empty_no_videos_title: 'No videos yet.',
 	page_empty_no_people_here_title: 'No people yet.',
-	page_empty_place_photos_hint: 'Photos from posts about this place appear here.'
+	page_empty_place_photos_hint: 'Fotos aus Beiträgen über diesen Ort erscheinen hier.'
 };
 
-// Issue #147: the area filter (Menubar magnifier, its row, and the Places
+// the area filter (Menubar magnifier, its row, and the Places
 // empty result).
 const areaFilterDe: Record<string, string> = {
 	filter_label: 'Diese Seite filtern',
@@ -907,7 +909,85 @@ const areaFilterDe: Record<string, string> = {
 	places_no_matches: 'Keine Orte passen zu „{term}“',
 };
 
-// Catch up (issue #173): the bounded view of a feed.
+// the Places surfaces (Discover, Following, Your reviews, place page).
+const placesDe: Record<string, string> = {
+	places_title: 'Orte',
+	places_page_sub: 'Entdecke und bewerte Orte im Fediverse, mit Daten von OpenStreetMap.',
+	places_tab_discover: 'Entdecken',
+	places_tab_following: 'Folge ich',
+	places_tab_your_reviews: 'Deine Bewertungen',
+	places_search_placeholder: 'Nach einem Ort suchen…',
+	places_search_button: 'Suchen',
+	places_no_maps_provider: 'Orte braucht einen Anbieter für die Kartensuche.',
+	places_no_maps_provider_hint: 'Richte einen unter Einstellungen → Dienste → Karten und Orte ein.',
+	places_recent_reviews: 'Neueste Bewertungen',
+	places_discover_empty: 'Noch keine bewerteten Orte gefunden. Versuche eine andere Suche.',
+	places_following_empty: 'Noch keine Orte von Leuten, denen du folgst.',
+	places_your_reviews_empty: 'Du hast noch keine Orte bewertet.',
+	places_open_osm: 'In OSM öffnen ↗',
+	places_directions: 'Route ↗',
+	places_score_stars: '{score} ★',
+	places_few_reviews: 'Noch wenige Bewertungen',
+	places_no_reviews: 'Noch keine Bewertungen',
+	places_review_count: '{count} Bewertungen',
+	places_review_count_one: '1 Bewertung',
+	places_reviewed_by: 'Bewertet von {name}',
+	places_write_a_review: 'Bewertung schreiben',
+	places_write_your_review: 'Schreibe deine Bewertung',
+	places_review_placeholder: 'Beschreibe deine Erfahrung',
+	places_review_next: 'Weiter',
+	places_recommended_near: 'Empfohlene Orte in der Nähe von {area}',
+	places_recommended: 'Empfohlene Orte',
+	places_previous: 'Zurück',
+	places_next: 'Nächster Ort',
+	places_your_places: 'Deine Orte',
+	places_your_places_count: '{count} Bewertungen',
+	places_your_places_one: '1 Bewertung',
+	places_your_places_none: 'Du hast noch keine Orte bewertet.',
+	places_category_food: 'Essen und Trinken',
+	places_category_culture: 'Kultur und Sehenswürdigkeiten',
+	places_category_outdoors: 'Draußen',
+	places_category_sports: 'Sport',
+	places_category_shopping: 'Einkaufen',
+	places_category_other: 'Weitere Orte',
+	places_show_less: 'Weniger anzeigen',
+	places_set_home_area: 'Lege unter Einstellungen → Dienste → Karten und Orte deine Heimatregion fest, um Orte in deiner Nähe zu sehen.',
+	places_loading_places: 'Orte werden gesucht…',
+	places_tab_about: 'Über',
+	places_tab_posts: 'Beiträge',
+	places_tab_photos: 'Fotos',
+	places_contact_information: 'Kontaktdaten',
+	places_review_summary: 'Zusammenfassung der Bewertungen',
+	places_photos: 'Fotos',
+	places_people: 'Personen',
+	places_people_talk_about: 'Worüber Leute sprechen',
+	places_today_hours: 'Heute {hours}',
+	places_closed_today: 'Heute geschlossen',
+	places_closed: 'Geschlossen',
+	places_open_24_hours: 'Rund um die Uhr geöffnet',
+	places_follow: 'Folgen',
+	places_follow_unavailable: 'Orten kann noch nicht gefolgt werden',
+	places_add_photo: 'Foto hinzufügen',
+	places_share_place: 'Diesen Ort teilen',
+	places_view_all: 'Alle anzeigen',
+	places_no_photos: 'Noch keine Fotos',
+	places_no_people: 'Niemand, den du kennst, hat bisher über diesen Ort gepostet.',
+	places_n_star: '{n} Stern',
+	places_posts_empty: 'Noch keine Beiträge über diesen Ort.',
+	places_posts_filtered: 'Beiträge, die „{q}“ erwähnen',
+	places_clear_filter: 'Alle anzeigen',
+	places_people_posted_here: 'Leute, die hier gepostet haben',
+	places_following_sub: 'Orte, die Leute, denen du folgst, geteilt und bewertet haben.',
+	places_your_reviews_sub: 'Orte, die du geteilt oder bewertet hast.',
+	places_review_rate_it: 'Bewerte ihn',
+	places_review_star_1: 'Fand ich schrecklich',
+	places_review_star_2: 'Hat mir nicht gefallen',
+	places_review_star_3: 'Ganz okay',
+	places_review_star_4: 'Hat mir gefallen',
+	places_review_star_5: 'Fand ich großartig'
+};
+
+// Catch up: the bounded view of a feed.
 const catchUpNew: Record<string, string> = {
 	catchUp_action: 'Aufholen',
 	catchUp_action_title: 'Die letzte Stunde dieses Feeds als abgeschlossene Auswahl zeigen',
@@ -933,7 +1013,7 @@ const catchUpNew: Record<string, string> = {
 	catchUp_unreadable: 'Nachsehen nicht möglich'
 };
 
-/** Catch-up window setting (issue #183). */
+/** Catch-up window setting. */
 const catchUpSettings: Record<string, string> = {
 	settings_group_catch_up: 'Aufholen',
 	settings_catch_up_middle: 'Aufhol-Zeitfenster',
@@ -1009,6 +1089,7 @@ export default {
 	...pageCopy,
 	...shellNavNew,
 	...areaFilterDe,
+	...placesDe,
 	...catchUpNew,
 	...catchUpSettings,
 	...catchUpViewNew
