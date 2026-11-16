@@ -1,5 +1,5 @@
 /**
- * Explore says when a list has ended (issue #164).
+ * Explore says when a list has ended.
  *
  * Measured on the live app: `/explore` showed 9 cards and stopped, `/explore/hot`
  * 40, `/explore/links` 8, `/explore/suggestions` 44, and not one
@@ -10,7 +10,7 @@
  * after the first ended on a bare status card.
  *
  * None of these feeds paginate, and this ticket must not make them: they are
- * one fixed-size request each. The tag timeline's paging is issue #165. These
+ * one fixed-size request each. The tag timeline's paging is separate. These
  * assertions are on the source because `vitest.config.ts` is Node-only (no
  * component rendering), and each one is exactly the shape of the regression it
  * guards.
@@ -28,7 +28,7 @@ const routes = {
 	hot: source('routes/explore/hot/+page.svelte'),
 	links: source('routes/explore/links/+page.svelte'),
 	suggestions: source('routes/explore/suggestions/+page.svelte'),
-	tags: source('routes/explore/tags/+page.svelte')
+	tags: source('routes/explore/tags/+layout.svelte')
 };
 
 describe('Discover keeps its hand-off on a warm cache', () => {
@@ -67,7 +67,7 @@ describe('Discover keeps its hand-off on a warm cache', () => {
 
 	it('re-packs when the source paragraph arrives', () => {
 		// The paragraph appears after `loadingHot` flips and changes the card's
-		// height. The one packer re-plans on any tile resizing (#185), so the
+		// height. The one packer re-plans on any tile resizing, so the
 		// page must use it rather than a private copy that caches sizes.
 		expect(routes.discover).toContain('<MasonryGrid');
 		expect(routes.discover).not.toContain("import('masonry-layout')");
@@ -95,7 +95,7 @@ describe('the fixed-size tabs end explicitly', () => {
 		}
 	});
 
-	it('leaves the tags rail without an end state, and its timeline to #165', () => {
+	it('leaves the tags rail without an end state, and its timeline to later work', () => {
 		// A rail is a rail: its rows are a menu, not a feed that ran out.
 		expect(routes.tags).not.toContain('<FeedEnd');
 	});

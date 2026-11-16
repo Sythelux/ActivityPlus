@@ -4,10 +4,11 @@
 	import { eventDayTile, eventDetailHref } from '$lib/api/events';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
+	import { tagHref } from '$lib/tagLinks';
 	import type { SearchResult } from '$lib/search/types';
 
 	/**
-	 * One hit in a search lake (issue #78, spec: wiki `Search.md`).
+	 * One hit in a search lake.
 	 *
 	 * The Places tile generalised: a 96px cover band carrying one per-kind
 	 * treatment, then title, optional subtitle and an optional meta row. Posts
@@ -21,7 +22,7 @@
 			case 'person':
 				return `/accounts/${encodeURIComponent(result.account.acct)}`;
 			case 'tag':
-				return `/tags/${encodeURIComponent(result.tag.name)}`;
+				return tagHref(result.tag.name);
 			case 'place':
 				return `/places/${result.place.osmType}/${result.place.osmId}`;
 			case 'group':

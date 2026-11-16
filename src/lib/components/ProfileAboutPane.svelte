@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tagHref } from '$lib/tagLinks';
 	import { sanitizeHtml } from '$lib/sanitize';
 	import { keyoxideProfileUrl } from '$lib/api/identity';
 	import { settings, columnCeiling } from '$lib/stores/settings';
@@ -34,7 +35,7 @@
 	/**
 	 * Profile → About pane. Cards with coloured top borders, packed by the
 	 * shared newspaper packer (`MasonryGrid`), as in
-	 * docs/research/reference-2013-2013-profile.md §4. The column count follows the
+	 * the 2013 profile. The column count follows the
 	 * same setting as the home timeline (single-line mode = one column, otherwise
 	 * the user's ceiling), capped at three here because About cards stop being
 	 * readable long before the lake's width. Only cards the
@@ -42,7 +43,7 @@
 	 * (bio `note`), Basic information (`created_at`, `bot`, `locked`) and
 	 * Links (`fields`).
 	 *
-	 * Issue #68 adds what the Fediverse can fill beyond that: account fields
+	 * It also adds what the Fediverse can fill beyond that: account fields
 	 * megalodon drops (last active, roles, memorial), featured hashtags
 	 * (Interests), endorsements (Recommends), per-link verification, a moved
 	 * notice, and a Keyoxide profile when the account links one. New cards
@@ -54,7 +55,7 @@
 	const profile = getProfileState();
 
 	const account = $derived(profile.account);
-	// One title for both URLs (issue #119): this pane renders on the base and on
+	// One title for both URLs: this pane renders on the base and on
 	// the `/about` alias, so it owns the title tag, and the alias points its
 	// canonical at the base.
 	const titleName = $derived(account?.display_name || account?.username);
@@ -80,7 +81,7 @@
 				)
 			: null
 	);
-	// --- Extras the REST entity doesn't carry (issue #68) ---
+	// --- Extras the REST entity doesn't carry ---
 	let extras = $state<AccountExtras | null>(null);
 	let interests = $state<AccountFeaturedTag[]>([]);
 	let recommends = $state<Entity.Account[]>([]);
@@ -99,7 +100,7 @@
 		};
 	});
 
-	// --- Keyoxide (issue #68): only when the account itself links a profile ---
+	// --- Keyoxide: only when the account itself links a profile ---
 	// First a fast unverified pass (claims shown as unchecked), then the
 	// verified pass, which may take seconds and is only trusted when a
 	// verified claim points back at this account.
@@ -162,7 +163,7 @@
 			(hasContact ? 1 : 0)
 	);
 
-	// Column ceiling (issue #105), the home timeline's rule: single-line mode is
+	// Column ceiling, the home timeline's rule: single-line mode is
 	// always one column, multi-line mode honours the user's ceiling, and About
 	// caps it at three. Auto (`MAX_COLUMNS_AUTO`) is no ceiling of its own.
 	const ABOUT_MAX_COLUMNS = 3;
@@ -255,7 +256,7 @@
 				{:else if storyFallback}
 					<p class="story">{storyFallback}</p>
 				{:else}
-					<p class="empty">-</p>
+					<p class="empty">&ndash;</p>
 				{/if}
 			</ProfileAboutCard>
 		</div>
@@ -265,7 +266,7 @@
 				<ProfileAboutCard title={$t(I18nTags.profile.about_interests)} accent="var(--warning)">
 					<ul class="interests">
 						{#each interests as tag (tag.name)}
-							<li><a href={`/tags/${encodeURIComponent(tag.name)}`}>#{tag.name}</a></li>
+							<li><a href={tagHref(tag.name)}>#{tag.name}</a></li>
 						{/each}
 					</ul>
 				</ProfileAboutCard>
@@ -286,7 +287,7 @@
 					{/if}
 					<div class="fact">
 						<dt>{$t(I18nTags.profile.joined)}</dt>
-						<dd>{account?.created_at ? formatJoinDate(account.created_at) : '-'}</dd>
+						<dd>{account?.created_at ? formatJoinDate(account.created_at) : '\u2013'}</dd>
 					</div>
 					<div class="fact">
 						<dt>{$t(I18nTags.profile.about_account_type)}</dt>
@@ -294,7 +295,7 @@
 					</div>
 					<div class="fact">
 						<dt>{$t(I18nTags.profile.about_locked)}</dt>
-						<dd>{account?.locked ? '✓' : '-'}</dd>
+						<dd>{account?.locked ? '✓' : '\u2013'}</dd>
 					</div>
 					{#if extras?.last_status_at}
 						<div class="fact">
@@ -341,7 +342,7 @@
 						{/each}
 					</dl>
 				{:else}
-					<p class="empty">-</p>
+					<p class="empty">&ndash;</p>
 				{/if}
 				{#if keyoxideUrl && otherIdentities.length === 0}
 					<a class="keyoxide" href={keyoxideUrl} target="_blank" rel="noopener noreferrer">
@@ -424,7 +425,7 @@
 		font-size: var(--type-button-size);
 		line-height: 1.4;
 		color: var(--text);
-		/* Running copy, so it takes the prose measure (issue #133)… */
+		/* Running copy, so it takes the prose measure… */
 		max-inline-size: var(--measure-prose);
 		/* Bios carry unbroken tokens (hashes, OpenPGP fingerprints, long
 		 * URLs); without this they run out of the card. */

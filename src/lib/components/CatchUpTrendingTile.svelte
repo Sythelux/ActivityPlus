@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
+	import { tagHref } from '$lib/tagLinks';
 	import type { TagTally } from '$lib/catchUp/tiles';
 
 	/**
-	 * "Trending in <list>" (issue #180): the tags the window actually used,
+	 * "Trending in <list>": the tags the window actually used,
 	 * with how many posts used each. It is a count of this visit's own rows, not
 	 * the server's trends. The parent only renders it when there is at least one.
 	 */
@@ -18,8 +19,7 @@
 	<ul>
 		{#each shown as tag (tag.key)}
 			<li>
-				<!-- TODO(#149): use tagHref from $lib/tagLinks once that helper lands. -->
-				<a class="tag-name" href={`/tags/${encodeURIComponent(tag.key)}`}>#{tag.name}</a>
+				<a class="tag-name" href={tagHref(tag.key)}>#{tag.name}</a>
 				<span class="count">{$t(I18nTags.catchUp.trending_count, { count: tag.count })}</span>
 			</li>
 		{/each}

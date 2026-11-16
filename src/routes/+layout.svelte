@@ -405,20 +405,15 @@
 		}))
 	);
 
-	// A tag page and a status page are single destinations rather than slices of
-	// an area, so they own one tab each (issue #128 Step 2, the Gatherings
-	// precedent): the 48px bar stays, names the page you are on, and the content
-	// offset below it never changes. They must not fall through to the home tabs
-	//, which is what used to happen, with nothing lit, on every route without a
-	// branch. Neither belongs to an area (`areaFor` → null), so no active-only
-	// Topbar link appears and the permanent five light nothing, exactly as on a
-	// profile.
-	const isTagPage = $derived(path.startsWith('/tags/'));
-	const tagSlug = $derived(path.slice('/tags/'.length).split('/')[0]);
-	const tagPageTabs = $derived<TabItem[]>([
-		{ label: `#${safeDecode(tagSlug)}`, href: `/tags/${tagSlug}` }
-	]);
-
+	// A status page is a single destination rather than a slice of an area, so
+	// it owns one tab (issue #128 Step 2, the Gatherings precedent): the 48px
+	// bar stays, names the page you are on, and the content offset below it
+	// never changes. It must not fall through to the home tabs, which is what
+	// used to happen, with nothing lit, on every route without a branch. It
+	// belongs to no area (`areaFor` -> null), so no active-only Topbar link
+	// appears and the permanent five light nothing, exactly as on a profile.
+	// A tag is not one: it is the selection inside Explore > Tags (#149), so
+	// `/explore/tags/<tag>` shows the Explore tabs with Tags lit, in Explore's hue.
 	const isStatusPage = $derived(path.startsWith('/statuses/'));
 	const statusPageTabs = $derived<TabItem[]>([
 		{ label: $t(I18nTags.statuses.thread), href: path }
@@ -490,37 +485,26 @@
 				? profileTabs
 				: isPlaceDetail
 					? placeDetailTabs
-					: isTagPage
-						? tagPageTabs
-						: isStatusPage
-							? statusPageTabs
-							: isExplore
-								? exploreTabs
-								: isGroups
-									? groupsTabs
-									: isEvents
-										? eventsTabs
-										: isPlaces
-											? placesTabs
-											: isNotifications
-												? notificationsTabs
-												: isGatherings
-													? gatheringsTabs
-													: isSearch
-														? searchTabs
-														: isAdmin
-															? adminTabs
-															: homeTabs
+					: isStatusPage
+						? statusPageTabs
+						: isExplore
+							? exploreTabs
+							: isGroups
+								? groupsTabs
+								: isEvents
+									? eventsTabs
+									: isPlaces
+										? placesTabs
+										: isNotifications
+											? notificationsTabs
+											: isGatherings
+												? gatheringsTabs
+												: isSearch
+													? searchTabs
+													: isAdmin
+														? adminTabs
+														: homeTabs
 	);
-
-	/** A tab set is built from a decoded value; a hand-typed `%zz` must not throw. */
-	function safeDecode(value: string): string {
-		try {
-			return decodeURIComponent(value);
-		} catch {
-			return value;
-		}
-	}
 
 	/**
 	 * Longest tab href the current path matches (exact or as a subpath).

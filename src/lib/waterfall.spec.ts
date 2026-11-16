@@ -1,9 +1,7 @@
 /**
  * Waterfall geometry: the band decides.
- * Spec: docs/Column-Layout-Spec.md §5 (rule), §7 (implementation), §9 (this matrix).
  *
- * TDD red for issue #88: src/lib/waterfall.ts is a throwing stub until the
- * shared-helper task lands. This suite pins the DECIDED behaviour:
+ * This suite pins the DECIDED behaviour:
  *
  * - The measured band (356-530px cards, 24px gutter) is the sole anchor.
  * - Tie-break "widest": fewest columns while cards stay ≤ 530px.
@@ -115,7 +113,7 @@ describe('the user ceiling runs last', () => {
 });
 
 /**
- * One authority on width (issue #162).
+ * One authority on width.
  *
  * `/explore/tags` let the packer step 730.5px columns (`fitWidth(1485, 2)`,
  * uncapped) while every tile was clamped to 530px, so two of them rendered a
@@ -173,7 +171,7 @@ describe('the packed grid leaves no dead strip', () => {
 });
 
 /**
- * Spans are expressed in the packer's terms (issue #166).
+ * Spans are expressed in the packer's terms.
  *
  * `TimelineWaterfall` puts the inline `width` on the same element that carries
  * the span class, so a class rule could never win: at 1880 (4 columns, 1777px
@@ -181,7 +179,7 @@ describe('the packed grid leaves no dead strip', () => {
  * spanning two columns. The width of a span is arithmetic, not a percentage:
  * `span × column + (span − 1) × gutter`, clamped to the grid.
  */
-describe('a spanning tile is exactly the columns it covers (#166)', () => {
+describe('a spanning tile is exactly the columns it covers', () => {
 	// 1880px viewport, gate open, 4 columns: the ticket's own measurement.
 	const AVAILABLE = 1777;
 	const COLUMNS = 4;
@@ -256,7 +254,7 @@ describe('a spanning tile is exactly the columns it covers (#166)', () => {
 describe('the packer consumes that number, not its own', () => {
 	const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 	const grid = read('lib/components/MasonryGrid.svelte');
-	const tagsPage = read('routes/explore/tags/+page.svelte');
+	const tagsPage = read('routes/explore/tags/[tag]/+page.svelte');
 
 	test('the tile width and its cap come from the same custom property', () => {
 		expect(grid).toMatch(/width: var\(--masonry-item-width, 100%\)/);

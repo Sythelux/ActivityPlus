@@ -20,7 +20,7 @@ describe('isHomePath', () => {
 	});
 
 	it('leaves the other destinations to their own tab sets', () => {
-		for (const path of ['/explore', '/explore/tags', '/groups', '/events', '/places', '/settings', '/accounts/a%40b']) {
+		for (const path of ['/explore', '/explore/tags', '/explore/tags/fursuit', '/groups', '/events', '/places', '/settings', '/accounts/a%40b']) {
 			expect(isHomePath(path), path).toBe(false);
 		}
 	});

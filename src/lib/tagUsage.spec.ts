@@ -1,5 +1,5 @@
 /**
- * Tag usage counts (issue #163).
+ * Tag usage counts.
  *
  * The bug was a type lie: Mastodon sends `history[].uses` as a string, the
  * `Entity.Tag` type says number, and every read site summed `NaN`s into `0`.
@@ -89,7 +89,7 @@ describe('tagHistoryTotal', () => {
 	});
 
 	it('is null when the server reported no history: "no usage" is not "0 uses"', () => {
-		// GTS and Pixelfed answer trends with `history: []` (learnings/servers.md).
+		// GTS and Pixelfed answer trends with `history: []`.
 		expect(tagHistoryTotal(normalizeTag(wireTag([])))).toBeNull();
 		expect(tagHistoryTotal(null)).toBeNull();
 		expect(tagHistoryTotal(undefined)).toBeNull();
@@ -141,8 +141,8 @@ function source(relative: string): string {
 
 describe('the read sites print what the boundary gives them', () => {
 	const surfaces = {
-		'explore/tags/+page.svelte': source('routes/explore/tags/+page.svelte'),
-		'tags/[tag]/+page.svelte': source('routes/tags/[tag]/+page.svelte')
+		'explore/tags/+layout.svelte': source('routes/explore/tags/+layout.svelte'),
+		'explore/tags/[tag]/+page.svelte': source('routes/explore/tags/[tag]/+page.svelte')
 	};
 
 	it('never re-derive the total from raw Entity.History', () => {
@@ -163,7 +163,7 @@ describe('the read sites print what the boundary gives them', () => {
 			expect(text, name).toMatch(/!== null/);
 		}
 		// The rail: a tag with no history renders neither a count nor a dash.
-		expect(surfaces['explore/tags/+page.svelte']).toMatch(
+		expect(surfaces['explore/tags/+layout.svelte']).toMatch(
 			/\{#if total !== null\}[\s\S]*?tags_uses[\s\S]*?\{\/if\}/
 		);
 	});

@@ -89,6 +89,7 @@
 		postStatus
 	} from '$lib/api';
 	import { pickTrendingBandageTag, pickBandageTag, getTrendingTagNames, getRelatedTags, getTagCarousel } from '$lib/api/tagInsights';
+	import { tagHref } from '$lib/tagLinks';
 	import { detectPlaceLink } from '$lib/api/geolinks';
 	import PlaceCard from '$lib/components/PlaceCard.svelte';
 	import VideoCard from '$lib/components/VideoCard.svelte';
@@ -110,7 +111,7 @@
 	import { anchored } from '$lib/anchored';
 
 	/**
-	 * The full status card (issue #53 rework). Per the research:
+	 * The full status card:
 	 *
 	 * - The flip belongs to the hashtag bandage ONLY: clicking the image now
 	 *   opens the MediaViewer slideshow; the thread lives on /statuses/[id]
@@ -136,12 +137,12 @@
 		rail = null
 	}: {
 		status: Entity.Status;
-		/** Why the post is in a catch-up set (#179): a 3px top rail (Cap rule). Null draws none. */
+		/** Why the post is in a catch-up set: a 3px top rail (Cap rule). Null draws none. */
 		rail?: 'reply' | 'boost' | null;
 		/** When true (default), clicking the card body opens the status detail page. */
 		navigable?: boolean;
 		/**
-		 * Detail/thread mode (visual-review #6): on the `/statuses/[id]` page the
+		 * Detail/thread mode: on the `/statuses/[id]` page the
 		 * route already renders the full `Replies (N)` conversation, so the card's
 		 * own inline comment summary + `View all` would duplicate + self-link to
 		 * the same page. Set true to hide that block.
@@ -154,14 +155,14 @@
 		 */
 		onreply?: (status: Entity.Status) => void;
 		/**
-		 * Read-only remote provenance (issue #57): Lemmy-sourced statuses
+		 * Read-only remote provenance: Lemmy-sourced statuses
 		 * cannot be boosted/favourited/replied from here: greyed, not
 		 * hidden. Auto-detected from the `lemmy:` id prefix as well, so a
 		 * Lemmy id can never reach megalodon even without this prop.
 		 */
 		remoteReadonly?: boolean;
 		/**
-		 * Card surface (issue #126). `flat` keeps the card's own layout but drops
+		 * Card surface. `flat` keeps the card's own layout but drops
 		 * the border, fill, shadow and hover lift, for an embedding surface that
 		 * already has chrome (a notification card). The feed keeps `card`.
 		 */
@@ -200,7 +201,7 @@
 	const mediaOverflow = $derived(allMedia.length - mediaList.length);
 
 	/**
-	 * A detected OSM/geo map link (issue #67 §3 "Rendering in Activity+"):
+	 * A detected OSM/geo map link:
 	 * renders a place card (name/address/click-to-load map) instead of the
 	 * plain link preview. Scans `target.content`, same source the hashtag
 	 * bar already parses.
@@ -210,7 +211,7 @@
 	/**
 	 * Link previews only render for `link` cards: Mastodon `photo`/`video`/
 	 * `rich` cards duplicate what the media panel already shows, so they are
-	 * intentionally skipped (issue #53 decision; documented, not a bug). A
+	 * intentionally skipped. A
 	 * detected place link also skips the generic preview: the richer place
 	 * card below replaces it rather than showing both for the same URL.
 	 */
@@ -219,7 +220,7 @@
 	);
 
 	/**
-	 * A linked-video card (`card.type === 'video'`, issue #73): rendered with
+	 * A linked-video card (`card.type === 'video'`): rendered with
 	 * the same `VideoCard` tile the PeerTube channel grid uses, so a video link
 	 * in a normal timeline gets a thumbnail + inline player instead of a bare
 	 * anchor. `duration`/`views`/`publishedAt` are not in the Mastodon card, so
@@ -228,8 +229,7 @@
 	const videoCard = $derived.by((): PeerTubeVideo | null => {
 		const c = target.card;
 		if (!c || c.type !== 'video' || !(c.image || c.embed_url)) return null;
-		// A card alongside uploaded media duplicates the media panel (issue #53
-		// rule); this is only for a *linked* video with no attachments.
+		// A card alongside uploaded media duplicates the media panel; this is only for a *linked* video with no attachments.
 		if (target.media_attachments.length > 0) return null;
 		return {
 			id: c.url,
@@ -253,7 +253,7 @@
 	/** The visible "Show content"/"Hide content" label toggle. */
 	let spoilerToggleEl = $state<HTMLButtonElement | null>(null);
 
-	// --- long-post clamp (issue #60) ---
+	// --- long-post clamp ---
 	// The body is capped at `--content-clamp-lines` (10) rendered lines with a
 	// CW-style Show more / Show less toggle. `contentOverflows` is measured,
 	// never guessed from the source, so a short post gets no button and no
@@ -277,7 +277,7 @@
 	// --- action bar state (optimistic overrides of the server-provided values) ---
 	let favOverrides = $state<{ favourited: boolean; count: number } | null>(null);
 	let reblogOverrides = $state<{ reblogged: boolean; count: number } | null>(null);
-	// --- reaction busy state: one flag per chip (issue #156) ---
+	// --- reaction busy state: one flag per chip ---
 	// These are two independent affordances, not one control. A single shared
 	// `actionBusy` flag made a favourite round-trip dim (`.action-btn:disabled`
 	// is 50% opacity) and disable the boost chip next to it, so on a slow server
@@ -342,7 +342,7 @@
 	const reblogged = $derived(reblogOverrides ? reblogOverrides.reblogged : Boolean(target.reblogged));
 	const reblogsCount = $derived(reblogOverrides ? reblogOverrides.count : target.reblogs_count);
 
-	// --- the stamp: reaction chips (issue #131) --------------------------------
+	// --- the stamp: reaction chips --------------------------------
 	// The visible count never shows 0 ("+1" instead), so the roll, the width
 	// window and the spoken count all read the same number.
 	const displayedFavourites = $derived(favouritesCount || 1);
@@ -368,7 +368,7 @@
 	let favouriteBtnEl = $state<HTMLButtonElement | null>(null);
 	let boostBtnEl = $state<HTMLButtonElement | null>(null);
 	// One settle handle per chip. They used to share a single handle, so a press
-	// on one chip cancelled the other chip's settle mid-flight (issue #156).
+	// on one chip cancelled the other chip's settle mid-flight.
 	let favouriteSettle: Animation | null = null;
 	let boostSettle: Animation | null = null;
 
@@ -382,7 +382,7 @@
 	 *
 	 * `previous` is the PRESSED CHIP's own handle, returned again so the caller
 	 * keeps owning it: a repeated press restarts that chip's settle and cannot
-	 * touch the other chip's (issue #156).
+	 * touch the other chip's.
 	 */
 	function settleStamp(el: HTMLElement | null, previous: Animation | null): Animation | null {
 		if (!browser || !el) return previous;
@@ -526,7 +526,7 @@
 
 	async function toggleFavourite() {
 		// Only this chip's flag, plus the remote (read-only) case: the boost chip
-		// must stay operable while this request is in flight (issue #156).
+		// must stay operable while this request is in flight.
 		if (favouriteBusy || isRemote) return;
 		favouriteBusy = true;
 		favouriteSettle = settleStamp(favouriteBtnEl, favouriteSettle);
@@ -538,7 +538,7 @@
 				? await unfavouriteStatus(target.id)
 				: await favouriteStatus(target.id);
 			// Mastodon ≥ 4.4 answers a federated un-favourite with the pre-change
-			// count; the helper keeps the gesture's number (issue #159).
+			// count; the helper keeps the gesture's number.
 			const settled = reconcileReaction(next, prev.favourited ? 'remove' : 'add', {
 				active: updated.favourited,
 				count: updated.favourites_count
@@ -882,7 +882,7 @@
 
 	/**
 	 * Pager dots, windowed like the reference (a small set of dots + arrow
-	 * keys, not one dot per post: visual-review #4). Returns up to DOT_MAX
+	 * keys, not one dot per post). Returns up to DOT_MAX
 	 * entries: the first, the current (with a neighbour on each side), the
 	 * last, and `null` markers where a gap is elided with "…".
 	 */
@@ -977,12 +977,12 @@
 	}
 
 	/** Most recent first for the preview: the last 3 comments, newest at the top
-	 *  (visual-review #14: previously listed oldest→newest). */
+	 *. */
 	const recentComments = $derived(descendants.slice(-3).reverse());
 	/** Trust the fetched thread over the server's count (0-but-replies fallback). */
 	const replyCount = $derived(Math.max(target.replies_count, descendants.length));
 	/**
-	 * Honest summary gate (issue #58): remote-provenance (Lemmy) threads are
+	 * Honest summary gate: remote-provenance (Lemmy) threads are
 	 * never fetched, so the server count alone must never render a header
 	 * the UI cannot back up, so gate on fetched reality when remote.
 	 */
@@ -998,7 +998,7 @@
 	);
 
 	// ---------------------------------------------------------------------------
-	// Boosters (issue #101): one pile per post, one card, many faces
+	// Boosters: one pile per post, one card, many faces
 	// ---------------------------------------------------------------------------
 
 	/**
@@ -1289,7 +1289,7 @@
 					bind:this={menuDropdownEl}
 					use:anchored={{ anchor: () => menuBtnEl, placement: 'bottom-right', gap: 4 }}
 				>
-					<!-- Common actions for every card (visual-review #18). -->
+					<!-- Common actions for every card. -->
 					<button class="menu-item" type="button" role="menuitem" onclick={() => void runMenuAction('copy-link')}>
 						<span class="material-symbols-outlined menu-item-icon">link</span>
 						{$t(I18nTags.statusCard.menu_copy_link)}
@@ -1542,7 +1542,7 @@
 		<PlaceCard link={placeLink} />
 	{/if}
 
-	<!-- Leveling (#185): when the packer stretches this card to meet a wide
+	<!-- Leveling: when the packer stretches this card to meet a wide
 	     tile, the extra height opens here, between the words and the media,
 	     not under the action bar. Zero height otherwise. -->
 	<div class="packer-gap" aria-hidden="true"></div>
@@ -1728,7 +1728,7 @@
 		{/if}
 
 		<!-- Inline comment: part of the one-line bar (+1 · reshare · input ·
-		     bookmark) until focused, per #53. -->
+		     bookmark) until focused. -->
 		{#if !commentExpanded}
 			<input
 				class="comment-input"
@@ -1775,7 +1775,7 @@
 
 	<!-- Composer, only while composing: the action bar stays one line
 	     (`+1 · reshare · bookmark`) and the textarea + Post/Cancel drop to a
-	     full-width row below it (#53, visual-review #13). -->
+	     full-width row below it. -->
 	{#if commentExpanded}
 		<div class="comment-inline">
 			<div class="comment-expanded">
@@ -1815,7 +1815,7 @@
 	{/if}
 
 	<!-- Comments summary (PostAnatomy §6), comments count + facepile on the right.
-	     Hidden in detail mode: the /statuses/[id] route renders Replies (N) itself (#6). -->
+	     Hidden in detail mode: the /statuses/[id] route renders Replies (N) itself. -->
 	{#if showCommentsSummary}
 		<div class="comments-summary">
 			<div class="comments-header">
@@ -1909,7 +1909,7 @@
 			</button>
 			<a
 				class="hashtag-back-title"
-				href={`/tags/${encodeURIComponent(bandageTag)}`}
+				href={tagHref(bandageTag)}
 				onclick={(e) => e.stopPropagation()}
 			>
 				#{bandageTag}
@@ -1918,7 +1918,7 @@
 				<div class="hashtag-back-related">
 					<span class="related-label">{$t(I18nTags.statusCard.also_related)}</span>
 					{#each relatedTags as relatedTag (relatedTag)}
-						<a href={`/tags/${encodeURIComponent(relatedTag)}`} onclick={(e) => e.stopPropagation()}>
+						<a href={tagHref(relatedTag)} onclick={(e) => e.stopPropagation()}>
 							#{relatedTag}
 						</a>
 					{/each}
@@ -2034,7 +2034,7 @@
 />
 
 <style>
-	/* ---- flip perspective (from Ref/mocks/stream/thread.html) ---- */
+	/* ---- flip perspective ---- */
 	.perspective {
 		perspective: 1200px;
 	}
@@ -2069,7 +2069,7 @@
 	}
 
 	/* ---- stream card tokens ---- */
-	/* Chrome comes from `.card-surface` (theme.css, issue #105); this rule keeps
+	/* Chrome comes from `.card-surface` (theme.css); this rule keeps
 	   only what is the status card's role. */
 	.status-card {
 		/* visible (not hidden): the menu dropdown + person popover anchor inside
@@ -2077,7 +2077,7 @@
 		overflow: visible;
 	}
 
-	/* Embedded, chrome-less variant (issue #126): the surface around it already
+	/* Embedded, chrome-less variant: the surface around it already
 	   has a hairline and a rest shadow, so a second one reads as tiles on tiles.
 	   Padding, media bands and the hover-free interior stay the card's role. */
 	.status-card--flat {
@@ -2087,7 +2087,7 @@
 		box-shadow: none;
 	}
 
-	/* The catch-up rail (#179) is a Cap rule: 3px on the top edge, which already
+	/* The catch-up rail is a Cap rule: 3px on the top edge, which already
 	   means "what kind of card this is" (the profile About cards). The left edge
 	   is the Flag rule (warning) and stays free. Square top corners so the rule
 	   meets the edge flat. */
@@ -2137,7 +2137,7 @@
 		font-size: var(--type-small-size);
 		padding: 12px 16px 0;
 	}
-	/* Boosters as faces (issue #101): the same pile the comments header uses, so
+	/* Boosters as faces: the same pile the comments header uses, so
 	   "who shared this" and "who replied" read as the same kind of evidence. */
 	.boosted-facepile {
 		margin-left: 2px;
@@ -2166,7 +2166,7 @@
 	   small bare chevron (the card menu) with the hashtag bandages stacked
 	   under it, bleeding past the right border. The column is a flex child
 	   of the row, so a long name shrinks around it instead of running
-	   underneath, and menu and bandages never share a slot (issue #22). */
+	   underneath, and menu and bandages never share a slot. */
 	.status-header {
 		/* The inline padding is referenced by .bandage below, which cancels it
 		   to sit flush on the card's right border. Keep both sides on this
@@ -2372,7 +2372,7 @@
 		font-style: italic;
 	}
 
-	/* ---- card menu (CSS added in issue #53; was unstyled) ---- */
+	/* ---- card menu ---- */
 	/* Positioning context for the non-portalled fallback; the dropdown itself
 	   is portalled to <body> (see `use:anchored`) so it can clear the card. */
 	.menu-wrap {
@@ -2473,7 +2473,7 @@
 	}
 
 	/* ---- bandage (hashtag; right edge of the row BELOW the ⋯ menu, with
-	     the classic 2013 overhang, issue #22) ---- */
+	     the classic 2013 overhang) ---- */
 	/* The 2013 bandage, measured from Reading and responding (0:40 rest,
 	   0:41.5 hover): a flat grey tab, no border, square corners, its top
 	   ~28px below the card's top edge, overhanging the right border by a
@@ -2599,7 +2599,7 @@
 		display: block;
 		margin-top: 4px;
 	}
-	/* The prose measure (issue #133): on the status detail page the body is the
+	/* The prose measure: on the status detail page the body is the
 	 * page's running copy, so it caps at 68ch. The same block on a card in the
 	 * lake is card copy, narrower than the cap already, and stays uncapped on
 	 * purpose. The cap is on the text, not the card or the page. */
@@ -2784,7 +2784,7 @@
 		cursor: pointer;
 	}
 
-	/* Re-censor: "Hide again" once sensitive media was revealed (issue #53). */
+	/* Re-censor: "Hide again" once sensitive media was revealed. */
 	.re-censor {
 		position: absolute;
 		top: 8px;
@@ -2804,7 +2804,7 @@
 		background: rgba(0, 0, 0, 0.75);
 	}
 
-	/* "+N" overflow badge when more than 4 attachments (issue #53). */
+	/* "+N" overflow badge when more than 4 attachments. */
 	.media-more-badge {
 		position: absolute;
 		bottom: 8px;
@@ -2819,7 +2819,7 @@
 		pointer-events: none;
 	}
 
-	/* Hover alt-text strip (issue #53, replaces the old click-to-flip). */
+	/* Hover alt-text strip. */
 	.media-hover-caption {
 		position: absolute;
 		left: 0;
@@ -2834,7 +2834,7 @@
 		opacity: 0;
 		transition: opacity var(--motion-fast) var(--ease-out);
 		pointer-events: none;
-		/* Long alt must stay inside the image box (visual-review #9): clamp the
+		/* Long alt must stay inside the image box: clamp the
 		   caption to a bounded strip that scrolls when the alt overflows. */
 		max-height: 45%;
 		overflow: hidden;
@@ -2867,7 +2867,7 @@
 	.alt-badge:hover {
 		background: rgba(0, 0, 0, 0.7);
 	}
-	/* Missing description → warning-coloured "No alt" nudge (issue #53). */
+	/* Missing description → warning-coloured "No alt" nudge. */
 	.alt-badge.no-alt {
 		background: var(--warning);
 		color: #1b1c1c;
@@ -2905,7 +2905,7 @@
 		white-space: nowrap;
 	}
 	/* The two reaction chips do NOT cross-fade their fill: the state colour
-	   lands in one frame, as the reference does for every selection (#131).
+	   lands in one frame, as the reference does for every selection.
 	   Their only transition is the 1px press, which is CSS `:active` so a
 	   Space/Enter activation depresses the chip exactly like a click. */
 	.plus-one,
@@ -3000,13 +3000,13 @@
 	}
 
 	/* Composer row: only rendered while composing, BELOW the one-line action
-	   bar (visual-review #13); no popover chrome / resize handle. */
+	   bar; no popover chrome / resize handle. */
 	.comment-inline {
 		padding: 8px 16px;
 		background: var(--card-bg);
 	}
 	/* Idle: input sits inside the flex action bar between reshare and
-	   bookmark, grow into the slack so the bar stays ONE line (#53). */
+	   bookmark, grow into the slack so the bar stays ONE line. */
 	.comment-input {
 		flex: 1 1 auto;
 		min-width: 0;
@@ -3047,7 +3047,7 @@
 		font-size: var(--type-button-size);
 		font-family: var(--font-family);
 		color: var(--text);
-		resize: none; /* drop the popover resize handle (visual-review #13) */
+		resize: none; /* drop the popover resize handle */
 		outline: none;
 		background: var(--dialog-bg);
 	}

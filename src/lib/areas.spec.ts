@@ -1,7 +1,7 @@
 /**
- * Area colour roles (issue #125).
+ * Area colour roles.
  *
- * The decision this guards: one hue per area, and it applies to both surfaces
+ * The decision this guards: one hue per area, and it applies to both surfaces,
  * the Topbar's destination item and the Menubar's active tab, so the area you
  * are in reads the same in the bar and in the menu. The failure mode is a
  * second spelling of the same idea: an area with two hues, an area with none
@@ -88,6 +88,8 @@ describe('areaFor', () => {
 		expect(areaFor('/accounts/a%40b.example/posts')).toBe('profile');
 		expect(areaFor('/explore')).toBe('explore');
 		expect(areaFor('/explore/tags')).toBe('explore');
+		// The selected tag is part of Explore, so it wears Explore's hue.
+		expect(areaFor('/explore/tags/fursuit')).toBe('explore');
 		expect(areaFor('/explore/links')).toBe('explore');
 		expect(areaFor('/events')).toBe('events');
 		expect(areaFor('/events/past')).toBe('events');
@@ -110,7 +112,7 @@ describe('areaFor', () => {
 		// Explore destination and the Hot tab both read What's Hot purple there.
 		expect(areaFor('/explore/hot')).toBe('whats-hot');
 		expect(areaFor('/explore/suggestions')).toBe('people');
-		// Lists is the home tab set and the Places red at once (approved #105
+		// Lists is the home tab set and the Places red at once (approved
 		// palette: one red for both), so it wins over the home fallback.
 		expect(areaFor('/lists')).toBe('places');
 		expect(areaFor('/lists/42')).toBe('places');
