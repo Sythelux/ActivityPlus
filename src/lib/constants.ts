@@ -41,3 +41,14 @@ export enum NotificationTypes {
 	UPDATE = 'update',
 	MOVE = 'move'
 }
+/**
+ * Features shown greyed out as "coming soon" in the Topbar and the Waffle. They work, but each
+ * needs a second service configured in Settings (event, group, video or maps provider) and more
+ * testing before a release turns it on. Empty the list to enable them all.
+ */
+export const COMING_SOON_PATHS: readonly string[] = ['/events', '/groups', '/gatherings', '/places'];
+
+/** True when the Topbar or Waffle destination `path` is greyed out as coming soon. */
+export function isComingSoon(path: string): boolean {
+	return COMING_SOON_PATHS.includes(path);
+}

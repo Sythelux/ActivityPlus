@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { isComingSoon } from '$lib/constants';
 	import { auth } from '$lib/stores/auth';
 	import { goto } from '$app/navigation';
 	import { composerTrigger } from '$lib/stores/composerTrigger';
@@ -103,15 +104,29 @@
 
 				<!-- Events: always shown now (events are detected from the
 				     status itself, not gated on the home server being Mobilizon). -->
-				<a class="nav-link" class:active={isActive('/events')} href="/events" aria-label="Events">
-					<span class="material-symbols-outlined nav-icon" aria-hidden="true">calendar_month</span>
-					<span class="nav-label">Events</span>
-				</a>
+				{#if isComingSoon('/events')}
+					<span class="nav-link disabled" title={$t(I18nTags.nav.coming_soon)} aria-label="Events" aria-disabled="true">
+						<span class="material-symbols-outlined nav-icon" aria-hidden="true">calendar_month</span>
+						<span class="nav-label">Events</span>
+					</span>
+				{:else}
+					<a class="nav-link" class:active={isActive('/events')} href="/events" aria-label="Events">
+						<span class="material-symbols-outlined nav-icon" aria-hidden="true">calendar_month</span>
+						<span class="nav-label">Events</span>
+					</a>
+				{/if}
 
-				<a class="nav-link" class:active={isActive('/groups')} href="/groups" aria-label="Groups">
-					<span class="material-symbols-outlined nav-icon" aria-hidden="true">group</span>
-					<span class="nav-label">Groups</span>
-				</a>
+				{#if isComingSoon('/groups')}
+					<span class="nav-link disabled" title={$t(I18nTags.nav.coming_soon)} aria-label="Groups" aria-disabled="true">
+						<span class="material-symbols-outlined nav-icon" aria-hidden="true">group</span>
+						<span class="nav-label">Groups</span>
+					</span>
+				{:else}
+					<a class="nav-link" class:active={isActive('/groups')} href="/groups" aria-label="Groups">
+						<span class="material-symbols-outlined nav-icon" aria-hidden="true">group</span>
+						<span class="nav-label">Groups</span>
+					</a>
+				{/if}
 
 				<!-- Waffle-only area: present only while you are inside it, and
 				     always the active link. -->

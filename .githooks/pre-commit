@@ -1,0 +1,4 @@
+#!/bin/sh
+# Rejects commits that add em or en dashes. Enabled by `git config core.hooksPath .githooks`
+# (the package.json prepare script sets it on `bun install`).
+exec node Scripts/check-dashes.mjs --staged

@@ -9,6 +9,7 @@
 	import { settings } from '$lib/stores/settings';
 	import { I18nTags } from '$lib/i18n/tags';
 	import { t } from '$lib/i18n';
+	import { isComingSoon } from '$lib/constants';
 
 	/**
 	 * WaffleMenu: "More from Activity+" apps grid.
@@ -96,11 +97,23 @@
 				<span class="material-symbols-outlined waffle-icon waffle-whats-hot">local_fire_department</span>
 				<span class="waffle-label">What's Hot</span>
 			</a>
-			<a href="/gatherings" class="waffle-item">
-				<span class="material-symbols-outlined waffle-icon waffle-gatherings">videocam</span>
-				<span class="waffle-label">{$t(I18nTags.gatherings.title)}</span>
-			</a>
-			{#if placesAvailable}
+			{#if isComingSoon('/gatherings')}
+				<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
+					<span class="material-symbols-outlined waffle-icon waffle-gatherings">videocam</span>
+					<span class="waffle-label">{$t(I18nTags.gatherings.title)}</span>
+				</span>
+			{:else}
+				<a href="/gatherings" class="waffle-item">
+					<span class="material-symbols-outlined waffle-icon waffle-gatherings">videocam</span>
+					<span class="waffle-label">{$t(I18nTags.gatherings.title)}</span>
+				</a>
+			{/if}
+			{#if isComingSoon('/places')}
+				<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
+					<span class="material-symbols-outlined waffle-icon waffle-places">place</span>
+					<span class="waffle-label">{$t(I18nTags.places.title)}</span>
+				</span>
+			{:else if placesAvailable}
 				<a href="/places" class="waffle-item">
 					<span class="material-symbols-outlined waffle-icon waffle-places">place</span>
 					<span class="waffle-label">{$t(I18nTags.places.title)}</span>
@@ -127,10 +140,17 @@
 				<span class="material-symbols-outlined waffle-icon waffle-places">circles</span>
 				<span class="waffle-label">Lists</span>
 			</a>
-			<a href="/groups" class="waffle-item">
-				<span class="material-symbols-outlined waffle-icon waffle-groups">group</span>
-				<span class="waffle-label">{$t(I18nTags.groups.title)}</span>
-			</a>
+			{#if isComingSoon('/groups')}
+				<span class="waffle-item disabled" title={$t(I18nTags.nav.coming_soon)} aria-disabled="true">
+					<span class="material-symbols-outlined waffle-icon waffle-groups">group</span>
+					<span class="waffle-label">{$t(I18nTags.groups.title)}</span>
+				</span>
+			{:else}
+				<a href="/groups" class="waffle-item">
+					<span class="material-symbols-outlined waffle-icon waffle-groups">group</span>
+					<span class="waffle-label">{$t(I18nTags.groups.title)}</span>
+				</a>
+			{/if}
 			<a href="/notifications" class="waffle-item">
 				<span class="material-symbols-outlined waffle-icon waffle-notifications">notifications</span>
 				<span class="waffle-label">Notifications</span>
