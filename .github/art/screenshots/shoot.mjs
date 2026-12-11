@@ -15,6 +15,8 @@ const APP = process.env.APP ?? 'http://127.0.0.1:4173';
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'screenshots');
 mkdirSync(OUT, { recursive: true });
 const unhandled = new Set();
+// The year report's state for the shot being taken: eligible | generating | available | ineligible.
+let wrappedState = 'available';
 
 const json = (route, body, status = 200) =>
 	route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
@@ -24,7 +26,7 @@ function api(path, params) {
 	const page = (rows) => rows.slice(0, limit);
 	const acct = (id) => fx.accounts.find((a) => a.id === id) ?? fx.me;
 	const routes = [
-		[/^\/api\/v[12]\/instance$/, () => ({ uri: fx.HOME, domain: fx.HOME, title: 'Harbor', version: '4.3.2', description: 'An invented server for screenshots.', short_description: '', email: '', urls: { streaming_api: `wss://${fx.HOME}` }, configuration: { statuses: { max_characters: 500, max_media_attachments: 4 }, urls: { streaming: `wss://${fx.HOME}` } }, stats: { user_count: 812, status_count: 40210, domain_count: 2300 }, languages: ['en'], registrations: true, contact_account: fx.accounts[1], rules: [] })],
+		[/^\/api\/v[12]\/instance$/, () => ({ wrapstodon: 2026, uri: fx.HOME, domain: fx.HOME, title: 'Harbor', version: '4.3.2', description: 'An invented server for screenshots.', short_description: '', email: '', urls: { streaming_api: `wss://${fx.HOME}` }, configuration: { statuses: { max_characters: 500, max_media_attachments: 4 }, urls: { streaming: `wss://${fx.HOME}` } }, stats: { user_count: 812, status_count: 40210, domain_count: 2300 }, languages: ['en'], registrations: true, contact_account: fx.accounts[1], rules: [] })],
 		[/^\/\.well-known\/nodeinfo$/, () => ({ links: [{ rel: 'http://nodeinfo.diaspora.software/ns/schema/2.0', href: `${fx.ORIGIN}/nodeinfo/2.0` }] })],
 		[/^\/nodeinfo\/2\.0$/, () => ({ version: '2.0', software: { name: 'mastodon', version: '4.3.2' }, protocols: ['activitypub'], usage: { users: { total: 812 } }, openRegistrations: true })],
 		[/^\/api\/v1\/accounts\/verify_credentials$/, () => fx.me],
@@ -63,6 +65,9 @@ function api(path, params) {
 		[/^\/api\/v2\/filters$/, () => []],
 		[/^\/api\/v1\/statuses\/(\w+)\/context$/, () => ({ ancestors: [], descendants: [] })],
 		[/^\/api\/v1\/statuses\/(\w+)\/(reblogged|favourited)_by$/, () => fx.accounts.slice(3, 6)],
+		[/^\/api\/v1\/annual_reports\/(\d+)\/state$/, () => ({ state: wrappedState })],
+		[/^\/api\/v1\/annual_reports\/(\d+)\/(generate|read)$/, () => ({})],
+		[/^\/api\/v1\/annual_reports(?:\/(\d+))?$/, () => fx.annualReport],
 		[/^\/api\/v1\/push\/subscription$/, () => null],
 	];
 	for (const [re, fn] of routes) {
@@ -74,6 +79,10 @@ function api(path, params) {
 }
 
 const SHOTS = {
+	'wrapped-tile': { path: '/', state: 'available' },
+	'wrapped-tile-build': { path: '/', state: 'eligible' },
+	wrapped: { path: '/wrapped', state: 'available' },
+	'wrapped-revealed': { path: '/wrapped', state: 'available', revealed: 2026 },
 	'catch-up': { path: '/?catch-up=6h' },
 	'catch-up-sorted': {
 		path: '/?catch-up=6h',
@@ -136,8 +145,13 @@ await context.routeWebSocket?.(/.*/, (ws) => ws.close());
 const wanted = process.argv.slice(2);
 for (const [name, shot] of Object.entries(SHOTS)) {
 	if (wanted.length && !wanted.includes(name)) continue;
+	wrappedState = shot.state ?? 'available';
 	const page = await context.newPage();
 	page.on('pageerror', (e) => console.error(`[${name}] page error: ${e.message}`));
+	if (shot.revealed) {
+		// The reveal is remembered per server, account and year (see wrappedReveal.ts).
+		await page.addInitScript((key) => localStorage.setItem(key, '1'), `activityWrappedRevealed:${fx.ORIGIN}:${fx.me.id}:${shot.revealed}`);
+	}
 	await page.goto(APP + shot.path, { waitUntil: 'networkidle' });
 	await page.waitForTimeout(1200);
 	if (shot.act) {
