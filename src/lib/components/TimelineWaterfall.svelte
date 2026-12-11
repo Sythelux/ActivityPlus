@@ -20,6 +20,7 @@
 	import { dedupeRepeatedStatuses } from '$lib/statusDedupe';
 	import { collectBoosters } from '$lib/boosters';
 	import ComposerCard from '$lib/components/ComposerCard.svelte';
+	import WrappedTile from '$lib/components/WrappedTile.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import NewPostsNotice from '$lib/components/NewPostsNotice.svelte';
@@ -587,6 +588,11 @@
 						</div>
 					</div>
 				</div>
+
+				<!-- The yearly report invitation: about you, so Following only, never Local, Public or a list. -->
+				{#if kind === 'home' && isAuthenticated}
+					<WrappedTile />
+				{/if}
 
 				{#each renderStatuses as status (status.id)}
 					{@const span = spanColumns(status)}

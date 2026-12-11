@@ -585,6 +585,61 @@ const placesZhTw: Record<string, string> = {
 	places_review_star_5: '非常喜歡'
 };
 
+/** The home year-card tile (Mastodon's yearly report, called Wrapped here). */
+const wrappedNew: Record<string, string> = {
+	wrapped_tile_title: '你的{year}年度回顧來了',
+	wrapped_tile_body_build: '產生後即可回看你的這一年。',
+	wrapped_tile_body_building: '伺服器正在整理，請稍候。',
+	wrapped_tile_body_view: '你的這一年已準備好。',
+	wrapped_tile_build: '產生我的回顧',
+	wrapped_tile_building: '正在產生…',
+	wrapped_tile_view: '查看我的回顧',
+	wrapped_tile_dismiss: '隱藏{year}年度回顧',
+	settings_wrapped_tile: '「年度回顧」卡片',
+	settings_wrapped_tile_hint: '伺服器舉辦年度回顧期間，首頁上提供入口的卡片。關閉後該年份及此帳號不再顯示。',
+	settings_wrapped_tile_restore: '重新顯示',
+	settings_wrapped_tile_shown: '卡片正在顯示，或目前沒有進行中的回顧。',
+	settings_search_kw_wrapped_tile: '年度回顧, 年, 卡片, 已關閉, 重新顯示'
+};
+
+/** The Wrapped page. The archetype names are copied from Mastodon; ja and zh-hk omit them on purpose so they fall back to English. */
+const wrappedPage: Record<string, string> = {
+	wrapped_page_title: '年度回顧',
+	wrapped_page_description: '你的伺服器為你產生的年度報告。',
+	wrapped_page_header_year: '{year}年度回顧',
+	wrapped_archetype_title: '你的類型',
+	wrapped_numbers_title: '數字裡的這一年',
+	wrapped_stat_posts: '新嘟文',
+	wrapped_stat_followers: '位新跟隨者',
+	wrapped_stat_hashtag: '用於 {count} 則嘟文',
+	wrapped_post_title: '最受歡迎的嘟文',
+	wrapped_share: '分享',
+	wrapped_open_server: '開啟我的伺服器頁面',
+	wrapped_reveal: '揭曉',
+	wrapped_archetype_hidden: '???',
+	wrapped_copy_link: '複製連結',
+	wrapped_link_copied: '連結已複製',
+	wrapped_boosted: '被轉嘟 {count} 次',
+	wrapped_share_text: '我的{year}年度回顧：{name}',
+	wrapped_share_text_plain: '我的{year}年度回顧',
+	wrapped_legacy_note: '此報告來自較舊版本的伺服器，內容比新版本少。',
+	wrapped_empty_title: '還沒有年度回顧',
+	wrapped_empty_unavailable: '你的伺服器尚未為你產生年度回顧。開始後會顯示在這裡。',
+	wrapped_empty_build: '你的伺服器現在可以產生你的{year}年度回顧。',
+	wrapped_loading: '正在載入你的年度回顧…',
+	wrapped_back: '返回首頁',
+	wrapped_archetype_lurker_name: '斯多葛主義信徒',
+	wrapped_archetype_lurker_desc: '我們知道您曾於聯邦宇宙的某個角落駐足，以靜謐的方式獨享 Mastodon。',
+	wrapped_archetype_booster_name: '弓箭手',
+	wrapped_archetype_booster_desc: '您持續追尋值得轉嘟的嘟文，以精準眼光放大其他創作者之影響力。',
+	wrapped_archetype_pollster_name: '探究者',
+	wrapped_archetype_pollster_desc: '您發起投票多於其他嘟文類型，使 Mastodon 充滿探索與好奇。',
+	wrapped_archetype_replier_name: '花蝴蝶',
+	wrapped_archetype_replier_desc: '您經常回覆他人嘟文，替 Mastodon 帶來源源不絕的新討論。',
+	wrapped_archetype_oracle_name: '先知',
+	wrapped_archetype_oracle_desc: '您發表的新嘟文多於回嘟，使 Mastodon 注入活力並展望未來。'
+};
+
 // Catch up: the bounded view of a feed.
 const catchUpNew: Record<string, string> = {
 	catchUp_action: '追趕',
@@ -684,5 +739,7 @@ export default {
 	...placesZhTw,
 	...catchUpNew,
 	...catchUpSettings,
-	...catchUpViewNew
+	...catchUpViewNew,
+	...wrappedNew,
+	...wrappedPage
 };

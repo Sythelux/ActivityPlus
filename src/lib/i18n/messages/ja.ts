@@ -604,6 +604,51 @@ const placesJa: Record<string, string> = {
 	places_review_star_5: '最高だった'
 };
 
+/** The home year-card tile (Mastodon's yearly report, called Wrapped here). */
+const wrappedNew: Record<string, string> = {
+	wrapped_tile_title: '{year}年のまとめができました',
+	wrapped_tile_body_build: '作成すると、あなたの1年を振り返れます。',
+	wrapped_tile_body_building: 'サーバーがまとめを作成しています。少しお待ちください。',
+	wrapped_tile_body_view: 'あなたの1年を見られます。',
+	wrapped_tile_build: 'まとめを作成',
+	wrapped_tile_building: '作成中…',
+	wrapped_tile_view: 'まとめを見る',
+	wrapped_tile_dismiss: '{year}年のまとめを非表示にする',
+	settings_wrapped_tile: '「年のまとめ」タイル',
+	settings_wrapped_tile_hint: 'サーバーが年のまとめを実施している間、ホームに表示されるタイルです。非表示にするとその年とこのアカウントで隠れます。',
+	settings_wrapped_tile_restore: '再表示',
+	settings_wrapped_tile_shown: 'タイルは表示されているか、実施中のまとめがありません。',
+	settings_search_kw_wrapped_tile: 'まとめ, 年, タイル, 非表示, 再表示'
+};
+
+/** The Wrapped page. The archetype names are copied from Mastodon; ja and zh-hk omit them on purpose so they fall back to English. */
+const wrappedPage: Record<string, string> = {
+	wrapped_page_title: '年のまとめ',
+	wrapped_page_description: 'サーバーがあなたのために作成した年間レポートです。',
+	wrapped_page_header_year: '{year}年のまとめ',
+	wrapped_archetype_title: 'あなたのタイプ',
+	wrapped_numbers_title: '数字で見るあなたの1年',
+	wrapped_stat_posts: '新しい投稿',
+	wrapped_stat_followers: '新しいフォロワー',
+	wrapped_stat_hashtag: '{count}件の投稿で使用',
+	wrapped_post_title: '最も人気の投稿',
+	wrapped_share: '共有',
+	wrapped_open_server: 'サーバーのページを開く',
+	wrapped_reveal: '見る',
+	wrapped_archetype_hidden: '???',
+	wrapped_copy_link: 'リンクをコピー',
+	wrapped_link_copied: 'リンクをコピーしました',
+	wrapped_boosted: '{count}回ブーストされました',
+	wrapped_share_text: '私の{year}年のまとめ: {name}',
+	wrapped_share_text_plain: '私の{year}年のまとめ',
+	wrapped_legacy_note: 'このレポートは古いサーバーのもので、新しいものより内容が少なめです。',
+	wrapped_empty_title: 'まだまとめがありません',
+	wrapped_empty_unavailable: 'サーバーがまだまとめを作成していません。実施中になるとここに表示されます。',
+	wrapped_empty_build: 'サーバーが{year}年のまとめを作成できます。',
+	wrapped_loading: 'まとめを読み込み中…',
+	wrapped_back: 'ホームに戻る'
+};
+
 // Catch up: the bounded view of a feed.
 const catchUpNew: Record<string, string> = {
 	catchUp_action: '追いつく',
@@ -703,5 +748,7 @@ export default {
 	...placesJa,
 	...catchUpNew,
 	...catchUpSettings,
-	...catchUpViewNew
+	...catchUpViewNew,
+	...wrappedNew,
+	...wrappedPage
 };

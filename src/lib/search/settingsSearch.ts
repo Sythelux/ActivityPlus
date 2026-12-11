@@ -472,6 +472,13 @@ export const SETTINGS_ROWS: readonly SettingsRowDef[] = [
 		helpTag: I18nTags.settings.catch_up_across_hint,
 		keywordsTag: I18nTags.settings.search_kw_catch_up_tile
 	},
+	{
+		id: 'timeline.wrapped_tile',
+		group: 'timeline.catch_up',
+		labelTag: I18nTags.settings.wrapped_tile,
+		helpTag: I18nTags.settings.wrapped_tile_hint,
+		keywordsTag: I18nTags.settings.search_kw_wrapped_tile
+	},
 	// Notifications
 	{
 		id: 'notifications.desktop',

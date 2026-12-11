@@ -1259,6 +1259,61 @@ const areaFilterNew: Record<string, string> = {
 	places_no_matches: 'No places match “{term}”.'
 };
 
+/** The home year-card tile (Mastodon's yearly report, called Wrapped here). */
+const wrappedNew: Record<string, string> = {
+	wrapped_tile_title: 'Your {year} Wrapped has arrived',
+	wrapped_tile_body_build: 'Build it to see how your year went.',
+	wrapped_tile_body_building: 'Your server is putting it together. This takes a moment.',
+	wrapped_tile_body_view: 'Your year is ready to look at.',
+	wrapped_tile_build: 'Build my Wrapped',
+	wrapped_tile_building: 'Building…',
+	wrapped_tile_view: 'View my Wrapped',
+	wrapped_tile_dismiss: 'Hide the {year} Wrapped',
+	settings_wrapped_tile: 'Your Wrapped tile',
+	settings_wrapped_tile_hint: 'The home tile that offers your yearly Wrapped while your server runs one. Hiding it lasts for that year and this account.',
+	settings_wrapped_tile_restore: 'Show again',
+	settings_wrapped_tile_shown: 'The tile is showing, or there is no Wrapped running.',
+	settings_search_kw_wrapped_tile: 'wrapped, year, tile, dismissed, restore, show again'
+};
+
+/** The Wrapped page. The archetype names are copied from Mastodon; ja and zh-hk omit them on purpose so they fall back to English. */
+const wrappedPage: Record<string, string> = {
+	wrapped_page_title: 'Wrapped',
+	wrapped_page_description: 'The yearly report your server built for you.',
+	wrapped_page_header_year: '{year} Wrapped',
+	wrapped_archetype_title: 'Your archetype',
+	wrapped_numbers_title: 'Your year in numbers',
+	wrapped_stat_posts: 'new posts',
+	wrapped_stat_followers: 'new follower | new followers',
+	wrapped_stat_hashtag: 'Used in {count} post | Used in {count} posts',
+	wrapped_post_title: 'Most popular post',
+	wrapped_share: 'Share',
+	wrapped_open_server: 'Open my server\'s page',
+	wrapped_reveal: 'Reveal',
+	wrapped_archetype_hidden: '???',
+	wrapped_copy_link: 'Copy link',
+	wrapped_link_copied: 'Link copied',
+	wrapped_boosted: 'Boosted {count} time | Boosted {count} times',
+	wrapped_share_text: 'My {year} Wrapped: {name}',
+	wrapped_share_text_plain: 'My {year} Wrapped',
+	wrapped_legacy_note: 'This report comes from an older server version and holds less than newer ones.',
+	wrapped_empty_title: 'No Wrapped yet',
+	wrapped_empty_unavailable: 'Your server has not built a Wrapped for you. It shows up here when one is running.',
+	wrapped_empty_build: 'Your server can build your {year} Wrapped now.',
+	wrapped_loading: 'Loading your Wrapped…',
+	wrapped_back: 'Back to home',
+	wrapped_archetype_lurker_name: 'The Stoic',
+	wrapped_archetype_lurker_desc: 'We know you were out there, somewhere, enjoying Mastodon in your own quiet way.',
+	wrapped_archetype_booster_name: 'The Archer',
+	wrapped_archetype_booster_desc: 'You stayed on the hunt for posts to boost, amplifying other creators with perfect aim.',
+	wrapped_archetype_pollster_name: 'The Wonderer',
+	wrapped_archetype_pollster_desc: 'You created more polls than other post types, cultivating curiosity on Mastodon.',
+	wrapped_archetype_replier_name: 'The Butterfly',
+	wrapped_archetype_replier_desc: 'You frequently replied to other people’s posts, pollinating Mastodon with new discussions.',
+	wrapped_archetype_oracle_name: 'The Oracle',
+	wrapped_archetype_oracle_desc: 'You created new posts more than replies, keeping Mastodon fresh and future-facing.'
+};
+
 // Catch up: the bounded view of a feed.
 const catchUpNew: Record<string, string> = {
 	catchUp_action: 'Catch up',
@@ -1371,5 +1426,7 @@ export default {
 	...areaFilterNew,
 	...catchUpNew,
 	...catchUpSettings,
-	...catchUpViewNew
+	...catchUpViewNew,
+	...wrappedNew,
+	...wrappedPage
 };

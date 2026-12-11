@@ -7,6 +7,9 @@
 		CATCH_UP_MIDDLE_MAX
 	} from '$lib/stores/settings';
 	import { acrossDismissed, dismissAcross, restoreAcross } from '$lib/stores/catchUpTiles';
+	import { wrappedDismissed, restoreWrapped, dismissWrapped, followSeason } from '$lib/stores/wrappedTile';
+	import { getSeasonYear } from '$lib/wrapped/season';
+	import { onMount } from 'svelte';
 	import { t } from '$lib/i18n';
 	import { I18nTags } from '$lib/i18n/tags';
 	import SelectMenu from '$lib/components/SelectMenu.svelte';
@@ -66,6 +69,16 @@
 		restoreAcross();
 		page.notify(() => dismissAcross());
 	}
+
+	function showWrappedAgain(): void {
+		restoreWrapped();
+		page.notify(() => dismissWrapped());
+	}
+
+	// The restore flag is per season: point the store at the one the server is running, if any.
+	onMount(() => {
+		void getSeasonYear().then(followSeason);
+	});
 
 	function changeLayout(next: Layout): void {
 		const previous = $settings.multiLineMode;
@@ -145,6 +158,25 @@
 				onclick={showAcrossAgain}
 			>
 				{$t(I18nTags.settings.catch_up_across_restore)}
+			</button>
+		{/snippet}
+	</SettingRow>
+	<SettingRow
+		id="timeline.wrapped_tile"
+		label={$t(I18nTags.settings.wrapped_tile)}
+		hint={$t(I18nTags.settings.wrapped_tile_hint)}
+		disabled={!$wrappedDismissed}
+		reason={$t(I18nTags.settings.wrapped_tile_shown)}
+	>
+		{#snippet control({ describedBy })}
+			<button
+				type="button"
+				class="secondary-action"
+				disabled={!$wrappedDismissed}
+				aria-describedby={describedBy}
+				onclick={showWrappedAgain}
+			>
+				{$t(I18nTags.settings.wrapped_tile_restore)}
 			</button>
 		{/snippet}
 	</SettingRow>
