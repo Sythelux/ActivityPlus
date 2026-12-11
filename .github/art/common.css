@@ -1,0 +1,77 @@
+/* Shared styles for the README art. Colours are the app's theme tokens (src/lib/styles/theme.css). */
+@font-face {
+	font-family: 'Roboto Flex';
+	src: url('../../static/fonts/roboto-flex-latin.woff2') format('woff2');
+	font-weight: 100 1000;
+}
+@font-face {
+	font-family: 'Material Symbols Outlined';
+	src: url('../../static/fonts/material-symbols-outlined.woff2') format('woff2');
+}
+:root {
+	--primary: #0058bd;
+	--text: #1b1c1c;
+	--muted: #5f6368;
+	--page: #ece9e9;
+	--card: #ffffff;
+	--border: #e5e5e5;
+	--topbar: #fbf9f9;
+	--menubar: #f5f3f3;
+	--area-home: #00787d;
+	--area-profile: #b80085;
+	--area-explore: #6d6e00;
+	--area-events: #5a32ff;
+	--area-groups: #0062d4;
+	--area-people: #a74900;
+	--area-notifications: #8c5f00;
+	--area-whats-hot: #a400bc;
+	--area-gatherings: #007f32;
+	--area-places: #c60004;
+	--area-settings: #636a72;
+	--soon: #8c5f00;
+}
+:root.dark {
+	--primary: #7cacf8;
+	--text: #e6e6e6;
+	--muted: #a8adb3;
+	--page: #18191a;
+	--card: #212224;
+	--border: #34363a;
+	--topbar: #1d1e20;
+	--menubar: #252629;
+	--area-home: #4aa9ae;
+	--area-profile: #f04fb7;
+	--area-explore: #9d9e43;
+	--area-events: #8688ff;
+	--area-groups: #5097ff;
+	--area-people: #dd7a42;
+	--area-notifications: #be8f43;
+	--area-whats-hot: #d952f2;
+	--area-gatherings: #4cb161;
+	--area-places: #ff5545;
+	--area-settings: #9299a2;
+	--soon: #be8f43;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+	font-family: 'Roboto Flex', sans-serif;
+	color: var(--text);
+	background: var(--page);
+	-webkit-font-smoothing: antialiased;
+}
+.ms {
+	font-family: 'Material Symbols Outlined';
+	font-weight: normal;
+	font-style: normal;
+	line-height: 1;
+	letter-spacing: normal;
+	white-space: nowrap;
+	font-feature-settings: 'liga';
+	-webkit-font-feature-settings: 'liga';
+}
+.card {
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: 2px;
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}

@@ -1,6 +1,9 @@
-# Activity+ (ActivityPlus)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/banner-dark.png">
+  <img alt="Activity+: the social network+ you knew in 2013, on the Fediverse" src=".github/banner.png">
+</picture>
 
-*The social network+ you knew in 2013, on the Fediverse.*
+# Activity+ (ActivityPlus)
 
 A client for Mastodon and other Fediverse platforms (Pleroma, Akkoma, GoToSocial, …)
 with the calm, card-based look of 2013 social networking: a masonry stream, lists you
@@ -13,8 +16,27 @@ place (`src/lib/api/`); features a server can't do are shown greyed out, not hid
 
 ## Status
 
-Pre-alpha. Timelines, profiles, notifications, compose, lists, groups, settings and the
-admin pages work against a real server.
+Pre-alpha. Timelines, profiles, notifications, compose, lists, settings and the admin
+pages work against a real server. Events, Groups, Gatherings and Places are built but
+greyed out as coming soon: each needs a second service configured in Settings and more
+testing first. The list lives in `COMING_SOON_PATHS` in `src/lib/constants.ts`.
+
+## Feature tour
+
+![The Topbar, the Menubar tabs and the Waffle, with the coming-soon features marked](.github/tour.png)
+
+| Where | What | Status |
+|-------|------|--------|
+| Topbar | Home, Profile, Explore | available |
+| Topbar | Events, Groups | coming soon |
+| Home tabs | Following, Local, Public, one tab per list, Catch up | available |
+| Explore tabs | Discover, Hot, Tags, People, Links | available (greyed where a server has no data) |
+| Waffle | People, What's Hot, Lists, Notifications, Settings | available |
+| Waffle | Admin | server admins only |
+| Waffle | Gatherings (Jitsi), Places (Nominatim) | coming soon |
+| Waffle | Photos, Pages | not built yet |
+
+The [wiki](https://github.com/Sythelux/ActivityPlus/wiki/Feature-Tour) explains each one.
 
 ## Parts
 
@@ -26,6 +48,7 @@ admin pages work against a real server.
 | `Scripts/` | `publish-image.sh` (container build and publish) and `type-pass/` (the typography checker behind `bun run check`) |
 | `tests/server/` | Server-response specs that boot the built server |
 | `.woodpecker/` | CI pipelines |
+| `.github/` | README banner, social preview and feature tour; sources in `art/`, re-render with `art/render.sh` |
 
 ## Quick start
 
@@ -114,6 +137,7 @@ stdin) or a prior `podman login "$REGISTRY"`.
 
 ## Documentation
 
+- [Wiki](https://github.com/Sythelux/ActivityPlus/wiki): install, configuration, the feature tour, server support, contributing
 - [`STYLE_GUIDE.md`](./STYLE_GUIDE.md): code and design conventions
 - [`RELEASING.md`](./RELEASING.md): branch, PR, SemVer and image-tag policy
 - [`NOTICE.md`](./NOTICE.md): upstream credit and bundled font licences

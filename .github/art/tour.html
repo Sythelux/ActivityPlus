@@ -1,0 +1,137 @@
+<!doctype html>
+<!-- The feature tour shown in the README and the wiki. Rendered by render.sh to .github/tour.png.
+     Keep it in step with Topbar.svelte, WaffleMenu.svelte, the Menubar tabs in +layout.svelte and
+     COMING_SOON_PATHS in src/lib/constants.ts. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="common.css" />
+<style>
+	body { width: 1280px; padding: 40px 48px 44px; }
+	h2 { font-size: 15px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+	.note { font-size: 15px; color: var(--muted); margin: 10px 2px 0; }
+	section + section { margin-top: 30px; }
+
+	/* Topbar */
+	.topbar { display: flex; align-items: center; height: 64px; padding: 0 16px; background: var(--topbar); border: 1px solid var(--border); border-radius: 2px; }
+	.brand { width: 34px; height: 34px; margin-right: 26px; }
+	.nav { display: flex; height: 100%; }
+	.nav a { display: flex; align-items: center; gap: 8px; padding: 0 18px; height: 100%; font-size: 16px; color: var(--muted); border-bottom: 3px solid transparent; text-decoration: none; }
+	.nav a .ms { font-size: 24px; }
+	.nav a.on { color: var(--area-home); border-bottom-color: var(--area-home); font-weight: 600; }
+	.nav a.soon { opacity: 0.4; }
+	.tools { margin-left: auto; display: flex; gap: 22px; align-items: center; color: var(--muted); }
+	.tools .ms { font-size: 26px; }
+	.tools .waffle { color: var(--text); outline: 2px solid var(--primary); outline-offset: 6px; border-radius: 2px; }
+	.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--area-profile); opacity: 0.7; }
+
+	/* Menubar */
+	.menubar { display: flex; align-items: center; height: 48px; padding: 0 12px; background: var(--menubar); border: 1px solid var(--border); border-radius: 2px; }
+	.menubar + .menubar { margin-top: 8px; }
+	.area { width: 92px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+	.tab { padding: 0 14px; height: 48px; display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--muted); border-bottom: 3px solid transparent; }
+	.tab.on { color: var(--text); font-weight: 600; border-bottom-color: var(--area-home); }
+	.tab.ex.on { border-bottom-color: var(--area-explore); }
+	.tab.list { color: var(--area-places); }
+	.tab.act { margin-left: auto; color: var(--primary); font-weight: 600; }
+	.tab .ms { font-size: 20px; }
+
+	/* Waffle */
+	.row { display: grid; grid-template-columns: 420px 1fr; gap: 40px; align-items: start; }
+	.waffle-pop { padding: 14px; }
+	.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+	.tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 6px 14px; border-radius: 2px; }
+	.tile .ms { font-size: 36px; }
+	.tile span.l { font-size: 14px; }
+	.tile.off .ms, .tile.off .l { opacity: 0.4; }
+	.badge { position: absolute; top: 4px; right: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 5px; border-radius: 2px; color: #fff; }
+	.badge.soon { background: var(--soon); }
+	.badge.todo { background: var(--muted); }
+	.badge.adm { background: var(--area-settings); }
+
+	dl { display: grid; grid-template-columns: 150px 1fr; row-gap: 9px; column-gap: 14px; font-size: 15px; line-height: 1.35; }
+	dt { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+	dt .ms { font-size: 20px; }
+	dd { color: var(--muted); }
+	dd em { font-style: normal; font-weight: 600; color: var(--soon); }
+
+	.legend { display: flex; gap: 22px; margin-top: 26px; font-size: 14px; color: var(--muted); align-items: center; }
+	.legend .badge { position: static; }
+</style>
+</head>
+<body>
+<section>
+	<h2>Topbar: the destinations you use every day</h2>
+	<div class="topbar">
+		<img class="brand" src="../../static/icons/icon.svg" alt="" />
+		<div class="nav">
+			<a class="on"><span class="ms">home</span>Home</a>
+			<a><span class="ms">person</span>Profile</a>
+			<a><span class="ms">explore</span>Explore</a>
+			<a class="soon"><span class="ms">calendar_month</span>Events</a>
+			<a class="soon"><span class="ms">group</span>Groups</a>
+		</div>
+		<div class="tools">
+			<span class="ms">search</span>
+			<span class="ms waffle">apps</span>
+			<span class="ms">notifications</span>
+			<span class="avatar"></span>
+		</div>
+	</div>
+	<p class="note">Events and Groups are greyed out in this release (coming soon). Everything else in the app lives behind the Waffle (outlined).</p>
+</section>
+
+<section>
+	<h2>Menubar: the tabs of the area you are in</h2>
+	<div class="menubar">
+		<span class="area">Home</span>
+		<span class="tab on">Following</span><span class="tab">Local</span><span class="tab">Public</span>
+		<span class="tab list">Friends</span><span class="tab list">Work</span>
+		<span class="tab act"><span class="ms">history</span>Catch up</span>
+	</div>
+	<div class="menubar">
+		<span class="area">Explore</span>
+		<span class="tab ex on">Discover</span><span class="tab">Hot</span><span class="tab">Tags</span><span class="tab">People</span><span class="tab">Links</span>
+	</div>
+	<p class="note">Your lists show up as extra stream tabs on Home. Catch up opens a short, finished window of the stream you are on. Tabs a server cannot serve are greyed, never hidden.</p>
+</section>
+
+<section>
+	<h2>The Waffle: everything else</h2>
+	<div class="row">
+		<div class="card waffle-pop">
+			<div class="grid">
+				<div class="tile"><span class="ms" style="color:var(--area-people)">group</span><span class="l">People</span></div>
+				<div class="tile off"><span class="badge todo">later</span><span class="ms">photo</span><span class="l">Photos</span></div>
+				<div class="tile"><span class="ms" style="color:var(--area-whats-hot)">local_fire_department</span><span class="l">What's Hot</span></div>
+				<div class="tile off"><span class="badge soon">soon</span><span class="ms" style="color:var(--area-gatherings)">videocam</span><span class="l">Gatherings</span></div>
+				<div class="tile off"><span class="badge soon">soon</span><span class="ms" style="color:var(--area-places)">place</span><span class="l">Places</span></div>
+				<div class="tile off"><span class="badge todo">later</span><span class="ms">article</span><span class="l">Pages</span></div>
+				<div class="tile"><span class="ms" style="color:var(--area-settings)">settings</span><span class="l">Settings</span></div>
+				<div class="tile"><span class="ms" style="color:var(--area-places)">circles</span><span class="l">Lists</span></div>
+				<div class="tile off"><span class="badge soon">soon</span><span class="ms" style="color:var(--area-groups)">group</span><span class="l">Groups</span></div>
+				<div class="tile"><span class="ms" style="color:var(--area-notifications)">notifications</span><span class="l">Notifications</span></div>
+				<div class="tile off"><span class="badge adm">admins</span><span class="ms" style="color:var(--area-settings)">admin_panel_settings</span><span class="l">Admin</span></div>
+			</div>
+		</div>
+		<dl>
+			<dt><span class="ms" style="color:var(--area-people)">group</span>People</dt><dd>Suggested accounts to follow.</dd>
+			<dt><span class="ms" style="color:var(--area-whats-hot)">local_fire_department</span>What's Hot</dt><dd>Popular posts, ranked in the app from boosts and favourites.</dd>
+			<dt><span class="ms" style="color:var(--area-places)">circles</span>Lists</dt><dd>Sort the people you follow into lists; each list becomes a stream tab.</dd>
+			<dt><span class="ms" style="color:var(--area-notifications)">notifications</span>Notifications</dt><dd>Everything that happened to you, filtered by mentions, favourites and boosts.</dd>
+			<dt><span class="ms" style="color:var(--area-settings)">settings</span>Settings</dt><dd>Account, posting, appearance, timeline, notifications and the providers the features below need.</dd>
+			<dt><span class="ms" style="color:var(--area-settings)">admin_panel_settings</span>Admin</dt><dd>Accounts, instance and features for server admins. Greyed for everyone else.</dd>
+			<dt><span class="ms" style="color:var(--area-gatherings)">videocam</span>Gatherings</dt><dd><em>Coming soon.</em> Video meetups on a Jitsi server you add in Settings.</dd>
+			<dt><span class="ms" style="color:var(--area-places)">place</span>Places</dt><dd><em>Coming soon.</em> Places mentioned in your feed and reviews, using a Nominatim server.</dd>
+			<dt><span class="ms" style="color:var(--area-groups)">group</span>Groups</dt><dd><em>Coming soon.</em> Fediverse groups from group servers you add in Settings.</dd>
+			<dt><span class="ms" style="color:var(--area-events)">calendar_month</span>Events</dt><dd><em>Coming soon.</em> Events from posts and Mobilizon servers, with calendar export.</dd>
+		</dl>
+	</div>
+	<div class="legend">
+		<span><span class="badge soon">soon</span> built, needs a second service and more testing</span>
+		<span><span class="badge todo">later</span> not built yet</span>
+		<span><span class="badge adm">admins</span> only for server admins</span>
+	</div>
+</section>
+</body>
+</html>

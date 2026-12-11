@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- README banner and GitHub social preview. Rendered by render.sh:
+     banner.html?w=1280&h=320 (light), &dark (dark), w=1280&h=640 (social preview). -->
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="common.css" />
+<style>
+	body { width: var(--w); height: var(--h); overflow: hidden; position: relative; }
+	.stage { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 72px; gap: 40px; }
+	.mark { width: calc(var(--h) * 0.5); height: calc(var(--h) * 0.5); flex: none; }
+	.mark img { width: 100%; height: 100%; display: block; }
+	.words { flex: none; max-width: 470px; }
+	h1 { font-size: calc(var(--h) * 0.24); font-weight: 400; letter-spacing: -0.01em; line-height: 1; }
+	h1 b { font-weight: 700; color: var(--area-home); }
+	.tag { margin-top: 14px; font-size: calc(var(--h) * 0.068); color: var(--muted); }
+	.servers { margin-top: 18px; display: flex; gap: 8px; flex-wrap: wrap; }
+	.servers span { font-size: 15px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 2px; background: var(--card); color: var(--muted); }
+	:root.tall h1 { font-size: 120px; }
+	:root.tall .tag { font-size: 34px; }
+	:root.tall .mark { width: 240px; height: 240px; }
+	:root.tall .words { max-width: 520px; }
+	:root.tall .lake { width: 360px; right: -60px; }
+	/* A loose masonry of cards on the right, one area colour per card strip. */
+	.lake { position: absolute; top: 0; bottom: 0; right: -10px; width: 420px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-content: center; transform: rotate(-4deg); opacity: 0.95; }
+	.col { display: flex; flex-direction: column; gap: 12px; }
+	.col:nth-child(2) { margin-top: 40px; }
+	.col:nth-child(3) { margin-top: -24px; }
+	.c { padding: 10px; }
+	.c i { display: block; height: 4px; border-radius: 1px; margin-bottom: 10px; }
+	.c u { display: block; height: 8px; margin-top: 7px; border-radius: 1px; background: var(--border); text-decoration: none; }
+	.c u:nth-of-type(2) { width: 80%; }
+	.c u:nth-of-type(3) { width: 55%; }
+	.c .ph { height: 64px; margin-top: 8px; border-radius: 1px; opacity: 0.18; }
+</style>
+</head>
+<body>
+<script>
+	const q = new URLSearchParams(location.search);
+	const w = Number(q.get('w') || 1280), h = Number(q.get('h') || 320);
+	document.documentElement.style.setProperty('--w', w + 'px');
+	document.documentElement.style.setProperty('--h', h + 'px');
+	if (q.has('dark')) document.documentElement.classList.add('dark');
+	if (h > 400) document.documentElement.classList.add('tall');
+</script>
+<div class="lake">
+	<div class="col">
+		<div class="card c"><i style="background:var(--area-home)"></i><u></u><u></u><u></u></div>
+		<div class="card c"><i style="background:var(--area-explore)"></i><u></u><div class="ph" style="background:var(--area-explore)"></div></div>
+		<div class="card c"><i style="background:var(--area-people)"></i><u></u><u></u></div>
+		<div class="card c"><i style="background:var(--area-whats-hot)"></i><u></u><u></u><u></u></div>
+	</div>
+	<div class="col">
+		<div class="card c"><i style="background:var(--area-profile)"></i><u></u><div class="ph" style="background:var(--area-profile)"></div><u></u></div>
+		<div class="card c"><i style="background:var(--area-notifications)"></i><u></u><u></u></div>
+		<div class="card c"><i style="background:var(--area-home)"></i><u></u><u></u><u></u></div>
+	</div>
+	<div class="col">
+		<div class="card c"><i style="background:var(--area-groups)"></i><u></u><u></u></div>
+		<div class="card c"><i style="background:var(--area-events)"></i><u></u><u></u><u></u></div>
+		<div class="card c"><i style="background:var(--area-gatherings)"></i><u></u><div class="ph" style="background:var(--area-gatherings)"></div></div>
+		<div class="card c"><i style="background:var(--area-places)"></i><u></u><u></u></div>
+	</div>
+</div>
+<div class="stage">
+	<div class="mark"><img src="../../static/icons/icon.svg" alt="" /></div>
+	<div class="words">
+		<h1>Activity<b>+</b></h1>
+		<p class="tag">The social network+ you knew in 2013, on the Fediverse.</p>
+		<div class="servers"><span>Mastodon</span><span>Pleroma</span><span>Akkoma</span><span>GoToSocial</span></div>
+	</div>
+</div>
+</body>
+</html>
