@@ -1,4 +1,16 @@
 #!/bin/sh
 # Rejects commits that add em or en dashes. Enabled by `git config core.hooksPath .githooks`
 # (the package.json prepare script sets it on `bun install`).
-exec node Scripts/check-dashes.mjs --staged
+#
+# Local extra checks: if the folder .private/scripts/commit-hooks.d/ exists (it is not part of
+# this repository), every executable file in it runs too, in name order, and any failure stops
+# the commit. Without that folder only the dash check runs.
+set -e
+node Scripts/check-dashes.mjs --staged
+
+dir=.private/scripts/commit-hooks.d
+[ -d "$dir" ] || exit 0
+for hook in "$dir"/*; do
+	[ -f "$hook" ] && [ -x "$hook" ] || continue
+	"$hook" || { echo "pre-commit: $(basename "$hook") rejected this commit" >&2; exit 1; }
+done
