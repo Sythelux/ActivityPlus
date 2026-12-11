@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/banner-dark.png">
-  <img alt="Activity+: the social network+ you knew in 2013, on the Fediverse" src=".github/banner.png">
+  <img alt="Activity+: the social network+ you knew in 2013, now on the Fediverse" src=".github/banner.png">
 </picture>
 
 # Activity+ (ActivityPlus)

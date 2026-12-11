@@ -47,7 +47,7 @@ function og(html: string, property: string): string | undefined {
 	return html.match(re)?.[1];
 }
 
-const DESCRIPTION = 'The social network+ you knew in 2013, on the Fediverse.';
+const DESCRIPTION = 'The social network+ you knew in 2013, now on the Fediverse.';
 
 function expectCard(html: string): void {
 	expect(html).toContain('<title>Activity+</title>');
