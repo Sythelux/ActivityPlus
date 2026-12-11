@@ -987,6 +987,61 @@ const placesDe: Record<string, string> = {
 	places_review_star_5: 'Fand ich großartig'
 };
 
+/** The home year-card tile (Mastodon's yearly report, called Wrapped here). */
+const wrappedNew: Record<string, string> = {
+	wrapped_tile_title: 'Dein Rückblick {year} ist da',
+	wrapped_tile_body_build: 'Erstelle ihn, um zu sehen, wie dein Jahr war.',
+	wrapped_tile_body_building: 'Dein Server stellt ihn gerade zusammen. Das dauert einen Moment.',
+	wrapped_tile_body_view: 'Dein Jahr kann angesehen werden.',
+	wrapped_tile_build: 'Meinen Rückblick erstellen',
+	wrapped_tile_building: 'Wird erstellt…',
+	wrapped_tile_view: 'Meinen Rückblick ansehen',
+	wrapped_tile_dismiss: 'Rückblick {year} ausblenden',
+	settings_wrapped_tile: 'Kachel „Dein Rückblick“',
+	settings_wrapped_tile_hint: 'Die Kachel auf der Startseite, die den jährlichen Rückblick anbietet, solange dein Server einen durchführt. Ausblenden gilt für dieses Jahr und dieses Konto.',
+	settings_wrapped_tile_restore: 'Wieder zeigen',
+	settings_wrapped_tile_shown: 'Die Kachel wird angezeigt, oder es läuft gerade kein Rückblick.',
+	settings_search_kw_wrapped_tile: 'rückblick, wrapped, jahr, kachel, ausgeblendet, wieder zeigen'
+};
+
+/** The Wrapped page. The archetype names are copied from Mastodon; ja and zh-hk omit them on purpose so they fall back to English. */
+const wrappedPage: Record<string, string> = {
+	wrapped_page_title: 'Rückblick',
+	wrapped_page_description: 'Der Jahresrückblick, den dein Server für dich erstellt hat.',
+	wrapped_page_header_year: 'Rückblick {year}',
+	wrapped_archetype_title: 'Dein Typ',
+	wrapped_numbers_title: 'Dein Jahr in Zahlen',
+	wrapped_stat_posts: 'neue Beiträge',
+	wrapped_stat_followers: 'neuer Follower | neue Follower',
+	wrapped_stat_hashtag: 'In {count} Beitrag verwendet | In {count} Beiträgen verwendet',
+	wrapped_post_title: 'Beliebtester Beitrag',
+	wrapped_share: 'Teilen',
+	wrapped_open_server: 'Seite meines Servers öffnen',
+	wrapped_reveal: 'Aufdecken',
+	wrapped_archetype_hidden: '???',
+	wrapped_copy_link: 'Link kopieren',
+	wrapped_link_copied: 'Link kopiert',
+	wrapped_boosted: 'Einmal geteilt | {count} Mal geteilt',
+	wrapped_share_text: 'Mein Rückblick {year}: {name}',
+	wrapped_share_text_plain: 'Mein Rückblick {year}',
+	wrapped_legacy_note: 'Dieser Rückblick stammt von einer älteren Serverversion und enthält weniger als neuere.',
+	wrapped_empty_title: 'Noch kein Rückblick',
+	wrapped_empty_unavailable: 'Dein Server hat noch keinen Rückblick für dich erstellt. Er erscheint hier, sobald einer läuft.',
+	wrapped_empty_build: 'Dein Server kann jetzt deinen Rückblick {year} erstellen.',
+	wrapped_loading: 'Dein Rückblick wird geladen…',
+	wrapped_back: 'Zurück zur Startseite',
+	wrapped_archetype_lurker_name: 'Unerschütterliche*r',
+	wrapped_archetype_lurker_desc: 'Du befandest dich irgendwo in den Tiefen von Mastodon und genossest das stille Dasein.',
+	wrapped_archetype_booster_name: 'Flitzebogen',
+	wrapped_archetype_booster_desc: 'Du hieltest Ausschau nach Beiträgen, um sie zu teilen und den Autor*innen mehr Reichweite zu bescheren.',
+	wrapped_archetype_pollster_name: 'Grübler*in',
+	wrapped_archetype_pollster_desc: 'Du erstelltest mehr Umfragen als alles andere und fördertest die Neugier auf Mastodon.',
+	wrapped_archetype_replier_name: 'Schmetterling',
+	wrapped_archetype_replier_desc: 'Du antwortetest regelmäßig auf die Beiträge anderer und sorgtest für blühende Diskussionen auf Mastodon.',
+	wrapped_archetype_oracle_name: 'Orakel',
+	wrapped_archetype_oracle_desc: 'Du verfasstest mehr Beiträge als Antworten, damit Mastodon abwechslungsreich blieb.'
+};
+
 // Catch up: the bounded view of a feed.
 const catchUpNew: Record<string, string> = {
 	catchUp_action: 'Aufholen',
@@ -1092,5 +1147,7 @@ export default {
 	...placesDe,
 	...catchUpNew,
 	...catchUpSettings,
-	...catchUpViewNew
+	...catchUpViewNew,
+	...wrappedNew,
+	...wrappedPage
 };

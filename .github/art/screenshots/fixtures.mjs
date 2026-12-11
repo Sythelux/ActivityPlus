@@ -99,7 +99,7 @@ const POSTS = [
 	['tomas', 500, 'If you see a moving dot that blinks, it is a plane. If it does not blink, it is probably a satellite. Probably.', 29, 9, 10, ['astronomy'], 0],
 	['priya', 560, 'Kelp forest documentary recommendations? I have watched all the ones I know twice.', 12, 3, 16, [], 0],
 	['hana', 620, 'New map of the coastal walk is up at the visitor centre. They finally marked the steep bit.', 16, 6, 2, ['hiking'], 1],
-	['robin', 680, 'First radishes of the year. Small, crunchy, worth it.', 21, 2, 4, ['gardening'], 1],
+	['robin', 680, 'First radishes of the year. Small, crunchy, worth it.', 21, 14, 4, ['gardening'], 1],
 ];
 
 const minutesAgo = (m) => new Date(Date.now() - m * 60_000).toISOString();
@@ -194,3 +194,24 @@ export const trendLinks = [
 	{ url: 'https://news.example/harbour-festival', title: 'Harbour festival returns with a longer programme', description: 'Three days of music, boats and food stalls on the quay.', type: 'link', author_name: '', provider_name: 'News Example', image: `${MEDIA}/pic/3.svg`, width: 800, height: 520, history: [{ day: String(Math.floor(Date.now() / 1000)), uses: '41', accounts: '33' }] },
 	{ url: 'https://news.example/night-sky', title: 'Dark sky park proposed for the ridge', description: 'Residents want less light and more stars.', type: 'link', author_name: '', provider_name: 'News Example', image: `${MEDIA}/pic/7.svg`, width: 800, height: 520, history: [{ day: String(Math.floor(Date.now() / 1000)), uses: '28', accounts: '25' }] },
 ];
+
+// The year report for the fixture user, in the shape a server answers (schema 2).
+const myTop = statuses.find((s) => !s.reblog && s.account.id === me.id);
+export const annualReport = {
+	annual_reports: [
+		{
+			year: 2026,
+			schema_version: 2,
+			share_url: `${ORIGIN}/@${me.username}/wrapstodon/2026/ab12cd34`,
+			account_id: me.id,
+			data: {
+				archetype: 'replier',
+				time_series: [8, 12, 15, 21, 18, 25, 19, 14, 22, 30, 27, 20].map((n, i) => ({ month: i + 1, statuses: n, followers: [1, 2, 0, 3, 2, 4, 1, 0, 3, 5, 2, 2][i] })),
+				top_hashtags: [{ name: 'gardening', count: 41 }],
+				top_statuses: { by_reblogs: myTop.id, by_replies: myTop.id, by_favourites: myTop.id },
+			},
+		},
+	],
+	accounts: [me],
+	statuses: [myTop],
+};

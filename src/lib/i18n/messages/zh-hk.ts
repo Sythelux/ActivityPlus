@@ -585,6 +585,51 @@ const placesZhHk: Record<string, string> = {
 	places_review_star_5: '非常鍾意'
 };
 
+/** The home year-card tile (Mastodon's yearly report, called Wrapped here). */
+const wrappedNew: Record<string, string> = {
+	wrapped_tile_title: '你嘅{year}年度回顧嚟咗',
+	wrapped_tile_body_build: '產生後就可以回睇你嘅呢一年。',
+	wrapped_tile_body_building: '伺服器正在整理，請稍候。',
+	wrapped_tile_body_view: '你嘅呢一年準備好咗。',
+	wrapped_tile_build: '產生我嘅回顧',
+	wrapped_tile_building: '正在產生…',
+	wrapped_tile_view: '睇我嘅回顧',
+	wrapped_tile_dismiss: '隱藏{year}年度回顧',
+	settings_wrapped_tile: '「年度回顧」卡片',
+	settings_wrapped_tile_hint: '伺服器舉辦年度回顧期間，主頁上提供入口嘅卡片。關閉後該年份同呢個帳戶唔會再顯示。',
+	settings_wrapped_tile_restore: '重新顯示',
+	settings_wrapped_tile_shown: '卡片正在顯示，或者而家冇進行中嘅回顧。',
+	settings_search_kw_wrapped_tile: '年度回顧, 年, 卡片, 已關閉, 重新顯示'
+};
+
+/** The Wrapped page. The archetype names are copied from Mastodon; ja and zh-hk omit them on purpose so they fall back to English. */
+const wrappedPage: Record<string, string> = {
+	wrapped_page_title: '年度回顧',
+	wrapped_page_description: '你嘅伺服器為你製作嘅年度報告。',
+	wrapped_page_header_year: '{year}年度回顧',
+	wrapped_archetype_title: '你嘅類型',
+	wrapped_numbers_title: '數字入面嘅呢一年',
+	wrapped_stat_posts: '新帖文',
+	wrapped_stat_followers: '位新追蹤者',
+	wrapped_stat_hashtag: '用咗喺 {count} 篇帖文',
+	wrapped_post_title: '最受歡迎嘅帖文',
+	wrapped_share: '分享',
+	wrapped_open_server: '打開我伺服器嘅頁面',
+	wrapped_reveal: '揭曉',
+	wrapped_archetype_hidden: '???',
+	wrapped_copy_link: '複製連結',
+	wrapped_link_copied: '連結已複製',
+	wrapped_boosted: '被轉發 {count} 次',
+	wrapped_share_text: '我嘅{year}年度回顧：{name}',
+	wrapped_share_text_plain: '我嘅{year}年度回顧',
+	wrapped_legacy_note: '呢份報告嚟自較舊版本嘅伺服器，內容比新版本少。',
+	wrapped_empty_title: '暫時未有年度回顧',
+	wrapped_empty_unavailable: '你嘅伺服器未為你製作年度回顧。開始之後會喺呢度顯示。',
+	wrapped_empty_build: '你嘅伺服器而家可以製作你嘅{year}年度回顧。',
+	wrapped_loading: '正在載入你嘅年度回顧…',
+	wrapped_back: '返回首頁'
+};
+
 // Catch up: the bounded view of a feed.
 const catchUpNew: Record<string, string> = {
 	catchUp_action: '追趕',
@@ -684,5 +729,7 @@ export default {
 	...placesZhHk,
 	...catchUpNew,
 	...catchUpSettings,
-	...catchUpViewNew
+	...catchUpViewNew,
+	...wrappedNew,
+	...wrappedPage
 };
