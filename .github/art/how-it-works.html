@@ -1,0 +1,161 @@
+<!doctype html>
+<!-- "How it works" as a subway map. Each feature is a line: it starts at its terminal on the left,
+     bundles at 45 degrees into the two interchanges (Activity+ in your browser, Your server), and the
+     lines that use more services fan out to their stations. The line order keeps every station's
+     lines next to each other, so no two lines cross. Dashed lines are coming soon.
+     Rendered by render.sh to .github/how-it-works.png. Keep in step with src/lib/api/. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="common.css" />
+<style>
+	body { width: 1280px; height: 690px; }
+	svg { display: block; }
+	.t-name { font: 600 15px 'Roboto Flex', sans-serif; fill: var(--text); }
+	.t-adds { font: 400 12.5px 'Roboto Flex', sans-serif; fill: var(--muted); }
+	.t-icon { font-family: 'Material Symbols Outlined'; font-size: 22px; }
+	.t-station { font: 700 14px 'Roboto Flex', sans-serif; fill: var(--text); }
+	.t-sub { font: 400 12px 'Roboto Flex', sans-serif; fill: var(--muted); }
+	.t-title { font: 700 15px 'Roboto Flex', sans-serif; letter-spacing: 0.06em; fill: var(--muted); }
+	.t-city { font: 700 16px 'Roboto Flex', sans-serif; fill: var(--area-home); }
+	.halo { paint-order: stroke; stroke: var(--page); stroke-width: 5px; stroke-linejoin: round; }
+	.t-legend { font: 400 13px 'Roboto Flex', sans-serif; fill: var(--muted); }
+	.t-soon { font: 700 10px 'Roboto Flex', sans-serif; letter-spacing: 0.04em; fill: #fff; }
+</style>
+</head>
+<body>
+<svg id="map" width="1280" height="690" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+	const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+	// Order matters: lines that end at Your server first, then the branching lines in an order that
+	// keeps every station's lines adjacent (Events, Groups, Search share Mobilizon; Groups, Search
+	// share Lemmy; Search, Places share Nominatim).
+	const lines = [
+		{ name: 'Streams and Catch up', adds: 'masonry, live updates, catch up', icon: 'home', c: '--area-home', stops: [] },
+		{ name: "What's Hot", adds: 'ranks and mixes trending posts', icon: 'local_fire_department', c: '--area-whats-hot', stops: [] },
+		{ name: 'People', adds: 'friends of friends', icon: 'group', c: '--area-people', stops: [] },
+		{ name: 'Lists', adds: 'your lists as stream tabs', icon: 'circles', c: '--area-places', stops: [] },
+		{ name: 'Notifications', adds: 'filters, unread badge', icon: 'notifications', c: '--area-notifications', stops: [] },
+		{ name: 'Admin', adds: 'one panel, three admin APIs', icon: 'admin_panel_settings', c: '--area-settings', stops: [] },
+		{ name: 'Profiles', adds: 'verified identities', icon: 'person', c: '--area-profile', stops: ['keyoxide'] },
+		{ name: 'Events', adds: 'event cards, calendar files', icon: 'calendar_month', c: '--area-events', stops: ['mobilizon'], soon: true },
+		{ name: 'Groups', adds: 'join = follow; providers to post', icon: 'group', c: '--area-groups', stops: ['lemmy', 'peertube', 'mobilizon'], soon: true },
+		{ name: 'Search', adds: 'operators, kind filters', icon: 'search', c: '--primary', stops: ['lemmy', 'mobilizon', 'nominatim'] },
+		{ name: 'Places', adds: 'finds places in posts', icon: 'place', c: '--area-places', stops: ['nominatim', 'commons'], soon: true },
+		{ name: 'Gatherings', adds: 'invite posts, DM chat', icon: 'videocam', c: '--area-gatherings', stops: ['jitsi'], soon: true },
+	];
+	const stations = [
+		{ id: 'lemmy', name: 'Lemmy, directories', sub: 'group providers' },
+		{ id: 'peertube', name: 'PeerTube', sub: 'channels' },
+		{ id: 'mobilizon', name: 'Mobilizon', sub: 'event providers' },
+		{ id: 'nominatim', name: 'Nominatim', sub: 'OpenStreetMap' },
+		{ id: 'commons', name: 'Wikimedia Commons', sub: 'place photos' },
+		{ id: 'jitsi', name: 'Jitsi', sub: 'video provider' },
+		{ id: 'keyoxide', name: 'Keyoxide', sub: 'identity provider' },
+	];
+
+	const svg = document.getElementById('map');
+	const NS = 'http://www.w3.org/2000/svg';
+	const el = (tag, attrs, text) => {
+		const e = document.createElementNS(NS, tag);
+		for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+		if (text != null) e.textContent = text;
+		svg.appendChild(e);
+		return e;
+	};
+
+	// Geometry.
+	const W = 8;                 // line width
+	const ROW = 42;              // spacing at the terminals
+	const BUNDLE = 12;           // spacing through the interchanges
+	const FAN = 56;              // spacing on the branches
+	const TOP = 110;
+	const xTerm = 280, xBend1 = 310;
+	const n = lines.length;
+	const yTerm = (i) => TOP + i * ROW;
+	const mid = yTerm((n - 1) / 2);
+	const yBundle = (i) => mid + (i - (n - 1) / 2) * BUNDLE;
+	const maxDy = Math.max(...lines.map((_, i) => Math.abs(yTerm(i) - yBundle(i))));
+	const xBundle = xBend1 + maxDy;          // every line is straight again from here
+	const xA = xBundle + 60, xS = xA + 50;   // main station, then where server-only lines end   // the two interchanges
+	const branching = lines.filter((l) => l.stops.length);
+	const firstBranch = lines.indexOf(branching[0]);
+	const yFan = (i) => mid + 70 + (i - firstBranch - (branching.length - 1) / 2) * FAN;
+	const xFan = xS + 10;
+	const maxFan = Math.max(...branching.map((l) => Math.abs(yFan(lines.indexOf(l)) - yBundle(lines.indexOf(l)))));
+	// Stations whose lines never meet share a column: three columns, roomy labels.
+	const COLUMN = { keyoxide: 0, lemmy: 0, jitsi: 0, peertube: 1, nominatim: 1, mobilizon: 2, commons: 2 };
+	const xCity = xFan + maxFan * 0.45;        // the city edge: services outside it are other servers
+	const xStations0 = xFan + maxFan + 60, xStep = 140;
+	const xStation = (id) => xStations0 + COLUMN[id] * xStep;
+
+	// The city: your server. Drawn first, so it sits behind the lines.
+	el('rect', { x: 20, y: 64, width: xCity - 20, height: yTerm(n - 1) + 40 - 64, rx: 18, fill: 'color-mix(in srgb, var(--area-home) 7%, transparent)', stroke: css('--area-home'), 'stroke-width': 2, 'stroke-dasharray': '6 6', opacity: 0.9 });
+	el('text', { x: xCity - 16, y: yTerm(n - 1) + 26, class: 't-city', 'text-anchor': 'end' }, 'Your server, the city');
+	el('text', { x: xCity - 16, y: yTerm(n - 1) + 26 - 18, class: 't-sub', 'text-anchor': 'end' }, 'timelines, streaming, lists, notifications, search, admin');
+	el('text', { x: 40, y: 44, class: 't-title' }, 'HOW IT WORKS: YOUR SERVER IS THE CITY, ACTIVITY+ THE MAIN STATION');
+
+	// Lines.
+	lines.forEach((l, i) => {
+		const color = css(l.c);
+		const y0 = yTerm(i), yb = yBundle(i);
+		const dy = yb - y0;
+		let d = `M${xTerm},${y0} L${xBend1},${y0} L${xBend1 + Math.abs(dy)},${yb} L${xS},${yb}`;
+		if (l.stops.length) {
+			const yf = yFan(i);
+			const xEnd = Math.max(...l.stops.map(xStation));
+			d += ` L${xFan},${yb} L${xFan + Math.abs(yf - yb)},${yf} L${xEnd},${yf}`;
+		}
+		el('path', {
+			d, fill: 'none', stroke: color, 'stroke-width': W, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+			...(l.soon ? { 'stroke-dasharray': '14 7' } : {}),
+		});
+		// Terminal.
+		el('circle', { cx: xTerm, cy: y0, r: 9, fill: css('--card'), stroke: color, 'stroke-width': 5 });
+		el('text', { x: 40, y: y0 + 8, class: 't-icon', fill: color }, l.icon);
+		el('text', { x: 72, y: y0 - 2, class: 't-name' }, l.name);
+		el('text', { x: 72, y: y0 + 15, class: 't-adds' }, l.adds);
+		if (l.soon) {
+			el('rect', { x: 222, y: y0 - 16, width: 40, height: 15, rx: 2, fill: css('--soon') });
+			el('text', { x: 227, y: y0 - 5, class: 't-soon' }, 'SOON');
+		}
+		// Terminus bar where the line ends at Your server.
+		if (!l.stops.length) el('rect', { x: xS - 2, y: yb - 6, width: 4, height: 12, fill: color, rx: 1 });
+	});
+
+	// Interchanges: white capsules with a dark outline, spanning the lines they serve.
+	const capsule = (x, y1, y2, label, sub) => {
+		el('rect', { x: x - 13, y: y1 - 13, width: 26, height: y2 - y1 + 26, rx: 13, fill: css('--card'), stroke: css('--text'), 'stroke-width': 4 });
+		if (label) {
+			el('text', { x, y: y1 - 44, class: 't-station', 'text-anchor': 'middle' }, label);
+			el('text', { x, y: y1 - 27, class: 't-sub', 'text-anchor': 'middle' }, sub);
+		}
+	};
+	capsule(xA, yBundle(0), yBundle(n - 1), 'Activity+', 'main station, in your browser');
+
+	// Branch stations.
+	for (const s of stations) {
+		const served = lines.map((l, i) => (l.stops.includes(s.id) ? yFan(i) : null)).filter((y) => y != null);
+		const x = xStation(s.id);
+		const y1 = Math.min(...served), y2 = Math.max(...served);
+		capsule(x, y1, y2);
+		// Name and role sit flat just above the station, left-aligned with it.
+		const below = s.id === 'commons' || s.id === 'nominatim';
+		const ty = below ? y2 + 34 : y1 - 36;
+		el('text', { x: x - 12, y: ty, class: 't-station halo' }, s.name);
+		el('text', { x: x - 12, y: ty + 15, class: 't-sub halo' }, s.sub);
+	}
+
+	// Legend.
+	const ly = 636;
+	el('line', { x1: 40, y1: ly, x2: 90, y2: ly, stroke: css('--muted'), 'stroke-width': W, 'stroke-linecap': 'round' });
+	el('text', { x: 102, y: ly + 5, class: 't-legend' }, 'available');
+	el('line', { x1: 190, y1: ly, x2: 240, y2: ly, stroke: css('--muted'), 'stroke-width': W, 'stroke-dasharray': '14 7' });
+	el('text', { x: 252, y: ly + 5, class: 't-legend' }, 'coming soon');
+	el('rect', { x: 360, y: ly - 11, width: 26, height: 22, rx: 11, fill: css('--card'), stroke: css('--text'), 'stroke-width': 4 });
+	el('text', { x: 398, y: ly + 5, class: 't-legend' }, 'station: a service outside your server');
+	el('text', { x: 40, y: ly + 34, class: 't-legend' },
+		'Everything inside the city runs on your server. The stations outside are optional, added in Settings or preset by the deployment; Groups need one only for posting.');
+</script>
+</body>
+</html>

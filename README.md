@@ -18,25 +18,35 @@ place (`src/lib/api/`); features a server can't do are shown greyed out, not hid
 
 Pre-alpha. Timelines, profiles, notifications, compose, lists, settings and the admin
 pages work against a real server. Events, Groups, Gatherings and Places are built but
-greyed out as coming soon: each needs a second service configured in Settings and more
-testing first. The list lives in `COMING_SOON_PATHS` in `src/lib/constants.ts`.
+greyed out as coming soon. Events, Gatherings and Places need a second service set up in
+Settings, Groups needs one only for posting, and all four need more testing first. The list
+lives in `COMING_SOON_PATHS` in `src/lib/constants.ts`.
 
-## Feature tour
+## How it works
 
-![The Topbar, the Menubar tabs and the Waffle, with the coming-soon features marked](.github/tour.png)
+![A subway map: your server is the city, Activity+ the main station every feature line runs through, and the optional services are stations outside the city](.github/how-it-works.png)
 
-| Where | What | Status |
-|-------|------|--------|
-| Topbar | Home, Profile, Explore | available |
-| Topbar | Events, Groups | coming soon |
-| Home tabs | Following, Local, Public, one tab per list, Catch up | available |
-| Explore tabs | Discover, Hot, Tags, People, Links | available (greyed where a server has no data) |
-| Waffle | People, What's Hot, Lists, Notifications, Settings | available |
-| Waffle | Admin | server admins only |
-| Waffle | Gatherings (Jitsi), Places (Nominatim) | coming soon |
-| Waffle | Photos, Pages | not built yet |
+| Where | Feature | Status | Built on | What Activity+ adds | You set up |
+|---|---|---|---|---|---|
+| Topbar | Home: Following, Local, Public, a tab per list | available | Your server's timelines, kept live over its streaming API | Masonry layout, a "new posts" notice, each boosted post shown once | Nothing |
+| Home | Catch up | available | The same timelines, paged back up to 12 hours | Filters, sorting by activity, posts grouped by person | The middle step (default 6 hours) |
+| Topbar | Profile | available | Account fields, featured tags, endorsements, followers and following | Verified identities on the profile | A Keyoxide server (optional) |
+| Topbar | Search | available | Your server's search | Search operators and kind filters | Nothing |
+| Topbar | Explore: Discover, Tags, Links | available, greyed where a server has no data | Your server's trending tags and links, or counts from recent posts | Related tags, one page for a tag | Nothing |
+| Explore, Waffle | What's Hot | available | Your server's trending posts, or recent local and public posts | Its own ranking and mixing | Nothing |
+| Explore, Waffle | People | available | Your server's suggestions or directory, your follows and followers | Friends of friends, ranked by your past interactions | Nothing |
+| Waffle | Lists | available | Your server's native lists | Lists as stream tabs, drag people in, one colour per list | Nothing |
+| Waffle | Notifications | available | Your server's notifications and read markers | Filters, an unread badge, optional browser notifications | Browser permission |
+| Waffle | Settings | available | Your browser; some account settings on your server | One search across all settings, deployment presets | Nothing |
+| Waffle | Admin | server admins only | Your server's admin API | One panel for Mastodon, GoToSocial and Pleroma/Akkoma | An admin account |
+| Topbar | Groups | coming soon | ActivityPub group accounts, group servers, PeerTube | Joining is following, posting is mentioning the group | Nothing to read; a group provider to post |
+| Topbar | Events | coming soon | Event posts from Mobilizon and Gancio, Mobilizon search | Event cards, saving events, calendar files | Mobilizon servers |
+| Waffle | Gatherings | coming soon | Jitsi rooms and your direct messages | Invite posts and grouped chats | A Jitsi server |
+| Waffle | Places | coming soon | Map links in posts, OpenStreetMap via Nominatim, Wikimedia Commons | Place pages and reviews as ordinary posts | A Nominatim server |
+| Waffle | Photos, Pages | not built yet | | | |
 
-The [wiki](https://github.com/Sythelux/ActivityPlus/wiki/Feature-Tour) explains each one.
+The wiki explains [each screen](https://github.com/Sythelux/ActivityPlus/wiki#feature-tour) and
+[how each feature is built](https://github.com/Sythelux/ActivityPlus/wiki/How-It-Works).
 
 ## Parts
 

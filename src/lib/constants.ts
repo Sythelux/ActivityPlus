@@ -42,9 +42,10 @@ export enum NotificationTypes {
 	MOVE = 'move'
 }
 /**
- * Features shown greyed out as "coming soon" in the Topbar and the Waffle. They work, but each
- * needs a second service configured in Settings (event, group, video or maps provider) and more
- * testing before a release turns it on. Empty the list to enable them all.
+ * Features shown greyed out as "coming soon" in the Topbar and the Waffle. They work, but they need
+ * more testing before a release turns them on, and most need a second service configured in Settings
+ * (event, video or maps provider; Groups needs a group provider only for posting). Empty the list to
+ * enable them all.
  */
 export const COMING_SOON_PATHS: readonly string[] = ['/events', '/groups', '/gatherings', '/places'];
 
