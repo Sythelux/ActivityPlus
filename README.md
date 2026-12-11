@@ -58,7 +58,7 @@ The wiki explains [each screen](https://github.com/Sythelux/ActivityPlus/wiki#fe
 | `Scripts/` | `publish-image.sh` (container build and publish) and `type-pass/` (the typography checker behind `bun run check`) |
 | `tests/server/` | Server-response specs that boot the built server |
 | `.woodpecker/` | CI pipelines |
-| `.github/` | README banner, social preview and feature tour; sources in `art/`, re-render with `art/render.sh` |
+| `.github/` | README banner, social preview, feature tour and how-it-works map (sources in `art/`, re-render with `art/render.sh`); wiki screenshots in `screenshots/`, taken by `art/screenshots/shoot.mjs` against an invented server |
 
 ## Quick start
 

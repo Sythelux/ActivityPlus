@@ -1,0 +1,9 @@
+{
+	"name": "activityplus-screenshots",
+	"private": true,
+	"type": "module",
+	"description": "Wiki screenshots of the built app against an invented server. See shoot.mjs.",
+	"dependencies": {
+		"playwright-core": "^1.50.0"
+	}
+}
